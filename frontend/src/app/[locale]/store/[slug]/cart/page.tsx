@@ -1,30 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import CartPageNeoBrutalism from './themes/CartPageNeoBrutalism';
 import CartPageSkincareClean from './themes/CartPageSkincareClean';
 import CartPageDefault from './themes/CartPageDefault';
 import CartPageFashionEditorial from './themes/CartPageFashionEditorial';
 import CartPageTechMinimal from './themes/CartPageTechMinimal';
+import CartPageSoftRounded from './themes/CartPageSoftRounded';
+import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 
 export default function CartPageRouter(props: any) {
-  const [themeStyle, setThemeStyle] = useState<string | null>(null);
-
-  useEffect(() => {
-    const slug = props.params?.slug || props.slug || '';
-    if (!slug) return setThemeStyle('fashion-editorial');
-    
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${slug}`)
-      .then(res => res.json())
-      .then(data => setThemeStyle(data.branding?.themeStyle || 'fashion-editorial'))
-      .catch(() => setThemeStyle('fashion-editorial'));
-  }, [props.params?.slug, props.slug]);
-
-  if (!themeStyle) {
-    return null;
-  }
+  const slug = props.params?.slug || props.slug || '';
+  const themeStyle = useResolvedThemeStyle(slug);
 
   switch (themeStyle) {
+    case 'soft-rounded':
+      return <CartPageSoftRounded {...props} />;
     case 'neo-brutalism':
       return <CartPageNeoBrutalism {...props} />;
     case 'skincare-clean':

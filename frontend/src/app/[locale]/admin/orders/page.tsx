@@ -6,6 +6,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { Search, Filter, ChevronDown, Check, X, Phone, Mail, Send, 
   Package, ShoppingBag, Truck, Calendar, Clock, MoreHorizontal,
   ChevronLeft, ChevronRight, ExternalLink, Printer, CheckCircle2, MapPin, Settings, XCircle } from 'lucide-react';
+import { getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 
 export default function OrderTracking() {
   const user = useAuthStore((state) => state.user);
@@ -13,11 +14,12 @@ export default function OrderTracking() {
   const locale = useLocale();
   const isKm = locale === 'km';
 
-  const [orders, setOrders] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialOrdersCache = user?._id ? getCachedAdminData<any>(`orders:${user._id}:page:1`) : null;
+  const [orders, setOrders] = useState<any[]>(initialOrdersCache?.orders || []);
+  const [loading, setLoading] = useState(!initialOrdersCache);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [selectedOrder, setSelectedOrder] = useState<any>(null);
+  const [totalPages, setTotalPages] = useState(initialOrdersCache?.totalPages || 1);
+  const [selectedOrder, setSelectedOrder] = useState<any>(initialOrdersCache?.orders?.[0] || null);
 
   // Filter & Search states
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -27,11 +29,21 @@ export default function OrderTracking() {
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
   useEffect(() => {
-    fetchOrders(currentPage);
+    if (user?.token) fetchOrders(currentPage);
   }, [user, currentPage]);
 
   const fetchOrders = async (page: number) => {
-    setLoading(true);
+    const cacheKey = user?._id ? `orders:${user._id}:page:${page}` : '';
+    const cached = cacheKey ? getCachedAdminData<any>(cacheKey) : null;
+    if (cached) {
+      setOrders(cached.orders || []);
+      setTotalPages(cached.totalPages || 1);
+      if (!selectedOrder && cached.orders?.length > 0) setSelectedOrder(cached.orders[0]);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/store?page=${page}&limit=12`, {
         headers: { Authorization: `Bearer ${user?.token}` }
@@ -40,6 +52,7 @@ export default function OrderTracking() {
       if (res.ok) {
         setOrders(data.orders || []);
         setTotalPages(data.totalPages || 1);
+        if (cacheKey) setCachedAdminData(cacheKey, data);
         // Default select the first order if none selected
         if (!selectedOrder && data.orders?.length > 0) {
           setSelectedOrder(data.orders[0]);
@@ -180,8 +193,8 @@ export default function OrderTracking() {
               <option value="ALL">{isKm ? 'ស្ថានភាពទាំងអស់' : 'Any status'}</option>
               <option value="PAID">{isKm ? 'បានបង់ប្រាក់ (Paid)' : 'Paid'}</option>
               <option value="PROCESSING">{isKm ? 'កំពុងរៀបចំ (Processing)' : 'Processing'}</option>
+              <option value="SHIPPED">{isKm ? 'កំពុងដឹកជញ្ជូន (Shipped)' : 'Shipped'}</option>
               <option value="DELIVERED">{isKm ? 'បានដឹកជញ្ជូន (Delivered)' : 'Delivered'}</option>
-              <option value="COMPLETED">{isKm ? 'បានបញ្ចប់ (Completed)' : 'Completed'}</option>
               <option value="CANCELLED">{isKm ? 'បានបោះបង់ (Cancelled)' : 'Cancelled'}</option>
             </select>
             <ChevronDown size={14} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
@@ -453,15 +466,15 @@ export default function OrderTracking() {
                 {selectedOrder.items?.map((item: any, idx: number) => (
                   <div key={idx} className="flex items-center gap-3 p-2.5 rounded-none bg-gray-50 dark:bg-[#171B26] border border-gray-100 dark:border-white/[0.04]">
                     <div className="w-11 h-11 rounded-none bg-white dark:bg-gray-800 border border-gray-200/60 dark:border-white/10 flex items-center justify-center overflow-hidden shrink-0">
-                      {item.productId?.images?.[0] ? (
-                        <img src={item.productId.images[0]} alt="Product" className="w-full h-full object-cover" />
+                      {(item.productId?.imageUrl || item.productId?.images?.[0]) ? (
+                        <img src={item.productId.imageUrl || item.productId.images[0]} alt="Product" className="w-full h-full object-cover" />
                       ) : (
                         <Package size={18} className="text-gray-400" />
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-bold text-gray-900 dark:text-white truncate">
-                        {item.productId?.name?.en || item.productId?.name || 'Product Item'}
+                        {item.productId?.title || item.productId?.titleKm || item.productId?.name?.en || item.productId?.name || 'Product Item'}
                       </p>
                       <p className="text-[11px] text-gray-500 dark:text-gray-400">
                         Qty: {item.quantity} {item.selectedVariants ? `• ${Object.values(item.selectedVariants).join(', ')}` : ''}

@@ -45,23 +45,22 @@ export const getNotifications = async (req, res) => {
       });
 
       // 3. Check for low stock products
-      const lowStockProducts = await Product.find({ 
+      const lowStockProducts = await Product.find({
         storeId: store._id,
         stock: { $lte: 5, $gte: 0 },
-        isActive: true 
-      }).limit(5);
+      }).sort({ stock: 1 }).limit(5);
 
       lowStockProducts.forEach((product) => {
-        const prodName = product.name?.en || product.name || 'Product';
+        const prodName = product.title || product.titleKm || 'Product';
         notifications.push({
           id: `stock_${product._id}`,
           type: 'stock',
           title: product.stock === 0 ? 'Out of Stock Alert' : 'Low Stock Alert',
-          message: product.stock === 0 
-            ? `"${prodName}" is completely out of stock.` 
+          message: product.stock === 0
+            ? `"${prodName}" is completely out of stock.`
             : `"${prodName}" has only ${product.stock} units remaining.`,
           time: product.updatedAt || product.createdAt,
-          link: '/admin/products',
+          link: '/admin/inventory',
         });
       });
 

@@ -8,13 +8,14 @@ export interface CartItem {
   titleKm?: string;
   price: number;
   quantity: number;
+  stock?: number;
   imageUrl?: string;
   selectedVariants?: Record<string, string>;
 }
 
 interface CartState {
   items: CartItem[];
-  addItem: (item: Omit<CartItem, 'cartItemId'>) => void;
+  addItem: (item: Omit<CartItem, 'cartItemId'>) => boolean;
   removeItem: (cartItemId: string) => void;
   updateQuantity: (cartItemId: string, quantity: number) => void;
   clearCart: () => void;
@@ -48,24 +49,51 @@ export const useCartStore = create<CartState>()(
         const items = get().items;
         const cartItemId = generateCartItemId(item.productId, item.selectedVariants);
         const existingItem = items.find((i) => i.cartItemId === cartItemId);
-        
+        const currentProductQty = items
+          .filter((i) => i.productId === item.productId)
+          .reduce((sum, i) => sum + i.quantity, 0);
+
+        if (item.stock !== undefined) {
+          if (item.stock <= 0 || currentProductQty + item.quantity > item.stock) {
+            return false;
+          }
+        }
+
         if (existingItem) {
           set({
             items: items.map((i) =>
-              i.cartItemId === cartItemId ? { ...i, quantity: i.quantity + item.quantity } : i
+              i.cartItemId === cartItemId
+                ? { ...i, quantity: i.quantity + item.quantity, stock: item.stock ?? i.stock }
+                : i.productId === item.productId && item.stock !== undefined
+                ? { ...i, stock: item.stock }
+                : i
             ),
           });
         } else {
           set({ items: [...items, { ...item, cartItemId }] });
         }
+        return true;
       },
       removeItem: (cartItemId) => {
         set({ items: get().items.filter((i) => i.cartItemId !== cartItemId) });
       },
       updateQuantity: (cartItemId, quantity) => {
+        const items = get().items;
+        const target = items.find((i) => i.cartItemId === cartItemId);
+        if (!target) return;
+
+        let nextQuantity = Math.max(1, quantity);
+        if (target.stock !== undefined) {
+          const otherVariantsQty = items
+            .filter((i) => i.productId === target.productId && i.cartItemId !== cartItemId)
+            .reduce((sum, i) => sum + i.quantity, 0);
+          const maxForThisItem = Math.max(1, target.stock - otherVariantsQty);
+          nextQuantity = Math.min(nextQuantity, maxForThisItem);
+        }
+
         set({
-          items: get().items.map((i) =>
-            i.cartItemId === cartItemId ? { ...i, quantity } : i
+          items: items.map((i) =>
+            i.cartItemId === cartItemId ? { ...i, quantity: nextQuantity } : i
           ),
         });
       },

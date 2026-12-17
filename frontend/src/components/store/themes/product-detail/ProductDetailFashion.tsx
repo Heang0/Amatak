@@ -10,6 +10,7 @@ import {
   RotateCcw, Sparkles, Bookmark, ChevronDown, ArrowLeft
 } from 'lucide-react';
 import ProductCard from '@/components/store/ProductCard';
+import ProductSalePrice from '@/components/store/ProductSalePrice';
 import { useRouter } from 'next/navigation';
 
 // --- Toast Component ---
@@ -140,7 +141,11 @@ export default function ProductDetailFashion({
     setSelectedVariants(prev => ({ ...prev, [variantName]: option }));
   };
 
+  const isOutOfStock = (product.stock ?? 0) <= 0;
+  const maxStock = product.stock ?? 0;
+
   const handleAddToCart = () => {
+    if (isOutOfStock) return;
     if (product.variants && product.variants.length > 0) {
       const missing = product.variants.find((v: any) => !selectedVariants[v.name]);
       if (missing) {
@@ -148,15 +153,20 @@ export default function ProductDetailFashion({
         return;
       }
     }
-    addItem({
+    const added = addItem({
       productId: product._id,
       title: product.title,
       titleKm: product.titleKm,
       price: product.price,
       quantity,
+      stock: product.stock,
       imageUrl: product.imageUrl,
       selectedVariants,
     });
+    if (!added) {
+      alert(isKm ? `អស់កំណត់ស្តុកហើយ (មានតែ ${maxStock})` : `Only ${maxStock} available in stock.`);
+      return;
+    }
     showToast();
   };
 
@@ -289,12 +299,10 @@ export default function ProductDetailFashion({
             
             {/* Title & Price */}
             <div className="pb-4 mb-4 border-b border-gray-100 dark:border-white/[0.06]">
-              <h1 className="text-lg sm:text-xl font-bold uppercase tracking-wider text-gray-900 dark:text-white mb-2 leading-tight">
+              <h1 className="text-lg sm:text-xl font-bold uppercase tracking-wider mb-2 leading-tight text-gray-900 dark:text-white">
                 {productTitle}
               </h1>
-              <p className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white">
-                ${Number(product.price ?? 0).toFixed(2)}
-              </p>
+              <ProductSalePrice price={product.price} originalPrice={product.originalPrice} discountPercentage={product.discountPercentage} priceClassName="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white" locale={locale} />
             </div>
 
             {/* Variants Selection (Color & Size) */}
@@ -362,8 +370,9 @@ export default function ProductDetailFashion({
                   </button>
                   <span className="w-8 text-center font-bold text-xs">{quantity}</span>
                   <button 
-                    onClick={() => setQuantity(quantity + 1)} 
-                    className="p-1 text-gray-500 hover:text-black dark:hover:text-white"
+                    onClick={() => setQuantity(maxStock > 0 ? Math.min(maxStock, quantity + 1) : 1)}
+                    disabled={isOutOfStock || quantity >= maxStock}
+                    className="p-1 text-gray-500 hover:text-black dark:hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
                     aria-label="Increase"
                   >
                     <Plus size={13} />
@@ -373,11 +382,11 @@ export default function ProductDetailFashion({
                 {/* Primary ADD TO BAG Action */}
                 <button
                   onClick={handleAddToCart}
-                  className={`flex-1 h-11 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-black text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} transition-all flex items-center justify-center gap-2 active:scale-98 shadow-sm rounded-none`}
-                  style={{ backgroundColor: primaryColor || undefined, borderColor: primaryColor || undefined }}
+                  disabled={isOutOfStock}
+                  className={`flex-1 h-11 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-black text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} transition-all flex items-center justify-center gap-2 active:scale-98 shadow-sm rounded-none disabled:opacity-50 disabled:cursor-not-allowed`}
                 >
                   <ShoppingBag size={14} />
-                  <span>{text.addToCart}</span>
+                  <span>{isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'OUT OF STOCK') : text.addToCart}</span>
                 </button>
               </div>
             </div>

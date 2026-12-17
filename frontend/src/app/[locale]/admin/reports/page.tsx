@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { DollarSign, ShoppingCart, TrendingUp, Download, Package } from 'lucide-react';
+import { getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 
 export default function ReportsPage() {
   const t = useTranslations('Dashboard');
@@ -14,12 +15,20 @@ export default function ReportsPage() {
   const isKm = params?.locale === 'km';
   
   const [days, setDays] = useState(7);
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<any>(() => (user?._id ? getCachedAdminData(`reports:${user._id}:7`) : null));
+  const [loading, setLoading] = useState(() => !(user?._id && getCachedAdminData(`reports:${user._id}:7`)));
 
   useEffect(() => {
-    const fetchReportsData = async () => {
+    const cacheKey = user?._id ? `reports:${user._id}:${days}` : '';
+    const cached = cacheKey ? getCachedAdminData(cacheKey) : null;
+    if (cached) {
+      setData(cached);
+      setLoading(false);
+    } else {
       setLoading(true);
+    }
+
+    const fetchReportsData = async () => {
       try {
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/analytics?days=${days}`, {
           headers: { Authorization: `Bearer ${user?.token}` }
@@ -27,6 +36,7 @@ export default function ReportsPage() {
         if (res.ok) {
           const json = await res.json();
           setData(json);
+          if (cacheKey) setCachedAdminData(cacheKey, json);
         }
       } catch (err) {
         console.error('Failed to fetch reports data', err);

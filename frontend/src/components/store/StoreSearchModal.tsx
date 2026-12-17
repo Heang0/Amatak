@@ -3,7 +3,10 @@
 import { useState, useEffect } from 'react';
 import { X, Search, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname, useParams } from 'next/navigation';
+import { usePathname, useParams, useSearchParams } from 'next/navigation';
+import { useResolvedThemeStyle, appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
+import { getDiscountedPrice } from '@/lib/productPricing';
+import ProductSalePrice from '@/components/store/ProductSalePrice';
 
 interface Product {
   _id: string;
@@ -12,6 +15,7 @@ interface Product {
   slug: string;
   imageUrl: string;
   price: number;
+  discountPercentage?: number;
 }
 
 export default function StoreSearchModal({ 
@@ -19,19 +23,24 @@ export default function StoreSearchModal({
   onClose, 
   slug, 
   locale, 
-  primaryColor 
+  primaryColor,
+  themeStyle,
 }: { 
   isOpen: boolean; 
   onClose: () => void; 
   slug: string; 
   locale: string; 
-  primaryColor: string; 
+  primaryColor: string;
+  themeStyle?: string;
 }) {
   const [query, setQuery] = useState('');
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
   const pathname = usePathname();
   const params = useParams();
+  const searchParams = useSearchParams();
+  const resolvedTheme = useResolvedThemeStyle(slug, themeStyle);
+  const isSoftRounded = resolvedTheme === 'soft-rounded';
 
   const isPathRouting = pathname?.includes('/store/');
   const basePath = isPathRouting && params?.slug ? `/${locale}/store/${params.slug}` : `/${locale}`;
@@ -80,7 +89,9 @@ export default function StoreSearchModal({
       onClick={onClose}
     >
       <div 
-        className="w-full max-w-2xl bg-white dark:bg-[#111318] rounded-none border border-gray-200 dark:border-white/[0.1] shadow-2xl overflow-hidden flex flex-col max-h-[80vh] animate-in slide-in-from-top-4 duration-300"
+        className={`w-full max-w-2xl bg-white dark:bg-[#111318] border border-gray-200 dark:border-white/[0.1] overflow-hidden flex flex-col max-h-[80vh] animate-in slide-in-from-top-4 duration-300 ${
+          isSoftRounded ? 'rounded-[20px]' : 'rounded-none shadow-2xl'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Bar Header */}
@@ -130,12 +141,12 @@ export default function StoreSearchModal({
                   return (
                     <Link 
                       key={product._id} 
-                      href={`${basePath}/product/${product.slug || product._id}`}
+                      href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)}
                       onClick={onClose}
-                      className="flex items-center gap-4 py-3 group hover:bg-gray-50 dark:hover:bg-white/[0.03] px-2 rounded-none transition-colors"
+                      className={`flex items-center gap-4 py-3 group hover:bg-gray-50 dark:hover:bg-white/[0.03] px-2 transition-colors ${isSoftRounded ? 'rounded-2xl' : 'rounded-none'}`}
                     >
-                      {/* Product Thumbnail (Square & Sharp Corners) */}
-                      <div className="w-14 h-14 shrink-0 bg-stone-100 dark:bg-stone-900 rounded-none overflow-hidden border border-gray-200 dark:border-white/[0.08]">
+                      {/* Product Thumbnail */}
+                      <div className={`w-14 h-14 shrink-0 bg-stone-100 dark:bg-stone-900 overflow-hidden border border-gray-200 dark:border-white/[0.08] ${isSoftRounded ? 'rounded-xl' : 'rounded-none'}`}>
                         {product.imageUrl ? (
                           <img 
                             src={product.imageUrl.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} 
@@ -152,9 +163,13 @@ export default function StoreSearchModal({
                         <h4 className={`text-xs sm:text-sm font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} text-gray-900 dark:text-white line-clamp-1 group-hover:text-black dark:group-hover:text-white`}>
                           {title}
                         </h4>
-                        <p className="text-xs font-extrabold text-gray-900 dark:text-white mt-1">
-                          ${Number(product.price ?? 0).toFixed(2)}
-                        </p>
+                        <ProductSalePrice
+                          price={getDiscountedPrice(product.price, product.discountPercentage)}
+                          originalPrice={product.price}
+                          discountPercentage={product.discountPercentage}
+                          priceClassName="text-xs font-extrabold text-gray-900 dark:text-white mt-1"
+                          locale={locale}
+                        />
                       </div>
 
                       <ArrowRight size={14} className="text-gray-300 dark:text-gray-600 group-hover:text-black dark:group-hover:text-white group-hover:translate-x-0.5 transition-all" />

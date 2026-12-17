@@ -1,5 +1,6 @@
 import Store from '../models/Store.js';
 import Order from '../models/Order.js';
+import { aggregateStoreCustomers } from '../utils/customerUtils.js';
 
 // @desc    Get all stores (Superadmin) or User's stores (Store Admin)
 // @route   GET /api/stores
@@ -67,7 +68,7 @@ const createStore = async (req, res) => {
 // @route   PUT /api/stores/:id/payment-settings
 // @access  Private (Store owner)
 const updatePaymentSettings = async (req, res) => {
-  const { bakongId, bakongName, currency } = req.body;
+  const { bakongId, bakongName, currency, cutluyPaymentLink, khpayPaywayLink } = req.body;
 
   try {
     const store = await Store.findById(req.params.id).populate('plan.planId');
@@ -77,10 +78,10 @@ const updatePaymentSettings = async (req, res) => {
         return res.status(403).json({ message: 'Not authorized to update this store' });
       }
 
-      // Check if store is on Free plan and restrict Bakong
+      // Check if store is on Free plan and restrict payment settings
       const isFreePlan = store.plan?.planId?.name === 'Free';
-      if (bakongId && isFreePlan) {
-        return res.status(403).json({ message: 'Bakong payments are only available on Pro and Premium plans.' });
+      if ((bakongId || cutluyPaymentLink || khpayPaywayLink) && isFreePlan) {
+        return res.status(403).json({ message: 'Payment links are only available on Pro and Premium plans.' });
       }
 
       // Validation for Bakong ID ending with @bkrt or @wing
@@ -88,10 +89,54 @@ const updatePaymentSettings = async (req, res) => {
         return res.status(400).json({ message: 'Bakong ID must end with @bkrt or @wing' });
       }
 
+      const existingPaymentSettings = store.paymentSettings || {};
+      let normalizedCutluyPaymentLink = existingPaymentSettings.cutluyPaymentLink;
+      let normalizedKhpayPaywayLink = existingPaymentSettings.khpayPaywayLink;
+      if (cutluyPaymentLink !== undefined) {
+        if (typeof cutluyPaymentLink !== 'string') {
+          return res.status(400).json({ message: 'CutLuy payment link must be a URL.' });
+        }
+        normalizedCutluyPaymentLink = cutluyPaymentLink.trim();
+        if (normalizedCutluyPaymentLink.length > 2048) {
+          return res.status(400).json({ message: 'CutLuy payment link must be 2048 characters or fewer.' });
+        }
+        if (normalizedCutluyPaymentLink) {
+          try {
+            const paymentLink = new URL(normalizedCutluyPaymentLink);
+            if (paymentLink.protocol !== 'https:' || paymentLink.username || paymentLink.password) {
+              return res.status(400).json({ message: 'CutLuy payment link must be a valid HTTPS URL.' });
+            }
+          } catch {
+            return res.status(400).json({ message: 'CutLuy payment link must be a valid HTTPS URL.' });
+          }
+        }
+      }
+      if (khpayPaywayLink !== undefined) {
+        if (typeof khpayPaywayLink !== 'string') {
+          return res.status(400).json({ message: 'ABA PayWay merchant link must be a URL.' });
+        }
+        normalizedKhpayPaywayLink = khpayPaywayLink.trim();
+        if (normalizedKhpayPaywayLink.length > 2048) {
+          return res.status(400).json({ message: 'ABA PayWay merchant link must be 2048 characters or fewer.' });
+        }
+        if (normalizedKhpayPaywayLink) {
+          try {
+            const paywayLink = new URL(normalizedKhpayPaywayLink);
+            if (paywayLink.protocol !== 'https:' || paywayLink.username || paywayLink.password) {
+              return res.status(400).json({ message: 'ABA PayWay merchant link must be a valid HTTPS URL.' });
+            }
+          } catch {
+            return res.status(400).json({ message: 'ABA PayWay merchant link must be a valid HTTPS URL.' });
+          }
+        }
+      }
+
       store.paymentSettings = {
-        bakongId: bakongId || store.paymentSettings.bakongId,
-        bakongName: bakongName || store.paymentSettings.bakongName,
-        currency: currency || store.paymentSettings.currency,
+        bakongId: bakongId || existingPaymentSettings.bakongId,
+        bakongName: bakongName || existingPaymentSettings.bakongName,
+        currency: currency || existingPaymentSettings.currency || 'USD',
+        cutluyPaymentLink: normalizedCutluyPaymentLink,
+        khpayPaywayLink: normalizedKhpayPaywayLink,
       };
 
       const updatedStore = await store.save();
@@ -137,10 +182,28 @@ const updateStore = async (req, res) => {
       store.slug = slug || store.slug;
       store.category = category || store.category;
       if (branding) {
-        store.branding = {
-          ...(store.branding?.toObject ? store.branding.toObject() : store.branding),
-          ...branding,
-        };
+        if (branding.bannerUrls !== undefined) {
+          if (
+            !Array.isArray(branding.bannerUrls) ||
+            branding.bannerUrls.length > 3 ||
+            branding.bannerUrls.some((url) => typeof url !== 'string')
+          ) {
+            return res.status(400).json({ message: 'A store can have up to 3 banner images.' });
+          }
+
+          const bannerUrls = branding.bannerUrls.map((url) => url.trim()).filter(Boolean);
+          store.branding = {
+            ...(store.branding?.toObject ? store.branding.toObject() : store.branding),
+            ...branding,
+            bannerUrls,
+            bannerUrl: branding.bannerUrl !== undefined ? branding.bannerUrl : (bannerUrls[0] || ''),
+          };
+        } else {
+          store.branding = {
+            ...(store.branding?.toObject ? store.branding.toObject() : store.branding),
+            ...branding,
+          };
+        }
       }
       if (contact) {
         store.contact = {
@@ -196,50 +259,7 @@ const getStoreCustomers = async (req, res) => {
       return res.status(403).json({ message: 'Not authorized' });
     }
 
-    // Aggregate orders to get unique customers
-    const orders = await Order.find({ storeId: req.params.id, paymentStatus: 'PAID' }).populate('customerId', 'name email phone profilePic createdAt');
-    
-    const customerMap = new Map();
-
-    orders.forEach(order => {
-      let key, name, email, phone, isGuest, joinedAt;
-
-      if (order.customerId) {
-        key = order.customerId._id.toString();
-        name = order.customerId.name;
-        email = order.customerId.email;
-        phone = order.customerId.phone || order.guestInfo?.phone; // fallback to guest phone if needed
-        isGuest = false;
-        joinedAt = order.customerId.createdAt;
-      } else {
-        // Guest customer
-        key = order.guestInfo?.phone || order.guestInfo?.name || `guest-${order._id}`;
-        name = order.guestInfo?.name || 'Guest Customer';
-        email = '';
-        phone = order.guestInfo?.phone || '';
-        isGuest = true;
-        joinedAt = order.createdAt;
-      }
-
-      if (customerMap.has(key)) {
-        const existing = customerMap.get(key);
-        existing.totalOrders += 1;
-        existing.totalSpent += order.totalAmount;
-      } else {
-        customerMap.set(key, {
-          id: key,
-          name,
-          email,
-          phone,
-          isGuest,
-          joinedAt,
-          totalOrders: 1,
-          totalSpent: order.totalAmount
-        });
-      }
-    });
-
-    const customers = Array.from(customerMap.values()).sort((a, b) => b.totalSpent - a.totalSpent);
+    const customers = await aggregateStoreCustomers(req.params.id);
     res.json(customers);
   } catch (error) {
     res.status(500).json({ message: error.message });

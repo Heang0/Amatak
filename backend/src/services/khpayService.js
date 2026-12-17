@@ -1,0 +1,127 @@
+const getKhpayApiUrl = () => (process.env.KHPAY_API_URL || 'https://khpay.site/api/v1').replace(/\/+$/, '');
+
+const khpayRequest = async (path, { method = 'GET', body, idempotencyKey } = {}) => {
+  const apiKey = process.env.KHPAY_API_KEY;
+  if (!apiKey) {
+    const error = new Error('KHPAY_API_KEY is not configured on the backend.');
+    error.statusCode = 503;
+    throw error;
+  }
+
+  const headers = {
+    Authorization: `Bearer ${apiKey}`,
+    Accept: 'application/json',
+  };
+
+  const options = { method, headers };
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(body);
+  }
+  if (idempotencyKey) {
+    headers['Idempotency-Key'] = idempotencyKey;
+  }
+
+  const response = await fetch(`${getKhpayApiUrl()}${path}`, options);
+  const responseText = await response.text();
+  let responseData;
+
+  try {
+    responseData = responseText ? JSON.parse(responseText) : {};
+  } catch {
+    responseData = {};
+  }
+
+  if (!response.ok || responseData.success === false) {
+    const error = new Error(responseData.error || `KHPay request failed (${response.status}).`);
+    error.statusCode = response.status;
+    error.code = responseData.error_code;
+    throw error;
+  }
+
+  return responseData.data ?? responseData;
+};
+
+const normalizePaywayLink = (value) => {
+  const url = new URL(value);
+  url.hash = '';
+  return url.toString().replace(/\/+$/, '');
+};
+
+export const getKhpayMerchantForLink = async (paywayLink) => {
+  const merchants = await khpayRequest('/merchants');
+  if (!Array.isArray(merchants)) {
+    throw new Error('KHPay returned an invalid merchant list.');
+  }
+
+  const expectedLink = normalizePaywayLink(paywayLink);
+  const merchant = merchants.find((entry) => {
+    if (!entry?.id || !entry?.payway_link) return false;
+    try {
+      return normalizePaywayLink(entry.payway_link) === expectedLink;
+    } catch {
+      return false;
+    }
+  });
+
+  if (!merchant) {
+    const error = new Error('This ABA PayWay link is not added to your KHPay merchant accounts.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (merchant.cache_ready === false) {
+    const error = new Error('This KHPay merchant is not connected yet. Connect it from the KHPay dashboard.');
+    error.statusCode = 422;
+    throw error;
+  }
+
+  return merchant;
+};
+
+export const generateKhpayPayment = async ({
+  amount,
+  currency,
+  note,
+  merchantId,
+  metadata,
+  idempotencyKey,
+}) => {
+  const payment = await khpayRequest('/qr/generate', {
+    method: 'POST',
+    idempotencyKey,
+    body: {
+      amount: Number(amount.toFixed(2)),
+      currency,
+      note,
+      merchant_id: merchantId,
+      metadata,
+    },
+  });
+
+  if (!payment.transaction_id || !payment.payment_url) {
+    throw new Error('KHPay did not return a transaction ID and hosted payment URL.');
+  }
+
+  let paymentUrl;
+  try {
+    paymentUrl = new URL(payment.payment_url);
+  } catch {
+    throw new Error('KHPay returned an invalid hosted payment URL.');
+  }
+  if (paymentUrl.protocol !== 'https:') {
+    throw new Error('KHPay returned a non-HTTPS hosted payment URL.');
+  }
+
+  return payment;
+};
+
+export const checkKhpayPaymentStatus = async (transactionId) => {
+  return khpayRequest(`/qr/check/${encodeURIComponent(transactionId)}`);
+};
+
+export const expireKhpayPayment = async (transactionId) => {
+  return khpayRequest(`/qr/expire/${encodeURIComponent(transactionId)}`, {
+    method: 'POST',
+  });
+};

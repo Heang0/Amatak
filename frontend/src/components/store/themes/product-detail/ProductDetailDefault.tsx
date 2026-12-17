@@ -10,6 +10,7 @@ import {
   RotateCcw, Sparkles, Bookmark, ChevronDown, ArrowLeft
 } from 'lucide-react';
 import ProductCard from '@/components/store/ProductCard';
+import ProductSalePrice from '@/components/store/ProductSalePrice';
 import { useRouter } from 'next/navigation';
 
 // --- Toast Component ---
@@ -140,7 +141,11 @@ export default function ProductDetailDefault({
     setSelectedVariants(prev => ({ ...prev, [variantName]: option }));
   };
 
+  const isOutOfStock = (product.stock ?? 0) <= 0;
+  const maxStock = product.stock ?? 0;
+
   const handleAddToCart = () => {
+    if (isOutOfStock) return;
     if (product.variants && product.variants.length > 0) {
       const missing = product.variants.find((v: any) => !selectedVariants[v.name]);
       if (missing) {
@@ -148,15 +153,20 @@ export default function ProductDetailDefault({
         return;
       }
     }
-    addItem({
+    const added = addItem({
       productId: product._id,
       title: product.title,
       titleKm: product.titleKm,
       price: product.price,
       quantity,
+      stock: product.stock,
       imageUrl: product.imageUrl,
       selectedVariants,
     });
+    if (!added) {
+      alert(isKm ? `អស់កំណត់ស្តុកហើយ (មានតែ ${maxStock})` : `Only ${maxStock} available in stock.`);
+      return;
+    }
     showToast();
   };
 
@@ -196,7 +206,7 @@ export default function ProductDetailDefault({
             
             {/* Gallery */}
             <div className="lg:col-span-6 flex flex-col gap-4">
-              <div className="w-full aspect-[4/5] bg-white dark:bg-white/5 rounded-3xl relative overflow-hidden shadow-sm border border-gray-100 dark:border-white/5">
+              <div className="w-full aspect-square bg-white dark:bg-white/5 rounded-3xl relative overflow-hidden shadow-sm border border-gray-100 dark:border-white/5">
                 <img src={imagesList[currentImageIndex]} alt={productTitle} className="w-full h-full object-cover" />
                 {imagesList.length > 1 && (
                   <>
@@ -224,7 +234,7 @@ export default function ProductDetailDefault({
             <div className="lg:col-span-6 flex flex-col pt-2 sm:pt-4">
               <div className="pb-5 sm:pb-6 mb-5 sm:mb-6 border-b border-gray-200 dark:border-white/10">
                 <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-2 sm:mb-3 tracking-tight">{productTitle}</h1>
-                <p className="text-xl sm:text-3xl font-extrabold" style={{ color: primaryColor || undefined }}>${Number(product.price ?? 0).toFixed(2)}</p>
+                <ProductSalePrice price={product.price} originalPrice={product.originalPrice} discountPercentage={product.discountPercentage} priceClassName="text-xl sm:text-3xl font-extrabold text-gray-900 dark:text-white" locale={locale} />
               </div>
 
               {product.variants && product.variants.length > 0 && (
@@ -257,10 +267,10 @@ export default function ProductDetailDefault({
                 <div className="flex items-center justify-between sm:justify-start bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 h-14 px-4 sm:px-2 rounded-2xl shadow-sm w-full sm:w-auto shrink-0">
                   <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-10 h-10 flex items-center justify-center bg-gray-50 dark:bg-white/5 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition-colors active:scale-95"><Minus size={18} strokeWidth={2.5} /></button>
                   <span className="flex-1 sm:flex-none w-auto sm:w-12 text-center font-bold text-lg text-gray-900 dark:text-white">{quantity}</span>
-                  <button onClick={() => setQuantity(quantity + 1)} className="w-10 h-10 flex items-center justify-center bg-gray-50 dark:bg-white/5 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition-colors active:scale-95"><Plus size={18} strokeWidth={2.5} /></button>
+                  <button onClick={() => setQuantity(maxStock > 0 ? Math.min(maxStock, quantity + 1) : 1)} disabled={isOutOfStock || quantity >= maxStock} className="w-10 h-10 flex items-center justify-center bg-gray-50 dark:bg-white/5 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"><Plus size={18} strokeWidth={2.5} /></button>
                 </div>
-                <button onClick={handleAddToCart} className="w-full sm:flex-1 h-14 bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-sm font-bold flex items-center justify-center gap-3 rounded-2xl transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]" style={{ backgroundColor: primaryColor || undefined }}>
-                  <ShoppingBag size={20} strokeWidth={2.5} /> {text.addToCart}
+                <button onClick={handleAddToCart} disabled={isOutOfStock} className="w-full sm:flex-1 h-14 bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-sm font-bold flex items-center justify-center gap-3 rounded-2xl transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0">
+                  <ShoppingBag size={20} strokeWidth={2.5} /> {isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'OUT OF STOCK') : text.addToCart}
                 </button>
               </div>
 

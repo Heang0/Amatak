@@ -19,17 +19,21 @@ export default function StoreSplashScreen({
   slug,
   hasSeenSplash,
 }: StoreSplashScreenProps) {
-  const [visible, setVisible] = useState(!hasSeenSplash);
+  const [visible, setVisible] = useState(false);
   const [phase, setPhase] = useState<'in' | 'hold' | 'out'>('in');
 
   useEffect(() => {
     // Only show splash screen if the app is running as a PWA (standalone mode)
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true;
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      ('standalone' in window.navigator && window.navigator.standalone === true);
 
     if (!isStandalone || hasSeenSplash) {
       setVisible(false);
       return;
     }
+
+    setVisible(true);
 
     // Set cookie so the server knows next time
     const key = `splash_shown_${slug}`;
@@ -48,7 +52,7 @@ export default function StoreSplashScreen({
       clearTimeout(outTimer);
       clearTimeout(hideTimer);
     };
-  }, [slug]);
+  }, [slug, hasSeenSplash]);
 
   if (!visible) return null;
 

@@ -54,6 +54,9 @@ export default function StoreCustomerAuthDefault({ primaryColor, themeStyle, isK
           role: data.role,
           token: data.token,
           profilePic: data.profilePic,
+          phone: data.phone,
+          address: data.address,
+          addresses: data.addresses,
         });
       }, 1000);
       
@@ -79,6 +82,9 @@ export default function StoreCustomerAuthDefault({ primaryColor, themeStyle, isK
             role: response.role,
             token: response.token,
             profilePic: response.profilePic,
+            phone: response.phone,
+            address: response.address,
+            addresses: response.addresses,
           });
         }, 1000);
         setLoading(false);
@@ -107,6 +113,9 @@ export default function StoreCustomerAuthDefault({ primaryColor, themeStyle, isK
           role: data.role,
           token: data.token,
           profilePic: data.profilePic,
+          phone: data.phone,
+          address: data.address,
+          addresses: data.addresses,
         });
       }, 1000);
       
@@ -116,22 +125,20 @@ export default function StoreCustomerAuthDefault({ primaryColor, themeStyle, isK
     }
   };
 
-  const inputClass = `w-full px-4 py-3 rounded-none bg-white dark:bg-[#111318] border text-xs sm:text-sm font-medium focus:outline-none transition-colors ${
-    'default' === 'neo-brutalism' 
-      ? 'border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] focus:shadow-none focus:translate-x-[4px] focus:translate-y-[4px]' 
-      : 'border-gray-200 dark:border-white/10 focus:border-black dark:focus:border-white'
+  const isSoftRounded = themeStyle === 'soft-rounded';
+
+  const inputClass = `w-full px-4 py-3 bg-white dark:bg-[#111318] border text-xs sm:text-sm font-medium focus:outline-none transition-colors ${
+    isSoftRounded
+      ? 'rounded-2xl border-gray-200 dark:border-white/15 focus:border-gray-900 dark:focus:border-white'
+      : 'rounded-none border-gray-200 dark:border-white/10 focus:border-black dark:focus:border-white'
   }`;
 
-  const buttonClass = `w-full py-3.5 px-4 text-xs font-bold uppercase tracking-widest text-center transition-all rounded-none ${
-    'default' === 'neo-brutalism'
-      ? 'border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] active:shadow-none active:translate-x-[4px] active:translate-y-[4px] text-black bg-[#f0f0f0]'
-      : 'bg-black text-white dark:bg-white dark:text-black hover:opacity-90 active:scale-[0.98]'
+  const buttonClass = `w-full py-3.5 px-4 text-xs font-bold uppercase tracking-widest text-center transition-all bg-black text-white dark:bg-white dark:text-black hover:opacity-90 active:scale-[0.98] ${
+    isSoftRounded ? 'rounded-full' : 'rounded-none'
   }`;
 
-  const googleButtonClass = `w-full py-3.5 px-4 text-xs font-bold uppercase tracking-widest text-center transition-all flex items-center justify-center gap-3 bg-white dark:bg-black text-gray-900 dark:text-white rounded-none ${
-    'default' === 'neo-brutalism'
-      ? 'border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] active:shadow-none active:translate-x-[4px] active:translate-y-[4px]'
-      : 'border border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5 active:scale-[0.98]'
+  const googleButtonClass = `w-full py-3.5 px-4 text-xs font-bold uppercase tracking-widest text-center transition-all flex items-center justify-center gap-3 bg-white dark:bg-black text-gray-900 dark:text-white border border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5 active:scale-[0.98] ${
+    isSoftRounded ? 'rounded-full' : 'rounded-none'
   }`;
 
   if (success) {
@@ -197,6 +204,9 @@ export default function StoreCustomerAuthDefault({ primaryColor, themeStyle, isK
                   role: data.role,
                   token: data.token,
                   profilePic: data.profilePic,
+                  phone: data.phone,
+                  address: data.address,
+                  addresses: data.addresses,
                 });
               }, 1000);
             }}

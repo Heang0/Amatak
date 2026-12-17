@@ -2,11 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
-import { Check, Palette, Save, Lock, Sparkles, Shirt, Sparkle, Laptop, Layers } from 'lucide-react';
+import { Check, Save, Lock, Shirt, Smartphone } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useBaseDomain } from '@/lib/hooks/useBaseDomain';
 import { useTranslations, useLocale } from 'next-intl';
+import { getMyStore } from '@/lib/cache/adminCache';
 
 function AdminToast({ message, visible }: { message: string; visible: boolean }) {
   return (
@@ -23,7 +23,6 @@ function AdminToast({ message, visible }: { message: string; visible: boolean })
 
 export default function ThemeCustomizer() {
   const user = useAuthStore((state) => state.user);
-  const router = useRouter();
   const baseDomain = useBaseDomain();
   const t = useTranslations('AdminTheme');
   const locale = useLocale();
@@ -39,25 +38,21 @@ export default function ThemeCustomizer() {
 
   useEffect(() => {
     const fetchStore = async () => {
+      if (!user?.token || !user?._id) return;
       try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores`, {
-          headers: { Authorization: `Bearer ${user?.token}` }
-        });
-        const stores = await res.json();
-        const myStore = Array.isArray(stores) && stores.length > 0
-          ? (stores.find((s: any) => String(s.ownerId?._id || s.ownerId) === String(user?._id)) || stores[0])
-          : null;
+        const myStore = await getMyStore(user.token, user._id);
         if (myStore) {
           setStoreId(myStore._id);
           setStoreSlug(myStore.slug);
-          setThemeStyle(myStore.branding?.themeStyle || 'fashion-editorial');
+          const savedTheme = myStore.branding?.themeStyle;
+          setThemeStyle(savedTheme === 'soft-rounded' ? 'soft-rounded' : 'fashion-editorial');
           setPrimaryColor(myStore.branding?.primaryColor || '#111111');
         }
       } catch (err) {
         console.error('Error fetching store', err);
       }
     };
-    if (user?.token) fetchStore();
+    fetchStore();
   }, [user]);
 
   const handleSave = async () => {
@@ -99,6 +94,7 @@ export default function ThemeCustomizer() {
       });
 
       if (res.ok) {
+        window.dispatchEvent(new Event('storeUpdated'));
         setToastVisible(true);
         setTimeout(() => setToastVisible(false), 3500);
       } else {
@@ -158,29 +154,14 @@ export default function ThemeCustomizer() {
       badgeColor: 'bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-200'
     },
     {
-      id: 'skincare-clean',
-      name: isKm ? 'គ្រឿងសម្អាង & ថែស្បែក (Skincare & Beauty)' : 'Clean Skincare & Cosmetics',
-      desc: isKm ? 'រចនាប័ទ្មស្រទន់ សុខភាព និងសម្រស់ ជាមួយកាតមូលបែបសរីរាង្គ' : 'Soft organic pastel aesthetic tailored for beauty, serums, lotions, and wellness products.',
-      tag: isKm ? 'សម្រាប់គ្រឿងសម្អាង' : 'Best for Skincare',
-      icon: <Sparkle size={18} className="text-pink-500" />,
-      badgeColor: 'bg-pink-100 text-pink-700 dark:bg-pink-950/40 dark:text-pink-300'
-    },
-
-    {
-      id: 'neo-brutalism',
-      name: isKm ? 'ស្ទាយយុវវ័យ Streetwear (Neo-Brutalism)' : 'Neo-Brutalism & Streetwear',
-      desc: isKm ? 'រចនាប័ទ្មបន្ទាត់ក្រាស់ និងស្រមោលដិត បែបសិល្បៈយុវវ័យ' : 'Bold high-contrast borders and sharp typography for modern urban streetwear.',
-      tag: isKm ? 'ស្ទាយដិត' : 'Streetwear Style',
-      icon: <Layers size={18} className="text-amber-500" />,
-      badgeColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
-    },
-    {
-      id: 'default',
-      name: isKm ? 'លក់រាយទូទៅ (Modern Retail)' : 'Modern Retail (Classic)',
-      desc: isKm ? 'រចនាប័ទ្មស្តង់ដារសម្រាប់ហាងទំនិញគ្រប់ប្រភេទ' : 'Universal high-converting retail layout for general products and groceries.',
-      tag: isKm ? 'ទូទៅ' : 'Universal',
-      icon: <Sparkles size={18} className="text-emerald-500" />,
-      badgeColor: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+      id: 'soft-rounded',
+      name: isKm ? 'រចនាប័ទ្មទំនើប មូលទន់ (Soft Rounded Minimal)' : 'Modern Soft Rounded (Mobile-First)',
+      desc: isKm
+        ? 'រចនាប័ទ្មស្អាតទំនើប គែមមូលធំ (16px–20px) បន្ទាត់ស្តើង និងរបារទូទាត់រាងគ្រាប់ថ្នាំនៅខាងក្រោម'
+        : 'Clean flat minimalist interface with 16px–20px rounded corners, circular category avatars, stock badges, and sticky pill checkout bar.',
+      tag: isKm ? 'ទំនើប & រហ័សលើទូរស័ព្ទ' : 'Mobile-First Minimal',
+      icon: <Smartphone size={18} className="text-emerald-600 dark:text-emerald-400" />,
+      badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
     }
   ];
 

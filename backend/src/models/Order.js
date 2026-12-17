@@ -66,6 +66,20 @@ const orderSchema = new mongoose.Schema(
     bakongMd5: {
       type: String,
     },
+    khpayTransactionId: {
+      type: String,
+    },
+    khpayMerchantId: {
+      type: String,
+    },
+    paymentCurrency: {
+      type: String,
+      enum: ['USD', 'KHR'],
+      default: 'USD',
+    },
+    paymentUrl: {
+      type: String,
+    },
     qrString: {
       type: String,
     },
@@ -99,6 +113,10 @@ const orderSchema = new mongoose.Schema(
       type: String,
       enum: ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'],
       default: 'PENDING',
+    },
+    stockDeducted: {
+      type: Boolean,
+      default: false,
     },
   },
   {

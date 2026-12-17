@@ -1,6 +1,12 @@
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import Store from '../models/Store.js';
+import { aggregateStoreCustomers } from '../utils/customerUtils.js';
+
+const calcGrowthPercent = (current, previous) => {
+  if (!previous || previous <= 0) return null;
+  return Number((((current - previous) / previous) * 100).toFixed(1));
+};
 
 // @desc    Get store analytics summary & detailed reports
 // @route   GET /api/analytics
@@ -17,26 +23,48 @@ export const getStoreAnalytics = async (req, res) => {
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
 
-    // 1. Calculate Total Revenue (Only PAID or DELIVERED orders in the date range)
-    const paidOrders = await Order.find({ 
-      storeId: store._id, 
+    const prevStartDate = new Date(startDate);
+    prevStartDate.setDate(prevStartDate.getDate() - days);
+
+    // 1. Calculate Total Revenue (Only PAID, non-cancelled orders in the date range)
+    const paidOrders = await Order.find({
+      storeId: store._id,
       paymentStatus: 'PAID',
+      orderStatus: { $ne: 'CANCELLED' },
       createdAt: { $gte: startDate }
     });
-    
-    const totalRevenue = paidOrders.reduce((sum, order) => sum + order.totalAmount, 0);
 
-    // 2. Total Orders Count (Only PAID in the date range)
+    const prevPaidOrders = await Order.find({
+      storeId: store._id,
+      paymentStatus: 'PAID',
+      orderStatus: { $ne: 'CANCELLED' },
+      createdAt: { $gte: prevStartDate, $lt: startDate }
+    }).select('totalAmount');
+
+    const totalRevenue = paidOrders.reduce((sum, order) => sum + order.totalAmount, 0);
+    const prevRevenue = prevPaidOrders.reduce((sum, order) => sum + order.totalAmount, 0);
+
+    // 2. Total Orders Count (Only PAID, non-cancelled in the date range)
     const totalOrders = paidOrders.length;
-    
+    const revenueGrowth = calcGrowthPercent(totalRevenue, prevRevenue);
+    const ordersGrowth = calcGrowthPercent(totalOrders, prevPaidOrders.length);
+
     // Average Order Value (AOV)
     const averageOrderValue = totalOrders > 0 ? (totalRevenue / totalOrders) : 0;
 
     // 3. Total Products Count (Lifetime, not filtered by date)
     const totalProducts = await Product.countDocuments({ storeId: store._id });
 
-    // 4. 5 Most Recent Orders (Only PAID)
-    const recentOrders = await Order.find({ storeId: store._id, paymentStatus: 'PAID' })
+    // 3b. Total Unique Customers (Lifetime, matching /admin/customers)
+    const customers = await aggregateStoreCustomers(store._id);
+    const totalCustomers = customers.length;
+
+    // 4. 5 Most Recent Orders (Only PAID, non-cancelled)
+    const recentOrders = await Order.find({
+      storeId: store._id,
+      paymentStatus: 'PAID',
+      orderStatus: { $ne: 'CANCELLED' },
+    })
       .populate('customerId', 'name email')
       .populate('items.productId', 'title imageUrl')
       .sort({ createdAt: -1 })
@@ -44,12 +72,13 @@ export const getStoreAnalytics = async (req, res) => {
 
     // 5. Chart Data (Group by date over the selected period)
     const dailyRevenue = await Order.aggregate([
-      { 
-        $match: { 
-          storeId: store._id, 
+      {
+        $match: {
+          storeId: store._id,
           paymentStatus: 'PAID',
+          orderStatus: { $ne: 'CANCELLED' },
           createdAt: { $gte: startDate }
-        } 
+        }
       },
       {
         $group: {
@@ -72,24 +101,25 @@ export const getStoreAnalytics = async (req, res) => {
       });
     }
 
-    // 6. Top Selling Products (Aggregation pipeline)
+    // 6. Top Selling Products (Aggregation pipeline using items.quantity)
     const topProductsRaw = await Order.aggregate([
-      { 
-        $match: { 
-          storeId: store._id, 
+      {
+        $match: {
+          storeId: store._id,
           paymentStatus: 'PAID',
+          orderStatus: { $ne: 'CANCELLED' },
           createdAt: { $gte: startDate }
-        } 
+        }
       },
       { $unwind: '$items' },
       {
         $group: {
           _id: '$items.productId',
-          totalQuantitySold: { $sum: '$items.qty' },
-          totalRevenueGenerated: { $sum: { $multiply: ['$items.qty', '$items.price'] } }
+          totalQuantitySold: { $sum: '$items.quantity' },
+          totalRevenueGenerated: { $sum: { $multiply: ['$items.quantity', '$items.price'] } }
         }
       },
-      { $sort: { totalQuantitySold: -1 } }, // Default sorting by quantity sold
+      { $sort: { totalQuantitySold: -1 } },
       { $limit: 10 }
     ]);
 
@@ -99,8 +129,11 @@ export const getStoreAnalytics = async (req, res) => {
     res.json({
       totalRevenue,
       totalOrders,
+      revenueGrowth,
+      ordersGrowth,
       averageOrderValue,
       totalProducts,
+      totalCustomers,
       recentOrders,
       chartData,
       topProducts,

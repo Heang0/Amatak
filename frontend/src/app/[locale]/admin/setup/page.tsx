@@ -42,7 +42,6 @@ export default function StoreSetup() {
   const [step, setStep] = useState(1);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
-  const [bakongId, setBakongId] = useState('');
   const [currency, setCurrency] = useState('USD');
   const [category, setCategory] = useState('General Retail');
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
@@ -117,15 +116,19 @@ export default function StoreSetup() {
       if (!res.ok) throw new Error(data.message || (isKm ? 'ការបង្កើតហាងមិនបានជោគជ័យ' : 'Failed to create store'));
       const storeId = data._id;
 
-      if (bakongId && storeId) {
-        await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeId}/payment-settings`, {
+      if (storeId) {
+        const paymentSettingsResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeId}/payment-settings`, {
           method: 'PUT',
           headers: { 
             'Content-Type': 'application/json',
             Authorization: `Bearer ${user?.token}`
           },
-          body: JSON.stringify({ bakongId, currency }),
+          body: JSON.stringify({ currency }),
         });
+        if (!paymentSettingsResponse.ok) {
+          const paymentSettingsData = await paymentSettingsResponse.json();
+          throw new Error(paymentSettingsData.message || 'Failed to save payment settings');
+        }
       }
 
       setStep(3);
@@ -344,26 +347,9 @@ export default function StoreSetup() {
                 </div>
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="text-sm font-bold text-gray-800 dark:text-gray-200">
-                    Bakong KHQR Account
-                  </label>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-none bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400">
-                    {isKm ? 'មិនបង្ខំ (អាចរំលងបាន)' : 'Optional (Can skip)'}
-                  </span>
-                </div>
-                <input 
-                  type="text" 
-                  value={bakongId} 
-                  onChange={e => setBakongId(e.target.value)}
-                  className="w-full h-[52px] px-4 bg-gray-50 dark:bg-[#050505] border border-gray-200 dark:border-gray-800 rounded-none text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-[#E84C3D] outline-none transition-all text-sm font-medium" 
-                  placeholder="yourname@bkrt" 
-                />
-                <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-                  {isKm ? 'អ្នកអាចរំលង ហើយកំណត់ Bakong KHQR នៅពេលក្រោយនៅក្នុង Store Settings' : 'You can leave this blank and configure Bakong KHQR later in Store Settings'}
-                </p>
-              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {isKm ? 'អ្នកអាចកំណត់តំណ ABA PayWay របស់ KHPay នៅក្នុង Store Settings បន្ទាប់ពីដំឡើងគម្រោងដែលមានសិទ្ធិ។' : 'You can configure the KHPay ABA PayWay merchant link in Store Settings after upgrading to an eligible plan.'}
+              </p>
             </div>
           )}
 

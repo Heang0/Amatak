@@ -5,6 +5,7 @@ import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import { Home, User, Search, ShoppingBag, Tag } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
 import StoreSearchModal from './StoreSearchModal';
+import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 
 export default function StoreBottomNav({ locale, primaryColor, slug, initialThemeStyle }: {
   locale: string;
@@ -17,23 +18,14 @@ export default function StoreBottomNav({ locale, primaryColor, slug, initialThem
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [themeStyle, setThemeStyle] = useState(initialThemeStyle || 'default');
+  const resolvedThemeStyle = useResolvedThemeStyle(slug, initialThemeStyle);
+  const [themeStyle, setThemeStyle] = useState(resolvedThemeStyle);
   const lastTapRef = useRef<number>(0);
 
   useEffect(() => {
     setMounted(true);
-    const fetchTheme = async () => {
-      try {
-        const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${slug}`);
-        if (storeRes.ok) {
-          const store = await storeRes.json();
-          const previewTheme = searchParams.get('theme');
-          setThemeStyle(previewTheme || store.branding?.themeStyle || 'default');
-        }
-      } catch (e) { /* ignore */ }
-    };
-    fetchTheme();
-  }, [slug, searchParams]);
+    setThemeStyle(resolvedThemeStyle);
+  }, [resolvedThemeStyle]);
 
   const scrollToTop = () => {
     if (typeof window !== 'undefined') {
@@ -70,8 +62,8 @@ export default function StoreBottomNav({ locale, primaryColor, slug, initialThem
     }
   };
 
-  // Hide on cart page only (allow bottom nav on product detail pages)
-  if (pathname?.includes('/cart')) return null;
+  // Hide on cart page or soft-rounded theme (which uses the sticky pill bottom bar + hamburger menu)
+  if (pathname?.includes('/cart') || themeStyle === 'soft-rounded') return null;
 
   // Clean paths — middleware rewrites subdomain paths automatically
   const previewTheme = searchParams.get('theme');

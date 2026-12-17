@@ -3,9 +3,10 @@
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useBaseDomain } from '@/lib/hooks/useBaseDomain';
-import { User, Store as StoreIcon, Copy, Check, Save } from 'lucide-react';
+import { User, Store as StoreIcon, Copy, Check, Save, X } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
+import { getStoreBannerUrls } from '@/lib/storeBanners';
 // @ts-ignore
 import TelegramLoginButton from 'react-telegram-login';
 
@@ -16,8 +17,8 @@ interface Store {
  customDomain?: string;
  category?: string;
  paymentSettings?: {
- bakongId?: string;
  currency?: string;
+ khpayPaywayLink?: string;
  };
  deliverySettings?: {
  standardDeliveryFee?: number;
@@ -32,6 +33,7 @@ interface Store {
  branding: {
  logoUrl?: string;
  bannerUrl?: string;
+ bannerUrls?: string[];
  primaryColor?: string;
  themeStyle?: string;
  };
@@ -210,17 +212,21 @@ export default function AdminSettings() {
   });
   if (res.ok) {
   // Also update payment settings
-  await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeData._id}/payment-settings`, {
+  const paymentRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeData._id}/payment-settings`, {
    method: 'PUT',
    headers: {
    'Content-Type': 'application/json',
    Authorization: `Bearer ${user?.token}`
    },
    body: JSON.stringify({
-   bakongId: storeData.paymentSettings?.bakongId || '',
+   khpayPaywayLink: storeData.paymentSettings?.khpayPaywayLink || '',
    currency: storeData.paymentSettings?.currency || 'USD'
    })
   });
+  if (!paymentRes.ok) {
+   const data = await paymentRes.json();
+   throw new Error(data.message || 'Failed to update payment settings');
+  }
 
   setSuccessMsg(t('store_success'));
   setLogoUploaded(false);
@@ -233,14 +239,16 @@ export default function AdminSettings() {
   }
  } catch (err) {
   console.error(err);
+  alert(err instanceof Error ? err.message : 'Failed to update store settings');
  } finally {
   setLoading(false);
  }
  };
 
- const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'profile' | 'storeLogo' | 'banner') => {
+ const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'profile' | 'storeLogo' | 'banner', bannerIndex?: number) => {
  const file = e.target.files?.[0];
  if (!file) return;
+ e.currentTarget.value = '';
 
  setUploading(true);
  const uploadData = new FormData();
@@ -270,30 +278,67 @@ export default function AdminSettings() {
    setSuccessMsg('Logo saved successfully!');
    setTimeout(() => setSuccessMsg(''), 3000);
    window.dispatchEvent(new CustomEvent('storeUpdated'));
-  } else if (type === 'banner' && storeData) {
-   const newBranding = { ...storeData.branding, bannerUrl: data.url };
-   setStoreData({ ...storeData, branding: newBranding });
-   // Auto-save to DB immediately so it persists on refresh
-   await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeData._id}`, {
-   method: 'PUT',
-   headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user?.token}` },
-   body: JSON.stringify({ name: storeData.name, slug: storeData.slug, category: storeData.category, branding: newBranding })
+  } else if (type === 'banner' && storeData && bannerIndex !== undefined) {
+   const currentBanners = getStoreBannerUrls(storeData.branding);
+   const bannerUrls = [0, 1, 2].map((index) => currentBanners[index] || '');
+   bannerUrls[bannerIndex] = data.url;
+   const savedBannerUrls = bannerUrls.filter(Boolean);
+   const newBranding = { ...storeData.branding, bannerUrls: savedBannerUrls, bannerUrl: savedBannerUrls[0] || '' };
+   const saveRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeData._id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user?.token}` },
+    body: JSON.stringify({ name: storeData.name, slug: storeData.slug, category: storeData.category, branding: newBranding })
    });
+   if (!saveRes.ok) {
+    const saveData = await saveRes.json();
+    throw new Error(saveData.message || 'Failed to save banner');
+   }
+   setStoreData({ ...storeData, branding: newBranding });
    setSuccessMsg('Banner saved successfully!');
    setTimeout(() => setSuccessMsg(''), 3000);
+   window.dispatchEvent(new CustomEvent('storeUpdated'));
   }
   } else {
   alert(data.message || 'Image upload failed');
   }
  } catch (err) {
   console.error(err);
-  alert('Upload error');
+  alert(err instanceof Error ? err.message : 'Upload error');
  } finally {
   setUploading(false);
  }
  };
 
+ const handleRemoveBanner = async (bannerIndex: number) => {
+  if (!storeData) return;
+
+  const bannerUrls = getStoreBannerUrls(storeData.branding).filter((_, index) => index !== bannerIndex);
+  const newBranding = { ...storeData.branding, bannerUrls, bannerUrl: bannerUrls[0] || '' };
+  setUploading(true);
+  try {
+   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeData._id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user?.token}` },
+    body: JSON.stringify({ name: storeData.name, slug: storeData.slug, category: storeData.category, branding: newBranding })
+   });
+   if (!res.ok) {
+    const data = await res.json();
+    throw new Error(data.message || 'Failed to remove banner');
+   }
+   setStoreData({ ...storeData, branding: newBranding });
+   setSuccessMsg('Banner removed successfully!');
+   setTimeout(() => setSuccessMsg(''), 3000);
+   window.dispatchEvent(new CustomEvent('storeUpdated'));
+  } catch (err) {
+   console.error(err);
+   alert(err instanceof Error ? err.message : 'Failed to remove banner');
+  } finally {
+   setUploading(false);
+  }
+ };
+
  const isFreePlan = Boolean(storeData && (!storeData.plan?.planId || (storeData.plan?.planId as any)?.name === 'Free' || typeof storeData.plan?.planId === 'string'));
+ const storeBannerUrls = storeData ? getStoreBannerUrls(storeData.branding) : [];
 
  return (
  <>
@@ -670,15 +715,43 @@ export default function AdminSettings() {
     <div className="flex-1 space-y-4">
      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('store_banner')}</label>
      <div className="bg-[#F4F7FE] dark:bg-[#080808] p-6 rounded-none border-none space-y-4">
-     {storeData.branding?.bannerUrl && (
-      <div className="h-20 w-full rounded-none bg-white dark:bg-gray-800 overflow-hidden border-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none">
-      <img src={storeData.branding.bannerUrl} alt="Store Banner" className="h-full w-full object-cover" />
-      </div>
-     )}
-     <label className="cursor-pointer bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-[#F4F7FE] dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-none text-sm font-medium transition-colors shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none block w-fit">
-      {uploading ? t('uploading') : t('upload_banner')}
-      <input type="file" className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'banner')} disabled={uploading} />
-     </label>
+     <p className="text-xs text-gray-600 dark:text-gray-400">
+      {isKm ? 'អាចបង្ហោះបដាបានរហូតដល់ ៣ ហើយវានឹងប្តូរដោយស្វ័យប្រវត្តិ។' : 'Upload up to 3 banners. They will rotate automatically.'}
+     </p>
+     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {[0, 1, 2].map((bannerIndex) => {
+       const bannerUrl = storeBannerUrls[bannerIndex];
+       const bannerUploadDisabled = uploading || (!bannerUrl && bannerIndex !== storeBannerUrls.length);
+       return (
+        <div key={bannerIndex} className="space-y-2">
+         <div className="relative h-20 w-full rounded-none bg-white dark:bg-gray-800 overflow-hidden border border-gray-200 dark:border-gray-700">
+          {bannerUrl ? (
+           <img src={bannerUrl} alt={`Store Banner ${bannerIndex + 1}`} className="h-full w-full object-cover" />
+          ) : (
+           <div className="h-full flex items-center justify-center text-xs text-gray-400">
+            {isKm ? `បដា ${bannerIndex + 1}` : `Banner ${bannerIndex + 1}`}
+           </div>
+          )}
+          {bannerUrl && (
+           <button
+            type="button"
+            onClick={() => handleRemoveBanner(bannerIndex)}
+            disabled={uploading}
+            aria-label={isKm ? `លុបបដា ${bannerIndex + 1}` : `Remove banner ${bannerIndex + 1}`}
+            className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center bg-black/70 text-white disabled:opacity-50"
+           >
+            <X size={14} />
+           </button>
+          )}
+         </div>
+         <label className={`bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-[#F4F7FE] dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 px-3 py-2 rounded-none text-xs font-medium transition-colors shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none block w-fit ${bannerUploadDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
+          {uploading ? t('uploading') : bannerUrl ? (isKm ? 'ផ្លាស់ប្តូរ' : 'Replace') : t('upload_banner')}
+          <input type="file" className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'banner', bannerIndex)} disabled={bannerUploadDisabled} />
+         </label>
+        </div>
+       );
+      })}
+     </div>
      </div>
     </div>
     </div>
@@ -733,23 +806,25 @@ export default function AdminSettings() {
     )}
 
     <div>
-     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('bakong_id')}</label>
+     <label htmlFor="khpay-payway-link" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('khpay_payway_link')}</label>
      <input
-     type="text"
-     value={storeData.paymentSettings?.bakongId || ''}
-     onChange={(e) => setStoreData({ ...storeData, paymentSettings: { ...storeData.paymentSettings, bakongId: e.target.value } })}
+     id="khpay-payway-link"
+     type="url"
+     value={storeData.paymentSettings?.khpayPaywayLink || ''}
+     onChange={(e) => setStoreData({ ...storeData, paymentSettings: { ...storeData.paymentSettings, khpayPaywayLink: e.target.value } })}
      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-     placeholder={t('eg_bakong')}
+     placeholder={t('eg_khpay_payway_link')}
+     maxLength={2048}
      disabled={isFreePlan}
      />
-     <p className="mt-2 text-xs text-gray-600 dark:text-gray-400 leading-relaxed">{t('bakong_warning')}</p>
+     <p className="mt-2 text-xs text-gray-600 dark:text-gray-400 leading-relaxed">{t('khpay_payway_link_help')}</p>
     </div>
 
-    <div className="border-t border-none dark:border-gray-700 pt-6">
+    <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('currency')}</label>
-     <select 
-     value={storeData.paymentSettings?.currency || 'USD'} 
-     onChange={(e) => setStoreData({ ...storeData, paymentSettings: { ...storeData.paymentSettings, currency: e.target.value } })} 
+     <select
+     value={storeData.paymentSettings?.currency || 'USD'}
+     onChange={(e) => setStoreData({ ...storeData, paymentSettings: { ...storeData.paymentSettings, currency: e.target.value } })}
      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none disabled:opacity-50 disabled:cursor-not-allowed"
      disabled={isFreePlan}
      >

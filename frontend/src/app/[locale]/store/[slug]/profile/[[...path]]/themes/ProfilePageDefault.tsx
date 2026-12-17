@@ -8,9 +8,10 @@ import StoreCustomerAuth from '@/components/store/StoreCustomerAuth';
 import StoreEditProfileModal from '@/components/store/StoreEditProfileModal';
 import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
 import Link from 'next/link';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { LogOut, Package, Clock, CheckCircle2, Truck, XCircle, AlertCircle, Camera, Edit2, Hash, Link2, Activity, CreditCard, Tag, Percent, MapPin, Calendar, FileText, RefreshCcw, X, Plus, Star, Heart, Bookmark } from 'lucide-react';
 import Select from 'react-select';
+import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 
 
 const getThemeClasses = (themeStyle: string, primaryColor: string) => {
@@ -47,6 +48,22 @@ const getThemeClasses = (themeStyle: string, primaryColor: string) => {
         tableHeader: 'border-b border-[#E5E5E5] dark:border-[#222]',
         tableCell: 'px-4 py-5 text-sm font-light border-b border-[#F0F0F0] dark:border-[#1A1A1A]',
         navTab: 'flex items-center gap-3 w-full p-4 text-[#555] dark:text-[#AAA] font-medium tracking-widest uppercase hover:text-[#000] dark:hover:text-[#FFF] hover:bg-[#F2F0EB] dark:hover:bg-[#1A1A1A] rounded-xl mb-2',
+      };
+    case 'soft-rounded':
+      return {
+        bg: 'bg-white dark:bg-[#0D0F14] font-sans text-gray-900 dark:text-white',
+        container: 'max-w-6xl',
+        header: 'py-8 border-b border-gray-200/80 dark:border-white/10 mb-8',
+        title: 'text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white',
+        card: 'bg-white dark:bg-white/[0.04] border border-gray-200/80 dark:border-white/10 p-6 md:p-8 rounded-[20px]',
+        input: 'w-full px-4 py-3 bg-gray-50 dark:bg-white/[0.04] border border-gray-200 dark:border-white/15 rounded-2xl focus:border-gray-900 dark:focus:border-white focus:outline-none text-gray-900 dark:text-white',
+        label: 'block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2',
+        buttonPrimary: 'w-full py-3.5 px-4 font-bold text-center transition-opacity mt-4 text-white dark:text-gray-900 bg-gray-900 dark:bg-white rounded-full hover:opacity-90',
+        buttonSecondary: 'inline-block font-bold px-6 py-2.5 text-sm transition-colors border border-gray-200 dark:border-white/15 text-gray-700 dark:text-white bg-white dark:bg-white/[0.04] rounded-full hover:bg-gray-50 dark:hover:bg-white/10',
+        buttonDanger: 'inline-block font-bold px-6 py-2.5 text-sm transition-colors bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 rounded-full hover:bg-rose-100 dark:hover:bg-rose-500/20',
+        tableHeader: 'border-b border-gray-200/80 dark:border-white/10',
+        tableCell: 'px-4 py-4 text-sm font-medium border-b border-gray-100 dark:border-white/10',
+        navTab: 'flex items-center gap-3 w-full p-3.5 font-semibold text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/10 rounded-2xl mb-2',
       };
     case 'default':
       return {
@@ -113,7 +130,9 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
   const [loading, setLoading] = useState(true);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [primaryColor, setPrimaryColor] = useState('#000000');
-  const [themeStyle, setThemeStyle] = useState('default');
+  const searchParams = useSearchParams();
+  const resolvedTheme = useResolvedThemeStyle(params.slug);
+  const [themeStyle, setThemeStyle] = useState(resolvedTheme);
   const t = getThemeClasses(themeStyle, primaryColor);
   const [orders, setOrders] = useState<any[]>([]);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -153,8 +172,8 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
         if (!storeRes.ok) throw new Error('Store not found');
         const storeData = await storeRes.json();
         setStoreId(storeData._id);
-        setPrimaryColor(storeData.branding?.primaryColor || '#000000');
-        setThemeStyle('default');
+        setPrimaryColor(searchParams?.get('color') || storeData.branding?.primaryColor || '#000000');
+        setThemeStyle(searchParams?.get('theme') || storeData.branding?.themeStyle || 'fashion-editorial');
 
         // 2. Fetch Customer Orders if Logged In
         if (user) {

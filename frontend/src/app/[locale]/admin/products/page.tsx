@@ -4,13 +4,17 @@ import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useLocale, useTranslations } from 'next-intl';
 import { Plus, X, Trash2, Edit2, ChevronDown, ChevronUp } from 'lucide-react';
+import { getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
+import { getDiscountedPrice } from '@/lib/productPricing';
 
 interface Product {
  _id: string;
  title: string;
  titleKm?: string;
  price: number;
+ discountPercentage?: number;
  stock: number;
+ sku?: string;
  imageUrl: string;
  images?: string[];
  category?: string | { _id: string };
@@ -21,12 +25,13 @@ export default function ManageProducts() {
  const user = useAuthStore((state) => state.user);
  const t = useTranslations('AdminProducts');
  const locale = useLocale();
- const [products, setProducts] = useState<Product[]>([]);
- const [storeId, setStoreId] = useState<string | null>(null);
+ const initialProductsCache = user?._id ? getCachedAdminData<any>(`products:${user._id}:1`) : null;
+ const [products, setProducts] = useState<Product[]>(initialProductsCache?.products || []);
+ const [storeId, setStoreId] = useState<string | null>(initialProductsCache?.storeId || null);
  const [predefinedVariants, setPredefinedVariants] = useState<{ name: string, options: string[] }[]>([]);
 
  const [currentPage, setCurrentPage] = useState(1);
- const [totalPages, setTotalPages] = useState(1);
+ const [totalPages, setTotalPages] = useState(initialProductsCache?.totalPages || 1);
  const [storeCategory, setStoreCategory] = useState<string>('General Retail');
 
  // Form State
@@ -37,7 +42,9 @@ export default function ManageProducts() {
  const [description, setDescription] = useState('');
  const [descriptionKm, setDescriptionKm] = useState('');
  const [price, setPrice] = useState('');
+ const [discountPercentage, setDiscountPercentage] = useState('0');
  const [stock, setStock] = useState('');
+ const [sku, setSku] = useState('');
  const [categoryId, setCategoryId] = useState('');
  const [categories, setCategories] = useState<any[]>([]);
  const [imageUrl, setImageUrl] = useState('');
@@ -97,12 +104,9 @@ export default function ManageProducts() {
  locale === 'km' && category.nameKm ? category.nameKm : category.name;
 
  const fetchMyStore = async () => {
+ if (!user?.token || !user?._id) return;
  try {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores`, {
-  headers: { Authorization: `Bearer ${user?.token}` }
-  });
-  const data = await res.json();
-  const myStore = data.find((s: any) => s.ownerId._id === user?._id || s.ownerId === user?._id);
+  const myStore = await getMyStore(user.token, user._id);
   if (myStore) {
   setStoreId(myStore._id);
   const cat = myStore.category || 'General Retail';
@@ -160,20 +164,30 @@ export default function ManageProducts() {
   if (res.ok) {
   setProducts(data.products || []);
   setTotalPages(data.totalPages || 1);
+  if (page === 1 && !search && !catId && user?._id) {
+   setCachedAdminData(`products:${user._id}:1`, {
+   storeId: sid,
+   products: data.products || [],
+   totalPages: data.totalPages || 1,
+   });
+  }
   }
  } catch (err) {
   console.error(err);
  }
  };
 
- // 3. Fetch products reactively on pagination or filter changes
+ // 3. Fetch products reactively on pagination or filter changes (no debounce needed on initial/unfiltered load)
  useEffect(() => {
- if (storeId) {
-  const delayDebounceFn = setTimeout(() => {
-  fetchProducts(storeId, currentPage, searchQuery, filterCategoryId);
-  }, 300); // 300ms debounce
-  return () => clearTimeout(delayDebounceFn);
+ if (!storeId) return;
+ if (!searchQuery && !filterCategoryId) {
+  fetchProducts(storeId, currentPage, '', '');
+  return;
  }
+ const delayDebounceFn = setTimeout(() => {
+  fetchProducts(storeId, currentPage, searchQuery, filterCategoryId);
+ }, 300);
+ return () => clearTimeout(delayDebounceFn);
  }, [storeId, currentPage, searchQuery, filterCategoryId]);
 
  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -240,7 +254,9 @@ export default function ManageProducts() {
   description,
   descriptionKm,
   price: Number(price),
-  stock: Number(stock),
+  discountPercentage: Number(discountPercentage) || 0,
+  stock: Math.max(0, Number(stock) || 0),
+  sku: sku.trim(),
   imageUrl,
   images,
   isBestSeller,
@@ -265,7 +281,7 @@ export default function ManageProducts() {
   if (res.ok) {
   setShowForm(false);
   setEditingProduct(null);
-  setTitle(''); setTitleKm(''); setDescription(''); setDescriptionKm(''); setPrice(''); setStock(''); setImageUrl(''); setImages([]); setCategoryId(''); setVariants([]); setIsBestSeller(false);
+  setTitle(''); setTitleKm(''); setDescription(''); setDescriptionKm(''); setPrice(''); setDiscountPercentage('0'); setStock(''); setSku(''); setImageUrl(''); setImages([]); setCategoryId(''); setVariants([]); setIsBestSeller(false);
   fetchProducts(storeId, currentPage);
   fetchMyStore(); // Refresh predefined variants
   } else {
@@ -322,7 +338,9 @@ export default function ManageProducts() {
   setDescription(product.description || '');
   setDescriptionKm(product.descriptionKm || '');
   setPrice((product.price || 0).toString());
+  setDiscountPercentage((product.discountPercentage || 0).toString());
   setStock((product.stock || 0).toString());
+  setSku(product.sku || '');
   setImageUrl(product.imageUrl || '');
   setImages(product.images || []);
   setIsBestSeller(product.isBestSeller || false);
@@ -349,7 +367,7 @@ export default function ManageProducts() {
  if (!showForm) {
   // Clear form when opening for a new product
   setEditingProduct(null);
-  setTitle(''); setTitleKm(''); setDescription(''); setDescriptionKm(''); setPrice(''); setStock(''); setImageUrl(''); setImages([]); setCategoryId(''); setIsBestSeller(false);
+  setTitle(''); setTitleKm(''); setDescription(''); setDescriptionKm(''); setPrice(''); setDiscountPercentage('0'); setStock(''); setSku(''); setImageUrl(''); setImages([]); setCategoryId(''); setIsBestSeller(false);
 
   setVariants([]);
  } else {
@@ -417,8 +435,17 @@ export default function ManageProducts() {
     <input type="number" step="0.01" required value={price} onChange={e => setPrice(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
    </div>
    <div>
+    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('discount_percentage')}</label>
+    <input type="number" min="0" max="100" step="0.1" value={discountPercentage} onChange={e => setDiscountPercentage(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
+    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{locale === 'km' ? 'កំណត់ ០ ដើម្បីបិទការបញ្ចុះតម្លៃ។' : 'Set to 0 to remove the discount.'}</p>
+   </div>
+   <div>
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('stock')}</label>
-    <input type="number" required value={stock} onChange={e => setStock(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
+    <input type="number" min="0" required value={stock} onChange={e => setStock(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
+   </div>
+   <div>
+    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{locale === 'km' ? 'កូដទំនិញ (SKU)' : 'SKU (Optional)'}</label>
+    <input type="text" value={sku} onChange={e => setSku(e.target.value)} placeholder="e.g. SHIRT-BLK-M" className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
    </div>
    <div>
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('custom_category')}</label>
@@ -673,14 +700,20 @@ export default function ManageProducts() {
     const productCategoryObj = categories.find(c => c._id === (typeof product.category === 'object' ? product.category?._id : product.category));
     return (
     <tr key={product._id} className="hover:bg-[#F4F7FE]/70 dark:hover:bg-gray-800/30 transition-colors duration-150 group">
-    <td className="px-6 py-4 whitespace-nowrap">
-     <div className="flex items-center gap-3">
+    <td className="px-6 py-4 max-w-[220px] sm:max-w-[280px] lg:max-w-[320px]">
+     <div className="flex items-center gap-3 min-w-0">
      <div className="flex-shrink-0 h-11 w-11 rounded-none overflow-hidden border border-none dark:border-gray-700 shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="h-full w-full object-cover" src={product.imageUrl} alt="" />
      </div>
-     <div className="font-semibold text-sm text-gray-900 dark:text-white">
-      {locale === 'km' && product.titleKm ? product.titleKm : product.title}
+     <div className="min-w-0 flex-1 font-semibold text-sm text-gray-900 dark:text-white">
+      <div
+       className="truncate"
+       title={locale === 'km' && product.titleKm ? product.titleKm : product.title}
+      >
+       {locale === 'km' && product.titleKm ? product.titleKm : product.title}
+      </div>
+      {product.sku && <div className="text-[11px] font-mono text-gray-400 truncate">SKU: {product.sku}</div>}
      </div>
      </div>
     </td>
@@ -694,7 +727,15 @@ export default function ManageProducts() {
      )}
     </td>
     <td className="px-6 py-4 whitespace-nowrap">
-     <span className="text-sm font-black text-gray-900 dark:text-white">${product.price.toFixed(2)}</span>
+     <div className="flex flex-col items-start">
+      {Number(product.discountPercentage) > 0 && (
+       <span className="text-xs text-gray-500 dark:text-gray-400 line-through">${product.price.toFixed(2)}</span>
+      )}
+      <span className="text-sm font-black text-gray-900 dark:text-white">${getDiscountedPrice(product.price, product.discountPercentage).toFixed(2)}</span>
+      {Number(product.discountPercentage) > 0 && (
+       <span className="text-[10px] font-bold text-red-600 dark:text-red-400">{t('discount_off', { percent: Number(product.discountPercentage) })}</span>
+      )}
+     </div>
     </td>
     <td className="px-6 py-4 whitespace-nowrap">
      <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-none text-[11px] font-bold ${ product.stock > 10 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400' : product.stock > 0 ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400' : 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400' }`}>
@@ -721,7 +762,7 @@ export default function ManageProducts() {
    })}
    {products.length === 0 && (
     <tr>
-    <td colSpan={5} className="px-6 py-8 text-center text-sm text-gray-600 dark:text-gray-400">
+    <td colSpan={6} className="px-6 py-8 text-center text-sm text-gray-600 dark:text-gray-400">
      {t('no_products')}
     </td>
     </tr>

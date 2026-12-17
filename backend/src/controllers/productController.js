@@ -64,7 +64,9 @@ const getProductsByStore = async (req, res) => {
     if (search) {
       filter.$or = [
         { title: { $regex: search, $options: 'i' } },
-        { titleKm: { $regex: search, $options: 'i' } }
+        { titleKm: { $regex: search, $options: 'i' } },
+        { sku: { $regex: search, $options: 'i' } },
+        { barcode: { $regex: search, $options: 'i' } }
       ];
     }
     if (categoryId) {
@@ -120,7 +122,7 @@ const getProductByIdOrSlug = async (req, res) => {
 // @route   POST /api/products
 // @access  Private (Store Admin)
 const createProduct = async (req, res) => {
-  const { storeId, title, titleKm, description, descriptionKm, price, imageUrl, images, stock, variants, categoryId } = req.body;
+  const { storeId, title, titleKm, description, descriptionKm, price, discountPercentage, imageUrl, images, stock, variants, categoryId } = req.body;
 
   try {
     const store = await Store.findById(storeId).populate('plan.planId');
@@ -133,6 +135,11 @@ const createProduct = async (req, res) => {
       return res.status(403).json({ message: 'Not authorized to add products to this store' });
     }
 
+    const normalizedDiscountPercentage = Number(discountPercentage ?? 0);
+    if (!Number.isFinite(normalizedDiscountPercentage) || normalizedDiscountPercentage < 0 || normalizedDiscountPercentage > 100) {
+      return res.status(400).json({ message: 'Discount percentage must be between 0 and 100' });
+    }
+
     // Check plan limits
     const maxProducts = store.plan?.planId?.maxProducts || 0;
     const currentProductCount = await Product.countDocuments({ storeId });
@@ -142,6 +149,10 @@ const createProduct = async (req, res) => {
 
     const slug = await generateUniqueSlug(title, Product);
 
+    const normalizedStock = stock !== undefined ? Math.max(0, Math.floor(Number(stock) || 0)) : 0;
+    const normalizedSku = req.body.sku?.trim() || undefined;
+    const normalizedBarcode = req.body.barcode?.trim() || undefined;
+
     const product = new Product({
       storeId,
       title,
@@ -150,11 +161,12 @@ const createProduct = async (req, res) => {
       description,
       descriptionKm,
       price,
+      discountPercentage: normalizedDiscountPercentage,
       imageUrl: imageUrl || 'https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=500&q=80', // Default mock image
       images: images || [],
-      stock: stock || 0,
-      barcode: req.body.barcode,
-      sku: req.body.sku,
+      stock: normalizedStock,
+      barcode: normalizedBarcode,
+      sku: normalizedSku,
       variants: variants || [],
       category: categoryId || undefined,
     });
@@ -190,17 +202,52 @@ const updateProduct = async (req, res) => {
     }
 
     const { categoryId, storeId, category, ...updates } = req.body;
+    const unsetUpdates = {};
+
+    if (Object.prototype.hasOwnProperty.call(updates, 'stock')) {
+      const parsedStock = Number(updates.stock);
+      if (!Number.isFinite(parsedStock) || parsedStock < 0) {
+        return res.status(400).json({ message: 'Stock must be 0 or greater' });
+      }
+      updates.stock = Math.floor(parsedStock);
+    }
+
+    if (Object.prototype.hasOwnProperty.call(updates, 'discountPercentage')) {
+      const parsedDiscount = Number(updates.discountPercentage);
+      if (!Number.isFinite(parsedDiscount) || parsedDiscount < 0 || parsedDiscount > 100) {
+        return res.status(400).json({ message: 'Discount percentage must be between 0 and 100' });
+      }
+      updates.discountPercentage = parsedDiscount;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(updates, 'sku')) {
+      const trimmedSku = typeof updates.sku === 'string' ? updates.sku.trim() : '';
+      if (trimmedSku) updates.sku = trimmedSku;
+      else {
+        delete updates.sku;
+        unsetUpdates.sku = '';
+      }
+    }
+
+    if (Object.prototype.hasOwnProperty.call(updates, 'barcode')) {
+      const trimmedBarcode = typeof updates.barcode === 'string' ? updates.barcode.trim() : '';
+      if (trimmedBarcode) updates.barcode = trimmedBarcode;
+      else {
+        delete updates.barcode;
+        unsetUpdates.barcode = '';
+      }
+    }
+
     if (Object.prototype.hasOwnProperty.call(req.body, 'categoryId')) {
       if (categoryId) {
         updates.category = categoryId;
       } else {
-        updates.$unset = { category: '' };
+        unsetUpdates.category = '';
       }
     }
 
-    const { $unset, ...setUpdates } = updates;
-    const updateQuery = { $set: setUpdates };
-    if ($unset) updateQuery.$unset = $unset;
+    const updateQuery = { $set: updates };
+    if (Object.keys(unsetUpdates).length > 0) updateQuery.$unset = unsetUpdates;
 
     const updatedProduct = await Product.findByIdAndUpdate(req.params.id, updateQuery, {
       new: true,

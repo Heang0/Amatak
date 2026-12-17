@@ -1,52 +1,65 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { useTranslations } from 'next-intl';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { useAuthStore } from '@/lib/store/useAuthStore';
-import { Search, AlertCircle, CheckCircle2, XCircle, ArrowUpDown, PackageX } from 'lucide-react';
+import { Search, AlertCircle, CheckCircle2, XCircle, PackageX, Package, Layers, Plus, Minus } from 'lucide-react';
 import { useDebounce } from '@/hooks/useDebounce';
+import { getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 
 interface Product {
   _id: string;
   title: string;
-  sku: string;
-  barcode: string;
+  titleKm?: string;
+  sku?: string;
+  barcode?: string;
   stock: number;
   imageUrl: string;
   price: number;
 }
 
 export default function InventoryPage() {
-  const t = useTranslations('Dashboard');
   const user = useAuthStore((state) => state.user);
   const params = useParams();
   const isKm = params?.locale === 'km';
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = user?._id ? `inventory:${user._id}` : '';
+  const initialCached = cacheKey ? getCachedAdminData<Product[]>(cacheKey) : null;
+  const [products, setProducts] = useState<Product[]>(initialCached || []);
+  const [draftStocks, setDraftStocks] = useState<Record<string, string>>(() => {
+    if (!initialCached) return {};
+    const map: Record<string, string> = {};
+    initialCached.forEach((p) => { map[p._id] = String(p.stock ?? 0); });
+    return map;
+  });
+  const [loading, setLoading] = useState(!initialCached);
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'low' | 'out'>('all');
-  
-  // Track updating state for individual rows
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const debouncedSearch = useDebounce(searchQuery, 300);
 
+  const syncDrafts = (list: Product[]) => {
+    const next: Record<string, string> = {};
+    list.forEach((p) => {
+      next[p._id] = String(p.stock ?? 0);
+    });
+    setDraftStocks(next);
+  };
+
   const fetchProducts = useCallback(async () => {
-    if (!user?._id) return;
+    if (!user?._id || !user?.token) return;
     try {
-      // Find the user's store ID first (we assume they have one)
-      const storesRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores`, {
-        headers: { Authorization: `Bearer ${user.token}` }
-      });
-      const stores = await storesRes.json();
-      const myStore = stores.find((s: any) => s.ownerId === user._id || s.ownerId?._id === user._id);
-      
-      if (myStore) {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${myStore._id}`);
+      const myStore = await getMyStore(user.token, user._id);
+
+      if (myStore?._id) {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${myStore._id}?limit=1000`);
         const data = await res.json();
         if (res.ok) {
-          setProducts(data.products || []);
+          const list = data.products || [];
+          setProducts(list);
+          syncDrafts(list);
+          if (cacheKey) setCachedAdminData(cacheKey, list);
         }
       }
     } catch (err) {
@@ -54,17 +67,24 @@ export default function InventoryPage() {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, cacheKey]);
 
   useEffect(() => {
     fetchProducts();
   }, [fetchProducts]);
 
-  const handleStockChange = async (productId: string, newStock: number) => {
+  const handleStockChange = async (productId: string, rawNewStock: number) => {
     if (!user?.token) return;
-    
-    // Optimistic update
-    setProducts(prev => prev.map(p => p._id === productId ? { ...p, stock: newStock } : p));
+    const newStock = Math.max(0, Math.floor(rawNewStock));
+    const currentProduct = products.find((p) => p._id === productId);
+    if (currentProduct && currentProduct.stock === newStock) {
+      setDraftStocks((prev) => ({ ...prev, [productId]: String(newStock) }));
+      return;
+    }
+
+    setErrorMsg(null);
+    setProducts((prev) => prev.map((p) => (p._id === productId ? { ...p, stock: newStock } : p)));
+    setDraftStocks((prev) => ({ ...prev, [productId]: String(newStock) }));
     setUpdatingId(productId);
 
     try {
@@ -76,97 +96,220 @@ export default function InventoryPage() {
         },
         body: JSON.stringify({ stock: newStock })
       });
-      
+
       if (!res.ok) {
-        // Revert on failure (simple reload for now)
-        fetchProducts();
-        alert('Failed to update stock');
+        const errData = await res.json().catch(() => ({}));
+        setErrorMsg(errData.message || (isKm ? 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាពស្តុក' : 'Failed to update stock'));
+        await fetchProducts();
       }
     } catch (error) {
       console.error(error);
-      fetchProducts();
+      setErrorMsg(isKm ? 'មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ' : 'Network error updating stock');
+      await fetchProducts();
     } finally {
-      setTimeout(() => setUpdatingId(null), 500); // Show success state briefly
+      setTimeout(() => setUpdatingId(null), 600);
     }
   };
 
   const getStockStatus = (stock: number) => {
-    if (stock <= 0) return { label: isKm ? 'អស់ពីស្តុក' : 'Out of Stock', color: 'text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-500/10', icon: <XCircle size={14} /> };
-    if (stock <= 5) return { label: isKm ? 'ស្តុកជិតអស់' : 'Low Stock', color: 'text-orange-600 bg-orange-50 dark:text-orange-400 dark:bg-orange-500/10', icon: <AlertCircle size={14} /> };
-    return { label: isKm ? 'មានក្នុងស្តុក' : 'In Stock', color: 'text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-500/10', icon: <CheckCircle2 size={14} /> };
+    if (stock <= 0) {
+      return {
+        label: isKm ? 'អស់ពីស្តុក' : 'Out of Stock',
+        color: 'text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-500/10',
+        icon: <XCircle size={14} />
+      };
+    }
+    if (stock <= 5) {
+      return {
+        label: isKm ? 'ស្តុកជិតអស់' : 'Low Stock',
+        color: 'text-orange-600 bg-orange-50 dark:text-orange-400 dark:bg-orange-500/10',
+        icon: <AlertCircle size={14} />
+      };
+    }
+    return {
+      label: isKm ? 'មានក្នុងស្តុក' : 'In Stock',
+      color: 'text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-500/10',
+      icon: <CheckCircle2 size={14} />
+    };
   };
 
-  // Filter and Search logic
-  const filteredProducts = products.filter(p => {
-    const matchesSearch = p.title.toLowerCase().includes(debouncedSearch.toLowerCase()) || 
-                          (p.sku && p.sku.toLowerCase().includes(debouncedSearch.toLowerCase()));
-    
-    let matchesFilter = true;
-    if (filter === 'low') matchesFilter = p.stock > 0 && p.stock <= 5;
-    if (filter === 'out') matchesFilter = p.stock <= 0;
+  const stats = useMemo(() => {
+    const totalProducts = products.length;
+    const totalUnits = products.reduce((sum, p) => sum + Math.max(0, p.stock || 0), 0);
+    const lowStock = products.filter((p) => p.stock > 0 && p.stock <= 5).length;
+    const outOfStock = products.filter((p) => p.stock <= 0).length;
+    return { totalProducts, totalUnits, lowStock, outOfStock };
+  }, [products]);
 
-    return matchesSearch && matchesFilter;
-  });
+  const filteredProducts = useMemo(() => {
+    const query = debouncedSearch.trim().toLowerCase();
+    return products.filter((p) => {
+      const matchesSearch =
+        !query ||
+        p.title.toLowerCase().includes(query) ||
+        (p.titleKm && p.titleKm.toLowerCase().includes(query)) ||
+        (p.sku && p.sku.toLowerCase().includes(query)) ||
+        (p.barcode && p.barcode.toLowerCase().includes(query));
+
+      let matchesFilter = true;
+      if (filter === 'low') matchesFilter = p.stock > 0 && p.stock <= 5;
+      if (filter === 'out') matchesFilter = p.stock <= 0;
+
+      return matchesSearch && matchesFilter;
+    });
+  }, [products, debouncedSearch, filter]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{isKm ? 'ការគ្រប់គ្រងស្តុក' : 'Inventory Management'}</h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{isKm ? 'មើល និងធ្វើបច្ចុប្បន្នភាពចំនួនស្តុកទំនិញរបស់អ្នកយ៉ាងរហ័ស។' : 'Quickly view and update your product stock levels.'}</p>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+            {isKm ? 'ការគ្រប់គ្រងស្តុក' : 'Inventory Management'}
+          </h2>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+            {isKm
+              ? 'តាមដាន និងធ្វើបច្ចុប្បន្នភាពចំនួនស្តុកទំនិញរបស់អ្នក។ ស្តុកនឹងកាត់ដោយស្វ័យប្រវត្តិពេលអតិថិជនទូទាត់ប្រាក់រួច។'
+              : 'Track and restock your products. Stock deducts automatically when orders are paid and restores on cancellation.'}
+          </p>
         </div>
       </div>
 
+      {errorMsg && (
+        <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-400 px-4 py-3 rounded-none text-sm flex items-center justify-between">
+          <span>{errorMsg}</span>
+          <button onClick={() => setErrorMsg(null)} className="text-xs font-semibold underline">
+            {isKm ? 'បិទ' : 'Dismiss'}
+          </button>
+        </div>
+      )}
+
+      {/* Summary KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        <button
+          type="button"
+          onClick={() => setFilter('all')}
+          className={`text-left bg-white dark:bg-[#111111] p-6 rounded-none border transition-shadow shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none hover:shadow-lg ${
+            filter === 'all' ? 'border-[#E84C3D]' : 'border-gray-100 dark:border-white/10'
+          }`}
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+                {isKm ? 'ផលិតផលសរុប' : 'Total Products'}
+              </p>
+              <h3 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">{stats.totalProducts}</h3>
+            </div>
+            <div className="p-3 rounded-none bg-red-50 dark:bg-[#E84C3D]/10 text-[#E84C3D]">
+              <Package size={22} />
+            </div>
+          </div>
+        </button>
+
+        <div className="bg-white dark:bg-[#111111] p-6 rounded-none border border-gray-100 dark:border-white/10 shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+                {isKm ? 'ស្តុកសរុបទាំងអស់' : 'Total Units'}
+              </p>
+              <h3 className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight">{stats.totalUnits}</h3>
+            </div>
+            <div className="p-3 rounded-none bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <Layers size={22} />
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setFilter('low')}
+          className={`text-left bg-white dark:bg-[#111111] p-6 rounded-none border transition-shadow shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none hover:shadow-lg ${
+            filter === 'low' ? 'border-orange-500' : 'border-gray-100 dark:border-white/10'
+          }`}
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+                {isKm ? 'ស្តុកជិតអស់ (≤ 5)' : 'Low Stock (≤ 5)'}
+              </p>
+              <h3 className="text-3xl font-extrabold text-orange-600 dark:text-orange-400 tracking-tight">{stats.lowStock}</h3>
+            </div>
+            <div className="p-3 rounded-none bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400">
+              <AlertCircle size={22} />
+            </div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setFilter('out')}
+          className={`text-left bg-white dark:bg-[#111111] p-6 rounded-none border transition-shadow shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none hover:shadow-lg ${
+            filter === 'out' ? 'border-red-500' : 'border-gray-100 dark:border-white/10'
+          }`}
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+                {isKm ? 'អស់ពីស្តុក' : 'Out of Stock'}
+              </p>
+              <h3 className="text-3xl font-extrabold text-red-600 dark:text-red-400 tracking-tight">{stats.outOfStock}</h3>
+            </div>
+            <div className="p-3 rounded-none bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400">
+              <XCircle size={22} />
+            </div>
+          </div>
+        </button>
+      </div>
+
       {/* Controls */}
-      <div className="bg-white dark:bg-[#111111] p-4 border border-gray-100 dark:border-white/10 rounded-xl flex flex-col sm:flex-row gap-4 justify-between items-center shadow-sm">
-        <div className="flex bg-gray-100 dark:bg-gray-800/50 rounded-lg p-1 w-full sm:w-auto">
-          <button 
+      <div className="bg-white dark:bg-[#121212] p-4 border border-gray-100 dark:border-white/10 rounded-none flex flex-col sm:flex-row gap-4 justify-between items-center shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none">
+        <div className="flex bg-[#F4F7FE] dark:bg-gray-900 rounded-none p-1 w-full sm:w-auto">
+          <button
             onClick={() => setFilter('all')}
-            className={`flex-1 sm:px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${filter === 'all' ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+            className={`flex-1 sm:px-4 py-1.5 text-sm font-semibold rounded-none transition-colors ${filter === 'all' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
           >
             {isKm ? 'ទំនិញទាំងអស់' : 'All Items'}
           </button>
-          <button 
+          <button
             onClick={() => setFilter('low')}
-            className={`flex-1 sm:px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${filter === 'low' ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm' : 'text-orange-500 hover:text-orange-600'}`}
+            className={`flex-1 sm:px-4 py-1.5 text-sm font-semibold rounded-none transition-colors ${filter === 'low' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-orange-500 hover:text-orange-600'}`}
           >
             {isKm ? 'ស្តុកជិតអស់' : 'Low Stock'}
           </button>
-          <button 
+          <button
             onClick={() => setFilter('out')}
-            className={`flex-1 sm:px-4 py-1.5 text-sm font-medium rounded-md transition-colors ${filter === 'out' ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm' : 'text-red-500 hover:text-red-600'}`}
+            className={`flex-1 sm:px-4 py-1.5 text-sm font-semibold rounded-none transition-colors ${filter === 'out' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-red-500 hover:text-red-600'}`}
           >
             {isKm ? 'អស់ពីស្តុក' : 'Out of Stock'}
           </button>
         </div>
 
-        <div className="relative w-full sm:w-72">
+        <div className="relative w-full sm:w-80">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
             <Search className="h-4 w-4 text-gray-400" />
           </div>
           <input
             type="text"
-            placeholder={isKm ? 'ស្វែងរកតាមឈ្មោះ ឬកូដ...' : 'Search by name or SKU...'}
+            placeholder={isKm ? 'ស្វែងរកតាមឈ្មោះ SKU ឬ Barcode...' : 'Search by name, SKU, or barcode...'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="block w-full pl-10 pr-3 py-2 border border-gray-200 dark:border-white/10 rounded-lg bg-gray-50 dark:bg-gray-900/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#E84C3D] outline-none"
+            className="block w-full pl-10 pr-3 py-2.5 border-none rounded-none bg-[#F4F7FE] dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#E84C3D] outline-none"
           />
         </div>
       </div>
 
       {/* Data Table */}
-      <div className="bg-white dark:bg-[#111111] rounded-xl border border-gray-100 dark:border-white/10 shadow-sm overflow-hidden">
+      <div className="bg-white dark:bg-[#121212] rounded-none border border-gray-100 dark:border-white/10 shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200 dark:divide-white/10">
-            <thead className="bg-gray-50 dark:bg-[#0a0a0a]">
+          <table className="min-w-full divide-y divide-gray-100 dark:divide-white/10">
+            <thead className="bg-[#F4F7FE]/50 dark:bg-[#080808]">
               <tr>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">{isKm ? 'ផលិតផល' : 'Product'}</th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">{isKm ? 'កូដទំនិញ (SKU)' : 'SKU'}</th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">{isKm ? 'ស្ថានភាព' : 'Status'}</th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">{isKm ? 'ចំនួនស្តុកមាន' : 'Available Stock'}</th>
+                <th className="px-6 py-4 text-left text-[11px] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-widest">{isKm ? 'ផលិតផល' : 'Product'}</th>
+                <th className="px-6 py-4 text-left text-[11px] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-widest">{isKm ? 'SKU / បាកូដ' : 'SKU / Barcode'}</th>
+                <th className="px-6 py-4 text-left text-[11px] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-widest">{isKm ? 'ស្ថានភាព' : 'Status'}</th>
+                <th className="px-6 py-4 text-left text-[11px] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-widest">{isKm ? 'ចំនួនស្តុកមាន' : 'Available Stock'}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-white/10">
+            <tbody className="divide-y divide-gray-100 dark:divide-white/10">
               {loading ? (
                 <tr>
                   <td colSpan={4} className="px-6 py-12 text-center text-sm text-gray-500 dark:text-gray-400">
@@ -186,14 +329,15 @@ export default function InventoryPage() {
                 filteredProducts.map((product) => {
                   const status = getStockStatus(product.stock);
                   const isUpdating = updatingId === product._id;
-                  
+                  const draftVal = draftStocks[product._id] ?? String(product.stock ?? 0);
+
                   return (
-                    <tr key={product._id} className="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors group">
+                    <tr key={product._id} className="hover:bg-[#F4F7FE]/70 dark:hover:bg-gray-800/30 transition-colors group">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
-                          <div className="h-10 w-10 flex-shrink-0 rounded-md bg-gray-100 dark:bg-gray-800 overflow-hidden border border-gray-200 dark:border-white/10">
+                          <div className="h-11 w-11 flex-shrink-0 rounded-none bg-gray-100 dark:bg-gray-800 overflow-hidden border border-gray-100 dark:border-white/10">
                             {product.imageUrl ? (
-                              <img className="h-10 w-10 object-cover" src={product.imageUrl} alt="" />
+                              <img className="h-11 w-11 object-cover" src={product.imageUrl} alt="" />
                             ) : (
                               <div className="h-full w-full flex items-center justify-center text-gray-400">
                                 <PackageX size={16} />
@@ -201,29 +345,48 @@ export default function InventoryPage() {
                             )}
                           </div>
                           <div className="ml-4">
-                            <div className="text-sm font-medium text-gray-900 dark:text-white truncate max-w-[200px]">{product.title}</div>
-                            <div className="text-xs text-gray-500 dark:text-gray-400">${product.price.toFixed(2)}</div>
+                            <div className="text-sm font-semibold text-gray-900 dark:text-white truncate max-w-[220px]">
+                              {isKm && product.titleKm ? product.titleKm : product.title}
+                            </div>
+                            <div className="text-xs font-bold text-gray-500 dark:text-gray-400">${product.price.toFixed(2)}</div>
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400 font-mono">
-                        {product.sku || 'N/A'}
+                      <td className="px-6 py-4 whitespace-nowrap text-xs text-gray-500 dark:text-gray-400 font-mono">
+                        <div>{product.sku || '—'}</div>
+                        {product.barcode && <div className="text-[11px] opacity-75">{product.barcode}</div>}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${status.color}`}>
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-[11px] font-bold ${status.color}`}>
                           {status.icon}
                           {status.label}
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleStockChange(product._id, Math.max(0, (product.stock || 0) - 1))}
+                            disabled={(product.stock || 0) <= 0}
+                            className="w-8 h-8 flex items-center justify-center rounded-none border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#080808] text-gray-700 dark:text-gray-200 hover:bg-[#F4F7FE] dark:hover:bg-gray-800 disabled:opacity-40"
+                            title="-1"
+                          >
+                            <Minus size={14} />
+                          </button>
+
                           <input
                             type="number"
-                            defaultValue={product.stock}
-                            onBlur={(e) => {
-                              const val = parseInt(e.target.value);
-                              if (!isNaN(val) && val >= 0 && val !== product.stock) {
+                            min="0"
+                            value={draftVal}
+                            onChange={(e) =>
+                              setDraftStocks((prev) => ({ ...prev, [product._id]: e.target.value }))
+                            }
+                            onBlur={() => {
+                              const val = parseInt(draftVal, 10);
+                              if (!isNaN(val) && val >= 0) {
                                 handleStockChange(product._id, val);
+                              } else {
+                                setDraftStocks((prev) => ({ ...prev, [product._id]: String(product.stock ?? 0) }));
                               }
                             }}
                             onKeyDown={(e) => {
@@ -231,14 +394,32 @@ export default function InventoryPage() {
                                 (e.target as HTMLInputElement).blur();
                               }
                             }}
-                            className={`w-24 px-3 py-1.5 text-sm border rounded-lg outline-none transition-all ${
-                              isUpdating 
-                                ? 'border-green-500 bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-400' 
-                                : 'border-gray-300 dark:border-gray-700 bg-white dark:bg-[#0a0a0a] text-gray-900 dark:text-white focus:border-[#E84C3D] focus:ring-1 focus:ring-[#E84C3D]'
+                            className={`w-20 px-2.5 py-1.5 text-sm text-center font-bold border rounded-none outline-none transition-all ${
+                              isUpdating
+                                ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
+                                : 'border-gray-300 dark:border-gray-700 bg-white dark:bg-[#080808] text-gray-900 dark:text-white focus:border-[#E84C3D] focus:ring-1 focus:ring-[#E84C3D]'
                             }`}
-                            min="0"
                           />
-                          {isUpdating && <CheckCircle2 size={16} className="text-green-500 animate-in fade-in zoom-in" />}
+
+                          <button
+                            type="button"
+                            onClick={() => handleStockChange(product._id, (product.stock || 0) + 1)}
+                            className="w-8 h-8 flex items-center justify-center rounded-none border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#080808] text-gray-700 dark:text-gray-200 hover:bg-[#F4F7FE] dark:hover:bg-gray-800"
+                            title="+1"
+                          >
+                            <Plus size={14} />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleStockChange(product._id, (product.stock || 0) + 10)}
+                            className="px-2.5 h-8 text-xs font-bold rounded-none border border-gray-200 dark:border-gray-700 bg-[#F4F7FE] dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-800"
+                            title={isKm ? 'បន្ថែម ១០' : 'Restock +10'}
+                          >
+                            +10
+                          </button>
+
+                          {isUpdating && <CheckCircle2 size={16} className="text-emerald-500 ml-1" />}
                         </div>
                       </td>
                     </tr>

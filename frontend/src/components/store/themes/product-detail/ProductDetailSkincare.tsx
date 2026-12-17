@@ -10,6 +10,7 @@ import {
   RotateCcw, Sparkles, Bookmark, ChevronDown, ArrowLeft
 } from 'lucide-react';
 import ProductCard from '@/components/store/ProductCard';
+import ProductSalePrice from '@/components/store/ProductSalePrice';
 import { useRouter } from 'next/navigation';
 
 // --- Toast Component ---
@@ -140,7 +141,11 @@ export default function ProductDetailSkincare({
     setSelectedVariants(prev => ({ ...prev, [variantName]: option }));
   };
 
+  const isOutOfStock = (product.stock ?? 0) <= 0;
+  const maxStock = product.stock ?? 0;
+
   const handleAddToCart = () => {
+    if (isOutOfStock) return;
     if (product.variants && product.variants.length > 0) {
       const missing = product.variants.find((v: any) => !selectedVariants[v.name]);
       if (missing) {
@@ -148,15 +153,20 @@ export default function ProductDetailSkincare({
         return;
       }
     }
-    addItem({
+    const added = addItem({
       productId: product._id,
       title: product.title,
       titleKm: product.titleKm,
       price: product.price,
       quantity,
+      stock: product.stock,
       imageUrl: product.imageUrl,
       selectedVariants,
     });
+    if (!added) {
+      alert(isKm ? `អស់កំណត់ស្តុកហើយ (មានតែ ${maxStock})` : `Only ${maxStock} available in stock.`);
+      return;
+    }
     showToast();
   };
 
@@ -178,7 +188,7 @@ export default function ProductDetailSkincare({
           </button>
           <div className="flex items-center gap-4">
             <button onClick={handleToggleWishlist} className="text-[#333] dark:text-[#E5E5E5] hover:opacity-70 transition-opacity">
-              <Heart size={22} strokeWidth={1.5} style={isFav ? { fill: primaryColor || '#000', color: primaryColor || '#000' } : {}} />
+              <Heart size={22} strokeWidth={1.5} style={{ color: primaryColor, fill: isFav ? primaryColor : 'none' }} />
             </button>
             <button onClick={() => setDrawerOpen(true)} className="text-[#333] dark:text-[#E5E5E5] hover:opacity-70 transition-opacity relative">
               <ShoppingBag size={22} strokeWidth={1.5} />
@@ -196,14 +206,14 @@ export default function ProductDetailSkincare({
             
             {/* Gallery */}
             <div className="lg:col-span-6 flex flex-col gap-4">
-              <div className="w-full aspect-[4/5] bg-white dark:bg-[#111] border border-[#E5E5E5] dark:border-[#222] p-6 relative">
-                <img src={imagesList[currentImageIndex]} alt={productTitle} className="w-full h-full object-contain mix-blend-multiply dark:mix-blend-normal" />
+              <div className="w-full aspect-square bg-white dark:bg-[#111] border border-[#E5E5E5] dark:border-[#222] relative">
+                <img src={imagesList[currentImageIndex]} alt={productTitle} className="w-full h-full object-cover mix-blend-multiply dark:mix-blend-normal" />
               </div>
               {imagesList.length > 1 && (
                 <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
                   {imagesList.map((img: string, idx: number) => (
-                    <button key={idx} onClick={() => setCurrentImageIndex(idx)} className={`w-16 h-20 shrink-0 bg-white dark:bg-[#111] border p-1 ${currentImageIndex === idx ? 'border-[#333] dark:border-[#E5E5E5]' : 'border-[#E5E5E5] dark:border-[#222] opacity-60 hover:opacity-100'}`}>
-                      <img src={img} alt={`Thumb ${idx}`} className="w-full h-full object-contain mix-blend-multiply dark:mix-blend-normal" />
+                    <button key={idx} onClick={() => setCurrentImageIndex(idx)} className={`w-16 h-16 shrink-0 bg-white dark:bg-[#111] border p-1 ${currentImageIndex === idx ? 'border-[#333] dark:border-[#E5E5E5]' : 'border-[#E5E5E5] dark:border-[#222] opacity-60 hover:opacity-100'}`}>
+                      <img src={img} alt={`Thumb ${idx}`} className="w-full h-full object-cover mix-blend-multiply dark:mix-blend-normal" />
                     </button>
                   ))}
                 </div>
@@ -214,7 +224,7 @@ export default function ProductDetailSkincare({
             <div className="lg:col-span-6 flex flex-col">
               <div className="pb-6 border-b border-[#E5E5E5] dark:border-[#222] mb-6 text-center lg:text-left">
                 <h1 className="text-2xl sm:text-3xl font-light uppercase tracking-widest text-[#222] dark:text-[#FFF] mb-3 leading-snug">{productTitle}</h1>
-                <p className="text-xl font-medium" style={{ color: primaryColor || '#000' }}>${Number(product.price ?? 0).toFixed(2)}</p>
+                <ProductSalePrice price={product.price} originalPrice={product.originalPrice} discountPercentage={product.discountPercentage} priceClassName="text-xl font-medium text-gray-900 dark:text-white" locale={locale} />
               </div>
 
               {product.variants && product.variants.length > 0 && (
@@ -247,10 +257,10 @@ export default function ProductDetailSkincare({
                 <div className="flex items-center border-b border-[#E5E5E5] dark:border-[#333] h-12 px-2 w-32 shrink-0 justify-between">
                   <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="p-2 text-[#888] hover:text-[#000]"><Minus size={16} strokeWidth={1.5} /></button>
                   <span className="text-center font-light text-[#333] dark:text-[#E5E5E5] text-sm">{quantity}</span>
-                  <button onClick={() => setQuantity(quantity + 1)} className="p-2 text-[#888] hover:text-[#000]"><Plus size={16} strokeWidth={1.5} /></button>
+                  <button onClick={() => setQuantity(maxStock > 0 ? Math.min(maxStock, quantity + 1) : 1)} disabled={isOutOfStock || quantity >= maxStock} className="p-2 text-[#888] hover:text-[#000] disabled:opacity-40 disabled:cursor-not-allowed"><Plus size={16} strokeWidth={1.5} /></button>
                 </div>
-                <button onClick={handleAddToCart} className="w-full h-14 text-white text-sm font-medium uppercase tracking-widest flex items-center justify-center gap-3 transition-opacity hover:opacity-80" style={{ backgroundColor: primaryColor || '#000' }}>
-                   {text.addToCart}
+                <button onClick={handleAddToCart} disabled={isOutOfStock} className="w-full h-14 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-black text-sm font-medium uppercase tracking-widest flex items-center justify-center gap-3 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed">
+                   {isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'OUT OF STOCK') : text.addToCart}
                 </button>
               </div>
 

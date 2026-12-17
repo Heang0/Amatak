@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
 import { ChevronLeft } from 'lucide-react';
 import Select from 'react-select';
+import { getBrandTextProps } from '@/lib/hooks/useResolvedThemeStyle';
 
 export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: string, locale: string } }) {
   const { items, getTotalPrice, clearCart, _hasHydrated } = useCartStore();
@@ -19,7 +20,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
   const [storeId, setStoreId] = useState<string | null>(null);
   const [store, setStore] = useState<any>(null);
   const [mounted, setMounted] = useState(false);
-  const [qrData, setQrData] = useState<{ qrString: string; md5: string; orderId: string; totalAmount: number; currency: string; deepLink?: string } | null>(null);
+  const [qrData, setQrData] = useState<{ qrString?: string; paymentUrl?: string; expiresIn?: number; md5: string; orderId: string; totalAmount: number; currency: string; deepLink?: string } | null>(null);
   const [paymentStatus, setPaymentStatus] = useState<'IDLE' | 'PENDING' | 'PAID' | 'FAILED'>('IDLE');
   const [paymentMethod, setPaymentMethod] = useState<'KHQR' | 'bakong_app'>('KHQR');
 
@@ -49,6 +50,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
 
   const [themeStyle, setThemeStyle] = useState('neo-brutalism');
   const [primaryColor, setPrimaryColor] = useState('#000000');
+  const grandTotalText = getBrandTextProps(primaryColor);
   const searchParams = useSearchParams();
   const isKm = params.locale === 'km';
 
@@ -56,6 +58,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
     checkout: isKm ? 'ការទូទាត់' : 'CHECKOUT',
     fillGuest: isKm ? 'សូមបំពេញព័ត៌មានទំនាក់ទំនងទាំងអស់ដើម្បីបន្ត។' : 'Please fill in all contact details to proceed.',
     createOrderError: isKm ? 'មានបញ្ហាក្នុងការបង្កើតការបញ្ជាទិញ' : 'Error creating order',
+    sessionExpired: isKm ? 'សម័យចូលប្រើរបស់អ្នកត្រូវបានបដិសេធ ហើយអ្នកត្រូវបានចេញពីគណនី។ សូមចូលគណនីម្ដងទៀត ឬសាកល្បងបញ្ជាទិញជាភ្ញៀវ។' : 'Your storefront session was rejected and you have been signed out. Sign in again or retry checkout as a guest.',
     guestDetails: isKm ? 'អាសយដ្ឋានដឹកជញ្ជូន' : 'SHIPPING ADDRESS',
     fullName: isKm ? 'ឈ្មោះពេញ' : 'Full Name',
     phoneNumber: isKm ? 'លេខទូរស័ព្ទ' : 'Phone Number',
@@ -66,7 +69,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
     paymentMethod: isKm ? 'វិធីសាស្ត្រទូទាត់' : 'PAYMENT METHOD',
     acceptedPaymentMethods: isKm ? 'ជ្រើសរើសវិធីទូទាត់ប្រាក់' : 'Select payment option',
     instantApproval: isKm ? 'អនុម័តភ្លាមៗ' : 'Instant Approval',
-    bakongPayment: isKm ? 'ទូទាត់តាម Bakong KHQR (ABA, Wing, ACLEDA, etc.)' : 'Scan & pay with any Cambodian Banking App',
+    bakongPayment: isKm ? 'ស្កេនដើម្បីទូទាត់តាមកម្មវិធីធនាគារណាមួយ' : 'Scan to pay with any banking app',
     bakongApp: isKm ? 'កម្មវិធីបាគង' : 'Bakong App',
     bakongAppDesc: isKm ? 'ចុចដើម្បីបើកកម្មវិធីបាគងដោយផ្ទាល់' : 'Tap to pay directly with Bakong',
     mobileOnly: isKm ? 'សម្រាប់តែទូរស័ព្ទដៃ' : 'Mobile Only',
@@ -77,10 +80,11 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
     grandTotal: isKm ? 'តម្លៃសរុបទាំងអស់' : 'GRAND TOTAL',
     onlinePaymentsUnavailable: isKm ? 'មិនអាចទូទាត់តាមអនឡាញបានទេ' : 'Online Payments Unavailable',
     freePlanMessage: isKm
-      ? 'ហាងនេះកំពុងប្រើគម្រោងឥតគិតថ្លៃ ហើយមិនអាចទទួលការទូទាត់ Bakong KHQR បានទេ។'
-      : 'This store is on a Free Plan and cannot accept Bakong KHQR payments.',
+      ? 'ហាងនេះកំពុងប្រើគម្រោងឥតគិតថ្លៃ ហើយមិនអាចទទួលការទូទាត់តាម KHPay បានទេ។'
+      : 'This store is on a Free Plan and cannot accept KHPay payments.',
     processing: isKm ? 'កំពុងដំណើរការ...' : 'PROCESSING...',
-    checkoutBtn: isKm ? 'បញ្ជាទិញ (KHQR)' : 'PLACE ORDER (KHQR)',
+    cancelPaymentError: isKm ? 'មិនអាចបោះបង់ការទូទាត់បានទេ។ សូមព្យាយាមម្តងទៀត។' : 'Could not cancel this payment. Please try again.',
+    checkoutBtn: isKm ? 'បញ្ជាទិញ' : 'PLACE ORDER',
   };
 
   const deliveryOptions = [
@@ -122,7 +126,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
         if (Date.now() - data.timestamp < 300000) {
           setQrData(data);
           setPaymentStatus('PENDING');
-          pollPaymentStatus(data.orderId, data.md5);
+          pollPaymentStatus(data.orderId, data.md5, data.expiresIn);
         } else {
           sessionStorage.removeItem('pendingCartQR');
         }
@@ -232,12 +236,19 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message);
+      if (!res.ok) {
+        if (res.status === 401 && user) {
+          useCustomerAuthStore.getState().logout();
+          throw new Error(text.sessionExpired);
+        }
+        throw new Error(data.message || text.createOrderError);
+      }
 
+      setLoading(false);
       setQrData(data);
       setPaymentStatus('PENDING');
       sessionStorage.setItem('pendingCartQR', JSON.stringify({ ...data, timestamp: Date.now() }));
-      pollPaymentStatus(data.orderId, data.md5);
+      pollPaymentStatus(data.orderId, data.md5, data.expiresIn);
 
     } catch (err: any) {
       console.error(err);
@@ -247,15 +258,20 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
   };
 
   const pollIntervalRef = useRef<any>(null);
+  const expiryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearPolling = () => {
     if (pollIntervalRef.current) {
       clearInterval(pollIntervalRef.current);
       pollIntervalRef.current = null;
     }
+    if (expiryTimeoutRef.current) {
+      clearTimeout(expiryTimeoutRef.current);
+      expiryTimeoutRef.current = null;
+    }
   };
 
-  const pollPaymentStatus = (orderId: string, md5: string) => {
+  const pollPaymentStatus = (orderId: string, md5: string, expiresIn = 300) => {
     clearPolling();
     pollIntervalRef.current = setInterval(async () => {
       try {
@@ -267,6 +283,12 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
         const data = await res.json();
         if (data.status === 'PAID') {
           setPaymentStatus('PAID');
+          setLoading(false);
+          clearPolling();
+        } else if (data.status === 'FAILED') {
+          setPaymentStatus('FAILED');
+          setLoading(false);
+          sessionStorage.removeItem('pendingCartQR');
           clearPolling();
         }
       } catch (error) {
@@ -274,7 +296,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
       }
     }, 3000);
 
-    setTimeout(() => {
+    expiryTimeoutRef.current = setTimeout(() => {
       clearPolling();
       setPaymentStatus((current) => {
         if (current === 'PENDING') {
@@ -283,7 +305,50 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
         }
         return current;
       });
-    }, 300000);
+      setLoading(false);
+    }, Math.max(1, expiresIn) * 1000 + 5000);
+  };
+
+  const handleClosePayment = async () => {
+    if (!qrData) return;
+
+    if (paymentStatus !== 'PENDING' && paymentStatus !== 'FAILED') {
+      clearPolling();
+      setQrData(null);
+      setPaymentStatus('IDLE');
+      setLoading(false);
+      sessionStorage.removeItem('pendingCartQR');
+      return;
+    }
+
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/${qrData.orderId}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ md5: qrData.md5 }),
+      });
+      const data = await res.json();
+
+      if (data.status === 'PAID') {
+        clearPolling();
+        setPaymentStatus('PAID');
+        setLoading(false);
+        return;
+      }
+
+      if (!res.ok) {
+        throw new Error(data.message || text.cancelPaymentError);
+      }
+
+      clearPolling();
+      setQrData(null);
+      setPaymentStatus('IDLE');
+      setLoading(false);
+      sessionStorage.removeItem('pendingCartQR');
+    } catch (error: any) {
+      console.error('Payment cancellation failed', error);
+      alert(error.message || text.cancelPaymentError);
+    }
   };
 
   const handleSimulatePay = async () => {
@@ -310,7 +375,6 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
         <Link
           href={`/${params.locale}`}
           className="text-white font-semibold px-8 py-3 rounded-full hover:scale-105 transition-transform bg-black dark:bg-white dark:text-black"
-          style={{ backgroundColor: primaryColor || undefined }}
         >
           {isKm ? 'ត្រលប់ទៅទិញទំនិញវិញ' : 'Return to Shopping'}
         </Link>
@@ -327,12 +391,16 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
       {qrData && (
         <BakongKHQRModal
           qrString={qrData.qrString}
+          paymentUrl={qrData.paymentUrl}
+          deepLink={qrData.deepLink}
+          expiresIn={qrData.expiresIn}
           amount={qrData.totalAmount}
           currency={qrData.currency}
           merchantName={store?.name || "Amatak Merchant"}
           isPaid={paymentStatus === 'PAID'}
+          isFailed={paymentStatus === 'FAILED'}
           locale={params.locale}
-          onClose={() => { clearPolling(); setQrData(null); sessionStorage.removeItem('pendingCartQR'); }}
+          onClose={handleClosePayment}
           onSuccessClose={() => { clearPolling(); setQrData(null); sessionStorage.removeItem('pendingCartQR'); clearCart(); window.location.href = `/store/${params.slug}/orders/${qrData.orderId}`; }}
         />
       )}
@@ -628,7 +696,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
               <h3 className="text-lg font-black uppercase border-b-[4px] border-black dark:border-white pb-3 mb-4">{text.deliveryPartners}</h3>
               <div className="space-y-4">
                 {deliveryOptions.map((partner) => (
-                  <label key={partner.id} className={`flex items-center gap-4 p-4 border-[3px] cursor-pointer shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all ${deliveryPartner === partner.id ? 'border-black bg-[#c084fc] text-black' : 'border-black bg-white text-black'}`}>
+                  <label key={partner.id} className={`flex items-center gap-4 px-4 py-2 border-[3px] cursor-pointer shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all ${deliveryPartner === partner.id ? 'border-black bg-[#c084fc] text-black' : 'border-black bg-white text-black'}`}>
                     <input type="radio" name="delivery" value={partner.id} checked={deliveryPartner === partner.id} onChange={(e) => setDeliveryPartner(e.target.value)} className="hidden" />
                     <div className={`w-6 h-6 border-[3px] border-black flex items-center justify-center bg-white`}>
                       {deliveryPartner === partner.id && <div className="w-2.5 h-2.5 bg-black" />}
@@ -656,16 +724,16 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
             {/* PAYMENT */}
             <div className="bg-white dark:bg-black border-[4px] border-black dark:border-white p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,1)]">
               <h3 className="text-lg font-black uppercase border-b-[4px] border-black dark:border-white pb-3 mb-4">{text.paymentMethod}</h3>
-              <label className={`flex items-start gap-4 p-4 border-[3px] cursor-pointer shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all ${paymentMethod === 'KHQR' ? 'border-black bg-[#ffeb3b] text-black' : 'border-black bg-white text-black'}`}>
+              <label className={`flex items-start gap-4 px-4 py-2 border-[3px] cursor-pointer shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all ${paymentMethod === 'KHQR' ? 'border-black bg-[#ffeb3b] text-black' : 'border-black bg-white text-black'}`}>
                 <input type="radio" checked={paymentMethod === 'KHQR'} onChange={() => setPaymentMethod('KHQR')} className="hidden" />
                 <div className={`w-6 h-6 border-[3px] border-black flex items-center justify-center bg-white mt-1`}>
                   {paymentMethod === 'KHQR' && <div className="w-2.5 h-2.5 bg-black" />}
                 </div>
-                <div className="w-12 h-12 bg-red-600 border-[3px] border-black flex items-center justify-center p-2">
-                  <img src="/logo/KHQR Logo.png" alt="KHQR" className="w-full h-full object-contain brightness-0 invert" />
+                <div className="w-[96px] h-[63px] bg-white border-[3px] border-black flex items-center justify-center">
+                  <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="w-[80px] h-[51px] object-contain" />
                 </div>
                 <div>
-                  <h4 className="font-black text-lg uppercase">Bakong KHQR <span className="text-xs bg-black text-white px-2 py-0.5 ml-2 border-[2px] border-black">{text.instantApproval}</span></h4>
+                  <h4 className="font-black text-lg uppercase">ABA KHQR</h4>
                   <p className="text-sm font-bold mt-1">{text.bakongPayment}</p>
                 </div>
               </label>
@@ -677,7 +745,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
                 {text.freePlanMessage}
               </div>
             ) : (
-              <button onClick={handleCheckout} disabled={loading || paymentStatus === 'PENDING'} className="w-full py-5 bg-[#4ade80] text-black text-2xl font-black uppercase border-[4px] border-black flex items-center justify-center gap-3 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] active:translate-x-[8px] active:translate-y-[8px] active:shadow-none transition-all disabled:opacity-50">
+              <button onClick={handleCheckout} disabled={loading || paymentStatus === 'PENDING'} className="w-full py-5 bg-black dark:bg-white text-white dark:text-black text-2xl font-black uppercase border-[4px] border-black dark:border-white flex items-center justify-center gap-3 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] active:translate-x-[8px] active:translate-y-[8px] active:shadow-none transition-all disabled:opacity-50">
                 {loading ? text.processing : text.checkoutBtn}
               </button>
             )}
@@ -825,7 +893,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
               <h3 className="text-sm font-medium uppercase tracking-widest text-[#555] dark:text-[#AAA] pb-4 mb-6 border-b border-[#E5E5E5] dark:border-[#222]">{text.deliveryPartners}</h3>
               <div className="space-y-4">
                 {deliveryOptions.map((partner) => (
-                  <label key={partner.id} className={`flex items-center gap-4 p-4 border cursor-pointer transition-colors ${deliveryPartner === partner.id ? 'border-[#333] dark:border-[#E5E5E5] bg-[#FAF9F6] dark:bg-[#1A1A1A]' : 'border-[#E5E5E5] dark:border-[#222] hover:border-[#CCC] dark:hover:border-[#444]'}`}>
+                  <label key={partner.id} className={`flex items-center gap-4 px-4 py-2 border cursor-pointer transition-colors ${deliveryPartner === partner.id ? 'border-[#333] dark:border-[#E5E5E5] bg-[#FAF9F6] dark:bg-[#1A1A1A]' : 'border-[#E5E5E5] dark:border-[#222] hover:border-[#CCC] dark:hover:border-[#444]'}`}>
                     <input type="radio" name="delivery" value={partner.id} checked={deliveryPartner === partner.id} onChange={(e) => setDeliveryPartner(e.target.value)} className="hidden" />
                     <div className={`w-4 h-4 border flex items-center justify-center rounded-full ${deliveryPartner === partner.id ? 'border-[#333] dark:border-[#E5E5E5]' : 'border-[#CCC] dark:border-[#555]'}`}>
                       {deliveryPartner === partner.id && <div className="w-2 h-2 bg-[#333] dark:bg-[#E5E5E5] rounded-full" />}
@@ -852,16 +920,16 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
             {/* PAYMENT */}
             <div className="bg-white dark:bg-[#111] border border-[#E5E5E5] dark:border-[#222] p-8">
               <h3 className="text-sm font-medium uppercase tracking-widest text-[#555] dark:text-[#AAA] pb-4 mb-6 border-b border-[#E5E5E5] dark:border-[#222]">{text.paymentMethod}</h3>
-              <label className={`flex items-center gap-6 p-6 border cursor-pointer transition-colors ${paymentMethod === 'KHQR' ? 'border-[#333] dark:border-[#E5E5E5] bg-[#FAF9F6] dark:bg-[#1A1A1A]' : 'border-[#E5E5E5] dark:border-[#222] hover:border-[#CCC] dark:hover:border-[#444]'}`}>
+              <label className={`flex items-center gap-4 px-4 py-2 border cursor-pointer transition-colors ${paymentMethod === 'KHQR' ? 'border-[#333] dark:border-[#E5E5E5] bg-[#FAF9F6] dark:bg-[#1A1A1A]' : 'border-[#E5E5E5] dark:border-[#222] hover:border-[#CCC] dark:hover:border-[#444]'}`}>
                 <input type="radio" checked={paymentMethod === 'KHQR'} onChange={() => setPaymentMethod('KHQR')} className="hidden" />
                 <div className={`w-4 h-4 border flex items-center justify-center rounded-full ${paymentMethod === 'KHQR' ? 'border-[#333] dark:border-[#E5E5E5]' : 'border-[#CCC] dark:border-[#555]'}`}>
                   {paymentMethod === 'KHQR' && <div className="w-2 h-2 bg-[#333] dark:bg-[#E5E5E5] rounded-full" />}
                 </div>
                 <div className="flex-1">
-                  <h4 className="font-medium text-sm uppercase tracking-widest text-[#333] dark:text-[#E5E5E5]">Bakong KHQR <span className="text-[10px] ml-2 text-[#888]">({text.instantApproval})</span></h4>
+                  <h4 className="font-medium text-sm uppercase tracking-widest text-[#333] dark:text-[#E5E5E5]">ABA KHQR</h4>
                   <p className="text-xs text-[#888] mt-1">{text.bakongPayment}</p>
                 </div>
-                <img src="/logo/KHQR Logo.png" alt="KHQR" className="h-8 object-contain grayscale opacity-80" />
+                <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="w-[80px] h-[51px] object-contain shrink-0" />
               </label>
             </div>
 
@@ -964,7 +1032,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
               </div>
               <div className="flex justify-between items-end pt-5 mt-5 border-t border-gray-100 dark:border-white/10">
                 <span className="font-bold text-gray-900 dark:text-white text-lg">{text.grandTotal}</span>
-                <span className="font-black text-gray-900 dark:text-white text-3xl" style={{ color: primaryColor || undefined }}>${grandTotal.toFixed(2)}</span>
+                <span className={`font-black text-gray-900 dark:text-white text-3xl ${grandTotalText.className}`} style={grandTotalText.style}>${grandTotal.toFixed(2)}</span>
               </div>
             </div>
           </div>
@@ -1013,7 +1081,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-6">{text.deliveryPartners}</h3>
               <div className="space-y-4">
                 {deliveryOptions.map((partner) => (
-                  <label key={partner.id} className={`flex items-center gap-4 p-5 rounded-2xl border cursor-pointer transition-all shadow-sm hover:shadow-md ${deliveryPartner === partner.id ? 'border-gray-900 dark:border-white bg-gray-50/50 dark:bg-white/10 ring-1 ring-gray-900 dark:ring-white' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}>
+                  <label key={partner.id} className={`flex items-center gap-4 px-5 py-2.5 rounded-2xl border cursor-pointer transition-all shadow-sm hover:shadow-md ${deliveryPartner === partner.id ? 'border-gray-900 dark:border-white bg-gray-50/50 dark:bg-white/10 ring-1 ring-gray-900 dark:ring-white' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}>
                     <input type="radio" name="delivery" value={partner.id} checked={deliveryPartner === partner.id} onChange={(e) => setDeliveryPartner(e.target.value)} className="hidden" />
                     <div className={`w-5 h-5 border-2 flex items-center justify-center rounded-full transition-colors ${deliveryPartner === partner.id ? 'border-gray-900 dark:border-white' : 'border-gray-300 dark:border-gray-600'}`}>
                       {deliveryPartner === partner.id && <div className="w-2.5 h-2.5 bg-gray-900 dark:bg-white rounded-full" />}
@@ -1041,16 +1109,16 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
             {/* PAYMENT */}
             <div className="bg-white dark:bg-white/5 border border-gray-100 dark:border-white/5 p-6 sm:p-8 rounded-3xl shadow-sm">
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-6">{text.paymentMethod}</h3>
-              <label className={`flex items-center gap-5 p-5 rounded-2xl border cursor-pointer transition-all shadow-sm hover:shadow-md ${paymentMethod === 'KHQR' ? 'border-gray-900 dark:border-white bg-gray-50/50 dark:bg-white/10 ring-1 ring-gray-900 dark:ring-white' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}>
+              <label className={`flex items-center gap-4 px-4 py-2 rounded-2xl border cursor-pointer transition-all shadow-sm hover:shadow-md ${paymentMethod === 'KHQR' ? 'border-gray-900 dark:border-white bg-gray-50/50 dark:bg-white/10 ring-1 ring-gray-900 dark:ring-white' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}>
                 <input type="radio" checked={paymentMethod === 'KHQR'} onChange={() => setPaymentMethod('KHQR')} className="hidden" />
                 <div className={`w-5 h-5 border-2 flex items-center justify-center rounded-full transition-colors ${paymentMethod === 'KHQR' ? 'border-gray-900 dark:border-white' : 'border-gray-300 dark:border-gray-600'}`}>
                   {paymentMethod === 'KHQR' && <div className="w-2.5 h-2.5 bg-gray-900 dark:bg-white rounded-full" />}
                 </div>
-                <div className="w-12 h-12 bg-red-600 border-4 border-red-100 dark:border-red-900/50 rounded-xl flex items-center justify-center p-2 shadow-sm">
-                  <img src="/logo/KHQR Logo.png" alt="KHQR" className="w-full h-full object-contain brightness-0 invert" />
+                <div className="w-[88px] h-[59px] bg-white rounded-xl flex items-center justify-center shadow-sm">
+                  <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="w-[80px] h-[51px] object-contain" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-gray-900 dark:text-white text-sm">Bakong KHQR <span className="text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-400 px-2 py-0.5 rounded-full ml-2">{text.instantApproval}</span></h4>
+                  <h4 className="font-bold text-gray-900 dark:text-white text-sm">ABA KHQR</h4>
                   <p className="text-xs font-medium text-gray-500 mt-1">{text.bakongPayment}</p>
                 </div>
               </label>
@@ -1062,7 +1130,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
                 {text.freePlanMessage}
               </div>
             ) : (
-              <button onClick={handleCheckout} disabled={loading || paymentStatus === 'PENDING'} className="w-full py-4.5 bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-base font-bold rounded-2xl flex items-center justify-center gap-2 shadow-xl hover:shadow-2xl active:scale-98 transition-all disabled:opacity-50" style={{ backgroundColor: primaryColor || undefined }}>
+              <button onClick={handleCheckout} disabled={loading || paymentStatus === 'PENDING'} className="w-full py-4.5 bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-base font-bold rounded-2xl flex items-center justify-center gap-2 shadow-xl hover:shadow-2xl active:scale-98 transition-all disabled:opacity-50">
                 {loading ? text.processing : text.checkoutBtn}
               </button>
             )}
@@ -1212,7 +1280,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
             <h3 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 mb-5 border-b border-gray-100 dark:border-white/[0.08]">{text.deliveryPartners}</h3>
             <div className="space-y-3">
               {deliveryOptions.map((partner) => (
-                <label key={partner.id} className={`flex items-center gap-4 p-4 border rounded-none cursor-pointer transition-all ${deliveryPartner === partner.id ? 'border-black dark:border-white bg-stone-50 dark:bg-white/[0.02]' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}>
+                <label key={partner.id} className={`flex items-center gap-4 px-4 py-2 border rounded-none cursor-pointer transition-all ${deliveryPartner === partner.id ? 'border-black dark:border-white bg-stone-50 dark:bg-white/[0.02]' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}>
                   <input type="radio" name="delivery" value={partner.id} checked={deliveryPartner === partner.id} onChange={(e) => setDeliveryPartner(e.target.value)} className="hidden" />
                   <div className={`w-4 h-4 border flex items-center justify-center rounded-none ${deliveryPartner === partner.id ? 'border-black dark:border-white bg-black dark:bg-white' : 'border-gray-300 dark:border-gray-600'}`}>
                     {deliveryPartner === partner.id && <div className="w-1.5 h-1.5 bg-white dark:bg-black" />}
@@ -1239,16 +1307,16 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
           {/* PAYMENT */}
           <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
             <h3 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 mb-5 border-b border-gray-100 dark:border-white/[0.08]">{text.paymentMethod}</h3>
-            <label className={`flex items-center gap-4 p-4 border rounded-none cursor-pointer transition-all ${paymentMethod === 'KHQR' ? 'border-black dark:border-white bg-stone-50 dark:bg-white/[0.02]' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}>
+            <label className={`flex items-center gap-4 px-4 py-2 border rounded-none cursor-pointer transition-all ${paymentMethod === 'KHQR' ? 'border-black dark:border-white bg-stone-50 dark:bg-white/[0.02]' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}>
               <input type="radio" checked={paymentMethod === 'KHQR'} onChange={() => setPaymentMethod('KHQR')} className="hidden" />
               <div className={`w-4 h-4 border flex items-center justify-center rounded-none ${paymentMethod === 'KHQR' ? 'border-black dark:border-white bg-black dark:bg-white' : 'border-gray-300 dark:border-gray-600'}`}>
                 {paymentMethod === 'KHQR' && <div className="w-1.5 h-1.5 bg-white dark:bg-black" />}
               </div>
-              <div className="w-10 h-10 bg-red-600 flex items-center justify-center p-1.5 shrink-0">
-                <img src="/logo/KHQR Logo.png" alt="KHQR" className="w-full h-full object-contain brightness-0 invert" />
+              <div className="w-[90px] h-[57px] bg-white flex items-center justify-center shrink-0">
+                <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="w-[80px] h-[51px] object-contain" />
               </div>
               <div>
-                <h4 className="font-bold text-gray-900 dark:text-white text-xs uppercase tracking-wider">Bakong KHQR <span className="text-[9px] bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 px-1.5 py-0.5 ml-1">{text.instantApproval}</span></h4>
+                <h4 className="font-bold text-gray-900 dark:text-white text-xs uppercase tracking-wider">ABA KHQR</h4>
                 <p className="text-[11px] font-medium text-gray-500 mt-0.5">{text.bakongPayment}</p>
               </div>
             </label>
@@ -1260,7 +1328,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
               {text.freePlanMessage}
             </div>
           ) : (
-            <button onClick={handleCheckout} disabled={loading || paymentStatus === 'PENDING'} className="w-full py-3.5 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-200 text-white dark:text-black text-xs font-bold uppercase tracking-widest transition-all rounded-none disabled:opacity-50" style={{ backgroundColor: primaryColor || undefined }}>
+            <button onClick={handleCheckout} disabled={loading || paymentStatus === 'PENDING'} className="w-full py-3.5 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-200 text-white dark:text-black text-xs font-bold uppercase tracking-widest transition-all rounded-none disabled:opacity-50">
               {loading ? text.processing : text.checkoutBtn}
             </button>
           )}

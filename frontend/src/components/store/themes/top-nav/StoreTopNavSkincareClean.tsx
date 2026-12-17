@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { navigateStoreLocale } from '@/lib/localeNavigation';
 import { useTheme } from 'next-themes';
 import { ChevronLeft, Moon, Sun, Menu, ShoppingCart, ShoppingBag, Search, Bookmark, ChevronDown, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -164,12 +165,11 @@ export default function StoreTopNavSkincareClean({ storeName, storeLogo, primary
         <Link href={homeHref} className="flex-1 flex justify-start items-center gap-2.5 md:hidden overflow-hidden py-1">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} alt={storeName} className="h-7 sm:h-8 w-auto object-contain shrink-0" />
-          ) : (
-            <span className="text-base font-extrabold uppercase tracking-wider text-gray-900 dark:text-white truncate">
-              {storeName}
-            </span>
-          )}
+            <img src={logoUrl.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} alt="" className="h-7 sm:h-8 w-auto object-contain shrink-0" />
+          ) : null}
+          <span className="text-base font-extrabold uppercase tracking-wider text-black dark:text-white truncate">
+            {storeName}
+          </span>
         </Link>
 
         {/* MOBILE Right: search + cart + hamburger */}
@@ -210,12 +210,11 @@ export default function StoreTopNavSkincareClean({ storeName, storeLogo, primary
         <Link href={homeHref} className="hidden md:flex items-center gap-2.5 shrink-0 mr-8">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} alt={storeName} className="h-7 sm:h-8 w-auto object-contain shrink-0" />
-          ) : (
-            <span className="text-lg font-extrabold uppercase tracking-wider text-gray-900 dark:text-white whitespace-nowrap">
-              {storeName}
-            </span>
-          )}
+            <img src={logoUrl.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} alt="" className="h-7 sm:h-8 w-auto object-contain shrink-0" />
+          ) : null}
+          <span className="text-lg font-extrabold uppercase tracking-wider text-black dark:text-white whitespace-nowrap">
+            {storeName}
+          </span>
         </Link>
 
         {/* DESKTOP Center: main nav */}
@@ -327,7 +326,7 @@ export default function StoreTopNavSkincareClean({ storeName, storeLogo, primary
                 {theme === 'dark' ? <Sun size={17} strokeWidth={1.5} /> : <Moon size={17} strokeWidth={1.5} />}
               </button>
             )}
-            <a href={langHref} className="hover:opacity-60 transition-opacity p-1" title="Language Toggle">
+            <a href={langHref} onClick={(event) => navigateStoreLocale(event, locale)} className="hover:opacity-60 transition-opacity p-1" title="Language Toggle">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={locale === 'en' ? 'https://flagcdn.com/w40/kh.png' : 'https://flagcdn.com/w40/us.png'}

@@ -77,9 +77,11 @@ export default async function StorefrontLayout({
 
   const primaryColor = store.branding?.primaryColor || '#E84C3D';
 
-  const themeStyle = store.branding?.themeStyle || 'default';
+  const themeStyle = store.branding?.themeStyle || 'fashion-editorial';
 
-  const layoutBg = themeStyle === 'neo-brutalism'
+  const layoutBg = themeStyle === 'soft-rounded'
+    ? 'bg-white dark:bg-[#0D0F14]'
+    : themeStyle === 'neo-brutalism'
     ? 'bg-[#f4f4f4] dark:bg-[#111111]'
     : themeStyle === 'skincare-clean'
     ? 'bg-[#FAF9F6] dark:bg-[#0C0C0C]'
@@ -91,7 +93,7 @@ export default async function StorefrontLayout({
   const hasSeenSplash = cookies().get(splashKey)?.value === '1';
 
   return (
-    <div className={`min-h-screen ${layoutBg} w-full selection:bg-black/10 dark:selection:bg-white/10`}>
+    <div className={`min-h-screen ${layoutBg} w-full lg:w-[70%] lg:mx-auto selection:bg-black/10 dark:selection:bg-white/10`}>
 
       {/* App-like Splash Screen on first visit */}
       <StoreSplashScreen

@@ -7,10 +7,7 @@ import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-export default function CartDrawerNeoBrutalism({
-  primaryColor = '#000000',
-  themeStyle = 'fashion-editorial'
-}: {
+export default function CartDrawerNeoBrutalism({}: {
   primaryColor?: string;
   themeStyle?: string;
 }) {
@@ -135,7 +132,7 @@ export default function CartDrawerNeoBrutalism({
                 <div className="flex justify-between text-gray-600 dark:text-gray-400"><span>{isKm ? 'តម្លៃដឹកជញ្ជូន' : 'Delivery fee'}</span><span className="font-bold text-emerald-500">Free</span></div>
                 <div className="flex justify-between pt-3 border-t border-gray-100 dark:border-white/5 text-base font-black text-gray-900 dark:text-white"><span>{isKm ? 'សរុបរួម' : 'Total'}</span><span>${subtotal.toFixed(2)}</span></div>
               </div>
-              <button onClick={(e) => { e.preventDefault(); setIsCheckoutLoading(true); router.push(checkoutHref); }} disabled={isCheckoutLoading} className="w-full py-3.5 bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-sm font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all" style={{ backgroundColor: primaryColor || undefined, borderColor: primaryColor || undefined }}>
+              <button onClick={(e) => { e.preventDefault(); setIsCheckoutLoading(true); router.push(checkoutHref); }} disabled={isCheckoutLoading} className="w-full py-3.5 bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-sm font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all">
                 <span>{isKm ? 'បន្តការទូទាត់' : 'Proceed to Checkout'}</span>
                 <ArrowRight size={16} strokeWidth={2.5} />
               </button>
@@ -327,7 +324,7 @@ export default function CartDrawerNeoBrutalism({
                 <div className="flex justify-between text-black dark:text-white"><span>{isKm ? 'សរុបបណ្ដោះអាសន្ន' : 'SUBTOTAL'}</span><span className="bg-[#ffeb3b] px-1 border-[2px] border-black text-black">${subtotal.toFixed(2)}</span></div>
                 <div className="flex justify-between pt-3 border-t-[3px] border-black dark:border-white text-black dark:text-white text-lg"><span>{isKm ? 'សរុបរួម' : 'TOTAL'}</span><span className="bg-[#4ade80] px-1 border-[2px] border-black text-black">${subtotal.toFixed(2)}</span></div>
               </div>
-              <button onClick={(e) => { e.preventDefault(); setIsCheckoutLoading(true); router.push(checkoutHref); }} disabled={isCheckoutLoading} className="w-full py-4 bg-black text-white dark:bg-white dark:text-black text-base font-black uppercase flex items-center justify-center gap-3 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_rgba(255,255,255,1)] active:translate-x-[6px] active:translate-y-[6px] active:shadow-none transition-all" style={{ backgroundColor: primaryColor || undefined }}>
+              <button onClick={(e) => { e.preventDefault(); setIsCheckoutLoading(true); router.push(checkoutHref); }} disabled={isCheckoutLoading} className="w-full py-4 bg-black text-white dark:bg-white dark:text-black text-base font-black uppercase flex items-center justify-center gap-3 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_rgba(255,255,255,1)] active:translate-x-[6px] active:translate-y-[6px] active:shadow-none transition-all">
                 <span>{isKm ? 'ទូទាត់ប្រាក់' : 'CHECKOUT'}</span>
                 <ArrowRight size={20} strokeWidth={3} />
               </button>
@@ -375,7 +372,7 @@ export default function CartDrawerNeoBrutalism({
                 <p className={`text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} text-gray-900 dark:text-white`}>
                   {isKm ? 'កន្ត្រករបស់អ្នកទទេ' : 'Your bag is empty'}
                 </p>
-                <button onClick={() => setDrawerOpen(false)} className={`mt-4 px-6 py-2.5 text-white text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} rounded-none transition-all`} style={{ backgroundColor: primaryColor || '#000' }}>
+                <button onClick={() => setDrawerOpen(false)} className={`mt-4 px-6 py-2.5 bg-black dark:bg-white text-white dark:text-black text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} rounded-none transition-all`}>
                   {isKm ? 'បន្តការទិញ' : 'Continue Shopping'}
                 </button>
               </div>
@@ -413,7 +410,7 @@ export default function CartDrawerNeoBrutalism({
               <p className={`text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} text-gray-900 dark:text-white mb-2`}>
                 {isKm ? `អ្នកមាន ${favorites.length} ចំណូលចិត្ត` : `You have ${favorites.length} saved items`}
               </p>
-              <button onClick={() => { setDrawerOpen(false); router.push(isPathRouting ? `/${params.locale}/store/${params.slug}/favorites` : `/${params.locale}/favorites`); }} className={`mt-4 px-6 py-2.5 text-white text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} rounded-none transition-all`} style={{ backgroundColor: primaryColor || '#000' }}>
+              <button onClick={() => { setDrawerOpen(false); router.push(isPathRouting ? `/${params.locale}/store/${params.slug}/favorites` : `/${params.locale}/favorites`); }} className={`mt-4 px-6 py-2.5 bg-black dark:bg-white text-white dark:text-black text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} rounded-none transition-all`}>
                 {isKm ? 'មើលចំណូលចិត្ត' : 'View Favorites'}
               </button>
             </div>
@@ -427,7 +424,7 @@ export default function CartDrawerNeoBrutalism({
               <div className="flex justify-between items-center text-gray-600 dark:text-gray-400"><span className="uppercase tracking-wider">{isKm ? 'តម្លៃដឹកជញ្ជូន' : 'Estimated delivery fee'}</span><span className="font-semibold text-emerald-600 dark:text-emerald-400">{isKm ? 'ឥតគិតថ្លៃ' : 'Free'}</span></div>
               <div className="flex justify-between items-center pt-2 border-t border-gray-100 dark:border-white/[0.06] text-sm font-black text-gray-900 dark:text-white"><span className="uppercase tracking-wider">{isKm ? 'សរុបរួម' : 'TOTAL'}</span><span>${subtotal.toFixed(2)}</span></div>
             </div>
-            <button onClick={(e) => { e.preventDefault(); setIsCheckoutLoading(true); router.push(checkoutHref); }} disabled={isCheckoutLoading} className={`w-full h-12 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-black text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} transition-all flex items-center justify-center gap-2 active:scale-98 shadow-sm rounded-none`} style={{ backgroundColor: primaryColor || '#000' }}>
+            <button onClick={(e) => { e.preventDefault(); setIsCheckoutLoading(true); router.push(checkoutHref); }} disabled={isCheckoutLoading} className={`w-full h-12 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-black text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} transition-all flex items-center justify-center gap-2 active:scale-98 shadow-sm rounded-none`}>
               <span>{isKm ? 'បន្តការទូទាត់' : 'CONTINUE TO CHECKOUT'}</span>
               <ArrowRight size={14} />
             </button>

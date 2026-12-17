@@ -5,12 +5,15 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useLocale, useTranslations } from 'next-intl';
 import Image from 'next/image';
+import { QRCodeSVG } from 'qrcode.react';
+import { getDiscountedPrice } from '@/lib/productPricing';
 
 interface Product {
  _id: string;
  title: string;
  titleKm?: string;
  price: number;
+ discountPercentage?: number;
  stock: number;
  barcode?: string;
  sku?: string;
@@ -38,7 +41,7 @@ export default function POSPage() {
  const [cashReceived, setCashReceived] = useState<string>('');
  const [isCheckingOut, setIsCheckingOut] = useState(false);
  const [lastOrder, setLastOrder] = useState<any>(null);
- const [qrData, setQrData] = useState<{ qrString: string; md5: string; orderId: string; totalAmount: number } | null>(null);
+ const [qrData, setQrData] = useState<{ qrString?: string; paymentUrl?: string; deepLink?: string; md5: string; orderId: string; totalAmount: number } | null>(null);
 
  // Barcode scanner buffer
  const barcodeBuffer = useRef('');
@@ -106,16 +109,24 @@ export default function POSPage() {
  };
 
  const addToCart = (product: Product) => {
+ if ((product.stock ?? 0) <= 0) {
+  alert(`"${getProductName(product)}" is out of stock.`);
+  return;
+ }
  setCart(prev => {
   const existing = prev.find(item => item._id === product._id);
   if (existing) {
+  if (existing.quantity >= product.stock) {
+   alert(`Only ${product.stock} in stock for "${getProductName(product)}".`);
+   return prev;
+  }
   return prev.map(item => 
    item._id === product._id 
    ? { ...item, quantity: item.quantity + 1 } 
    : item
   );
   }
-  return [...prev, { ...product, quantity: 1 }];
+  return [...prev, { ...product, price: getDiscountedPrice(product.price, product.discountPercentage), quantity: 1 }];
  });
  };
 
@@ -123,6 +134,10 @@ export default function POSPage() {
  setCart(prev => prev.map(item => {
   if (item._id === id) {
   const newQ = item.quantity + delta;
+  if (newQ > item.stock) {
+   alert(`Only ${item.stock} in stock for "${getProductName(item)}".`);
+   return item;
+  }
   return newQ > 0 ? { ...item, quantity: newQ } : item;
   }
   return item;
@@ -171,6 +186,19 @@ export default function POSPage() {
   guestInfo: { name: 'Walk-in Customer' } // Default POS customer
   };
 
+  const applyCartStockDeduction = (soldItems: CartItem[]) => {
+  const soldByProduct = new Map<string, number>();
+  soldItems.forEach((item) => {
+   soldByProduct.set(item._id, (soldByProduct.get(item._id) || 0) + item.quantity);
+  });
+  setProducts((prev) =>
+   prev.map((p) => {
+    const sold = soldByProduct.get(p._id);
+    return sold ? { ...p, stock: Math.max(0, (p.stock || 0) - sold) } : p;
+   })
+  );
+  };
+
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders`, {
   method: 'POST',
   headers: { 
@@ -185,7 +213,9 @@ export default function POSPage() {
   if (res.ok) {
   if (paymentMethod === 'CASH') {
    // Finish and Print Receipt
-   setLastOrder({ ...payload, items: [...cart], orderId: data.orderId, date: new Date() });
+   const soldItems = [...cart];
+   setLastOrder({ ...payload, items: soldItems, orderId: data.orderId, date: new Date() });
+   applyCartStockDeduction(soldItems);
    setCart([]);
    setCashReceived('');
    // Trigger print dialog after state updates render the receipt
@@ -226,7 +256,14 @@ export default function POSPage() {
   if (data.status === 'PAID') {
    clearPolling();
    setQrData(null);
-   setLastOrder({ orderId, items: [...cart], totalAmount, paymentMethod: 'KHQR', date: new Date() });
+   const soldItems = [...cart];
+   setLastOrder({ orderId, items: soldItems, totalAmount, paymentMethod: 'KHQR', date: new Date() });
+   setProducts((prev) =>
+    prev.map((p) => {
+     const sold = soldItems.filter((item) => item._id === p._id).reduce((s, i) => s + i.quantity, 0);
+     return sold ? { ...p, stock: Math.max(0, (p.stock || 0) - sold) } : p;
+    })
+   );
    setCart([]);
    setTimeout(() => window.print(), 500); 
   }
@@ -260,24 +297,41 @@ export default function POSPage() {
 
   <div className="flex-1 overflow-y-auto pr-2 pb-20">
    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-   {filteredProducts.map(product => (
+   {filteredProducts.map(product => {
+    const isOutOfStock = (product.stock ?? 0) <= 0;
+    return (
     <div 
     key={product._id} 
     onClick={() => addToCart(product)}
-    className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 rounded-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none hover:shadow-md cursor-pointer overflow-hidden border border-transparent hover:border-[#E84C3D] transition-all"
+    className={`bg-white dark:bg-[#121212] dark:border dark:border-white/10 rounded-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none overflow-hidden border border-transparent transition-all ${
+     isOutOfStock
+     ? 'opacity-50 cursor-not-allowed'
+     : 'hover:shadow-md cursor-pointer hover:border-[#E84C3D]'
+    }`}
     >
     <div className="h-32 w-full relative bg-gray-100">
      <Image src={product.imageUrl} alt={product.title} fill className="object-cover" />
+     {isOutOfStock && (
+      <span className="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 uppercase">
+       Out of Stock
+      </span>
+     )}
     </div>
     <div className="p-3">
      <h3 className="font-semibold text-gray-900 dark:text-white text-sm line-clamp-2">{getProductName(product)}</h3>
      <div className="mt-2 flex justify-between items-center">
-     <span className="text-[#E84C3D] font-bold">${product.price.toFixed(2)}</span>
-     <span className="text-xs text-gray-600 dark:text-gray-400">{product.stock} in stock</span>
+     <span className="text-[#E84C3D] font-bold">${getDiscountedPrice(product.price, product.discountPercentage).toFixed(2)}</span>
+     {Number(product.discountPercentage) > 0 && (
+      <span className="text-[10px] font-bold text-red-600">{locale === 'km' ? `បញ្ចុះ ${product.discountPercentage}%` : `${product.discountPercentage}% OFF`}</span>
+     )}
+     <span className={`text-xs ${isOutOfStock ? 'text-red-500 font-semibold' : 'text-gray-600 dark:text-gray-400'}`}>
+      {isOutOfStock ? '0 in stock' : `${product.stock} in stock`}
+     </span>
      </div>
     </div>
     </div>
-   ))}
+    );
+   })}
    </div>
   </div>
   </div>
@@ -371,9 +425,30 @@ export default function POSPage() {
   {qrData && typeof window !== 'undefined' && createPortal(
   <div className={`fixed inset-0 bg-black/60 z-50 flex items-center justify-center ${locale === 'km' ? 'font-khmer' : ''}`}>
    <div className="bg-white rounded-none p-8 max-w-sm w-full text-center">
-   <h3 className="text-xl font-bold mb-4 text-black">Scan to Pay</h3>
-   {/* eslint-disable-next-line @next/next/no-img-element */}
-   <img src={qrData.qrString} alt="KHQR" className="w-full h-auto mb-4 rounded-none " />
+   <h3 className="text-xl font-bold mb-4 text-black">
+    {qrData.paymentUrl
+     ? (locale === 'km' ? 'បង់ប្រាក់តាម KHPay' : 'Complete payment with KHPay')
+     : 'Scan to Pay'}
+   </h3>
+   {qrData.qrString ? (
+    <>
+     <QRCodeSVG value={qrData.qrString} size={240} className="mx-auto mb-4" />
+     {qrData.deepLink && (
+      <a href={qrData.deepLink} className="block w-full bg-[#E84C3D] px-4 py-3 mb-4 font-bold text-white">
+       {locale === 'km' ? 'បើកកម្មវិធី ABA Mobile' : 'Open ABA Mobile'}
+      </a>
+     )}
+    </>
+   ) : qrData.paymentUrl ? (
+    <a
+     href={qrData.paymentUrl}
+     target="_blank"
+     rel="noopener noreferrer"
+     className="block w-full bg-[#E84C3D] px-4 py-3 mb-4 font-bold text-white"
+    >
+     {locale === 'km' ? 'បើកការទូទាត់ KHPay' : 'Open KHPay Checkout'}
+    </a>
+   ) : null}
    <p className="text-xl font-bold text-[#E84C3D] mb-4">${qrData.totalAmount.toFixed(2)}</p>
    <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">Awaiting payment confirmation...</p>
    <button onClick={() => { setQrData(null); clearPolling(); }} className="text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:text-gray-100">Cancel</button>

@@ -1,6 +1,7 @@
 import express from 'express';
 import {
   createOrderAndGenerateQR,
+  cancelOrderPayment,
   verifyOrderPayment,
   getOrdersForStore,
   getCustomerOrders,
@@ -22,6 +23,7 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 router.post('/:id/verify', verifyOrderPayment);
+router.post('/:id/cancel', cancelOrderPayment);
 router.get('/store', protect, getOrdersForStore);
 router.get('/customer', protect, getCustomerOrders);
 router.get('/:id', getOrderById); // Public Order Fetch (for Tracking page)

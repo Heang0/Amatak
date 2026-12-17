@@ -47,22 +47,32 @@ export default function ProductCardSkincareClean({
     typeof f === 'string' ? f === product._id : f?._id === product._id
   ) || isLocalFavorite;
 
+  const isOutOfStock = (product.stock ?? 0) <= 0;
+
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+
+    if (isOutOfStock) return;
 
     if (product.variants && product.variants.length > 0) {
       router.push(`${basePath}/product/${product.slug || product._id}`);
       return;
     }
 
-    addItem({
+    const added = addItem({
       productId: product._id,
       title: product.title || '',
+      titleKm: product.titleKm,
       price: product.price ?? 0,
       quantity: 1,
+      stock: product.stock,
       imageUrl: product.imageUrl,
     });
+    if (!added) {
+      alert(isKm ? `អស់កំណត់ស្តុកហើយ (មានតែ ${product.stock})` : `Only ${product.stock} available in stock.`);
+      return;
+    }
     if (onAddToCart) onAddToCart(product);
   };
 
@@ -167,9 +177,10 @@ export default function ProductCardSkincareClean({
           {/* Full-width Add to Bag CTA */}
           <button
             onClick={handleAdd}
-            className="w-full mt-auto py-2.5 sm:py-3 px-4 border border-black dark:border-white bg-transparent hover:bg-black dark:hover:bg-white text-black hover:text-white dark:text-white dark:hover:text-black text-[10px] sm:text-[11px] uppercase tracking-wider font-medium transition-colors rounded-none flex items-center justify-center gap-2"
+            disabled={isOutOfStock}
+            className="w-full mt-auto py-2.5 sm:py-3 px-4 border border-black dark:border-white bg-transparent hover:bg-black dark:hover:bg-white text-black hover:text-white dark:text-white dark:hover:text-black text-[10px] sm:text-[11px] uppercase tracking-wider font-medium transition-colors rounded-none flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-black dark:disabled:hover:text-white"
           >
-            ADD TO BAG
+            {isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'OUT OF STOCK') : 'ADD TO BAG'}
           </button>
         </div>
       </div>
@@ -181,12 +192,12 @@ export default function ProductCardSkincareClean({
     return (
       <Link href={`${basePath}/product/${product.slug || product._id}`} className="group flex flex-col p-3 rounded-none bg-white dark:bg-[#131518] border border-stone-200 dark:border-white/[0.08] hover:border-stone-800 dark:hover:border-white transition-all shadow-2xs">
         {/* Clinical Clean Product Frame */}
-        <div className="relative aspect-square w-full bg-[#F8F6F2] dark:bg-[#1A1C20] rounded-none mb-3 overflow-hidden p-3.5 flex items-center justify-center border border-stone-200/60 dark:border-white/[0.04]">
+        <div className="relative aspect-square w-full bg-[#F8F6F2] dark:bg-[#1A1C20] rounded-none mb-3 overflow-hidden border border-stone-200/60 dark:border-white/[0.04]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img 
             src={product.imageUrl?.replace('/upload/', '/upload/w_600,c_limit,q_auto/')} 
             alt={productTitle} 
-            className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 rounded-none" 
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 rounded-none"
             loading="lazy"
           />
 
@@ -223,8 +234,9 @@ export default function ProductCardSkincareClean({
             {/* Quick Add Button */}
             <button
               onClick={handleAdd}
-              className="w-7 h-7 rounded-none bg-stone-900 hover:bg-black dark:bg-white dark:hover:bg-stone-200 text-white dark:text-black flex items-center justify-center transition-all active:scale-95 shadow-2xs"
-              title="Add to bag"
+              disabled={isOutOfStock}
+              className="w-7 h-7 rounded-none bg-stone-900 hover:bg-black dark:bg-white dark:hover:bg-stone-200 text-white dark:text-black flex items-center justify-center transition-all active:scale-95 shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed"
+              title={isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'Out of Stock') : 'Add to bag'}
             >
               <ShoppingBag size={13} />
             </button>
@@ -273,8 +285,9 @@ export default function ProductCardSkincareClean({
 
           <button
             onClick={handleAdd}
-            className="w-7 h-7 bg-black dark:bg-white hover:bg-neutral-800 dark:hover:bg-gray-100 text-white dark:text-black flex items-center justify-center border border-black dark:border-white active:scale-95 transition-all rounded-none"
-            title="Add to cart"
+            disabled={isOutOfStock}
+            className="w-7 h-7 bg-black dark:bg-white hover:bg-neutral-800 dark:hover:bg-gray-100 text-white dark:text-black flex items-center justify-center border border-black dark:border-white active:scale-95 transition-all rounded-none disabled:opacity-40 disabled:cursor-not-allowed"
+            title={isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'Out of Stock') : 'Add to cart'}
           >
             <ShoppingBag size={13} />
           </button>
@@ -325,8 +338,9 @@ export default function ProductCardSkincareClean({
 
           <button
             onClick={handleAdd}
-            className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-white/10 dark:hover:bg-white/20 text-gray-900 dark:text-white flex items-center justify-center transition-colors active:scale-95"
-            title="Add to cart"
+            disabled={isOutOfStock}
+            className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-white/10 dark:hover:bg-white/20 text-gray-900 dark:text-white flex items-center justify-center transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+            title={isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'Out of Stock') : 'Add to cart'}
           >
             <ShoppingBag size={14} />
           </button>

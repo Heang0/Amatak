@@ -1,5 +1,6 @@
 import Order from '../models/Order.js';
 import { generateCutLuyPayment, checkCutLuyPaymentStatus } from '../services/cutluyService.js';
+import { deductPaidOrderStock } from '../utils/inventoryUtils.js';
 
 // @desc    Generate a CutLuy Payment QR Code
 // @route   POST /api/payments/generate
@@ -35,12 +36,14 @@ export const checkPaymentStatus = async (req, res) => {
 
     const statusData = await checkCutLuyPaymentStatus(paymentId);
     
-    // If status equals "paid", update order if necessary
-    if (statusData.status === 'paid' && statusData.reference_id) {
+    // If status equals "paid", update order and deduct stock idempotently
+    if ((statusData.status === 'paid' || statusData.status === 'approved') && statusData.reference_id) {
       const order = await Order.findById(statusData.reference_id);
       if (order && order.paymentStatus !== 'PAID') {
         order.paymentStatus = 'PAID';
+        if (order.orderStatus === 'PENDING') order.orderStatus = 'PROCESSING';
         await order.save();
+        await deductPaidOrderStock(order._id);
       }
     }
 
@@ -68,7 +71,9 @@ export const cutluyWebhook = async (req, res) => {
         if (order) {
           if (order.paymentStatus !== 'PAID') {
             order.paymentStatus = 'PAID';
+            if (order.orderStatus === 'PENDING') order.orderStatus = 'PROCESSING';
             await order.save();
+            await deductPaidOrderStock(order._id);
             console.log(`Order ${referenceId} marked as PAID via webhook`);
           }
         } else {

@@ -46,6 +46,16 @@ const storeSchema = new mongoose.Schema(
       bakongName: {
         type: String,
       },
+      cutluyPaymentLink: {
+        type: String,
+        trim: true,
+        maxlength: 2048,
+      },
+      khpayPaywayLink: {
+        type: String,
+        trim: true,
+        maxlength: 2048,
+      },
       currency: {
         type: String,
         enum: ['USD', 'KHR'],
@@ -55,10 +65,18 @@ const storeSchema = new mongoose.Schema(
     branding: {
       logoUrl: { type: String },
       bannerUrl: { type: String },
+      bannerUrls: {
+        type: [String],
+        default: undefined,
+        validate: {
+          validator: (urls) => urls.length <= 3,
+          message: 'A store can have up to 3 banner images.',
+        },
+      },
       primaryColor: { type: String, default: '#E84C3D' },
       themeStyle: { 
         type: String, 
-        enum: ['default', 'minimalist', 'neo-brutalism', 'fashion-editorial', 'skincare-clean'],
+        enum: ['default', 'minimalist', 'neo-brutalism', 'fashion-editorial', 'skincare-clean', 'soft-rounded'],
         default: 'fashion-editorial' 
       },
     },

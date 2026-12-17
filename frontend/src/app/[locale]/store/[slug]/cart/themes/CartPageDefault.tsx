@@ -69,7 +69,7 @@ export default function CartPageDefault({ params }: { params: { slug: string, lo
               <h2 className="text-xl font-black text-black dark:text-white uppercase mb-2 leading-tight">{text.cartEmpty}</h2>
               <p className="text-sm font-bold text-gray-600 dark:text-gray-400">{text.cartEmptyDesc}</p>
             </div>
-            <Link href={storeHomeHref} className="inline-block px-8 py-4 border-[3px] border-black dark:border-white text-black text-sm font-black uppercase shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_rgba(255,255,255,1)] active:translate-x-[6px] active:translate-y-[6px] active:shadow-none transition-all" style={{ backgroundColor: primaryColor || '#4ade80' }}>
+            <Link href={storeHomeHref} className="inline-block px-8 py-4 bg-black dark:bg-white text-white dark:text-black border-[3px] border-black dark:border-white text-sm font-black uppercase shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_rgba(255,255,255,1)] active:translate-x-[6px] active:translate-y-[6px] active:shadow-none transition-all">
               {text.startShopping}
             </Link>
           </div>
@@ -128,7 +128,7 @@ export default function CartPageDefault({ params }: { params: { slug: string, lo
               <span className="text-base font-black text-black dark:text-white uppercase">TOTAL</span>
               <span className="text-3xl font-black text-black dark:text-white bg-[#ffeb3b] px-2 border-[2px] border-black text-black">${getTotalPrice().toFixed(2)}</span>
             </div>
-            <button onClick={() => router.push(checkoutHref)} className="w-full py-4 text-black text-lg font-black uppercase border-[4px] border-black flex items-center justify-center gap-3 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all mt-4" style={{ backgroundColor: primaryColor || '#4ade80' }}>
+            <button onClick={() => router.push(checkoutHref)} className="w-full py-4 bg-black dark:bg-white text-white dark:text-black text-lg font-black uppercase border-[4px] border-black dark:border-white flex items-center justify-center gap-3 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all mt-4">
               <span>{text.proceedCheckout}</span>
               <ArrowRight size={20} strokeWidth={3} />
             </button>
@@ -162,7 +162,7 @@ export default function CartPageDefault({ params }: { params: { slug: string, lo
               <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{text.cartEmpty}</h2>
               <p className="text-sm text-gray-500">{text.cartEmptyDesc}</p>
             </div>
-            <Link href={storeHomeHref} className="inline-block px-8 py-3.5 text-white dark:text-gray-900 text-sm font-bold rounded-2xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all" style={{ backgroundColor: primaryColor || '#000' }}>
+            <Link href={storeHomeHref} className="inline-block px-8 py-3.5 bg-black dark:bg-white text-white dark:text-black text-sm font-bold rounded-2xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all">
               {text.startShopping}
             </Link>
           </div>
@@ -219,9 +219,9 @@ export default function CartPageDefault({ params }: { params: { slug: string, lo
             </div>
             <div className="pt-6 border-t border-gray-100 dark:border-white/10 flex justify-between items-end">
               <span className="text-base font-bold text-gray-900 dark:text-white">Total</span>
-              <span className="text-3xl font-black" style={{ color: primaryColor || undefined }}>${getTotalPrice().toFixed(2)}</span>
+              <span className="text-3xl font-black text-gray-900 dark:text-white">${getTotalPrice().toFixed(2)}</span>
             </div>
-            <button onClick={() => router.push(checkoutHref)} className="w-full py-4 mt-2 text-white dark:text-gray-900 text-sm font-bold rounded-2xl flex items-center justify-center gap-2 shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all" style={{ backgroundColor: primaryColor || '#000' }}>
+            <button onClick={() => router.push(checkoutHref)} className="w-full py-4 mt-2 bg-black dark:bg-white text-white dark:text-black text-sm font-bold rounded-2xl flex items-center justify-center gap-2 shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all">
               <span>{text.proceedCheckout}</span>
               <ArrowRight size={18} strokeWidth={2.5} />
             </button>
@@ -346,7 +346,7 @@ export default function CartPageDefault({ params }: { params: { slug: string, lo
             <p className="text-[11px] text-gray-400 max-w-xs mx-auto">{text.cartEmptyDesc}</p>
           </div>
           <div className="pt-2">
-            <Link href={storeHomeHref} className={`inline-block px-6 py-2.5 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-black text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} transition-all rounded-none shadow-xs`} style={{ backgroundColor: primaryColor || undefined }}>
+            <Link href={storeHomeHref} className={`inline-block px-6 py-2.5 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-black text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} transition-all rounded-none shadow-xs`}>
               {text.startShopping}
             </Link>
           </div>
@@ -414,7 +414,7 @@ export default function CartPageDefault({ params }: { params: { slug: string, lo
             <span className="text-xs font-extrabold text-gray-900 dark:text-white uppercase tracking-wider">{isKm ? 'តម្លៃសរុប' : 'TOTAL'}</span>
             <span className="text-lg font-black text-gray-900 dark:text-white">${getTotalPrice().toFixed(2)}</span>
           </div>
-          <button onClick={() => router.push(checkoutHref)} className={`w-full py-3.5 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-black text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} transition-all flex items-center justify-center gap-2 rounded-none shadow-sm active:scale-98`} style={{ backgroundColor: primaryColor || undefined }}>
+          <button onClick={() => router.push(checkoutHref)} className={`w-full py-3.5 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-black text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} transition-all flex items-center justify-center gap-2 rounded-none shadow-sm active:scale-98`}>
             <span>{text.proceedCheckout}</span>
             <ArrowRight size={14} />
           </button>

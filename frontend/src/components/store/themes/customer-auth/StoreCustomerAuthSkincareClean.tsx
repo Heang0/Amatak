@@ -54,6 +54,9 @@ export default function StoreCustomerAuthSkincareClean({ primaryColor, themeStyl
           role: data.role,
           token: data.token,
           profilePic: data.profilePic,
+          phone: data.phone,
+          address: data.address,
+          addresses: data.addresses,
         });
       }, 1000);
       
@@ -79,6 +82,9 @@ export default function StoreCustomerAuthSkincareClean({ primaryColor, themeStyl
             role: response.role,
             token: response.token,
             profilePic: response.profilePic,
+            phone: response.phone,
+            address: response.address,
+            addresses: response.addresses,
           });
         }, 1000);
         setLoading(false);
@@ -107,6 +113,9 @@ export default function StoreCustomerAuthSkincareClean({ primaryColor, themeStyl
           role: data.role,
           token: data.token,
           profilePic: data.profilePic,
+          phone: data.phone,
+          address: data.address,
+          addresses: data.addresses,
         });
       }, 1000);
       
@@ -197,6 +206,9 @@ export default function StoreCustomerAuthSkincareClean({ primaryColor, themeStyl
                   role: data.role,
                   token: data.token,
                   profilePic: data.profilePic,
+                  phone: data.phone,
+                  address: data.address,
+                  addresses: data.addresses,
                 });
               }, 1000);
             }}

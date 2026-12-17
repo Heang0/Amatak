@@ -1,6 +1,38 @@
-import axios from 'axios';
-
 const CUTLUY_API_URL = 'https://cutluy.com/v1';
+
+const cutluyRequest = async (path, { method = 'GET', body } = {}) => {
+  const apiKey = process.env.CUTLUY_API_KEY;
+  if (!apiKey) throw new Error('CUTLUY_API_KEY is not defined in environment variables');
+
+  const headers = {
+    'Authorization': `Bearer ${apiKey}`,
+  };
+
+  const fetchOptions = { method, headers };
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    fetchOptions.body = JSON.stringify(body);
+  }
+
+  const response = await fetch(`${CUTLUY_API_URL}${path}`, fetchOptions);
+  const rawText = await response.text();
+  let data = null;
+  if (rawText) {
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      data = rawText;
+    }
+  }
+
+  if (!response.ok) {
+    const err = new Error(data?.message || `CutLuy API responded with status ${response.status}`);
+    err.response = { status: response.status, data };
+    throw err;
+  }
+
+  return data;
+};
 
 /**
  * Generate a Payment QR Code via CutLuy API
@@ -9,21 +41,14 @@ const CUTLUY_API_URL = 'https://cutluy.com/v1';
  * @returns {Promise<Object>} - Contains qr_string and id
  */
 export const generateCutLuyPayment = async (amount, referenceId) => {
-  const apiKey = process.env.CUTLUY_API_KEY;
-  if (!apiKey) throw new Error('CUTLUY_API_KEY is not defined in environment variables');
-
   try {
-    const response = await axios.post(`${CUTLUY_API_URL}/payments`, {
-      amount,
-      reference_id: referenceId.toString()
-    }, {
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
-      }
-    });
-
-    return response.data; // Expected { qr_string, id, ... }
+    return await cutluyRequest('/payments', {
+      method: 'POST',
+      body: {
+        amount,
+        reference_id: referenceId.toString(),
+      },
+    }); // Expected { qr_string, id, ... }
   } catch (error) {
     console.error('Error generating CutLuy payment:', error.response?.data || error.message);
     throw error;
@@ -36,17 +61,8 @@ export const generateCutLuyPayment = async (amount, referenceId) => {
  * @returns {Promise<Object>} - Contains the payment status
  */
 export const checkCutLuyPaymentStatus = async (paymentId) => {
-  const apiKey = process.env.CUTLUY_API_KEY;
-  if (!apiKey) throw new Error('CUTLUY_API_KEY is not defined in environment variables');
-
   try {
-    const response = await axios.get(`${CUTLUY_API_URL}/payments/${paymentId}`, {
-      headers: {
-        'Authorization': `Bearer ${apiKey}`
-      }
-    });
-
-    return response.data; // Expected to contain status, e.g. "paid"
+    return await cutluyRequest(`/payments/${paymentId}`); // Expected to contain status, e.g. "paid"
   } catch (error) {
     console.error('Error checking CutLuy payment status:', error.response?.data || error.message);
     throw error;

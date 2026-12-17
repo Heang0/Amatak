@@ -6,6 +6,7 @@ import { Package, ShoppingCart, DollarSign, TrendingUp, Users, ArrowUpRight, Che
 import { Link, useRouter } from '@/navigation';
 import { useTranslations, useLocale } from 'next-intl';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -13,12 +14,19 @@ export default function AdminDashboard() {
   const t = useTranslations('AdminDashboard');
   const locale = useLocale();
   const isKm = locale === 'km';
-  const [analytics, setAnalytics] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
+  const [analytics, setAnalytics] = useState<any>(() => getCachedAdminData('analytics:default'));
+  const [loading, setLoading] = useState(() => !getCachedAdminData('analytics:default'));
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    const cacheKey = user?._id ? `analytics:${user._id}` : 'analytics:default';
+    const cached = getCachedAdminData(cacheKey);
+    if (cached) {
+      setAnalytics(cached);
+      setLoading(false);
+    }
+
     const fetchAnalytics = async () => {
       try {
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/analytics`, {
@@ -27,6 +35,7 @@ export default function AdminDashboard() {
         if (res.ok) {
           const data = await res.json();
           setAnalytics(data);
+          setCachedAdminData(cacheKey, data);
         } else if (res.status === 404) {
           router.push('/admin/setup');
         }
@@ -86,9 +95,15 @@ export default function AdminDashboard() {
                 <div className="w-12 h-12 rounded-none bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
                   <DollarSign className="w-6 h-6" />
                 </div>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-none ">
-                  <TrendingUp className="w-3 h-3" /> +14.2%
-                </span>
+                {analytics.revenueGrowth !== null && analytics.revenueGrowth !== undefined && (
+                  <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-none ${
+                    analytics.revenueGrowth >= 0
+                      ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40'
+                      : 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40'
+                  }`}>
+                    <TrendingUp className="w-3 h-3" /> {analytics.revenueGrowth >= 0 ? '+' : ''}{analytics.revenueGrowth}%
+                  </span>
+                )}
               </div>
               <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">{t('total_revenue')}</p>
               <h3 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white mt-1">
@@ -102,9 +117,15 @@ export default function AdminDashboard() {
                 <div className="w-12 h-12 rounded-none bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
                   <ShoppingCart className="w-6 h-6" />
                 </div>
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 rounded-none ">
-                  <ArrowUpRight className="w-3 h-3" /> +8.1%
-                </span>
+                {analytics.ordersGrowth !== null && analytics.ordersGrowth !== undefined && (
+                  <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-none ${
+                    analytics.ordersGrowth >= 0
+                      ? 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40'
+                      : 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40'
+                  }`}>
+                    <ArrowUpRight className="w-3 h-3" /> {analytics.ordersGrowth >= 0 ? '+' : ''}{analytics.ordersGrowth}%
+                  </span>
+                )}
               </div>
               <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">{t('total_orders')}</p>
               <h3 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white mt-1">

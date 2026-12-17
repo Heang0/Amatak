@@ -10,6 +10,7 @@ import {
   RotateCcw, Sparkles, Bookmark, ChevronDown, ArrowLeft
 } from 'lucide-react';
 import ProductCard from '@/components/store/ProductCard';
+import ProductSalePrice from '@/components/store/ProductSalePrice';
 import { useRouter } from 'next/navigation';
 
 // --- Toast Component ---
@@ -140,7 +141,11 @@ export default function ProductDetailNeoBrutalism({
     setSelectedVariants(prev => ({ ...prev, [variantName]: option }));
   };
 
+  const isOutOfStock = (product.stock ?? 0) <= 0;
+  const maxStock = product.stock ?? 0;
+
   const handleAddToCart = () => {
+    if (isOutOfStock) return;
     if (product.variants && product.variants.length > 0) {
       const missing = product.variants.find((v: any) => !selectedVariants[v.name]);
       if (missing) {
@@ -148,15 +153,20 @@ export default function ProductDetailNeoBrutalism({
         return;
       }
     }
-    addItem({
+    const added = addItem({
       productId: product._id,
       title: product.title,
       titleKm: product.titleKm,
       price: product.price,
       quantity,
+      stock: product.stock,
       imageUrl: product.imageUrl,
       selectedVariants,
     });
+    if (!added) {
+      alert(isKm ? `អស់កំណត់ស្តុកហើយ (មានតែ ${maxStock})` : `Only ${maxStock} available in stock.`);
+      return;
+    }
     showToast();
   };
 
@@ -172,7 +182,7 @@ export default function ProductDetailNeoBrutalism({
         <AddToCartToast message={toast.message} visible={toast.visible} themeStyle={themeStyle} primaryColor={primaryColor} />
         
         {/* Top Mobile Bar */}
-        <div className="w-full px-4 py-4 flex items-center justify-between border-b-[4px] border-black dark:border-white bg-[#ffeb3b] dark:bg-[#222]" style={{ backgroundColor: primaryColor || '#ffeb3b' }}>
+        <div className="w-full px-4 py-4 flex items-center justify-between border-b-[4px] border-black dark:border-white bg-white dark:bg-[#222]">
           <button onClick={() => router.back()} className="w-10 h-10 flex items-center justify-center bg-white dark:bg-black border-[3px] border-black dark:border-white shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-[3px_3px_0px_0px_rgba(255,255,255,1)] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none transition-all">
             <ArrowLeft size={20} className="text-black dark:text-white" strokeWidth={3} />
           </button>
@@ -196,8 +206,8 @@ export default function ProductDetailNeoBrutalism({
             
             {/* Gallery */}
             <div className="lg:col-span-6 flex flex-col gap-4">
-              <div className="w-full aspect-square bg-white dark:bg-[#222] border-[4px] border-black dark:border-white shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,1)] p-4 relative">
-                <img src={imagesList[currentImageIndex]} alt={productTitle} className="w-full h-full object-contain" />
+              <div className="w-full aspect-square bg-white dark:bg-[#222] border-[4px] border-black dark:border-white shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,1)] relative">
+                <img src={imagesList[currentImageIndex]} alt={productTitle} className="w-full h-full object-cover" />
                 {imagesList.length > 1 && (
                   <>
                     <button onClick={() => setCurrentImageIndex(prev => prev === 0 ? imagesList.length - 1 : prev - 1)} className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-[#4ade80] border-[3px] border-black text-black flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all">
@@ -215,8 +225,8 @@ export default function ProductDetailNeoBrutalism({
             <div className="lg:col-span-6 flex flex-col pt-4">
               <div className="pb-6 mb-6 border-b-[4px] border-black dark:border-white">
                 <h1 className="text-3xl sm:text-4xl font-black uppercase tracking-tight text-black dark:text-white mb-4 leading-none">{productTitle}</h1>
-                <div className="inline-block px-4 py-2 bg-[#ff90e8] border-[3px] border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)]" style={{ backgroundColor: primaryColor || '#ff90e8' }}>
-                  <p className="text-2xl font-black text-black">${Number(product.price ?? 0).toFixed(2)}</p>
+                <div className="inline-block px-4 py-2 bg-gray-100 dark:bg-white/10 border-[3px] border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)]">
+                  <ProductSalePrice price={product.price} originalPrice={product.originalPrice} discountPercentage={product.discountPercentage} priceClassName="text-2xl font-black text-black dark:text-white" locale={locale} />
                 </div>
               </div>
 
@@ -249,10 +259,10 @@ export default function ProductDetailNeoBrutalism({
                 <div className="flex items-center bg-white dark:bg-black border-[4px] border-black dark:border-white h-16 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)]">
                   <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-12 h-full flex items-center justify-center border-r-[4px] border-black dark:border-white bg-[#f87171] hover:bg-red-500 text-black active:bg-red-600 transition-colors"><Minus size={20} strokeWidth={4} /></button>
                   <span className="w-14 text-center font-black text-xl text-black dark:text-white">{quantity}</span>
-                  <button onClick={() => setQuantity(quantity + 1)} className="w-12 h-full flex items-center justify-center border-l-[4px] border-black dark:border-white bg-[#4ade80] hover:bg-green-500 text-black active:bg-green-600 transition-colors"><Plus size={20} strokeWidth={4} /></button>
+                  <button onClick={() => setQuantity(maxStock > 0 ? Math.min(maxStock, quantity + 1) : 1)} disabled={isOutOfStock || quantity >= maxStock} className="w-12 h-full flex items-center justify-center border-l-[4px] border-black dark:border-white bg-[#4ade80] hover:bg-green-500 text-black active:bg-green-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"><Plus size={20} strokeWidth={4} /></button>
                 </div>
-                <button onClick={handleAddToCart} className="flex-1 h-16 bg-[#c084fc] text-black text-lg font-black uppercase border-[4px] border-black dark:border-white flex items-center justify-center gap-3 transition-all shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_rgba(255,255,255,1)] active:translate-x-[6px] active:translate-y-[6px] active:shadow-none" style={{ backgroundColor: primaryColor || '#c084fc' }}>
-                  <ShoppingBag size={24} strokeWidth={3} /> {text.addToCart}
+                <button onClick={handleAddToCart} disabled={isOutOfStock} className="flex-1 h-16 bg-black dark:bg-white text-white dark:text-black text-lg font-black uppercase border-[4px] border-black dark:border-white flex items-center justify-center gap-3 transition-all shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_rgba(255,255,255,1)] active:translate-x-[6px] active:translate-y-[6px] active:shadow-none disabled:opacity-50 disabled:cursor-not-allowed">
+                  <ShoppingBag size={24} strokeWidth={3} /> {isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'OUT OF STOCK') : text.addToCart}
                 </button>
               </div>
 

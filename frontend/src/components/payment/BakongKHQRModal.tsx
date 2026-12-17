@@ -6,11 +6,15 @@ import { createPortal } from 'react-dom';
 import { X, CheckCircle2, Clock, ShieldCheck } from 'lucide-react';
 
 interface BakongKHQRModalProps {
-  qrString: string;
+  qrString?: string;
+  paymentUrl?: string;
+  deepLink?: string;
+  expiresIn?: number;
   amount: number;
   currency: string;
   merchantName?: string;
   isPaid: boolean;
+  isFailed?: boolean;
   locale?: string;
   mode?: 'order' | 'subscription';
   onClose: () => void;
@@ -20,17 +24,21 @@ interface BakongKHQRModalProps {
 
 export default function BakongKHQRModal({
   qrString,
+  paymentUrl,
+  deepLink,
+  expiresIn = 300,
   amount,
   currency,
   merchantName = 'Amatak Merchant',
   isPaid,
+  isFailed = false,
   locale = 'en',
   mode = 'order',
   onClose,
   onSuccessClose,
 }: BakongKHQRModalProps) {
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
-  const [timeLeft, setTimeLeft] = useState(300);
+  const [timeLeft, setTimeLeft] = useState(expiresIn);
   const [mounted, setMounted] = useState(false);
   const isKm = locale === 'km';
 
@@ -59,16 +67,27 @@ export default function BakongKHQRModal({
       ? (isKm ? 'ត្រឡប់ទៅកាន់ផ្ទាំងគ្រប់គ្រង' : 'Back to Dashboard')
       : (isKm ? 'បន្តទិញទំនិញ' : 'Continue Shopping'),
     expiresIn: isKm ? 'ផុតកំណត់ក្នុង' : 'Expires in',
-    scanQR: isKm ? 'ស្កេនដើម្បីទូទាត់' : 'Scan to Pay',
+    expired: isKm ? 'បានផុតកំណត់' : 'Expired',
     awaitingPayment: isKm ? 'កំពុងរង់ចាំការទូទាត់...' : 'Awaiting payment...',
     securePayment: isKm ? 'ការទូទាត់មានសុវត្ថិភាព' : 'Secure Payment',
+    openHostedCheckout: isKm ? 'បន្តទៅការទូទាត់ KHPay' : 'Continue to KHPay checkout',
+    openAbaMobile: isKm ? 'បើកកម្មវិធី ABA Mobile' : 'Open ABA Mobile',
+    hostedCheckoutHelp: isKm ? 'ទំព័រទូទាត់ដែលមានសុវត្ថិភាពនឹងបើកនៅផ្ទាំងថ្មី។' : 'Secure hosted checkout opens in a new tab.',
+    paymentUnavailable: isKm ? 'មិនអាចបង្ហាញកូដ QR បានទេ។ សូមព្យាយាមម្តងទៀត។' : 'Payment QR is unavailable. Please try again.',
+    paymentFailed: isKm ? 'ការទូទាត់បានផុតកំណត់ ឬបរាជ័យ' : 'Payment expired or failed',
+    paymentFailedHelp: isKm ? 'សូមបិទបង្អួចនេះ ហើយព្យាយាម checkout ម្តងទៀត។' : 'Close this window and try checkout again.',
+    close: isKm ? 'បិទ' : 'Close',
   };
 
   useEffect(() => {
-    if (isPaid || timeLeft <= 0) return;
+    setTimeLeft(expiresIn);
+  }, [expiresIn]);
+
+  useEffect(() => {
+    if (isPaid || isFailed || timeLeft <= 0) return;
     const timer = setInterval(() => setTimeLeft(prev => prev - 1), 1000);
     return () => clearInterval(timer);
-  }, [isPaid, timeLeft]);
+  }, [isFailed, isPaid, timeLeft]);
 
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
@@ -87,7 +106,7 @@ export default function BakongKHQRModal({
         {/* KHQR Card */}
         <div
           className="bg-white rounded-2xl relative overflow-hidden flex flex-col"
-          style={{ width: '330px', height: '479px', fontFamily: isKm ? khmerFont.fontFamily : numFont.fontFamily, boxShadow: '0 0 16px rgba(0,0,0,0.1)' }}
+          style={{ width: '330px', height: '540px', fontFamily: isKm ? khmerFont.fontFamily : numFont.fontFamily, boxShadow: '0 0 16px rgba(0,0,0,0.1)' }}
         >
           {/* Header */}
           <div className="h-[57px] bg-[#E1232E] w-full shrink-0 flex items-center justify-end px-4 relative z-10">
@@ -107,11 +126,10 @@ export default function BakongKHQRModal({
           </div>
 
           {/* Body */}
-          <div className="flex-1 flex flex-col pt-[38px] pb-[38px] px-[48px] relative z-0">
+          <div className="flex-1 flex flex-col pt-[24px] pb-[24px] px-[48px] relative z-0">
 
             {/* Text Alignment Left strictly enforced */}
             <div className="text-left w-full mb-auto">
-              <div className={`text-xs font-medium text-gray-500 mb-1 ${!isKm ? 'uppercase tracking-widest' : ''}`} style={isKm ? khmerFont : numFont}>{text.scanQR}</div>
               <div className="text-[#000000] text-[14px] font-normal mb-1 truncate" style={isKm ? khmerFont : numFont}>{merchantName}</div>
               <div className="flex items-baseline gap-1">
                 <span className="text-[#000000] text-[31px] font-bold leading-none tracking-[0px]" style={numFont}>{amount.toFixed(2)}</span>
@@ -123,14 +141,59 @@ export default function BakongKHQRModal({
             <div className="w-full border-t-[2px] border-dashed border-gray-300/80 my-2"></div>
 
             {/* QR Code Section */}
-            <div className="w-full aspect-square relative mt-4 mx-auto max-w-[234px] flex items-center justify-center bg-white">
-              <QRCodeSVG value={qrString} size={234} />
-
-              {/* Center Coin Badge */}
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[38px] h-[38px] bg-[#000000] rounded-full flex items-center justify-center border-[2.5px] border-[#FFFFFF] box-content">
-                <span className="text-white font-bold text-xl leading-none pt-0.5" style={numFont}>$</span>
+            {qrString ? (
+              <div className="w-full flex flex-col items-center mt-4">
+                <div className="w-full aspect-square relative mx-auto max-w-[234px] flex items-center justify-center bg-white">
+                  <QRCodeSVG value={qrString} size={234} />
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[38px] h-[38px] bg-[#000000] rounded-full flex items-center justify-center border-[2.5px] border-[#FFFFFF] box-content">
+                    <span className="text-white font-bold text-xl leading-none pt-0.5" style={numFont}>$</span>
+                  </div>
+                </div>
+                {deepLink && (
+                  <a
+                    href={deepLink}
+                    className="w-full mt-3 text-center bg-[#E1232E] hover:bg-red-700 text-white font-semibold rounded-xl px-4 py-3 transition-colors"
+                    style={isKm ? khmerFont : numFont}
+                  >
+                    {text.openAbaMobile}
+                  </a>
+                )}
               </div>
-            </div>
+            ) : paymentUrl ? (
+              <div className="w-full flex flex-col items-center justify-center gap-4 py-8">
+                <p className="text-sm text-gray-500 text-center" style={isKm ? khmerFont : numFont}>{text.hostedCheckoutHelp}</p>
+                <a
+                  href={paymentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full text-center bg-[#E1232E] hover:bg-red-700 text-white font-semibold rounded-xl px-4 py-4 transition-colors"
+                  style={isKm ? khmerFont : numFont}
+                >
+                  {text.openHostedCheckout}
+                </a>
+              </div>
+            ) : (
+              <div className="w-full flex items-center justify-center py-8">
+                <p className="text-sm text-gray-500 text-center" style={isKm ? khmerFont : numFont}>{text.paymentUnavailable}</p>
+              </div>
+            )}
+
+            {!isPaid && !isFailed && (qrString || paymentUrl) && (
+              <div
+                className={`mt-2 flex items-center justify-center gap-1.5 text-xs font-semibold ${
+                  timeLeft <= 30 ? 'text-red-600' : 'text-gray-500'
+                }`}
+                aria-live="polite"
+                style={isKm ? khmerFont : numFont}
+              >
+                <Clock size={14} />
+                <span>
+                  {timeLeft <= 0
+                    ? text.expired
+                    : `${text.expiresIn} ${formatTime(timeLeft)}`}
+                </span>
+              </div>
+            )}
 
           </div>
 
@@ -156,6 +219,20 @@ export default function BakongKHQRModal({
                   {text.yes}
                 </button>
               </div>
+            </div>
+          )}
+
+          {isFailed && !isPaid && (
+            <div className="absolute inset-0 bg-white z-30 flex flex-col items-center justify-center p-8 text-center">
+              <h3 className="text-xl font-bold text-gray-900 mb-2" style={isKm ? khmerFont : numFont}>{text.paymentFailed}</h3>
+              <p className="text-sm text-gray-500 mb-8" style={isKm ? khmerFont : numFont}>{text.paymentFailedHelp}</p>
+              <button
+                onClick={onClose}
+                className="w-full py-4 bg-[#E1232E] hover:bg-red-700 text-white font-semibold rounded-xl transition-colors text-sm"
+                style={isKm ? khmerFont : numFont}
+              >
+                {text.close}
+              </button>
             </div>
           )}
 
@@ -205,7 +282,9 @@ export default function BakongKHQRModal({
         </div>
 
         {/* Powered by tag */}
-        <p className="text-white/30 text-xs mt-4 font-medium" style={numFont}>Powered by Bakong KHQR · NBC Cambodia</p>
+        <p className="text-white/30 text-xs mt-4 font-medium" style={numFont}>
+          {paymentUrl ? 'Powered by KHPay' : 'Powered by Bakong KHQR · NBC Cambodia'}
+        </p>
       </div>
     </div>,
     document.getElementById('app-root') || document.body

@@ -4,14 +4,23 @@ import Product from '../models/Product.js';
 import PromoCode from '../models/PromoCode.js';
 import User from '../models/User.js';
 import jwt from 'jsonwebtoken';
-import { generateCutLuyPayment, checkCutLuyPaymentStatus } from '../services/cutluyService.js';
+import { checkCutLuyPaymentStatus } from '../services/cutluyService.js';
+import { checkKhpayPaymentStatus, expireKhpayPayment, generateKhpayPayment, getKhpayMerchantForLink } from '../services/khpayService.js';
+import {
+  validateStockAvailability,
+  deductOrderStockAtomic,
+  deductPaidOrderStock,
+  restoreOrderStock,
+  notifyLowStockIfNeeded,
+} from '../utils/inventoryUtils.js';
 
-// @desc    Create Order & Generate QR
+// @desc    Create Order & Generate KHPay Payment
 // @route   POST /api/orders
 // @access  Private (Customer)
 const createOrderAndGenerateQR = async (req, res) => {
   try {
     const { storeId, items, totalAmount, guestInfo, deliveryPartner, deliveryFee, deliveryNote, subtotal, orderSource, paymentMethod, cashReceived, changeGiven, promoCode } = req.body;
+    const isInstantCash = paymentMethod === 'CASH';
 
     const store = await Store.findById(storeId);
 
@@ -19,8 +28,8 @@ const createOrderAndGenerateQR = async (req, res) => {
       return res.status(404).json({ message: 'Store not found or inactive' });
     }
 
-    if (!store.paymentSettings || !store.paymentSettings.bakongId) {
-      return res.status(400).json({ message: 'Store has not configured KHQR payments yet' });
+    if (!isInstantCash && !store.paymentSettings?.khpayPaywayLink) {
+      return res.status(400).json({ message: 'Store has not configured its ABA PayWay merchant link yet.' });
     }
     
     const customerId = req.user ? req.user._id : null;
@@ -28,20 +37,23 @@ const createOrderAndGenerateQR = async (req, res) => {
 
     const isPOS = orderSource === 'POS';
 
-    // SERVER-SIDE PRICE VERIFICATION: 
-    // Do not trust the totalAmount or subtotal or item prices sent by the client.
+    // SERVER-SIDE PRICE & STOCK VERIFICATION:
+    // Do not trust prices sent by the client, and block orders that exceed available stock.
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ message: 'Order must contain at least one item' });
+    }
+
+    const productMap = await validateStockAvailability(items);
+
     let verifiedSubtotal = 0;
     const verifiedItems = [];
 
     for (const item of items) {
-      const product = await Product.findById(item.productId);
-      if (!product) {
-        return res.status(404).json({ message: `Product not found: ${item.productId}` });
-      }
-      
-      const genuinePrice = product.price;
+      const product = productMap.get(item.productId?.toString());
+      const discountPercentage = Math.min(100, Math.max(0, Number(product.discountPercentage) || 0));
+      const genuinePrice = Number((product.price * (1 - discountPercentage / 100)).toFixed(2));
       verifiedSubtotal += genuinePrice * item.quantity;
-      
+
       verifiedItems.push({
         ...item,
         price: genuinePrice // override whatever the user sent with genuine price
@@ -78,6 +90,15 @@ const createOrderAndGenerateQR = async (req, res) => {
     const verifiedDeliveryFee = deliveryFee ? Number(deliveryFee) : 0;
     finalTotalAmount += verifiedDeliveryFee;
 
+    const khpayMerchant = isInstantCash
+      ? null
+      : await getKhpayMerchantForLink(store.paymentSettings.khpayPaywayLink);
+
+    let cashUpdatedProducts = [];
+    if (isInstantCash) {
+      cashUpdatedProducts = await deductOrderStockAtomic(verifiedItems);
+    }
+
     const order = new Order({
       storeId,
       customerId,
@@ -93,57 +114,102 @@ const createOrderAndGenerateQR = async (req, res) => {
       discountApplied,
       orderSource: isPOS ? 'POS' : 'ONLINE',
       paymentMethod: paymentMethod || 'KHQR',
-      paymentStatus: paymentMethod === 'CASH' ? 'PAID' : 'PENDING',
+      paymentStatus: isInstantCash ? 'PAID' : 'PENDING',
+      paymentCurrency: store.paymentSettings?.currency || 'USD',
+      khpayMerchantId: khpayMerchant?.id,
+      stockDeducted: isInstantCash,
       cashReceived: cashReceived,
       changeGiven: changeGiven,
       cashierId: isPOS ? req.user._id : undefined,
     });
     await order.save();
 
-    // Deduct stock if CASH (instantly paid)
-    if (order.paymentStatus === 'PAID') {
-      for (const item of items) {
-        await Product.findByIdAndUpdate(item.productId, { $inc: { stock: -item.quantity } });
-      }
+    if (isInstantCash) {
+      await notifyLowStockIfNeeded(storeId, cashUpdatedProducts);
     }
 
     if (order.paymentMethod === 'CASH') {
       return res.status(201).json({
         orderId: order._id,
         totalAmount: finalTotalAmount,
-        currency: store.paymentSettings.currency,
+        currency: order.paymentCurrency,
         status: 'PAID'
       });
     }
 
-    // Generate KHQR using Cut Luy API
-    const paymentData = await generateCutLuyPayment(
-      finalTotalAmount,
-      order._id.toString()
-    );
+    const paymentData = await generateKhpayPayment({
+      amount: finalTotalAmount,
+      currency: order.paymentCurrency,
+      note: `Amatak order ${order._id.toString().slice(-10)}`,
+      merchantId: khpayMerchant.id,
+      metadata: {
+        order_id: order._id.toString(),
+        store_id: store._id.toString(),
+      },
+      idempotencyKey: `amatak-order-${order._id}`,
+    });
 
-    // Save Cut Luy ID as bakongMd5 for backward compatibility with existing frontend
-    order.bakongMd5 = paymentData.id;
+    order.khpayTransactionId = paymentData.transaction_id;
+    order.bakongMd5 = paymentData.transaction_id;
     order.qrString = paymentData.qr_string;
+    order.paymentUrl = paymentData.payment_url;
     await order.save();
 
     res.status(201).json({
       orderId: order._id,
       qrString: paymentData.qr_string,
-      md5: paymentData.id,
+      paymentUrl: paymentData.payment_url,
+      expiresIn: paymentData.expires_in || 180,
+      md5: paymentData.transaction_id,
       totalAmount: finalTotalAmount,
-      currency: store.paymentSettings.currency,
+      currency: order.paymentCurrency,
       status: 'PENDING',
-      deepLink: paymentData.checkout_url || null
+      deepLink: paymentData.abapay_deeplink || null
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: error.message });
   }
 };
 
-// @desc    Verify Order Payment KHQR
+// @desc    Verify Order Payment
 // @route   POST /api/orders/:id/verify
 // @access  Public / Private (Customer)
+const cancelOrderPayment = async (req, res) => {
+  const { md5 } = req.body;
+
+  try {
+    const order = await Order.findById(req.params.id);
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+
+    if (!md5 || md5 !== order.khpayTransactionId) {
+      return res.status(403).json({ message: 'Not authorized to cancel this payment' });
+    }
+
+    if (order.paymentStatus === 'PAID') {
+      return res.status(409).json({ status: 'PAID', message: 'Payment has already completed.' });
+    }
+
+    if (order.paymentStatus === 'FAILED') {
+      return res.json({ status: 'FAILED' });
+    }
+
+    if (!order.khpayTransactionId) {
+      return res.status(400).json({ message: 'This order does not have a KHPay payment to cancel.' });
+    }
+
+    await expireKhpayPayment(order.khpayTransactionId);
+    order.paymentStatus = 'FAILED';
+    order.orderStatus = 'CANCELLED';
+    await order.save();
+
+    res.json({ status: 'FAILED' });
+  } catch (error) {
+    res.status(error.statusCode || 500).json({ message: error.message });
+  }
+};
+
 const verifyOrderPayment = async (req, res) => {
   const { md5 } = req.body;
   const orderId = req.params.id;
@@ -159,31 +225,43 @@ const verifyOrderPayment = async (req, res) => {
       return res.json({ status: 'PAID' });
     }
 
-    const verificationResult = await checkCutLuyPaymentStatus(md5);
+    if (order.paymentStatus === 'FAILED') {
+      return res.json({ status: 'FAILED' });
+    }
 
-    if (verificationResult.status === 'paid' || verificationResult.status === 'approved') {
+    let isPaid = false;
+    if (order.khpayTransactionId) {
+      const verificationResult = await checkKhpayPaymentStatus(order.khpayTransactionId);
+      isPaid = verificationResult.paid === true
+        || verificationResult.action === 'approved'
+        || verificationResult.status === 'paid';
+
+      if (isPaid) {
+        const paidAmount = Number(verificationResult.amount);
+        const amountMatches = Number.isFinite(paidAmount)
+          && Math.round(paidAmount * 100) === Math.round(order.totalAmount * 100);
+        const currencyMatches = verificationResult.currency?.toUpperCase() === order.paymentCurrency;
+        if (!amountMatches || !currencyMatches) {
+          return res.status(409).json({ status: 'PENDING', message: 'KHPay payment amount or currency does not match this order.' });
+        }
+      } else if (['expired', 'failed'].includes(verificationResult.status)) {
+        order.paymentStatus = 'FAILED';
+        order.orderStatus = 'CANCELLED';
+        await order.save();
+        return res.json({ status: 'FAILED' });
+      }
+    } else if (md5 || order.bakongMd5) {
+      const verificationResult = await checkCutLuyPaymentStatus(md5 || order.bakongMd5);
+      isPaid = verificationResult.status === 'paid' || verificationResult.status === 'approved';
+    }
+
+    if (isPaid) {
       order.paymentStatus = 'PAID';
       order.orderStatus = 'PROCESSING';
       await order.save();
 
-      // Deduct stock when paid
-      for (const item of order.items) {
-        const updatedProduct = await Product.findByIdAndUpdate(item.productId, { $inc: { stock: -item.quantity } }, { new: true });
-        
-        // LOW STOCK ALERT
-        if (updatedProduct && updatedProduct.stock <= 5) {
-          try {
-            const store = await Store.findById(order.storeId);
-            if (store && store.telegramGroupId && process.env.TELEGRAM_BOT_TOKEN) {
-              const { sendTelegramNotification } = await import('../services/telegramBot.js');
-              const alertMsg = `⚠️ *Low Stock Alert!*\n\nProduct: *${updatedProduct.title}*\nCurrent Stock: *${updatedProduct.stock}* left!\n\nPlease restock soon to avoid running out.`;
-              await sendTelegramNotification(store.telegramGroupId, alertMsg);
-            }
-          } catch (err) {
-            console.error('Failed to send low stock alert', err);
-          }
-        }
-      }
+      // Idempotently deduct stock & send Telegram low-stock alerts
+      await deductPaidOrderStock(order._id);
 
       // [PHASE 3] Dispatch Telegram Notification to Merchant Group
       try {
@@ -210,7 +288,9 @@ const verifyOrderPayment = async (req, res) => {
             ? 'Bakong App ✅'
             : order.paymentMethod === 'CASH'
               ? 'Cash ✅'
-              : 'Bakong KHQR ✅';
+              : order.khpayTransactionId
+                ? 'KHPay KHQR ✅'
+                : 'Bakong KHQR ✅';
 
           const message = `🛍️ *New Order Paid! (ការបញ្ជាទិញថ្មីត្រូវបានទូទាត់!)*
 
@@ -241,7 +321,7 @@ ${itemsList}
 
     res.json({ status: 'PENDING' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: error.message });
   }
 };
 
@@ -278,7 +358,7 @@ const getOrdersForStore = async (req, res) => {
       total
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: error.message });
   }
 };
 
@@ -294,7 +374,7 @@ const getCustomerOrders = async (req, res) => {
 
     res.json(orders);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: error.message });
   }
 };
 
@@ -352,11 +432,16 @@ const getOrderById = async (req, res) => {
       
       // Remove customerId reference
       delete orderData.customerId;
+      delete orderData.khpayMerchantId;
+      delete orderData.khpayTransactionId;
+      delete orderData.paymentUrl;
+      delete orderData.bakongMd5;
+      delete orderData.qrString;
     }
 
     res.json(orderData);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: error.message });
   }
 };
 
@@ -381,6 +466,11 @@ const updateOrderStatus = async (req, res) => {
     order.orderStatus = orderStatus;
     const updatedOrder = await order.save();
 
+    // Restore stock if a deducted order is cancelled
+    if (oldStatus !== 'CANCELLED' && orderStatus === 'CANCELLED') {
+      await restoreOrderStock(order._id);
+    }
+
     // Send Telegram Notification to Merchant Group if status changed
     if (oldStatus !== orderStatus && store.telegramGroupId && process.env.TELEGRAM_BOT_TOKEN) {
       try {
@@ -404,7 +494,7 @@ const updateOrderStatus = async (req, res) => {
 
     res.json(updatedOrder);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: error.message });
   }
 };
 
@@ -420,10 +510,8 @@ const simulateOrderPayment = async (req, res) => {
     order.orderStatus = 'PROCESSING';
     await order.save();
     
-    // Deduct stock when simulated
-    for (const item of order.items) {
-      await Product.findByIdAndUpdate(item.productId, { $inc: { stock: -item.quantity } });
-    }
+    // Idempotently deduct stock when simulated
+    await deductPaidOrderStock(order._id);
 
     // [PHASE 3] Dispatch Telegram Notification to Merchant Group (for DEV Simulation)
     try {
@@ -460,7 +548,7 @@ ${itemsList}
     
     res.json({ message: 'Simulated payment success' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: error.message });
   }
 };
 
@@ -526,8 +614,8 @@ const getStoreAnalytics = async (req, res) => {
     });
 
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: error.message });
   }
 };
 
-export { createOrderAndGenerateQR, verifyOrderPayment, getOrdersForStore, getCustomerOrders, updateOrderStatus, getOrderById, simulateOrderPayment, getStoreAnalytics };
+export { createOrderAndGenerateQR, cancelOrderPayment, verifyOrderPayment, getOrdersForStore, getCustomerOrders, updateOrderStatus, getOrderById, simulateOrderPayment, getStoreAnalytics };

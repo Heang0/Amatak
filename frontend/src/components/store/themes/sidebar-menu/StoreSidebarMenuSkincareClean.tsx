@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
+import { navigateStoreLocale } from '@/lib/localeNavigation';
 
 interface Category {
   _id: string;
@@ -167,7 +168,7 @@ export default function StoreSidebarMenuSkincareClean({
                 {theme === 'dark' ? 'LIGHT' : 'DARK'}
               </button>
             )}
-            <Link href={langHref} className="hover:opacity-60 transition-opacity">
+            <Link href={langHref} onClick={(event) => navigateStoreLocale(event, locale)} className="hover:opacity-60 transition-opacity">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={locale === 'en' ? 'https://flagcdn.com/w40/kh.png' : 'https://flagcdn.com/w40/us.png'} alt={locale} className="w-6 h-auto rounded-none shadow-xs" />
             </Link>
@@ -250,7 +251,7 @@ export default function StoreSidebarMenuSkincareClean({
               {theme === 'dark' ? 'LIGHT' : 'DARK'}
             </button>
           )}
-          <Link href={langHref} className="p-2 bg-white dark:bg-black border-[3px] border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all">
+          <Link href={langHref} onClick={(event) => navigateStoreLocale(event, locale)} className="p-2 bg-white dark:bg-black border-[3px] border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={locale === 'en' ? 'https://flagcdn.com/w40/kh.png' : 'https://flagcdn.com/w40/us.png'} alt={locale} className="w-8 h-auto" />
           </Link>
@@ -272,7 +273,7 @@ export default function StoreSidebarMenuSkincareClean({
             {storeLogo ? (
               <img src={storeLogo.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} alt={storeName} className="h-8 w-auto object-contain shrink-0 mix-blend-multiply dark:mix-blend-normal" />
             ) : (
-              <span className="text-xl font-light text-[#222] dark:text-[#E5E5E5] tracking-widest uppercase">{storeName}</span>
+              <span className="text-xl font-light text-black dark:text-white tracking-widest uppercase">{storeName}</span>
             )}
           </div>
           <button onClick={onClose} className="p-2 text-[#666] dark:text-[#999] hover:text-[#000] dark:hover:text-[#FFF] transition-all">
@@ -332,7 +333,7 @@ export default function StoreSidebarMenuSkincareClean({
               <span>{theme === 'dark' ? 'LIGHT' : 'DARK'}</span>
             </button>
           )}
-          <Link href={langHref} className="p-2 hover:opacity-70 transition-all">
+          <Link href={langHref} onClick={(event) => navigateStoreLocale(event, locale)} className="p-2 hover:opacity-70 transition-all">
             <img src={locale === 'en' ? 'https://flagcdn.com/w40/kh.png' : 'https://flagcdn.com/w40/us.png'} alt={locale} className="w-6 h-auto opacity-80" />
           </Link>
         </div>
@@ -417,7 +418,7 @@ export default function StoreSidebarMenuSkincareClean({
             <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
           </button>
         )}
-        <Link href={langHref} className="p-2.5 rounded-full bg-gray-100 dark:bg-white/10 shadow-sm active:scale-95 transition-all" title={locale === 'en' ? 'Switch to Khmer' : 'Switch to English'}>
+        <Link href={langHref} onClick={(event) => navigateStoreLocale(event, locale)} className="p-2.5 rounded-full bg-gray-100 dark:bg-white/10 shadow-sm active:scale-95 transition-all" title={locale === 'en' ? 'Switch to Khmer' : 'Switch to English'}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={locale === 'en' ? 'https://flagcdn.com/w40/kh.png' : 'https://flagcdn.com/w40/us.png'} alt={locale} className="w-6 h-auto rounded-sm drop-shadow-sm" />
         </Link>

@@ -34,22 +34,45 @@ const khpayRequest = async (path, { method = 'GET', body, idempotencyKey } = {})
 
   if (!response.ok || responseData.success === false) {
     const errorCode = responseData.error_code || responseData.code;
+    const cfRay = response.headers.get('cf-ray');
+    const serverHeader = response.headers.get('server');
+    const contentType = response.headers.get('content-type');
     const requestId = responseData.request_id || response.headers.get('x-request-id');
     const responseMessage = responseData.error || responseData.message;
-    const fallbackMessage = response.status === 403
+    const isCloudflareBlock =
+      response.status === 403 &&
+      !responseMessage &&
+      Boolean(cfRay || serverHeader?.toLowerCase().includes('cloudflare'));
+
+    console.error('[KHPay] Request failed:', {
+      endpoint: path,
+      method,
+      status: response.status,
+      server: serverHeader,
+      contentType,
+      cfRay,
+      requestId,
+      errorCode,
+      bodyPreview: responseMessage ? undefined : responseText.slice(0, 200),
+    });
+
+    const fallbackMessage = isCloudflareBlock
+      ? 'KHPay blocked the deployment request at Cloudflare. Ask KHPay support to allowlist your server IP or exempt /api/v1/*.'
+      : response.status === 403
       ? 'KHPay denied the request. Check the API key permissions and deployment IP allowlist.'
       : `KHPay request failed (${response.status}).`;
     const details = [
       `endpoint: ${path}`,
       errorCode && `code: ${errorCode}`,
       requestId && `request ID: ${requestId}`,
+      !requestId && cfRay && `cf-ray: ${cfRay}`,
     ].filter(Boolean);
     const error = new Error(
       `${responseMessage || fallbackMessage}${details.length ? ` (${details.join('; ')})` : ''}`,
     );
     error.statusCode = response.status;
     error.code = errorCode;
-    error.requestId = requestId;
+    error.requestId = requestId || cfRay;
     throw error;
   }
 

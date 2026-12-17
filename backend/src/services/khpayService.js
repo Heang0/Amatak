@@ -33,9 +33,23 @@ const khpayRequest = async (path, { method = 'GET', body, idempotencyKey } = {})
   }
 
   if (!response.ok || responseData.success === false) {
-    const error = new Error(responseData.error || `KHPay request failed (${response.status}).`);
+    const errorCode = responseData.error_code || responseData.code;
+    const requestId = responseData.request_id || response.headers.get('x-request-id');
+    const responseMessage = responseData.error || responseData.message;
+    const fallbackMessage = response.status === 403
+      ? 'KHPay denied the request. Check the API key permissions and deployment IP allowlist.'
+      : `KHPay request failed (${response.status}).`;
+    const details = [
+      `endpoint: ${path}`,
+      errorCode && `code: ${errorCode}`,
+      requestId && `request ID: ${requestId}`,
+    ].filter(Boolean);
+    const error = new Error(
+      `${responseMessage || fallbackMessage}${details.length ? ` (${details.join('; ')})` : ''}`,
+    );
     error.statusCode = response.status;
-    error.code = responseData.error_code;
+    error.code = errorCode;
+    error.requestId = requestId;
     throw error;
   }
 

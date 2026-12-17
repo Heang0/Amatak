@@ -80,7 +80,7 @@ export default function StoreSidebarMenuSoftRounded({
   const contrastText = getContrastTextColor(primaryColor);
 
   const navItemClass =
-    'flex items-center gap-3 px-4 py-2.5 sm:py-3 rounded-2xl text-sm sm:text-base font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/[0.06] border border-transparent hover:border-gray-200/80 dark:hover:border-white/10 transition-colors';
+    'flex items-center gap-3 px-4 py-2.5 sm:py-3 rounded-2xl text-base sm:text-lg font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/[0.06] border border-transparent hover:border-gray-200/80 dark:hover:border-white/10 transition-colors';
 
   return (
     <div className="fixed inset-0 z-[100] bg-white dark:bg-[#0D0F14] flex flex-col w-full h-full overflow-hidden">
@@ -96,7 +96,7 @@ export default function StoreSidebarMenuSoftRounded({
               />
             ) : (
               <div
-                className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0"
                 style={{ backgroundColor: primaryColor || '#111111', color: contrastText }}
               >
                 {storeName.charAt(0).toUpperCase()}
@@ -138,7 +138,7 @@ export default function StoreSidebarMenuSoftRounded({
               <button
                 type="button"
                 onClick={() => setIsCategoriesOpen(!isCategoriesOpen)}
-                className="w-full flex items-center justify-between px-4 py-2.5 sm:py-3 text-sm sm:text-base font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/[0.04]"
+                className="w-full flex items-center justify-between px-4 py-2.5 sm:py-3 text-base sm:text-lg font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/[0.04]"
               >
                 <span>{isKm ? 'ប្រភេទទំនិញ' : 'Categories'}</span>
                 <ChevronDown size={16} className={`transition-transform ${isCategoriesOpen ? 'rotate-180' : ''}`} />
@@ -152,7 +152,7 @@ export default function StoreSidebarMenuSoftRounded({
                         key={cat._id}
                         href={appendThemeParams(`${basePath}/category/${cat.slug}`, searchParams)}
                         onClick={onClose}
-                        className="block px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10"
+                        className="block px-3 py-2 rounded-xl text-sm sm:text-base font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10"
                       >
                         {isKm && cat.nameKm ? cat.nameKm : cat.name}
                       </Link>
@@ -168,7 +168,7 @@ export default function StoreSidebarMenuSoftRounded({
               <span>{isKm ? 'ចំណូលចិត្ត' : 'Wishlist'}</span>
             </span>
             {mounted && favorites.length > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-gray-100 dark:bg-white/10">
+              <span className="px-2 py-0.5 rounded-full text-sm font-bold bg-gray-100 dark:bg-white/10">
                 {favorites.length}
               </span>
             )}
@@ -192,7 +192,7 @@ export default function StoreSidebarMenuSoftRounded({
               onClose();
               navigateStoreLocale(event, locale);
             }}
-            className="flex-1 py-2.5 px-4 rounded-full border border-gray-200 dark:border-white/15 text-xs sm:text-sm font-semibold text-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/5"
+            className="flex-1 py-2.5 px-4 rounded-full border border-gray-200 dark:border-white/15 text-sm sm:text-base font-semibold text-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/5"
           >
             {locale === 'en' ? 'ភាសាខ្មែរ' : 'English'}
           </Link>

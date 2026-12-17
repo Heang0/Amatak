@@ -2,7 +2,6 @@ import TelegramBot from "node-telegram-bot-api";
 import Store from "../models/Store.js";
 import User from "../models/User.js";
 import TelegramSession from "../models/TelegramSession.js";
-import generateToken from "../utils/generateToken.js";
 import crypto from "crypto";
 import dotenv from "dotenv";
 dotenv.config();
@@ -88,24 +87,13 @@ export const processTelegramUpdate = async (update) => {
 
     try {
       const user = await resolveUserByTelegram(msg.from);
-      const authToken = generateToken(user._id);
 
       // Update session to authenticated in DB
       await TelegramSession.findOneAndUpdate(
         { sessionId },
         {
           status: "authenticated",
-          user: {
-            _id: user._id,
-            name: user.name,
-            email: user.email,
-            role: user.role,
-            profilePic: user.profilePic,
-            phone: user.phone,
-            address: user.address,
-            addresses: user.addresses,
-            token: authToken,
-          },
+          user: { _id: user._id },
         },
       );
 

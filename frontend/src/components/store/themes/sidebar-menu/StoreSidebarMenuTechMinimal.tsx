@@ -73,7 +73,7 @@ export default function StoreSidebarMenuTechMinimal({
   const accountLabel = isKm ? 'គណនី' : 'ACCOUNT';
   const favoritesLabel = isKm ? 'ចំណូលចិត្ត' : 'SAVED ITEMS';
   
-  const linkTextClass = `text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white`;
+  const linkTextClass = `text-base sm:text-sm font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white`;
 
   const langHref = (() => {
     let base = `/${locale === 'en' ? 'km' : 'en'}`;
@@ -146,13 +146,13 @@ export default function StoreSidebarMenuTechMinimal({
 
           {/* Secondary Links */}
           <nav className="flex flex-col space-y-6 mt-auto">
-            <Link href={cartHref} onClick={onClose} className={`text-xs font-bold text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
+            <Link href={cartHref} onClick={onClose} className={`text-base sm:text-sm font-bold text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
               {cartLabel}
             </Link>
-            <Link href={favoritesHref} onClick={onClose} className={`text-xs font-bold text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
+            <Link href={favoritesHref} onClick={onClose} className={`text-base sm:text-sm font-bold text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
               {favoritesLabel}
             </Link>
-            <Link href={profileHref} onClick={onClose} className={`text-xs font-bold text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
+            <Link href={profileHref} onClick={onClose} className={`text-base sm:text-sm font-bold text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
               {accountLabel}
             </Link>
           </nav>
@@ -162,7 +162,7 @@ export default function StoreSidebarMenuTechMinimal({
             {mounted && (
               <button
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                className="text-xs font-bold uppercase tracking-widest text-black dark:text-white flex items-center gap-2 hover:opacity-70 transition-opacity"
+                className="text-base sm:text-sm font-bold uppercase tracking-widest text-black dark:text-white flex items-center gap-2 hover:opacity-70 transition-opacity"
               >
                 {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
                 {theme === 'dark' ? 'LIGHT' : 'DARK'}
@@ -230,11 +230,11 @@ export default function StoreSidebarMenuTechMinimal({
           <div className="grid grid-cols-2 gap-4 mt-6">
              <Link href={cartHref} onClick={onClose} className="flex flex-col items-center gap-2 p-4 border-[3px] border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all" style={{ backgroundColor: primaryColor || '#f87171' }}>
               <ShoppingBag size={28} className="text-black dark:text-white" strokeWidth={2.5} />
-              <span className="text-sm font-black text-black dark:text-white uppercase">{cartLabel}</span>
+              <span className="text-base font-black text-black dark:text-white uppercase">{cartLabel}</span>
             </Link>
             <Link href={favoritesHref} onClick={onClose} className="flex flex-col items-center gap-2 p-4 border-[3px] border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all" style={{ backgroundColor: primaryColor || '#c084fc' }}>
               <Bookmark size={28} className="text-black dark:text-white" strokeWidth={2.5} />
-              <span className="text-sm font-black text-black dark:text-white uppercase">{favoritesLabel}</span>
+              <span className="text-base font-black text-black dark:text-white uppercase">{favoritesLabel}</span>
             </Link>
           </div>
           
@@ -312,23 +312,23 @@ export default function StoreSidebarMenuTechMinimal({
           <div className="pt-8 mt-auto grid grid-cols-2 gap-4 border-t border-[#E5E5E5] dark:border-[#222]">
             <Link href={cartHref} onClick={onClose} className="flex flex-col items-center justify-center gap-3 p-4 hover:bg-[#F2F0EB] dark:hover:bg-[#1A1A1A] rounded-xl transition-all">
               <ShoppingBag size={24} className="text-[#333] dark:text-[#DDD]" strokeWidth={1.5} />
-              <span className="text-xs font-light tracking-widest uppercase text-[#555] dark:text-[#BBB]">{cartLabel}</span>
+              <span className="text-base sm:text-sm font-light tracking-widest uppercase text-[#555] dark:text-[#BBB]">{cartLabel}</span>
             </Link>
             <Link href={favoritesHref} onClick={onClose} className="flex flex-col items-center justify-center gap-3 p-4 hover:bg-[#F2F0EB] dark:hover:bg-[#1A1A1A] rounded-xl transition-all">
               <Bookmark size={24} className="text-[#333] dark:text-[#DDD]" strokeWidth={1.5} />
-              <span className="text-xs font-light tracking-widest uppercase text-[#555] dark:text-[#BBB]">{favoritesLabel}</span>
+              <span className="text-base sm:text-sm font-light tracking-widest uppercase text-[#555] dark:text-[#BBB]">{favoritesLabel}</span>
             </Link>
           </div>
 
           <Link href={profileHref} onClick={onClose} className="flex items-center justify-center gap-3 p-4 border border-[#DDD] dark:border-[#333] text-[#000] dark:text-[#FFF] hover:bg-[#000] hover:text-[#FFF] dark:hover:bg-[#FFF] dark:hover:text-[#000] rounded-none transition-all w-full" style={{ borderColor: primaryColor || undefined }}>
             <User size={18} strokeWidth={1.5} />
-            <span className="text-sm font-medium tracking-widest uppercase">{accountLabel}</span>
+            <span className="text-base font-medium tracking-widest uppercase">{accountLabel}</span>
           </Link>
         </nav>
 
         <div className="p-6 flex items-center justify-between shrink-0 bg-[#FAF9F6] dark:bg-[#0C0C0C] border-t border-[#E5E5E5] dark:border-[#222]">
           {mounted && (
-            <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="flex items-center gap-2 text-[#555] dark:text-[#AAA] hover:text-[#000] dark:hover:text-[#FFF] text-xs font-light tracking-widest uppercase transition-all">
+            <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="flex items-center gap-2 text-[#555] dark:text-[#AAA] hover:text-[#000] dark:hover:text-[#FFF] text-base sm:text-sm font-light tracking-widest uppercase transition-all">
               {theme === 'dark' ? <Sun size={16} strokeWidth={1.5} /> : <Moon size={16} strokeWidth={1.5} />}
               <span>{theme === 'dark' ? 'LIGHT' : 'DARK'}</span>
             </button>
@@ -397,11 +397,11 @@ export default function StoreSidebarMenuTechMinimal({
         <div className="pt-4 grid grid-cols-2 gap-4">
           <Link href={cartHref} onClick={onClose} className="flex flex-col items-center justify-center gap-3 p-5 bg-white dark:bg-white/5 rounded-3xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] dark:shadow-none border border-gray-100 dark:border-white/5 active:scale-95 transition-all">
             <ShoppingBag size={26} className="text-gray-800 dark:text-white" strokeWidth={2} />
-            <span className="text-sm font-bold text-gray-900 dark:text-white">{cartLabel}</span>
+            <span className="text-base font-bold text-gray-900 dark:text-white">{cartLabel}</span>
           </Link>
           <Link href={favoritesHref} onClick={onClose} className="flex flex-col items-center justify-center gap-3 p-5 bg-white dark:bg-white/5 rounded-3xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] dark:shadow-none border border-gray-100 dark:border-white/5 active:scale-95 transition-all">
             <Bookmark size={26} className="text-gray-800 dark:text-white" strokeWidth={2} />
-            <span className="text-sm font-bold text-gray-900 dark:text-white">{favoritesLabel}</span>
+            <span className="text-base font-bold text-gray-900 dark:text-white">{favoritesLabel}</span>
           </Link>
         </div>
 
@@ -413,7 +413,7 @@ export default function StoreSidebarMenuTechMinimal({
 
       <div className="p-6 flex items-center justify-between shrink-0 bg-white/50 dark:bg-black/20 backdrop-blur-md border-t border-gray-200/50 dark:border-white/10">
         {mounted && (
-          <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="flex items-center gap-2 px-5 py-2.5 bg-gray-100 dark:bg-white/10 rounded-full text-gray-900 dark:text-white text-sm font-bold active:scale-95 transition-all shadow-sm">
+          <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="flex items-center gap-2 px-5 py-2.5 bg-gray-100 dark:bg-white/10 rounded-full text-gray-900 dark:text-white text-base font-bold active:scale-95 transition-all shadow-sm">
             {theme === 'dark' ? <Sun size={18} strokeWidth={2.5} /> : <Moon size={18} strokeWidth={2.5} />}
             <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
           </button>

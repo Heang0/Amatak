@@ -354,8 +354,26 @@ const checkTelegramSession = async (req, res) => {
       return res.status(404).json({ status: 'expired', message: 'Session not found or expired' });
     }
 
-    if (session.status === 'authenticated' && session.user) {
-      return res.json({ status: 'authenticated', user: session.user });
+    if (session.status === 'authenticated' && session.user?._id) {
+      const user = await User.findById(session.user._id).select('-password');
+      if (!user) {
+        return res.status(401).json({ status: 'expired', message: 'Telegram user no longer exists' });
+      }
+
+      return res.json({
+        status: 'authenticated',
+        user: {
+          _id: user._id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          profilePic: user.profilePic,
+          phone: user.phone,
+          address: user.address,
+          addresses: user.addresses,
+          token: generateToken(user._id),
+        },
+      });
     }
 
     res.json({ status: 'pending' });

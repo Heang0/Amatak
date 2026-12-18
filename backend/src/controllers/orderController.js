@@ -22,10 +22,27 @@ const createOrderAndGenerateQR = async (req, res) => {
     const { storeId, items, totalAmount, guestInfo, deliveryPartner, deliveryFee, deliveryNote, subtotal, orderSource, paymentMethod, cashReceived, changeGiven, promoCode } = req.body;
     const isInstantCash = paymentMethod === 'CASH';
 
-    const store = await Store.findById(storeId).select('+paymentSettings.cutluyApiKey');
+    const store = await Store.findById(storeId)
+      .select('+paymentSettings.cutluyApiKey')
+      .populate('plan.planId');
 
     if (!store || !store.isActive) {
       return res.status(404).json({ message: 'Store not found or inactive' });
+    }
+
+    const maxOrders = store.plan?.planId?.maxOrders;
+    if (Number.isFinite(maxOrders)) {
+      const now = new Date();
+      const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+      const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+      const currentMonthOrderCount = await Order.countDocuments({
+        storeId,
+        createdAt: { $gte: monthStart, $lt: nextMonthStart },
+      });
+
+      if (currentMonthOrderCount >= maxOrders) {
+        return res.status(403).json({ message: `Monthly order limit reached. Your plan allows up to ${maxOrders} orders per month.` });
+      }
     }
 
     const storeCutluyKey = store.paymentSettings?.cutluyApiKey?.trim();
@@ -239,6 +256,11 @@ const verifyOrderPayment = async (req, res) => {
       return res.status(404).json({ message: 'Order not found' });
     }
 
+    const expectedPaymentRef = order.khpayTransactionId || order.bakongMd5;
+    if (!expectedPaymentRef || md5 !== expectedPaymentRef) {
+      return res.status(403).json({ message: 'Invalid payment reference' });
+    }
+
     if (order.paymentStatus === 'PAID') {
       return res.json({ status: 'PAID' });
     }
@@ -376,9 +398,9 @@ const getOrdersForStore = async (req, res) => {
     const filter = { storeId: store._id, paymentStatus: 'PAID' };
 
     const orders = await Order.find(filter)
-      .populate('customerId', 'name email')
-      .populate('items.productId', 'title imageUrl')
-      .populate('storeId', 'name contact slug')
+      .populate('customerId', 'name email phone address')
+      .populate('items.productId', 'title titleKm imageUrl')
+      .populate('storeId', 'name contact slug branding')
       .skip(skip)
       .limit(limit)
       .sort({ createdAt: -1 });
@@ -401,9 +423,9 @@ const getOrdersForStore = async (req, res) => {
 // @access  Private
 const getCustomerOrders = async (req, res) => {
   try {
-    const orders = await Order.find({ customerId: req.user._id })
+    const orders = await Order.find({ customerId: req.user._id, paymentStatus: 'PAID' })
       .populate('storeId', 'name slug')
-      .populate('items.productId', 'title imageUrl price')
+      .populate('items.productId', 'title titleKm imageUrl price')
       .sort({ createdAt: -1 });
 
     res.json(orders);

@@ -10,6 +10,7 @@ import StoreBannerCarousel from '@/components/store/StoreBannerCarousel';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
 import { getBrandTextProps } from '@/lib/hooks/useResolvedThemeStyle';
+import FreeDeliveryBanner from '@/components/store/FreeDeliveryBanner';
 
 // --- Toast Component ---
 function AddToCartToast({ message, visible }: { message: string; visible: boolean }) {
@@ -60,6 +61,7 @@ export default function StorefrontViewFashionEditorial({
   const categoryTabsRef = useRef<HTMLDivElement | null>(null);
   const [primaryColor, setPrimaryColor] = useState<string>(previewColor || initialStore?.branding?.primaryColor || cached?.primaryColor || '#000000');
   const [themeStyle, setThemeStyle] = useState('fashion-editorial');
+  const [deliverySettings, setDeliverySettings] = useState<any>(initialStore?.deliverySettings || cached?.deliverySettings || null);
   const [bannerUrls, setBannerUrls] = useState<string[]>(
     initialStore
       ? getStoreBannerUrls(initialStore.branding)
@@ -108,6 +110,7 @@ export default function StorefrontViewFashionEditorial({
         categories: initialCategories,
         primaryColor: initialStore.branding?.primaryColor || '#000000',
         themeStyle: initialStore.branding?.themeStyle || 'default',
+        deliverySettings: initialStore.deliverySettings || null,
         bannerUrls: getStoreBannerUrls(initialStore.branding),
         bannerUrl: initialStore.branding?.bannerUrl || null
       };
@@ -133,6 +136,7 @@ export default function StorefrontViewFashionEditorial({
         setPrimaryColor(pColor);
         setThemeStyle(tStyle);
         setBannerUrls(bUrls);
+        setDeliverySettings(store.deliverySettings || null);
 
         // Fetch up to 1000 items to cover the storefront list properly
         const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000&summary=1`);
@@ -152,6 +156,7 @@ export default function StorefrontViewFashionEditorial({
           categories: loadedCategories,
           primaryColor: store.branding?.primaryColor || '#000000',
           themeStyle: store.branding?.themeStyle || 'default',
+          deliverySettings: store.deliverySettings || null,
           bannerUrls: bUrls,
           bannerUrl: bUrls[0] || null
         };
@@ -669,6 +674,13 @@ export default function StorefrontViewFashionEditorial({
                 </div>
               </section>
             )}
+
+            <FreeDeliveryBanner
+              deliverySettings={deliverySettings}
+              locale={params.locale}
+              primaryColor={primaryColor}
+              themeStyle={themeStyle}
+            />
 
           </div>
         )}

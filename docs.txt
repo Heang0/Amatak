@@ -1,0 +1,629 @@
+Your API Key
+
+•••••••••••••••••••••••••••••••••••••••••••••••••••
+Base URL: https://khpay.site/api/v1
+
+Authentication
+All API requests require the Authorization header:
+
+Authorization: Bearer YOUR_KHPAY_API_KEY
+All requests and responses use Content-Type: application/json.
+
+Developer Tools
+Optional headers for safe integration and easy debugging. Full reference →
+
+X-Request-ID — request tracing
+
+Every response includes one. Quote it in support tickets. You may also send your own ([A-Za-z0-9_-], 8–64 chars) to correlate with your own logs.
+
+Idempotency-Key — safe retries
+
+Send a unique key with POST /qr/generate. Retries with the same key + body return the cached response (within 24h) instead of creating a duplicate QR. Different body ⇒ 409 IDEMPOTENCY_CONFLICT. Replay responses carry Idempotent-Replayed: true.
+
+X-Test-Mode: true — magic amounts
+
+1.00 → 200 success (source='test', no ABA call)
+2.00 → 402 TEST_DECLINED
+3.00 → 502 TEST_GATEWAY_DOWN
+4.00 → 403 TEST_FRAUD_BLOCK
+Any other amount falls through to the normal flow.
+
+X-Dry-Run: true — validate-only
+
+Validates request shape, returns fake txn_dryrun_*. No DB write, no ABA call, no webhook; hosted payment and image URLs are null. Perfect for CI.
+
+Plan quota (every response)
+
+Your limit counts paid transactions per day — not API calls. Polling /qr/check and unpaid or expired QRs are free; one completed payment = 1. Resets at midnight.
+
+X-Quota-Type:          paid_transactions_per_day
+X-RateLimit-Limit:     1500
+X-RateLimit-Remaining: 1499
+X-RateLimit-Reset:     <unix-timestamp>
+At the limit, POST /qr/generate returns 429 PLAN_LIMIT_REACHED; checks keep working.
+
+⚠ Secret-leak protection
+
+If our API ever rejects your request with 400 SECRET_LEAKED_IN_BODY, it means your API key was found inside the request body (e.g., pasted into note or metadata). Rotate your key immediately.
+
+Error Response Format
+Every error response includes a machine-readable code. Branch on error_code, not on the human message.
+
+{
+  "success":    false,
+  "error":      "amount must be a positive number",
+  "error_code": "VALIDATION_ERROR",
+  "doc_url":    "https://khpay.site/api-documentation.php#error-validation_error",
+  "request_id": "a1b2c3d4e5f6a1b2c3d4e5f6"
+}
+Full error-code reference →
+
+POST
+/api/v1/qr/generate
+Generate a KHQR code for a payment amount. Returns a QR string and transaction ID.
+
+cURL
+PHP
+JavaScript
+curl -X POST https://khpay.site/api/v1/qr/generate \
+  -H "Authorization: Bearer YOUR_KHPAY_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"amount":"5.00","currency":"USD","note":"Order #123"}'
+REQUEST BODY
+
+{"amount": "5.00",       // required
+ "currency": "USD",      // optional, default USD
+ "note": "Order #123",   // optional
+ "success_url": "https://yoursite.com/success",  // optional — redirect after paid
+ "cancel_url": "https://yoursite.com/cancel",    // optional — cancel button URL
+ "callback_url": "https://yoursite.com/callback", // optional — server-to-server POST on payment
+ "metadata": {"order_id": "123", "customer": "John"}, // optional — max 10 keys
+ "merchant_id": "mch_ab12cd34ef56gh78", // optional — charge this PayWay merchant; omit = default
+ "source": "widget"       // optional — "widget" for embed tracking
+}
+RESPONSE 200
+
+{"success": true,
+ "data": {
+   "transaction_id": "txn_abc123def456",
+   "qr_string": "000201...",
+   "qr_image": "data:image/png;base64,...",
+   "client_id": "1740992-426427-13782585",
+   "expires_in": 180,
+   "download_qr": "https://...",
+   "payment_url": "https://khpay.site/pay/txn_abc123def456",
+   "abapay_deeplink": "abamobilebank://ababank.com?type=payway&qrcode=000201...",
+   "app_store": "https://apps.apple.com/app/aba-mobile/id968860649",
+   "play_store": "https://play.google.com/store/apps/details?id=com.paygo24.ibank",
+   "success_url": "https://yoursite.com/success",
+   "cancel_url": "https://yoursite.com/cancel",
+   "callback_url": "https://yoursite.com/callback"
+ }
+}
+Best path: redirect to payment_url and scan the KHQR in ABA Mobile within 180 seconds. Open abapay_deeplink only from Safari or Chrome — not Telegram. A normal ABA transfer will not close this payment.
+
+Test this endpoint
+
+Amount
+1.00
+Note (optional)
+Order #123
+Merchant
+
+Default
+GET
+/api/v1/qr/check/{transaction_id}
+Poll every 3 seconds while the QR is shown. Use the ABA txn_ ID. ABA action: request_qr → scanned → approved. Paid only when paid is true or action is approved.
+
+curl "https://khpay.site/api/v1/qr/check/txn_abc123" \
+  -H "Authorization: Bearer YOUR_KHPAY_API_KEY"
+RESPONSE 200
+
+{"success": true,
+ "data": {
+   "transaction_id": "txn_abc123",
+   "paid": false,
+   "status": "pending",
+   "action": "request_qr",
+   "amount": "5.00",
+   "currency": "USD"
+ }
+}
+ABA action
+
+request_qr   // waiting
+scanned      // opened in ABA — still pending
+approved     // paid
+Test this endpoint
+
+Transaction ID
+txn_...
+GET
+/api/v1/transactions
+List your transactions with optional pagination and status filter.
+
+curl "https://khpay.site/api/v1/transactions?page=1&limit=20&status=paid" \
+  -H "Authorization: Bearer YOUR_KHPAY_API_KEY"
+QUERY PARAMS
+
+page=1          // page number
+limit=20        // results per page (max 100)
+status=paid     // filter: pending|paid|expired|failed
+RESPONSE 200
+
+{"success": true,
+ "data": [ ... ],
+ "pagination": {"page":1,"limit":20,"total":145,"pages":8}
+}
+GET
+/api/v1/me
+Get your account info and API usage statistics.
+
+curl "https://khpay.site/api/v1/me" \
+  -H "Authorization: Bearer YOUR_KHPAY_API_KEY"
+RESPONSE 200
+
+{"success": true,
+ "data": {
+   "name": "John Doe", "email": "john@example.com",
+   "plan": "free", "payway_link_set": true, "aba_available": true,
+   "merchants": {"limit": 2, "used": 1, "default_merchant_id": "mch_..."},
+   "api_key": "ak_...",
+   "usage": {"today": 12, "month": 340, "total": 1205}
+ }
+}
+GET
+/api/v1/merchants
+List your ABA PayWay merchant accounts. Pass merchant_id on generate to charge a specific one. A key bound to a merchant in Settings always charges that merchant; sending a different merchant_id returns 403 MERCHANT_NOT_ALLOWED.
+
+curl "https://khpay.site/api/v1/merchants" \
+  -H "Authorization: Bearer YOUR_KHPAY_API_KEY"
+POST
+/api/v1/qr/expire/{transaction_id}
+Mark a pending transaction as expired (e.g., user closed QR dialog).
+
+curl -X POST "https://khpay.site/api/v1/qr/expire/txn_abc123" \
+  -H "Authorization: Bearer YOUR_KHPAY_API_KEY"
+RESPONSE 200
+
+{"success": true, "message": "Transaction marked as expired"}
+Try: List Transactions
+Status (optional)
+
+All
+Limit
+5
+Try: Get Account Info
+Try: Expire Transaction
+Transaction ID
+txn_...
+GET
+/api/v1/transactions/{transaction_id}
+Get full details for a single transaction, including metadata and URLs.
+
+{"success": true,
+ "data": {
+   "transaction_id": "txn_abc123def456",
+   "amount": "5.00",
+   "currency": "USD",
+   "status": "paid",
+   "note": "Order #123",
+   "metadata": {"order_id": "123"},
+   "success_url": "https://...",
+   "cancel_url": null,
+   "callback_url": "https://...",
+   "created_at": "2026-04-08 12:00:00",
+   "paid_at": "2026-04-08 12:01:30",
+   "expires_at": "2026-04-08 12:03:00"
+ }
+}
+GET
+/api/v1/stats/summary
+Get transaction statistics and daily breakdown. Query param: ?period=7d|30d|90d
+
+{"success": true,
+ "data": {
+   "period": "30d",
+   "total": 150,
+   "paid": 120,
+   "expired": 25,
+   "pending": 5,
+   "revenue": "456.00",
+   "success_rate": 80.0,
+   "daily": [
+     {"date": "2026-04-07", "total": 10, "paid": 8, "revenue": "32.00"},
+     ...
+   ]
+ }
+}
+Webhook Management
+GET
+/api/v1/webhooks
+List all your registered webhooks.
+
+{"success": true,
+ "data": [{
+   "id": 1,
+   "url": "https://yoursite.com/webhook",
+   "events": ["payment.paid", "payment.expired"],
+   "is_active": true,
+   "created_at": "2026-04-07 00:00:00"
+ }]
+}
+POST
+/api/v1/webhooks
+Register a new webhook endpoint. You'll receive a signing secret (save it!).
+
+REQUEST BODY
+
+{"url": "https://yoursite.com/webhook",  // required, must be HTTPS
+ "events": ["payment.paid", "payment.expired"]  // optional, all events by default
+}
+AVAILABLE EVENTS
+
+payment.paid      — payment confirmed
+payment.expired   — QR code expired
+payment.failed    — payment failed
+RESPONSE 201
+
+{"success": true,
+ "data": {
+   "id": 1,
+   "url": "https://yoursite.com/webhook",
+   "secret": "a1b2c3...64chars...",
+   "events": ["payment.paid", "payment.expired"],
+   "note": "Save the secret — it will not be shown again."
+ }
+}
+PUT
+/api/v1/webhooks/{id}
+Update webhook URL, events, or active status.
+
+{"url": "https://new-url.com/hook",
+ "events": ["payment.paid"],
+ "is_active": false
+}
+DELETE
+/api/v1/webhooks/{id}
+Delete a webhook. All associated delivery logs will also be removed.
+
+POST
+/api/v1/webhooks/{id}/test
+Send a test webhook delivery to verify your endpoint is working.
+
+{"success": true,
+ "data": {
+   "delivered": true,
+   "response_code": 200,
+   "error": null
+ }
+}
+GET
+/api/v1/webhooks/logs
+List webhook delivery history. Query: ?page=1&limit=20&event=payment.paid
+
+{"success": true,
+ "data": [{
+   "id": 1,
+   "event": "payment.paid",
+   "response_code": 200,
+   "status": "success",
+   "attempts": 1,
+   "created_at": "2026-04-08 12:01:30",
+   "webhook_url": "https://yoursite.com/webhook"
+ }],
+ "pagination": {"page": 1, "limit": 20, "total": 45, "pages": 3}
+}
+Verifying Webhook Signatures
+Every webhook includes an X-Webhook-Signature header. Verify it to ensure the request is authentic.
+
+PHP
+Node.js
+$payload   = file_get_contents('php://input');
+$signature = $_SERVER['HTTP_X_WEBHOOK_SIGNATURE'] ?? '';
+$expected  = 'sha256=' . hash_hmac('sha256', $payload, $yourWebhookSecret);
+
+if (!hash_equals($expected, $signature)) {
+    http_response_code(403);
+    exit('Invalid signature');
+}
+
+$data = json_decode($payload, true);
+// $data['event']  → 'payment.paid'
+// $data['data']   → {transaction_id, amount, currency, ...}
+CALLBACK URL PAYLOAD
+
+Per-transaction callback_url receives the same payload format. Verify using X-Callback-Signature header.
+
+{
+  "event": "payment.paid",
+  "data": {
+    "transaction_id": "txn_abc123def456",
+    "amount": "5.00",
+    "currency": "USD",
+    "note": "Order #123",
+    "metadata": {"order_id": "123"},
+    "paid_at": "2026-04-08 12:01:30"
+  },
+  "timestamp": 1744099290
+}
+GET
+/api/v1/stream?token={api_key}&txn={transaction_id}
+Server-Sent Events (SSE) endpoint for real-time payment status updates. Opens a persistent connection that streams status changes as they happen.
+
+const eventSource = new EventSource(
+  'https://khpay.site/api/v1/stream?token=YOUR_KHPAY_API_KEY&txn=txn_abc123'
+);
+
+eventSource.addEventListener('payment_status', (e) => {
+  const data = JSON.parse(e.data);
+  console.log('Status:', data.status);
+});
+
+eventSource.addEventListener('status_change', (e) => {
+  const data = JSON.parse(e.data);
+  if (['paid', 'expired', 'failed'].includes(data.status)) {
+    eventSource.close();
+  }
+});
+EVENT TYPES
+
+payment_status   — Initial status on connection
+status_change    — Fired when status transitions
+heartbeat        — Keep-alive every 15 seconds
+close            — Terminal state reached, close connection
+Embeddable Payment Widget
+Drop-in JavaScript widget for any website. Payments via the widget are tagged with source: widget for analytics tracking.
+
+HTML
+
+<script src="https://khpay.site/sdk/js/widget.js"></script>
+
+<button data-khpay
+  data-key="YOUR_KHPAY_API_KEY"
+  data-amount="25.00"
+  data-currency="USD"
+  data-note="Order #456">
+  Pay $25.00
+</button>
+JAVASCRIPT API
+
+KHPay.init({ key: 'YOUR_KHPAY_API_KEY' });
+
+KHPay.createPayment({
+  amount: 25.00,
+  currency: 'USD',
+  note: 'Order #456',
+  onSuccess: (data) => console.log('Paid!', data.transaction_id),
+  onClose: () => console.log('Modal closed'),
+});
+WooCommerce Plugin
+NEW • v1.0
+Drop-in WordPress plugin. Accept KHQR / ABA payments on any WooCommerce store — no code required.
+
+QUICK INSTALL
+
+1. Download the plugin zip
+2. WordPress admin → Plugins → Add New → Upload Plugin
+3. Activate → WooCommerce → Settings → Payments → KHPay
+4. Paste your API key + Webhook secret → Save
+YOUR WEBHOOK URL
+
+https://YOUR-SHOP.com/?wc-api=wc_khpay_webhook
+Add this URL in Webhooks with events payment.paid, payment.expired, payment.failed — then copy the generated secret into the plugin.
+
+FEATURES
+
+HPOS-compatible (WooCommerce 8+ new orders table)
+HMAC signature verification on every webhook
+Amount mismatch guard — spoofed webhooks can't complete orders
+Idempotency-Key prevents double charges on double-click
+Test mode (uses magic amounts 1.00 / 2.00 / 3.00 / 4.00)
+USD currency support
+No curl dependency — works on restricted hosts
+Request Inspector
+NEW • v5.1
+Every API call is now captured with full request/response bodies, timing, and origin. Click any row in API Logs to drill into the request, or use the API endpoints below for programmatic access.
+
+GET /api/v1/logs
+
+curl "https://khpay.site/api/v1/logs?limit=30&status_code=400" \
+  -H "Authorization: Bearer YOUR_KHPAY_API_KEY"
+GET /api/v1/logs/{id}
+
+Returns full request + response bodies, headers (Authorization masked), timing, origin, and UA.
+
+curl "https://khpay.site/api/v1/logs/1842" \
+  -H "Authorization: Bearer YOUR_KHPAY_API_KEY"
+Retention: bodies auto-NULL after 7 days. Status, duration, IP are kept indefinitely.
+
+Replay button: inside API Logs → Inspect, you can resubmit any past request with your current API key — perfect for reproducing a bug after you've fixed the server.
+
+CLI Tool — khpay
+v0.1.1
+Zero-dependency terminal tool with an ASCII banner and color output. Ships as both an npm package and a PyPI package — same commands, same config file at ~/.khpay/config.json.
+
+INSTALL — pick one
+
+npm install -g khpay      # Node.js 18+
+pip install khpay         # Python 3.8+
+ONE-LINER SETUP
+
+khpay config api YOUR_KHPAY_API_KEY
+Or run khpay login for an interactive prompt. Your key is saved to ~/.khpay/config.json with mode 0600.
+
+PAYMENTS
+
+khpay qr 5.00 "Order #123"     # generate a QR for any amount
+khpay qr 1.00                  # magic $1 auto-switches to test mode
+khpay test success             # magic $1 → auto-success
+khpay test decline             # magic $2 → 402 declined
+khpay test gateway-down        # magic $3 → 502
+khpay test fraud               # magic $4 → fraud-block
+OBSERVABILITY
+
+khpay whoami                   # verify auth + show merchant info
+khpay logs --status=400        # list failed requests
+khpay inspect 1842             # full body+headers for log #1842
+khpay webhook test             # fire a test webhook to your URL
+CONFIG
+
+khpay config show              # print current config (key masked)
+khpay config api <key>         # set/rotate API key
+khpay config url <url>         # override API base URL
+khpay config clear             # delete saved config
+ENVIRONMENT VARIABLES
+
+KHPAY_API_KEY=ak_...           # override saved key (CI-friendly)
+KHPAY_BASE_URL=https://khpay.site/api/v1
+HELP & VERSION
+
+khpay help                     # styled banner + full reference
+khpay --version                # print CLI version
+npm: npmjs.com/package/khpay · PyPI: pypi.org/project/khpay · Source: github.com/angkerith1/khpay
+
+API Keys
+GET /api/v1/keys
+
+List all additional API keys (values masked to last 4 chars).
+
+POST /api/v1/keys/create
+
+Create a named additional key. Max 5 per account. Body: {"name":"...", "expires_in_days": 90}
+
+POST /api/v1/keys/rotate
+
+Rotate your primary API key. The old key is immediately invalidated. Body: {"expires_in_days": 365}
+
+DELETE /api/v1/keys/{id}
+
+Delete an additional API key by ID. Key is immediately revoked.
+
+Scheduled Payments
+POST
+/api/v1/scheduled-payments
+Create a recurring QR payment that auto-generates on a schedule. Manage schedules in Dashboard → Scheduled Payments.
+
+{"amount": 25.00,
+ "currency": "USD",
+ "frequency": "monthly",   // "daily" | "weekly" | "monthly"
+ "note": "Monthly invoice",
+ "start_at": "2026-06-01 08:00:00",
+ "max_runs": 12            // optional — stop after N runs
+}
+GET /api/v1/scheduled-payments — list all (add ?active=1 for active only)
+DELETE /api/v1/scheduled-payments/{id} — deactivate a schedule
+
+Utilities
+POST /api/v1/qr/batch-generate
+
+Generate up to 100 QR payments in one request.
+
+{"payments": [
+  {"amount": 10.00, "currency": "USD", "note": "Order #1"},
+  {"amount": 25.00, "currency": "USD", "note": "Order #2"}
+]}
+POST /api/v1/transactions/{id}/tags
+
+Add tags to a transaction (max 20). Use GET to retrieve them.
+
+{"tags": ["vip", "subscription", "monthly"]}
+GET /api/v1/currencies
+
+Returns base currency, supported currencies, and exchange rates. Cached 1 hour.
+
+GET /api/v1/subscriptions
+
+Returns your current plan, monthly limit, usage, and trial status.
+
+Full Checkout Flow
+How to integrate KHPAY end-to-end — from your store's checkout to the user landing back on your success page.
+
+1
+Customer clicks Pay
+Your store shows a checkout page. Customer selects product / enters amount.
+2
+Your server creates a transaction
+Call POST /api/v1/qr/generate (ABA PayWay). Include success_url, cancel_url, callback_url.
+3
+Redirect to payment_url
+API returns payment_url (expires in 180s) and ABA abapay_deeplink. Redirect to the hosted page.
+4
+Customer pays
+Scan the KHQR in ABA Mobile (Safari/Chrome). Status goes request_qr → scanned → approved.
+5
+Webhook fires + redirect
+KHPAY POSTs a signed webhook to your callback_url AND redirects the browser to your success_url.
+6
+Verify & fulfill
+On your success page, call GET /qr/check/{id} to confirm payment. Fulfill the order.
+STEP 2 — CREATE TRANSACTION (ABA)
+
+POST /api/v1/qr/generate
+{
+  "amount":       25.00,
+  "currency":     "USD",
+  "note":         "Order #1042",
+  "success_url":  "https://yourstore.com/order/success",
+  "cancel_url":   "https://yourstore.com/order/cancel",
+  "callback_url": "https://yourstore.com/webhooks/khpay"
+}
+STEP 3 — API RESPONSE → redirect to payment_url
+
+{"success": true, "data": {
+  "transaction_id": "txn_abc123def456",
+  "payment_url":    "https://khpay.site/pay/txn_abc123def456",
+  "abapay_deeplink":"abamobilebank://ababank.com?type=payway&qrcode=000201...",
+  "app_store":      "https://apps.apple.com/app/aba-mobile/id968860649",
+  "play_store":     "https://play.google.com/store/apps/details?id=com.paygo24.ibank",
+  "expires_in":     180
+}}
+STEP 5 — WEBHOOK HANDLER (yourstore.com/webhooks/khpay)
+
+<?php
+$payload   = file_get_contents('php://input');
+$signature = $_SERVER['HTTP_X_WEBHOOK_SIGNATURE'] ?? '';
+$expected  = 'sha256=' . hash_hmac('sha256', $payload, 'your_webhook_secret');
+if (!hash_equals($expected, $signature)) { http_response_code(403); exit; }
+
+$event = json_decode($payload, true);
+if ($event['event'] === 'payment.paid') {
+    $txnId = $event['data']['transaction_id'];
+    // fulfill order...
+}
+echo 'OK';
+STEP 6 — SUCCESS PAGE VERIFICATION
+
+<?php
+// Never trust success_url alone — always verify server-side
+$txnId = $_GET['transaction_id'] ?? '';
+$res   = file_get_contents("https://khpay.site/api/v1/qr/check/{$txnId}", false,
+  stream_context_create(['http' => ['header' => 'Authorization: Bearer ' . API_KEY]]));
+$txn   = json_decode($res, true)['data'];
+
+if ($txn['status'] === 'paid') {
+    // show order confirmation
+}
+⚠ Security: Always verify server-side before fulfilling. The success_url redirect can be manually visited — use the webhook or /qr/check API as the source of truth.
+
+Success & Cancel URL Flow
+When you provide success_url and/or cancel_url in your QR generate request, the checkout page (payment_url) will:
+
+1
+On Payment Success — Auto-redirect to success_url?transaction_id=txn_xxx&status=paid
+2
+Cancel Button — Shows on checkout page, links to cancel_url?transaction_id=txn_xxx&status=cancelled
+3
+Server Callback — If callback_url is set, a POST is sent to your server with signed payload when the payment is confirmed
+⚠ Important: Never rely solely on the success_url redirect to confirm payment. Always use callback_url or webhooks for server-side verification.
+
+Error Codes
+Code	Meaning
+400	Bad request — missing or invalid parameters
+401	Unauthorized — missing or invalid API key
+402	PayWay link not set — add it in Settings
+404	Transaction not found
+429	Rate limit exceeded for your plan
+503	GATEWAY_UNAVAILABLE — this payment API is turned off
+500	Internal server error — try again later
+Use AI to Help You Integrate

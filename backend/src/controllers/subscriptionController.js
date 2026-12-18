@@ -55,6 +55,7 @@ const generateSubscriptionQR = async (req, res) => {
 
     res.json({
       qrString: paymentData.qr_string,
+      paymentUrl: paymentData.checkout_url,
       md5: paymentData.id,
       paymentId: payment._id,
     });

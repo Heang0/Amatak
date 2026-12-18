@@ -93,7 +93,7 @@ export default async function StorefrontLayout({
   const hasSeenSplash = cookies().get(splashKey)?.value === '1';
 
   return (
-    <div className={`min-h-screen ${layoutBg} w-full selection:bg-black/10 dark:selection:bg-white/10`}>
+    <div className={`min-h-screen ${layoutBg} w-full lg:w-[70%] lg:mx-auto selection:bg-black/10 dark:selection:bg-white/10`}>
 
       {/* App-like Splash Screen on first visit */}
       <StoreSplashScreen

@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { LogOut, Package, Clock, CheckCircle2, Truck, XCircle, AlertCircle, Camera, Edit2, Hash, Link2, Activity, CreditCard, Tag, Percent, MapPin, Calendar, FileText, RefreshCcw, X, Plus, Star, Heart, Bookmark } from 'lucide-react';
 import Select from 'react-select';
+import ProductCard from '@/components/store/ProductCard';
 
 
 const getThemeClasses = (themeStyle: string, primaryColor: string) => {
@@ -113,6 +114,7 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
 
   const [loading, setLoading] = useState(true);
   const [storeId, setStoreId] = useState<string | null>(null);
+  const [storeName, setStoreName] = useState<string>('');
   const [primaryColor, setPrimaryColor] = useState('#000000');
   const [themeStyle, setThemeStyle] = useState('skincare-clean');
   const t = getThemeClasses(themeStyle, primaryColor);
@@ -154,6 +156,7 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
         if (!storeRes.ok) throw new Error('Store not found');
         const storeData = await storeRes.json();
         setStoreId(storeData._id);
+        setStoreName(storeData.name || '');
         setPrimaryColor(storeData.branding?.primaryColor || '#000000');
         setThemeStyle('skincare-clean');
 
@@ -164,9 +167,9 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
           });
           if (ordersRes.ok) {
             const ordersData = await ordersRes.json();
-            // 3. Filter orders specifically for THIS store
+            // 3. Filter paid orders specifically for THIS store
             const storeOrders = ordersData.filter((order: any) =>
-              order.storeId && order.storeId._id === storeData._id
+              order.storeId && order.storeId._id === storeData._id && order.paymentStatus === 'PAID'
             );
             setOrders(storeOrders);
           }
@@ -909,44 +912,31 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-              {user.favorites.map((product: any, idx: number) => {
-                // Determine if the product belongs to the current store
-                const isCurrentStore = typeof product.storeId === 'object' 
-                  ? product.storeId.slug === params.slug 
-                  : product.storeId === storeId;
+              {user.favorites
+                .filter((product: any) => product && typeof product === 'object' && product._id)
+                .map((product: any, idx: number) => {
+                  const isCurrentStore = typeof product.storeId === 'object'
+                    ? product.storeId?.slug === params.slug
+                    : product.storeId === storeId;
+                  const normalizedProduct =
+                    product.stock === undefined ? { ...product, stock: 99 } : product;
 
-                const storeSlug = typeof product.storeId === 'object' ? product.storeId.slug : params.slug;
-
-                return (
-                  <div key={`${product._id}-${idx}`} className="relative group">
-                    <Link href={isCurrentStore ? `/${params.locale}/product/${product.slug || product._id}` : `/${params.locale}/store/${storeSlug}/product/${product.slug || product._id}`} className="block bg-white dark:bg-[#13161F] rounded-none overflow-hidden transition-all border border-gray-200 dark:border-white/[0.08] shadow-2xs">
-                      <div className="aspect-square bg-stone-100 dark:bg-stone-900 rounded-none relative">
-                        {product.imageUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={product.imageUrl} alt={product.title} className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-gray-400">
-                            <Package className="w-8 h-8" />
-                          </div>
-                        )}
-                        {!isCurrentStore && (
-                          <div className="absolute top-2 left-2 bg-black/80 backdrop-blur-xs text-white text-[9px] font-bold px-2 py-0.5 uppercase tracking-widest rounded-none">
-                            {typeof product.storeId === 'object' ? product.storeId.name : 'Other Store'}
-                          </div>
-                        )}
-                      </div>
-                      <div className="p-3 sm:p-4">
-                        <h3 className={`font-bold text-gray-900 dark:text-white text-xs sm:text-sm line-clamp-1 mb-1 ${params.locale === 'km' ? 'tracking-normal' : 'uppercase tracking-wider'}`}>
-                          {product.title}
-                        </h3>
-                        <p className="font-extrabold text-gray-900 dark:text-white text-xs sm:text-sm">
-                          ${product.price?.toFixed(2) || '0.00'}
-                        </p>
-                      </div>
-                    </Link>
-                  </div>
-                );
-              })}
+                  return (
+                    <div key={`${product._id}-${idx}`} className="relative">
+                      {!isCurrentStore && typeof product.storeId === 'object' && product.storeId?.name && (
+                        <div className="absolute top-2 left-2 z-20 bg-black/80 backdrop-blur-xs text-white text-[9px] font-bold px-2 py-0.5 uppercase tracking-widest rounded-none">
+                          {product.storeId.name}
+                        </div>
+                      )}
+                      <ProductCard
+                        product={normalizedProduct}
+                        primaryColor={primaryColor}
+                        themeStyle={themeStyle}
+                        onAddToCart={() => {}}
+                      />
+                    </div>
+                  );
+                })}
             </div>
           )}
         </div>
@@ -1073,7 +1063,7 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
           qrString={selectedOrder.qrString}
           amount={selectedOrder.totalAmount}
           currency={selectedOrder.currency}
-          merchantName={store?.name || "Amatak Merchant"}
+          merchantName={storeName || "Amatak Merchant"}
           isPaid={selectedOrder.paymentStatus == "PAID"}
           locale={params.locale}
           onClose={() => setShowPayModal(false)}

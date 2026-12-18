@@ -1,11 +1,10 @@
 'use client';
 
-import { Link, usePathname } from '@/navigation';
+import { Link, usePathname, useRouter } from '@/navigation';
 import { useAuthStore } from '@/lib/store/useAuthStore';
-import { X, LogOut, Activity } from 'lucide-react';
+import { X, LogOut, Activity, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
-import { useRouter } from '@/navigation';
 import { getMyStore } from '@/lib/cache/adminCache';
 
 export type SidebarItem = {
@@ -19,9 +18,11 @@ interface SidebarProps {
   title: string;
   isOpen: boolean;
   onClose: () => void;
+  pendingHref?: string | null;
+  onNavigateStart?: (href: string) => void;
 }
 
-export function Sidebar({ items, title, isOpen, onClose }: SidebarProps) {
+export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlledPendingHref, onNavigateStart }: SidebarProps) {
   const pathname = usePathname();
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
@@ -30,11 +31,27 @@ export function Sidebar({ items, title, isOpen, onClose }: SidebarProps) {
   const isKm = locale === 'km';
   const [storeLogo, setStoreLogo] = useState<string | null>(null);
   const [storeName, setStoreName] = useState<string | null>(null);
-  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [localPendingHref, setLocalPendingHref] = useState<string | null>(null);
+  const pendingHref = controlledPendingHref !== undefined ? controlledPendingHref : localPendingHref;
 
   useEffect(() => {
-    setPendingHref(null);
+    setLocalPendingHref(null);
   }, [pathname]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      items.forEach((item) => {
+        if (item.href && item.href !== pathname) {
+          try {
+            router.prefetch(item.href);
+          } catch {
+            // silent
+          }
+        }
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [items, pathname, router]);
 
   useEffect(() => {
     const fetchStoreLogo = async () => {
@@ -118,20 +135,31 @@ export function Sidebar({ items, title, isOpen, onClose }: SidebarProps) {
                   key={item.href}
                   href={item.href}
                   prefetch={true}
+                  onMouseEnter={() => {
+                    try { router.prefetch(item.href); } catch {}
+                  }}
                   onClick={() => {
-                    if (pathname !== item.href) setPendingHref(item.href);
+                    if (pathname !== item.href) {
+                      setLocalPendingHref(item.href);
+                      onNavigateStart?.(item.href);
+                    }
                     onClose();
                   }}
-                  className={`flex items-center gap-3 px-3 py-2 rounded-none text-[13px] font-semibold transition-colors duration-100 ${
+                  className={`flex items-center justify-between gap-2 px-3 py-2 rounded-none text-[13px] font-semibold transition-colors duration-100 ${
                     isActive
                       ? "bg-white text-gray-900 shadow-md shadow-black/10 font-bold"
                       : "text-gray-400 hover:text-white hover:bg-white/[0.06]"
                   }`}
                 >
-                  <span className={`shrink-0 transition-colors [&_svg]:w-[17px] [&_svg]:h-[17px] ${isActive ? 'text-gray-900' : 'text-gray-400'}`}>
-                    {item.icon}
+                  <span className="flex items-center gap-3 min-w-0">
+                    <span className={`shrink-0 transition-colors [&_svg]:w-[17px] [&_svg]:h-[17px] ${isActive ? 'text-gray-900' : 'text-gray-400'}`}>
+                      {item.icon}
+                    </span>
+                    <span className="truncate">{item.label}</span>
                   </span>
-                  <span className="truncate">{item.label}</span>
+                  {pendingHref === item.href && pathname !== item.href && (
+                    <Loader2 size={14} className="shrink-0 animate-spin text-gray-900" />
+                  )}
                 </Link>
               );
             })}
@@ -151,20 +179,31 @@ export function Sidebar({ items, title, isOpen, onClose }: SidebarProps) {
                     key={item.href}
                     href={item.href}
                     prefetch={true}
+                    onMouseEnter={() => {
+                      try { router.prefetch(item.href); } catch {}
+                    }}
                     onClick={() => {
-                      if (pathname !== item.href) setPendingHref(item.href);
+                      if (pathname !== item.href) {
+                        setLocalPendingHref(item.href);
+                        onNavigateStart?.(item.href);
+                      }
                       onClose();
                     }}
-                    className={`flex items-center gap-3 px-3 py-2 rounded-none text-[13px] font-semibold transition-colors duration-100 ${
+                    className={`flex items-center justify-between gap-2 px-3 py-2 rounded-none text-[13px] font-semibold transition-colors duration-100 ${
                       isActive
                         ? "bg-white text-gray-900 shadow-md shadow-black/10 font-bold"
                         : "text-gray-400 hover:text-white hover:bg-white/[0.06]"
                     }`}
                   >
-                    <span className={`shrink-0 transition-colors [&_svg]:w-[17px] [&_svg]:h-[17px] ${isActive ? 'text-gray-900' : 'text-gray-400'}`}>
-                      {item.icon}
+                    <span className="flex items-center gap-3 min-w-0">
+                      <span className={`shrink-0 transition-colors [&_svg]:w-[17px] [&_svg]:h-[17px] ${isActive ? 'text-gray-900' : 'text-gray-400'}`}>
+                        {item.icon}
+                      </span>
+                      <span className="truncate">{item.label}</span>
                     </span>
-                    <span className="truncate">{item.label}</span>
+                    {pendingHref === item.href && pathname !== item.href && (
+                      <Loader2 size={14} className="shrink-0 animate-spin text-gray-900" />
+                    )}
                   </Link>
                 );
               })}

@@ -32,7 +32,7 @@ export const createCategory = async (req, res) => {
     const { name, nameKm, parentCategory } = req.body;
     console.log("CREATE CATEGORY CALLED:", name, "BY USER:", req.user._id);
     
-    const store = await Store.findOne({ ownerId: req.user._id });
+    const store = await Store.findOne({ ownerId: req.user._id }).populate('plan.planId');
     if (!store) {
       console.log("STORE NOT FOUND FOR USER");
       return res.status(404).json({ message: 'Store not found' });
@@ -51,6 +51,14 @@ export const createCategory = async (req, res) => {
     if (existingCategory) {
       console.log("CATEGORY ALREADY EXISTS");
       return res.status(400).json({ message: 'Category with this name already exists' });
+    }
+
+    const maxCategories = store.plan?.planId?.maxCategories;
+    if (Number.isFinite(maxCategories)) {
+      const currentCategoryCount = await Category.countDocuments({ storeId: store._id });
+      if (currentCategoryCount >= maxCategories) {
+        return res.status(403).json({ message: `Category limit reached. Your plan allows up to ${maxCategories} categories.` });
+      }
     }
 
     const category = new Category({

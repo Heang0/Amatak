@@ -41,6 +41,7 @@ export default function OrderTrackingPage() {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
+      case 'COMPLETED':
       case 'DELIVERED': return <CheckCircle2 className="w-6 h-6 text-green-500" />;
       case 'SHIPPED': return <Truck className="w-6 h-6 text-blue-500" />;
       case 'PROCESSING': return <Package className="w-6 h-6 text-purple-500" />;
@@ -51,6 +52,7 @@ export default function OrderTrackingPage() {
 
   const getStatusText = (status: string) => {
     switch (status) {
+      case 'COMPLETED': return isKm ? 'បានបញ្ចប់' : 'Completed';
       case 'DELIVERED': return isKm ? 'បានដឹកជញ្ជូន' : 'Delivered';
       case 'SHIPPED': return isKm ? 'កំពុងដឹកជញ្ជូន' : 'Shipped';
       case 'PROCESSING': return isKm ? 'កំពុងរៀបចំ' : 'Processing';

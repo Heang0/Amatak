@@ -18,7 +18,9 @@ export default function PricingSection({ isKm }: { isKm: boolean }) {
       popular: false,
       benefits: [
         isKm ? 'ចូលប្រើមុខងារមូលដ្ឋានទាំងអស់' : 'Access to all basic features',
-        isKm ? 'ទំនិញរហូតដល់ ១០០' : 'Up to 100 Products',
+        isKm ? 'ប្រភេទទំនិញរហូតដល់ ៥' : 'Up to 5 Categories',
+        isKm ? 'ទំនិញរហូតដល់ ២០' : 'Up to 20 Products',
+        isKm ? 'ការបញ្ជាទិញរហូតដល់ ៥០/ខែ' : 'Up to 50 Orders/month',
         isKm ? 'បានរួមបញ្ចូល' : 'Included'
       ]
     },
@@ -32,8 +34,9 @@ export default function PricingSection({ isKm }: { isKm: boolean }) {
       popular: true,
       benefits: [
         isKm ? 'ចូលប្រើមុខងារមូលដ្ឋានទាំងអស់' : 'Access to all basic features',
-        isKm ? 'ទំនិញរហូតដល់ ៥០០' : 'Up to 500 Products',
-        isKm ? 'ការបញ្ជាទិញរហូតដល់ ១០០០/ខែ' : 'Up to 1000 Orders/month',
+        isKm ? 'ប្រភេទទំនិញរហូតដល់ ២០' : 'Up to 20 Categories',
+        isKm ? 'ទំនិញរហូតដល់ ៩៩' : 'Up to 99 Products',
+        isKm ? 'ការបញ្ជាទិញរហូតដល់ ១០០/ខែ' : 'Up to 100 Orders/month',
         isKm ? 'របាយការណ៍វិភាគកម្រិតខ្ពស់' : 'Advanced Analytics',
         isKm ? 'អតិថិជនអាចទូទាត់តាម KHQR' : 'Accept Customer KHQR Payments'
       ]
@@ -48,8 +51,9 @@ export default function PricingSection({ isKm }: { isKm: boolean }) {
       popular: false,
       benefits: [
         isKm ? 'ចូលប្រើមុខងារមូលដ្ឋានទាំងអស់' : 'Access to all basic features',
-        isKm ? 'ទំនិញមិនកំណត់ (៩៩៩៩៩)' : 'Unlimited Products (99999)',
-        isKm ? 'ការបញ្ជាទិញមិនកំណត់ (៩៩៩៩៩)/ខែ' : 'Unlimited Orders (99999)',
+        isKm ? 'ប្រភេទទំនិញរហូតដល់ ៩៩' : 'Up to 99 Categories',
+        isKm ? 'ទំនិញរហូតដល់ ៩៩៩' : 'Up to 999 Products',
+        isKm ? 'ការបញ្ជាទិញរហូតដល់ ៩៩៩/ខែ' : 'Up to 999 Orders/month',
         isKm ? 'របាយការណ៍វិភាគកម្រិតខ្ពស់' : 'Advanced Analytics',
         isKm ? 'ការគាំទ្រអាទិភាព ២៤/៧' : '24/7 Priority Support',
         isKm ? 'អតិថិជនអាចទូទាត់តាម KHQR' : 'Accept Customer KHQR Payments'
@@ -181,16 +185,22 @@ export default function PricingSection({ isKm }: { isKm: boolean }) {
                 </thead>
                 <tbody className="text-gray-600 dark:text-gray-300 font-medium">
                   <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-[#111111] transition-colors">
+                    <td className="py-4 px-6">{isKm ? "ចំនួនប្រភេទអតិបរមា" : "Maximum Categories"}</td>
+                    <td className="py-4 px-6 text-center font-semibold">5</td>
+                    <td className="py-4 px-6 text-center font-semibold text-[#E84C3D]">20</td>
+                    <td className="py-4 px-6 text-center font-semibold text-gray-900 dark:text-white">99</td>
+                  </tr>
+                  <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-[#111111] transition-colors">
                     <td className="py-4 px-6">{isKm ? "ចំនួនទំនិញអតិបរមា" : "Maximum Products"}</td>
                     <td className="py-4 px-6 text-center font-semibold">20</td>
-                    <td className="py-4 px-6 text-center font-semibold text-[#E84C3D]">500</td>
-                    <td className="py-4 px-6 text-center font-semibold text-gray-900 dark:text-white">{isKm ? "មិនកំណត់" : "Unlimited"}</td>
+                    <td className="py-4 px-6 text-center font-semibold text-[#E84C3D]">99</td>
+                    <td className="py-4 px-6 text-center font-semibold text-gray-900 dark:text-white">999</td>
                   </tr>
                   <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-[#111111] transition-colors">
                     <td className="py-4 px-6">{isKm ? "ចំនួនការបញ្ជាទិញ / ខែ" : "Monthly Orders Limit"}</td>
                     <td className="py-4 px-6 text-center font-semibold">50</td>
-                    <td className="py-4 px-6 text-center font-semibold text-[#E84C3D]">1000</td>
-                    <td className="py-4 px-6 text-center font-semibold text-gray-900 dark:text-white">{isKm ? "មិនកំណត់" : "Unlimited"}</td>
+                    <td className="py-4 px-6 text-center font-semibold text-[#E84C3D]">100</td>
+                    <td className="py-4 px-6 text-center font-semibold text-gray-900 dark:text-white">999</td>
                   </tr>
                   <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-[#111111] transition-colors bg-gray-50/50 dark:bg-[#111111]/50">
                     <td colSpan={4} className="py-3 px-6 font-bold text-sm text-gray-600 uppercase tracking-wider">{isKm ? "មុខងារស្នូល" : "Core Features"}</td>

@@ -4,6 +4,7 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useBaseDomain } from '@/lib/hooks/useBaseDomain';
+import { getMyStore } from '@/lib/cache/adminCache';
 import { User, Store as StoreIcon, Copy, Check, Save, X } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
@@ -146,19 +147,14 @@ export default function AdminSettings() {
 
  useEffect(() => {
  const fetchStore = async () => {
+  if (!user?.token || !user?._id) return;
   try {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores`, {
-   headers: { Authorization: `Bearer ${user?.token}` }
-  });
-  const stores = await res.json();
-  const myStore = stores.find((s: any) => 
-   s.ownerId?._id === user?._id || s.ownerId === user?._id
-  );
-  if (myStore) {
-   setStoreData(myStore);
-  }
+   const myStore = await getMyStore(user.token, user._id);
+   if (myStore) {
+    setStoreData(myStore);
+   }
   } catch (err) {
-  console.error('Error fetching store', err);
+   console.error('Error fetching store', err);
   }
  };
  if (user?.token) fetchStore();

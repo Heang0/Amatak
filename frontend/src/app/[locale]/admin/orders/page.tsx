@@ -8,6 +8,7 @@ import { Search, Filter, ChevronDown, Check, X, Phone, Mail, Send,
   Package, ShoppingBag, Truck, Calendar, Clock, MoreHorizontal,
   ChevronLeft, ChevronRight, ExternalLink, Printer, CheckCircle2, MapPin, Settings, XCircle } from 'lucide-react';
 import { getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
+import { ReceiptDocument, ReceiptPreviewModal, type ReceiptData } from '@/components/receipt/ReceiptDocument';
 
 export default function OrderTracking() {
   const user = useAuthStore((state) => state.user);
@@ -28,6 +29,7 @@ export default function OrderTracking() {
   const [sortBy, setSortBy] = useState('newest');
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [isReceiptOpen, setIsReceiptOpen] = useState(false);
 
   useEffect(() => {
     if (user?.token) fetchOrders(currentPage);
@@ -133,6 +135,64 @@ export default function OrderTracking() {
     );
   };
 
+  const buildReceiptData = (order: any): ReceiptData | null => {
+    if (!order) return null;
+    const customerName = order.isGuest
+      ? order.guestInfo?.name || 'Guest Customer'
+      : order.customerId?.name || order.guestInfo?.name || 'Customer';
+    const customerAddress = order.guestInfo?.address || order.customerId?.address || '';
+    const customerPhone = order.guestInfo?.phone || order.customerId?.phone || '';
+    const storeAddress = order.storeId?.contact?.address || 'Phnom Penh, Cambodia';
+    const storePhone = order.storeId?.contact?.phone || '';
+    const items = (order.items || []).map((item: any) => {
+      const unitPrice = Number(item.price || 0);
+      const quantity = Number(item.quantity || 1);
+      const variantText = item.selectedVariants
+        ? Object.entries(item.selectedVariants)
+            .map(([k, v]) => `${k}: ${v}`)
+            .join(', ')
+        : undefined;
+      return {
+        quantity,
+        description:
+          (isKm && item.productId?.titleKm ? item.productId.titleKm : item.productId?.title) ||
+          item.productId?.name?.en ||
+          item.productId?.name ||
+          'Product Item',
+        variantText: variantText || undefined,
+        unitPrice,
+        amount: unitPrice * quantity,
+      };
+    });
+    const subtotal =
+      typeof order.subtotal === 'number'
+        ? order.subtotal
+        : items.reduce((sum: number, i: any) => sum + i.amount, 0);
+
+    return {
+      receiptNumber: order._id ? order._id.substring(order._id.length - 8).toUpperCase() : '00000000',
+      receiptDate: order.createdAt || new Date(),
+      companyName: order.storeId?.name || 'Amatak Store',
+      companyAddressLine1: storeAddress,
+      companyAddressLine2: storePhone || undefined,
+      logoUrl: order.storeId?.branding?.logoUrl,
+      billedToName: customerName,
+      billedToAddressLine1: customerAddress || customerPhone || undefined,
+      billedToAddressLine2: customerAddress && customerPhone ? customerPhone : undefined,
+      items,
+      subtotal,
+      discountAmount: Number(order.discountApplied || 0),
+      deliveryFee: Number(order.deliveryFee || 0),
+      taxRatePercent: 0,
+      taxAmount: 0,
+      totalAmount: Number(order.totalAmount ?? subtotal),
+      currency: order.paymentCurrency || 'USD',
+      notes: 'Thank you for your business.',
+    };
+  };
+
+  const activeReceiptData = useMemo(() => buildReceiptData(selectedOrder), [selectedOrder, isKm]);
+
   // Status Badge Component
   const getStatusBadge = (order: any) => {
     if (order.orderStatus === 'COMPLETED' || order.orderStatus === 'DELIVERED') {
@@ -171,7 +231,8 @@ export default function OrderTracking() {
   };
 
   return (
-    <div className="space-y-6">
+    <>
+    <div className="space-y-6 print:hidden">
       
       {/* Top Header & Filter Controls (Matching Reference Design) */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -536,7 +597,8 @@ export default function OrderTracking() {
 
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <button
-                  onClick={() => window.print()}
+                  type="button"
+                  onClick={() => setIsReceiptOpen(true)}
                   className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-none bg-gray-900 hover:bg-black dark:bg-white dark:hover:bg-gray-100 text-white dark:text-gray-900 text-xs font-bold transition-all shadow-sm"
                 >
                   <Printer size={14} />
@@ -557,5 +619,18 @@ export default function OrderTracking() {
 
       </div>
     </div>
+
+    <ReceiptPreviewModal
+      isOpen={isReceiptOpen}
+      onClose={() => setIsReceiptOpen(false)}
+      data={activeReceiptData}
+    />
+
+    {!isReceiptOpen && activeReceiptData && (
+      <div className="hidden print:block bg-white p-0">
+        <ReceiptDocument data={activeReceiptData} allowLogoUpload={false} />
+      </div>
+    )}
+    </>
   );
 }

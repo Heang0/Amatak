@@ -8,6 +8,7 @@ import { CheckCircle, Grid, ShoppingBag, ChevronDown } from 'lucide-react';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { appendThemeParams, getBrandTextProps, getContrastTextColor } from '@/lib/hooks/useResolvedThemeStyle';
 import StoreBannerCarousel from '@/components/store/StoreBannerCarousel';
+import FreeDeliveryBanner from '@/components/store/FreeDeliveryBanner';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
 
@@ -51,6 +52,7 @@ export default function StorefrontViewSoftRounded({
   );
   const [bannerUrls, setBannerUrls] = useState<string[]>(getStoreBannerUrls(initialStore?.branding));
   const [storeName, setStoreName] = useState<string>(initialStore?.name || '');
+  const [deliverySettings, setDeliverySettings] = useState<any>(initialStore?.deliverySettings || null);
   const [activeCategorySlug, setActiveCategorySlug] = useState<string>(categorySlug || 'All');
   const [sortOption, setSortOption] = useState<'newest' | 'best-seller' | 'price-asc' | 'price-desc' | 'name-asc' | 'name-desc'>('newest');
   const [visibleProductCount, setVisibleProductCount] = useState(24);
@@ -84,6 +86,7 @@ export default function StorefrontViewSoftRounded({
         const store = await storeRes.json();
         setStoreId(store._id);
         setStoreName(store.name || '');
+        setDeliverySettings(store.deliverySettings || null);
         if (!searchParams?.get('color')) {
           setPrimaryColor(store.branding?.primaryColor || '#111111');
         }
@@ -394,6 +397,13 @@ export default function StorefrontViewSoftRounded({
                 </div>
               </section>
             )}
+
+            <FreeDeliveryBanner
+              deliverySettings={deliverySettings}
+              locale={params.locale}
+              primaryColor={primaryColor}
+              themeStyle="soft-rounded"
+            />
           </div>
         )}
       </div>

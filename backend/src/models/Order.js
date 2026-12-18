@@ -111,7 +111,7 @@ const orderSchema = new mongoose.Schema(
     },
     orderStatus: {
       type: String,
-      enum: ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'],
+      enum: ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'COMPLETED', 'CANCELLED'],
       default: 'PENDING',
     },
     stockDeducted: {
@@ -125,6 +125,7 @@ const orderSchema = new mongoose.Schema(
 );
 
 orderSchema.index({ storeId: 1, paymentStatus: 1, createdAt: -1 });
+orderSchema.index({ storeId: 1, createdAt: 1 });
 orderSchema.index({ customerId: 1 });
 orderSchema.index({ createdAt: 1 }, { expireAfterSeconds: 7 * 24 * 60 * 60, partialFilterExpression: { paymentStatus: 'PENDING' } });
 

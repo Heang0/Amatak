@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Sidebar, SidebarItem } from './Sidebar';
 import { Topbar } from './Topbar';
+import { usePathname } from '@/navigation';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -12,26 +13,51 @@ interface DashboardLayoutProps {
 
 export function DashboardLayout({ children, sidebarItems, title }: DashboardLayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
+  const pathname = usePathname();
+
+  useEffect(() => {
+    setNavigatingTo(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!navigatingTo) return;
+    const timer = setTimeout(() => setNavigatingTo(null), 6000);
+    return () => clearTimeout(timer);
+  }, [navigatingTo]);
+
+  const isNavigating = Boolean(navigatingTo && navigatingTo !== pathname);
 
   return (
-    <div className="h-screen bg-[#F8F9FA] dark:bg-[#0E1117] flex overflow-hidden font-sans">
+    <div className="h-screen print:h-auto bg-[#F8F9FA] dark:bg-[#0E1117] print:bg-white flex print:block overflow-hidden print:overflow-visible font-sans">
       {/* Sidebar */}
-      <Sidebar 
-        items={sidebarItems} 
-        title={title}
-        isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
-      />
+      <div className="print:hidden h-full shrink-0 flex">
+        <Sidebar 
+          items={sidebarItems} 
+          title={title}
+          isOpen={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
+          pendingHref={navigatingTo}
+          onNavigateStart={(href) => setNavigatingTo(href)}
+        />
+      </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <Topbar 
-          pageTitle={title} 
-          onMenuClick={() => setIsSidebarOpen(true)} 
-        />
+      <div className="relative flex-1 flex flex-col min-w-0 overflow-hidden print:overflow-visible">
+        {isNavigating && (
+          <div className="print:hidden absolute top-0 left-0 right-0 h-[3px] z-50 overflow-hidden bg-red-500/15">
+            <div className="h-full w-1/2 bg-[#E84C3D] animate-pulse" />
+          </div>
+        )}
+        <div className="print:hidden">
+          <Topbar 
+            pageTitle={title} 
+            onMenuClick={() => setIsSidebarOpen(true)} 
+          />
+        </div>
         
-        <main className="flex-1 overflow-y-auto">
-          <div className="w-full px-6 sm:px-8 py-8">
+        <main className="flex-1 overflow-y-auto print:overflow-visible">
+          <div className={`w-full px-6 sm:px-8 py-8 print:p-0 transition-opacity duration-100 ${isNavigating ? 'opacity-60 pointer-events-none' : 'opacity-100'}`}>
             {children}
           </div>
         </main>

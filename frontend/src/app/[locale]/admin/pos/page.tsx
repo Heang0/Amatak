@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { QRCodeSVG } from 'qrcode.react';
 import { getDiscountedPrice } from '@/lib/productPricing';
+import { ReceiptDocument, type ReceiptData } from '@/components/receipt/ReceiptDocument';
 
 interface Product {
  _id: string;
@@ -285,10 +286,39 @@ export default function POSPage() {
 
  const getProductName = (p: Product) => locale === 'km' && p.titleKm ? p.titleKm : p.title;
 
+ const posReceiptData: ReceiptData | null = lastOrder
+  ? {
+     receiptNumber: String(lastOrder.orderId || '').slice(-8).toUpperCase() || 'POS-0001',
+     receiptDate: lastOrder.date || new Date(),
+     companyName: store?.name || 'Amatak Store',
+     companyAddressLine1: store?.contact?.address || store?.domain || 'Phnom Penh, Cambodia',
+     companyAddressLine2: store?.contact?.phone || undefined,
+     logoUrl: store?.branding?.logoUrl,
+     billedToName: 'Walk-in Customer',
+     billedToAddressLine1: lastOrder.paymentMethod === 'CASH' ? 'Paid via Cash' : 'Paid via KHQR',
+     items: (lastOrder.items || []).map((item: any) => {
+      const unitPrice = Number(item.price || 0);
+      const qty = Number(item.quantity || 1);
+      return {
+       quantity: qty,
+       description: getProductName(item),
+       unitPrice,
+       amount: unitPrice * qty,
+      };
+     }),
+     subtotal: Number(lastOrder.totalAmount || 0),
+     taxRatePercent: 0,
+     taxAmount: 0,
+     totalAmount: Number(lastOrder.totalAmount || 0),
+     currency: store?.paymentSettings?.currency || 'USD',
+     notes: 'Thank you for your business.',
+    }
+  : null;
+
  return (
- <div className="flex h-[calc(100vh-100px)] -mt-6 -mx-6 bg-gray-100 dark:bg-[#080808]">
+ <div className="flex h-[calc(100vh-100px)] print:h-auto -mt-6 -mx-6 print:m-0 bg-gray-100 dark:bg-[#080808] print:bg-white">
   {/* LEFT PANEL - PRODUCTS */}
-  <div className="flex-1 flex flex-col p-6 overflow-hidden">
+  <div className="flex-1 flex flex-col p-6 overflow-hidden print:hidden">
   <div className="mb-4 flex gap-4 items-center">
    <input 
    type="text"
@@ -351,7 +381,7 @@ export default function POSPage() {
   </div>
 
   {/* RIGHT PANEL - CART */}
-  <div className="w-[400px] bg-white dark:bg-[#121212] dark:border dark:border-white/10 shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none flex flex-col border-l border-none border-none z-10">
+  <div className="w-[400px] bg-white dark:bg-[#121212] dark:border dark:border-white/10 shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none flex flex-col border-l border-none border-none z-10 print:hidden">
   <div className="p-4 border-b border-none border-none">
    <h2 className="text-xl font-bold text-gray-900 dark:text-white">Current Order</h2>
   </div>
@@ -437,16 +467,16 @@ export default function POSPage() {
 
   {/* KHQR MODAL */}
   {qrData && typeof window !== 'undefined' && createPortal(
-  <div className={`fixed inset-0 bg-black/60 z-50 flex items-center justify-center ${locale === 'km' ? 'font-khmer' : ''}`}>
+  <div className={`fixed inset-0 bg-black/60 z-50 flex items-center justify-center print:hidden ${locale === 'km' ? 'font-khmer' : ''}`}>
    <div className="bg-white rounded-none p-8 max-w-sm w-full text-center">
    <h3 className="text-xl font-bold mb-4 text-black">
     {qrData.paymentUrl
-     ? (locale === 'km' ? 'បង់ប្រាក់តាម KHPay' : 'Complete payment with KHPay')
+     ? (locale === 'km' ? 'បង់ប្រាក់តាម KHQR' : 'Complete payment with KHQR')
      : 'Scan to Pay'}
    </h3>
    {qrData.qrString ? (
     <>
-     <QRCodeSVG value={qrData.qrString} size={240} className="mx-auto mb-4" />
+     <QRCodeSVG value={qrData.qrString} size={240} level="H" className="mx-auto mb-4" />
      {qrData.deepLink && (
       <a href={qrData.deepLink} className="block w-full bg-[#E84C3D] px-4 py-3 mb-4 font-bold text-white">
        {locale === 'km' ? 'បើកកម្មវិធី ABA Mobile' : 'Open ABA Mobile'}
@@ -472,68 +502,8 @@ export default function POSPage() {
   )}
 
   {/* HIDDEN RECEIPT (For Printing) */}
-  <div className="hidden print:block fixed inset-0 bg-white z-[9999] p-4 text-black" style={{ width: '80mm', margin: '0 auto' }}>
-  {lastOrder && (
-   <div className="font-mono text-sm">
-   <div className="text-center mb-4">
-    <h1 className="text-xl font-bold">{store?.name}</h1>
-    <p className="text-xs">{store?.domain}</p>
-    <p className="text-xs mt-2">{new Date(lastOrder.date).toLocaleString()}</p>
-    <p className="text-xs">Order ID: {lastOrder.orderId}</p>
-   </div>
-   
-   <div className="border-t border-b border-black py-2 mb-2">
-    <table className="w-full text-xs">
-    <thead>
-     <tr className="text-left">
-     <th>Item</th>
-     <th className="text-center">Qty</th>
-     <th className="text-right">Price</th>
-     </tr>
-    </thead>
-    <tbody>
-     {lastOrder.items && lastOrder.items.length > 0 ? lastOrder.items.map((item: any, idx: number) => (
-     <tr key={idx}>
-      <td className="py-1 break-words max-w-[40mm]">{getProductName(item)}</td>
-      <td className="py-1 text-center">{item.quantity}</td>
-      <td className="py-1 text-right">${(item.price * item.quantity).toFixed(2)}</td>
-     </tr>
-     )) : (
-     <tr><td colSpan={3} className="text-center">Items printed</td></tr>
-     )}
-    </tbody>
-    </table>
-   </div>
-
-   <div className="flex justify-between font-bold mb-2">
-    <span>TOTAL</span>
-    <span>${lastOrder.totalAmount.toFixed(2)}</span>
-   </div>
-
-   {lastOrder.paymentMethod === 'CASH' ? (
-    <>
-    <div className="flex justify-between text-xs">
-     <span>CASH</span>
-     <span>${Number(lastOrder.cashReceived).toFixed(2)}</span>
-    </div>
-    <div className="flex justify-between text-xs">
-     <span>CHANGE</span>
-     <span>${Number(lastOrder.changeGiven).toFixed(2)}</span>
-    </div>
-    </>
-   ) : (
-    <div className="flex justify-between text-xs">
-    <span>PAID VIA</span>
-    <span>KHQR</span>
-    </div>
-   )}
-
-   <div className="text-center mt-6 text-xs">
-    <p>Thank you for shopping with us!</p>
-    <p className="mt-2">Powered by Amatak POS</p>
-   </div>
-   </div>
-  )}
+  <div className="hidden print:block w-full bg-white p-0 text-black">
+  {posReceiptData && <ReceiptDocument data={posReceiptData} allowLogoUpload={false} />}
   </div>
  </div>
  );

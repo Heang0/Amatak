@@ -18,13 +18,20 @@ const subscriptionPlanSchema = new mongoose.Schema(
       type: Number,
       required: true,
     },
+    maxCategories: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
     maxProducts: {
       type: Number,
       required: true,
+      min: 0,
     },
     maxOrders: {
       type: Number,
       required: true,
+      min: 0,
     },
     hasAnalytics: {
       type: Boolean,

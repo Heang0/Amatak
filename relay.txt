@@ -1,7 +1,0 @@
-
-"Hey! I just bought a new Bakong Relay API token and put it in my backend .env file as BAKONG_RELAY_TOKEN. Please update the verifyKHQRTransaction function in backend/src/services/bakongService.js to stop using the official Bakong API, and switch it back to using fetch('https://api.bakongrelay.com/v1/check_transaction_by_md5') with the Relay Token."
-
-
-
-
-tep 1: You buy www.theirbrand.com on Namecheap. Step 2: While still inside Namecheap, you go to the DNS Settings and add a CNAME Record pointing to cname.vercel-dns.com (this tells

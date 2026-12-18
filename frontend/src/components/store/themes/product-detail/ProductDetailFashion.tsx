@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import ProductCard from '@/components/store/ProductCard';
 import ProductSalePrice from '@/components/store/ProductSalePrice';
+import FreeDeliveryBanner from '@/components/store/FreeDeliveryBanner';
 import { useRouter } from 'next/navigation';
 
 // --- Toast Component ---
@@ -424,6 +425,13 @@ export default function ProductDetailFashion({
                 </button>
                 {activeAccordion === 'shipping' && (
                   <div className="pt-3 text-xs text-gray-600 dark:text-gray-300 leading-relaxed space-y-2">
+                    {store?.deliverySettings?.isFreeDeliveryEnabled && store?.deliverySettings?.freeDeliveryThreshold > 0 && (
+                      <p className="font-semibold text-gray-900 dark:text-white">
+                        • {isKm
+                          ? `ចំណាយ $${store.deliverySettings.freeDeliveryThreshold} ឡើងទៅ ទទួលបានការដឹកជញ្ជូនឥតគិតថ្លៃ`
+                          : `Free delivery on orders $${store.deliverySettings.freeDeliveryThreshold}+`}
+                      </p>
+                    )}
                     <p>• {isKm ? 'ដឹកជញ្ជូនរហ័សទូទាំង ២៥ ខេត្ត-ក្រុង' : 'Fast delivery across Cambodia (1-2 business days).'}</p>
                     <p>• {isKm ? 'អាចប្ដូរទំនិញបានក្នុងរយៈពេល ៧ ថ្ងៃ' : 'Free exchanges within 7 days of purchase.'}</p>
                   </div>
@@ -431,6 +439,14 @@ export default function ProductDetailFashion({
               </div>
 
             </div>
+
+            <FreeDeliveryBanner
+              deliverySettings={store?.deliverySettings}
+              locale={locale}
+              primaryColor={primaryColor}
+              themeStyle={themeStyle}
+              className="mt-5"
+            />
 
           </div>
         </div>

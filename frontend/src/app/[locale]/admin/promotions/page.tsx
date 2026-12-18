@@ -5,12 +5,14 @@ import { createPortal } from 'react-dom';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { Tag, Plus, Trash2, Edit2, CheckCircle2, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
+import { getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 
 export default function AdminPromotionsPage({ params }: { params: { locale: string } }) {
  const isKm = params.locale === 'km';
  const user = useAuthStore(state => state.user);
- const [promos, setPromos] = useState<any[]>([]);
- const [loading, setLoading] = useState(true);
+ const initialPromoCache = user?._id ? getCachedAdminData<any[]>(`promos:${user._id}`) : null;
+ const [promos, setPromos] = useState<any[]>(initialPromoCache || []);
+ const [loading, setLoading] = useState(!initialPromoCache);
  const [showModal, setShowModal] = useState(false);
  const [error, setError] = useState('');
  const [editingPromoId, setEditingPromoId] = useState<string | null>(null);
@@ -26,38 +28,39 @@ export default function AdminPromotionsPage({ params }: { params: { locale: stri
  const [storeId, setStoreId] = useState<string | null>(null);
 
  const fetchPromos = async (currentStoreId: string) => {
- try {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/promos/store/${currentStoreId}`, {
-  headers: { Authorization: `Bearer ${user?.token}` }
-  });
-  const data = await res.json();
-  if (res.ok) setPromos(data);
- } catch (err) {
-  console.error(err);
- } finally {
-  setLoading(false);
- }
+  const cacheKey = user?._id ? `promos:${user._id}` : '';
+  try {
+   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/promos/store/${currentStoreId}`, {
+   headers: { Authorization: `Bearer ${user?.token}` }
+   });
+   const data = await res.json();
+   if (res.ok) {
+    setPromos(data);
+    if (cacheKey) setCachedAdminData(cacheKey, data);
+   }
+  } catch (err) {
+   console.error(err);
+  } finally {
+   setLoading(false);
+  }
  };
 
  useEffect(() => {
- if (user?.token) {
-  fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores`, {
-  headers: { Authorization: `Bearer ${user.token}` }
-  })
-  .then(res => res.json())
-  .then(data => {
-  const myStore = data.find((s: any) => s.ownerId?._id === user._id || s.ownerId === user._id);
-  if (myStore) {
-   setStoreId(myStore._id);
-   fetchPromos(myStore._id);
-  } else {
+  if (!user?.token || !user?._id) return;
+  const cacheKey = `promos:${user._id}`;
+  const cached = getCachedAdminData<any[]>(cacheKey);
+  if (cached) {
+   setPromos(cached);
    setLoading(false);
   }
-  }).catch(err => {
-  console.error(err);
-  setLoading(false);
-  });
- }
+  getMyStore(user.token, user._id).then((myStore) => {
+   if (myStore) {
+    setStoreId(myStore._id);
+    fetchPromos(myStore._id);
+   } else {
+    setLoading(false);
+   }
+  }).catch(() => setLoading(false));
  }, [user]);
 
  const handleSubmit = async (e: React.FormEvent) => {

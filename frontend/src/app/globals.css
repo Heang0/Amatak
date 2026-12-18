@@ -131,3 +131,28 @@ select:focus {
 
 /* Keep native picker behaviour when opened on mobile — this only normalizes appearance */
 
+@media print {
+  @page {
+    size: A5 portrait;
+    margin: 8mm;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  #printable-receipt-card,
+  #printable-receipt-card * {
+    font-family: 'Inter', 'Helvetica Neue', Arial, var(--font-kantumruy), 'Kantumruy Pro', sans-serif !important;
+  }
+}
+

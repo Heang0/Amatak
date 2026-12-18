@@ -5,12 +5,17 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useTranslations, useLocale } from 'next-intl';
 import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
+import { openPaymentPreparationWindow } from '@/lib/openPaymentPreparationWindow';
+import { getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 
 interface Plan {
   _id: string;
   name: string;
   nameKm?: string;
   price: number;
+  maxCategories?: number;
+  maxProducts?: number;
+  maxOrders?: number;
 }
 
 export default function UpgradePlan() {
@@ -18,8 +23,9 @@ export default function UpgradePlan() {
   const t = useTranslations('AdminUpgrade');
   const locale = useLocale();
   const isKm = locale === 'km';
-  const [plans, setPlans] = useState<Plan[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialPlans = getCachedAdminData<Plan[]>('superadmin:plans');
+  const [plans, setPlans] = useState<Plan[]>(initialPlans || []);
+  const [loading, setLoading] = useState(!initialPlans);
   
   const [storeId, setStoreId] = useState<string | null>(null);
   const [currentPlanId, setCurrentPlanId] = useState<string | null>(null);
@@ -28,7 +34,7 @@ export default function UpgradePlan() {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annually'>('monthly');
 
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
-  const [qrData, setQrData] = useState<{ qrString: string; md5: string; paymentId: string } | null>(null);
+  const [qrData, setQrData] = useState<{ qrString?: string; paymentUrl?: string; md5: string; paymentId: string } | null>(null);
   const [paymentStatus, setPaymentStatus] = useState<'PENDING' | 'PAID' | 'FAILED'>('PENDING');
 
   useEffect(() => {
@@ -50,23 +56,29 @@ export default function UpgradePlan() {
       } catch (e) {}
     }
 
-    fetchData();
-  }, []);
+    if (user?.token && user?._id) {
+      fetchData();
+    }
+  }, [user]);
 
   const fetchData = async () => {
+    if (!user?.token || !user?._id) return;
+    const cachedPlans = getCachedAdminData<Plan[]>('superadmin:plans');
+    if (cachedPlans) {
+      setPlans(cachedPlans);
+      setLoading(false);
+    }
     try {
-      // Fetch plans
-      const plansRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/superadmin/plans`);
+      const [plansRes, myStore] = await Promise.all([
+        fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/superadmin/plans`),
+        getMyStore(user.token, user._id),
+      ]);
       const plansData = await plansRes.json();
-      setPlans(plansData);
+      if (plansRes.ok && Array.isArray(plansData)) {
+        setPlans(plansData);
+        setCachedAdminData('superadmin:plans', plansData);
+      }
 
-      // Fetch user's store
-      const storesRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores`, {
-        headers: { Authorization: `Bearer ${user?.token}` }
-      });
-      const storesData = await storesRes.json();
-      // find store belonging to this user
-      const myStore = storesData.find((s: any) => s.ownerId._id === user?._id || s.ownerId === user?._id);
       if (myStore) {
         setStoreId(myStore._id);
         setStoreData(myStore);
@@ -74,13 +86,12 @@ export default function UpgradePlan() {
         let foundPlanId = null;
         if (myStore.plan && myStore.plan.planId) {
           foundPlanId = myStore.plan.planId._id || myStore.plan.planId;
-        } else {
+        } else if (Array.isArray(plansData)) {
           const freePlan = plansData.find((p: any) => p.name === 'Free');
           if (freePlan) foundPlanId = freePlan._id;
         }
         setCurrentPlanId(foundPlanId);
       }
-      
     } catch (err) {
       console.error(err);
     } finally {
@@ -118,6 +129,9 @@ export default function UpgradePlan() {
       return;
     }
 
+    const paymentWindow = openPaymentPreparationWindow(locale);
+    if (paymentWindow) paymentWindow.opener = null;
+
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/subscription/generate-qr`, {
         method: 'POST',
@@ -139,7 +153,13 @@ export default function UpgradePlan() {
       
       // Start polling
       pollPaymentStatus(data.paymentId, data.md5);
+      if (data.paymentUrl && paymentWindow && !paymentWindow.closed) {
+        paymentWindow.location.href = data.paymentUrl;
+      } else if (paymentWindow && !paymentWindow.closed) {
+        paymentWindow.close();
+      }
     } catch (err) {
+      if (paymentWindow && !paymentWindow.closed) paymentWindow.close();
       console.error(err);
       alert('Error generating QR code');
     }
@@ -232,17 +252,21 @@ export default function UpgradePlan() {
     const benefits = [isKm ? 'ចូលប្រើមុខងារមូលដ្ឋានទាំងអស់' : 'Access to all basic features'];
     if (!plan) return benefits;
     
-    // Override Free plan display limits to match marketing page, since it doesn't support KHQR
+    const categoryLimits: Record<string, number> = { Free: 5, Pro: 20, Premium: 99 };
+    const maxCategories = plan.maxCategories ?? categoryLimits[plan.name];
+    if (Number.isFinite(maxCategories)) {
+      benefits.push(isKm ? `ប្រភេទទំនិញរហូតដល់ ${maxCategories}` : `Up to ${maxCategories} Categories`);
+    }
+
     if (plan.price === 0 || plan.name === 'Free') {
-      benefits.push(isKm ? 'ទំនិញរហូតដល់ ១០០' : 'Up to 100 Products');
-      // Intentionally omitting orders limit for free plan
+      benefits.push(isKm ? 'ទំនិញរហូតដល់ ២០' : 'Up to 20 Products');
     } else {
-      if (plan.maxProducts) {
+      if (Number.isFinite(plan.maxProducts)) {
         benefits.push(isKm ? `ទំនិញរហូតដល់ ${plan.maxProducts}` : `Up to ${plan.maxProducts} Products`);
       }
-      if (plan.maxOrders) {
-        benefits.push(isKm ? `ការបញ្ជាទិញរហូតដល់ ${plan.maxOrders}/ខែ` : `Up to ${plan.maxOrders} Orders/month`);
-      }
+    }
+    if (Number.isFinite(plan.maxOrders)) {
+      benefits.push(isKm ? `ការបញ្ជាទិញរហូតដល់ ${plan.maxOrders}/ខែ` : `Up to ${plan.maxOrders} Orders/month`);
     }
     
     if (plan.hasAnalytics) {
@@ -426,15 +450,15 @@ export default function UpgradePlan() {
             
             <div className="flex items-center gap-5">
               {/* Logo Box */}
-              <div className="w-12 h-12 rounded-none bg-[#E1232E] flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
+              <div className="w-[80px] h-[51px] rounded-none flex items-center justify-center shrink-0 overflow-hidden">
                 <img 
-                  src="/logo/KHQR Logo.png" 
-                  alt="KHQR" 
-                  className="w-8 h-8 object-contain"
+                  src="/logo/aba-khqr.png"
+                  alt="ABA KHQR"
+                  className="w-full h-full object-contain"
                   onError={(e) => {
                     // Fallback if image not found
                     e.currentTarget.style.display = 'none';
-                    e.currentTarget.parentElement!.innerHTML = '<span class="text-white font-bold text-xs">KHQR</span>';
+                    e.currentTarget.parentElement!.innerHTML = '<span class="text-[#E1232E] font-bold text-xs">ABA KHQR</span>';
                   }}
                 />
               </div>
@@ -442,10 +466,9 @@ export default function UpgradePlan() {
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-xs font-bold text-[#E1232E] uppercase tracking-wider bg-[#E1232E]/10 dark:bg-[#E1232E]/20 px-2 py-0.5 rounded-none ">KHQR</span>
-                  <span className="text-[10px] text-gray-500 dark:text-gray-400 font-medium hidden sm:inline-block">• {isKm ? 'អនុញ្ញាតភ្លាមៗ' : 'Instant Approval'}</span>
                 </div>
-                <h4 className="text-base font-bold text-gray-900 dark:text-white uppercase">Bakong KHQR</h4>
-                <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">{isKm ? 'ការទូទាត់តាម Bakong' : 'Payment via Bakong KHQR'}</p>
+                <h4 className="text-base font-bold text-gray-900 dark:text-white uppercase">ABA KHQR</h4>
+                <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">{isKm ? 'ស្កេនដើម្បីទូទាត់តាមកម្មវិធីធនាគារណាមួយ' : 'Scan to pay with any banking app'}</p>
               </div>
             </div>
 
@@ -465,7 +488,9 @@ export default function UpgradePlan() {
       {/* QR Modal Overlay via BakongKHQRModal component */}
       {qrData && selectedPlanId && (
         <BakongKHQRModal
-          qrString={qrData.qrString}
+          qrString={qrData.paymentUrl ? undefined : qrData.qrString}
+          paymentUrl={qrData.paymentUrl}
+          paymentProvider={qrData.paymentUrl ? 'CutLuy' : undefined}
           amount={getDisplayPrice(plans.find(p => p._id === selectedPlanId))}
           currency="USD"
           merchantName="Amatak Subscriptions"

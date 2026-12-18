@@ -10,6 +10,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import ProductCard from '../../ProductCard';
 import ProductSalePrice from '../../ProductSalePrice';
 import { getContrastTextColor } from '@/lib/hooks/useResolvedThemeStyle';
+import FreeDeliveryBanner from '@/components/store/FreeDeliveryBanner';
 
 export default function ProductDetailSoftRounded({
   product,
@@ -387,11 +388,24 @@ export default function ProductDetailSoftRounded({
                 </button>
                 {activeAccordion === 'shipping' && (
                   <p className="pt-3 text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
-                    {isKm ? 'ដឹកជញ្ជូនរហ័សទាន់ចិត្តទូទាំងប្រទេស។' : 'Fast nationwide delivery available.'}
+                    {store?.deliverySettings?.isFreeDeliveryEnabled && store?.deliverySettings?.freeDeliveryThreshold > 0
+                      ? isKm
+                        ? `ចំណាយ $${store.deliverySettings.freeDeliveryThreshold} ឡើងទៅ ទទួលបានការដឹកជញ្ជូនឥតគិតថ្លៃ។`
+                        : `Spend $${store.deliverySettings.freeDeliveryThreshold}+ for free delivery.`
+                      : isKm
+                      ? 'ដឹកជញ្ជូនរហ័សទាន់ចិត្តទូទាំងប្រទេស។'
+                      : 'Fast nationwide delivery available.'}
                   </p>
                 )}
               </div>
             </div>
+
+            <FreeDeliveryBanner
+              deliverySettings={store?.deliverySettings}
+              locale={locale}
+              primaryColor={primaryColor}
+              themeStyle="soft-rounded"
+            />
           </div>
         </div>
 

@@ -8,8 +8,22 @@ interface Plan {
  name: string;
  price: number;
  durationDays: number;
+ maxCategories?: number;
  maxProducts: number;
+ maxOrders?: number;
 }
+
+const defaultPlanLimits: Record<string, { maxCategories: number; maxProducts: number; maxOrders: number }> = {
+ Free: { maxCategories: 5, maxProducts: 20, maxOrders: 50 },
+ Pro: { maxCategories: 20, maxProducts: 99, maxOrders: 100 },
+ Premium: { maxCategories: 99, maxProducts: 999, maxOrders: 999 },
+};
+
+const getPlanLimits = (plan: Plan) => ({
+ maxCategories: plan.maxCategories ?? defaultPlanLimits[plan.name]?.maxCategories ?? 0,
+ maxProducts: plan.maxProducts ?? defaultPlanLimits[plan.name]?.maxProducts ?? 0,
+ maxOrders: plan.maxOrders ?? defaultPlanLimits[plan.name]?.maxOrders ?? 0,
+});
 
 export default function PlansManagement() {
  const user = useAuthStore((state) => state.user);
@@ -23,7 +37,9 @@ export default function PlansManagement() {
   name: '',
   price: 0,
   durationDays: 30,
-  maxProducts: 100
+  maxCategories: 5,
+  maxProducts: 20,
+  maxOrders: 50,
  });
 
  useEffect(() => {
@@ -47,15 +63,16 @@ export default function PlansManagement() {
  const handleOpenModal = (plan?: Plan) => {
   if (plan) {
    setEditingPlan(plan);
+   const limits = getPlanLimits(plan);
    setFormData({
     name: plan.name,
     price: plan.price,
     durationDays: plan.durationDays,
-    maxProducts: plan.maxProducts
+    ...limits
    });
   } else {
    setEditingPlan(null);
-   setFormData({ name: '', price: 0, durationDays: 30, maxProducts: 100 });
+   setFormData({ name: '', price: 0, durationDays: 30, maxCategories: 5, maxProducts: 20, maxOrders: 50 });
   }
   setIsModalOpen(true);
  };
@@ -117,7 +134,7 @@ export default function PlansManagement() {
    {loading ? (
     <p className="text-gray-600 dark:text-gray-400">Loading plans...</p>
    ) : (
-    <div className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 rounded-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none border border-none border-none overflow-hidden">
+    <div className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 rounded-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none border border-none border-none overflow-x-auto">
      <table className="min-w-full divide-y divide-[#F4F7FE] dark:divide-white/10">
       <thead className="bg-[#F4F7FE] dark:bg-[#000000]">
        <tr>
@@ -134,7 +151,9 @@ export default function PlansManagement() {
          <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900 dark:text-white">{plan.name}</td>
          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-[#a1a1aa] dark:text-gray-300 font-medium">${plan.price}</td>
          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-[#a1a1aa] dark:text-gray-300">{plan.durationDays} Days</td>
-         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-[#a1a1aa] dark:text-gray-300">{plan.maxProducts} Products</td>
+         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-[#a1a1aa] dark:text-gray-300">
+          {getPlanLimits(plan).maxCategories} Categories · {getPlanLimits(plan).maxProducts} Products · {getPlanLimits(plan).maxOrders} Orders/month
+         </td>
          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
           <button onClick={() => handleOpenModal(plan)} className="text-gray-600 dark:text-gray-400 hover:text-[#E84C3D] mr-4 transition-colors">Edit Plan</button>
          </td>
@@ -194,15 +213,43 @@ export default function PlansManagement() {
          />
         </div>
        </div>
-       <div>
+       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Max Categories</label>
+         <input
+          type="number"
+          min="0"
+          step="1"
+          required
+          value={formData.maxCategories}
+          onChange={(e) => setFormData({ ...formData, maxCategories: parseInt(e.target.value) || 0 })}
+          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
+         />
+        </div>
+        <div>
         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Max Products</label>
         <input
          type="number"
+         min="0"
+         step="1"
          required
          value={formData.maxProducts}
          onChange={(e) => setFormData({ ...formData, maxProducts: parseInt(e.target.value) || 0 })}
          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
         />
+        </div>
+        <div>
+         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Max Orders / Month</label>
+         <input
+          type="number"
+          min="0"
+          step="1"
+          required
+          value={formData.maxOrders}
+          onChange={(e) => setFormData({ ...formData, maxOrders: parseInt(e.target.value) || 0 })}
+          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
+         />
+        </div>
        </div>
        
        <div className="mt-8 flex justify-end space-x-3">

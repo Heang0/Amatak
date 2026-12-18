@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { Plus, Trash2, Tag, Edit2, X, AlertTriangle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 
 interface Category {
   _id: string;
@@ -20,8 +21,9 @@ export default function AdminCategories() {
   const user = useAuthStore((state) => state.user);
   const t = useTranslations('AdminCategories');
   const locale = useLocale();
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialCatCache = user?._id ? getCachedAdminData<Category[]>(`categories:${user._id}`) : null;
+  const [categories, setCategories] = useState<Category[]>(initialCatCache || []);
+  const [loading, setLoading] = useState(!initialCatCache);
   
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -101,12 +103,20 @@ export default function AdminCategories() {
     locale === 'km' ? category.name : category.nameKm;
 
   const fetchCategories = async () => {
+    const cacheKey = user?._id ? `categories:${user._id}` : '';
+    const cached = cacheKey ? getCachedAdminData<Category[]>(cacheKey) : null;
+    if (cached) {
+      setCategories(cached);
+      setLoading(false);
+    }
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/categories`, {
         headers: { Authorization: `Bearer ${user?.token}` }
       });
       const data = await res.json();
-      setCategories(Array.isArray(data) ? data : []);
+      const list = Array.isArray(data) ? data : [];
+      setCategories(list);
+      if (cacheKey && res.ok) setCachedAdminData(cacheKey, list);
     } catch (err) {
       console.error(err);
     } finally {

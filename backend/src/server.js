@@ -70,8 +70,15 @@ const limiter = rateLimit({
 });
 app.use('/api', limiter);
 
-// Body parser with size limit
-app.use(express.json({ limit: '10kb' }));
+// Preserve the exact webhook body for CutLuy HMAC signature verification.
+app.use(express.json({
+  limit: '10kb',
+  verify: (req, res, buf) => {
+    if (req.originalUrl.split('?')[0] === '/api/payments/webhook/cutluy') {
+      req.rawBody = Buffer.from(buf);
+    }
+  },
+}));
 
 // Data Sanitization against NoSQL query injection
 app.use(mongoSanitize);

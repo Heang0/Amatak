@@ -1,6 +1,7 @@
 import Order from '../models/Order.js';
 import { generateCutLuyPayment, checkCutLuyPaymentStatus } from '../services/cutluyService.js';
 import { deductPaidOrderStock } from '../utils/inventoryUtils.js';
+import { isValidCutLuyWebhookSignature } from '../utils/cutluyWebhookSignature.js';
 
 // @desc    Generate a CutLuy Payment QR Code
 // @route   POST /api/payments/generate
@@ -59,31 +60,74 @@ export const checkPaymentStatus = async (req, res) => {
 // @access  Public
 export const cutluyWebhook = async (req, res) => {
   try {
-    const event = req.body;
-
-    // Check if the event is payment.paid
-    if (event && event.type === 'payment.paid') {
-      const referenceId = event.data?.reference_id; // Your Order ID
-
-      if (referenceId) {
-        const order = await Order.findById(referenceId);
-        
-        if (order) {
-          if (order.paymentStatus !== 'PAID') {
-            order.paymentStatus = 'PAID';
-            if (order.orderStatus === 'PENDING') order.orderStatus = 'PROCESSING';
-            await order.save();
-            await deductPaidOrderStock(order._id);
-            console.log(`Order ${referenceId} marked as PAID via webhook`);
-          }
-        } else {
-          console.warn(`Order ${referenceId} not found for webhook confirmation`);
-        }
-      }
+    const secret = process.env.CUTLUY_WEBHOOK_SECRET;
+    if (!secret) {
+      console.error('CUTLUY_WEBHOOK_SECRET is not configured.');
+      return res.status(503).send('Webhook is not configured');
     }
 
-    // Always return 200 OK to the webhook provider so they don't retry unnecessarily
-    res.status(200).send('OK');
+    const rawBody = req.rawBody;
+    if (!Buffer.isBuffer(rawBody)) {
+      console.error('CutLuy webhook raw body was not captured.');
+      return res.status(400).send('Invalid webhook body');
+    }
+
+    if (!isValidCutLuyWebhookSignature(req.get('X-CutLuy-Signature'), rawBody, secret)) {
+      return res.status(400).send('Invalid webhook signature');
+    }
+
+    let event;
+    try {
+      event = JSON.parse(rawBody.toString('utf8'));
+    } catch (error) {
+      return res.status(400).send('Invalid webhook JSON');
+    }
+
+    const eventHeader = req.get('X-CutLuy-Event');
+    if (!event?.type || eventHeader !== event.type) {
+      return res.status(400).send('Webhook event type mismatch');
+    }
+
+    if (event.type !== 'payment.completed') {
+      return res.sendStatus(200);
+    }
+
+    const payment = event.data?.payment;
+    const referenceId = payment?.reference_id;
+    if (typeof referenceId !== 'string' || !/^[a-f0-9]{24}$/i.test(referenceId) || !payment?.id) {
+      console.warn('CutLuy payment.completed event has no valid order reference or payment ID.');
+      return res.status(200).send('Event ignored');
+    }
+
+    const order = await Order.findById(referenceId);
+    if (!order) {
+      console.warn(`CutLuy webhook order ${referenceId} was not found.`);
+      return res.status(200).send('Event ignored');
+    }
+
+    if (order.bakongMd5 !== payment.id) {
+      console.error(`CutLuy payment ID did not match order ${referenceId}.`);
+      return res.status(200).send('Payment mismatch');
+    }
+
+    const paidAmount = Number(payment.amount);
+    const amountMatches = Number.isFinite(paidAmount)
+      && Math.round(paidAmount * 100) === Math.round(order.totalAmount * 100);
+    const currencyMatches = payment.currency?.toUpperCase() === order.paymentCurrency;
+    if (!amountMatches || !currencyMatches) {
+      console.error(`CutLuy payment amount or currency did not match order ${referenceId}.`);
+      return res.status(200).send('Payment mismatch');
+    }
+
+    if (order.paymentStatus !== 'PAID') {
+      order.paymentStatus = 'PAID';
+      if (order.orderStatus === 'PENDING') order.orderStatus = 'PROCESSING';
+      await order.save();
+      await deductPaidOrderStock(order._id);
+      console.log(`Order ${referenceId} marked as PAID via CutLuy webhook`);
+    }
+
+    return res.sendStatus(200);
   } catch (error) {
     console.error('Webhook error:', error);
     res.status(500).send('Webhook processing failed');

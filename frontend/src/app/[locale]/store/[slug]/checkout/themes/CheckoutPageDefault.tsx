@@ -11,6 +11,7 @@ import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
 import { ChevronLeft, ShieldCheck } from 'lucide-react';
 import Select from 'react-select';
 import { getBrandTextProps } from '@/lib/hooks/useResolvedThemeStyle';
+import { openPaymentPreparationWindow } from '@/lib/openPaymentPreparationWindow';
 
 export default function CheckoutPageDefault({ params }: { params: { slug: string, locale: string } }) {
   const { items, getTotalPrice, clearCart, _hasHydrated } = useCartStore();
@@ -226,7 +227,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
 
     if (!storeId || items.length === 0) return;
 
-    const paymentWindow = window.open('about:blank', '_blank');
+    const paymentWindow = openPaymentPreparationWindow(params.locale);
     if (!paymentWindow) {
       alert(isKm ? 'សូមអនុញ្ញាតការបើកបង្អួចថ្មី ដើម្បីបន្តការទូទាត់។' : 'Please allow pop-ups so CutLuy can open in a new tab.');
       return;
@@ -1025,28 +1026,30 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-[#111318] font-sans text-gray-900 dark:text-white pb-32">
         {modalsJsx}
-        <div className="w-full max-w-6xl mx-auto px-4 pt-6 pb-2 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button onClick={() => router.back()} className="p-2 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-full text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors shadow-sm">
-              <ChevronLeft size={20} strokeWidth={2.5} />
-            </button>
-            <h1 className="text-xl font-bold text-gray-900 dark:text-white">
-              {text.checkout}
-            </h1>
+        <div className="w-full max-w-7xl mx-auto px-4 pt-6 pb-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button onClick={() => router.back()} className="p-2 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-full text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors shadow-sm shrink-0">
+                <ChevronLeft size={20} strokeWidth={2.5} />
+              </button>
+              <h1 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white truncate">
+                {text.checkout}
+              </h1>
+            </div>
+            <span className="shrink-0 text-xs sm:text-sm font-bold bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 px-3 py-1 rounded-full shadow-sm text-gray-600 dark:text-gray-300">
+              {items.length} {isKm ? 'ទំនិញ' : 'Items'}
+            </span>
           </div>
-          <span className="text-sm font-bold bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 px-3 py-1 rounded-full shadow-sm text-gray-600 dark:text-gray-300">
-            {items.length} {isKm ? 'ទំនិញ' : 'Items'}
-          </span>
+          <h2 className="mt-3 text-base sm:text-lg font-bold text-gray-900 dark:text-white">
+            {isKm ? 'ទំនិញក្នុងការបញ្ជាទិញ' : 'Order Summary'}
+          </h2>
         </div>
 
-        <div className="max-w-6xl mx-auto w-full px-4 mt-6 lg:grid lg:grid-cols-12 lg:gap-8 items-start">
+        <div className="max-w-7xl mx-auto w-full px-4 lg:grid lg:grid-cols-12 lg:gap-8 items-start">
           <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-8 order-1">
             
             {/* ITEMS CARD */}
             <div className="bg-white dark:bg-white/5 border border-gray-100 dark:border-white/5 p-6 rounded-3xl shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-6">
-                {isKm ? 'ទំនិញក្នុងការបញ្ជាទិញ' : 'Order Summary'}
-              </h3>
               <div className="space-y-4">
                 {items.map((item) => (
                   <div key={item.cartItemId} className="flex gap-4 py-4 border-b border-gray-100 dark:border-white/10 last:border-0">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { getProfileTabClass, getProfileTabsContainerClass } from '@/lib/profileThemeStyles';
 import { createPortal } from 'react-dom';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
 import { useCartStore } from '@/lib/store/useCartStore';
@@ -428,7 +429,7 @@ export default function ProfilePageTechMinimal({ params }: { params: { slug: str
   const avatarClass = `w-20 h-20 bg-stone-100 dark:bg-stone-900 rounded-none flex items-center justify-center text-2xl font-bold text-gray-900 dark:text-white shrink-0 overflow-hidden ${t.card.includes('border-[4px]') ? 'border-[4px] border-black dark:border-white' : 'border border-gray-200 dark:border-white/[0.08]'} relative group cursor-pointer`;
 
   return (
-    <div className={`w-full mx-auto px-4 sm:px-6 lg:px-10 xl:px-16 py-6 sm:py-10 space-y-8 pb-32 ${t.bg}`}>
+    <div className={`w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-32 ${t.bg}`}>
       {/* Profile Header */}
       <div className={`flex flex-col md:flex-row md:items-center md:justify-between gap-6 ${t.header}`}>
         <div className="flex items-center gap-5">
@@ -480,32 +481,23 @@ export default function ProfilePageTechMinimal({ params }: { params: { slug: str
       </div>
 
       {/* Tabs */}
-      <div className={`flex items-center gap-6 border-b border-gray-200 dark:border-white/[0.08] mb-8 text-xs font-bold ${params.locale === 'km' ? 'tracking-normal' : 'uppercase tracking-widest'}`}>
+      <div className={getProfileTabsContainerClass(themeStyle)}>
         <button
           onClick={() => setActiveTab('orders')}
-          className={`pb-3 transition-colors border-b-2 ${activeTab === 'orders'
-              ? 'font-extrabold'
-              : 'border-transparent text-gray-400 hover:text-black dark:hover:text-white'
-            }`}
-          style={activeTab === 'orders' ? { borderColor: primaryColor || '#000', color: primaryColor || '#000' } : {}}>
+          className={getProfileTabClass(themeStyle, activeTab === 'orders', params.locale === 'km')}
+          aria-pressed={activeTab === 'orders'}>
           {params.locale === 'km' ? 'ប្រវត្តិការបញ្ជាទិញ' : 'Order History'}
         </button>
         <button
           onClick={() => setActiveTab('address')}
-          className={`pb-3 transition-colors border-b-2 ${activeTab === 'address'
-              ? 'font-extrabold'
-              : 'border-transparent text-gray-400 hover:text-black dark:hover:text-white'
-            }`}
-          style={activeTab === 'address' ? { borderColor: primaryColor || '#000', color: primaryColor || '#000' } : {}}>
+          className={getProfileTabClass(themeStyle, activeTab === 'address', params.locale === 'km')}
+          aria-pressed={activeTab === 'address'}>
           {params.locale === 'km' ? 'អាសយដ្ឋាន' : 'Address'}
         </button>
         <button
           onClick={() => setActiveTab('favorites')}
-          className={`pb-3 transition-colors border-b-2 ${activeTab === 'favorites'
-              ? 'font-extrabold'
-              : 'border-transparent text-gray-400 hover:text-black dark:hover:text-white'
-            }`}
-          style={activeTab === 'favorites' ? { borderColor: primaryColor || '#000', color: primaryColor || '#000' } : {}}>
+          className={getProfileTabClass(themeStyle, activeTab === 'favorites', params.locale === 'km')}
+          aria-pressed={activeTab === 'favorites'}>
           {params.locale === 'km' ? 'សំណព្វ' : 'Favorites'}
         </button>
       </div>
@@ -726,9 +718,9 @@ export default function ProfilePageTechMinimal({ params }: { params: { slug: str
                 </div>
               </div>
             ) : (
-              <div className={`overflow-x-auto ${t.card}`}>
+              <div className="overflow-x-auto">
                 {/* Desktop Table View */}
-                <div className="hidden lg:block overflow-x-auto">
+                <div className={`hidden lg:block overflow-x-auto ${t.card}`}>
                   <table className="w-full text-left border-collapse min-w-[800px]">
                     <thead>
                       <tr className="bg-gray-50 dark:bg-gray-800 border-b-2 border-gray-200 dark:border-gray-700">
@@ -793,7 +785,7 @@ export default function ProfilePageTechMinimal({ params }: { params: { slug: str
                 {/* Mobile Card View */}
                 <div className="lg:hidden p-4 space-y-4">
                   {orders.map((order, index) => (
-                    <div key={`${order._id}-${index}`} className={`${t.card} p-5 relative overflow-hidden`}>
+                    <div key={`${order._id}-${index}`} className={`relative overflow-hidden ${t.card}`}>
                       <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-bold text-gray-500">#{index + 1}</span>
@@ -852,8 +844,7 @@ export default function ProfilePageTechMinimal({ params }: { params: { slug: str
                 setTempStreet('');
                 setIsAddressModalOpen(true);
               }}
-              className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2.5 sm:py-2 text-xs font-bold uppercase tracking-widest transition-all rounded-none text-white hover:opacity-85 shadow-xs"
-              style={{ backgroundColor: primaryColor || '#000' }}>
+              className={`${t.buttonSecondary} !flex items-center justify-center gap-2 w-full sm:w-auto !px-4 !py-2.5`}>
 
               <Plus size={14} />
               {params.locale === 'km' ? 'បន្ថែមអាសយដ្ឋាន' : 'Add Address'}
@@ -862,7 +853,7 @@ export default function ProfilePageTechMinimal({ params }: { params: { slug: str
 
           <div className="grid gap-4 sm:grid-cols-2">
             {user?.addresses && user.addresses.length > 0 ? user.addresses.map((addr: any, idx: number) => (
-              <div key={`${addr._id}-${idx}`} className={`p-5 relative rounded-none ${t.card} ${addr.isDefault ? 'ring-1' : ''}`}
+              <div key={`${addr._id}-${idx}`} className={`relative ${t.card} ${addr.isDefault ? 'ring-1' : ''}`}
                    style={addr.isDefault ? { boxShadow: `0 0 0 2px ${primaryColor || '#000'}` } : {}}>
                 
                 {addr.isDefault && (
@@ -881,20 +872,20 @@ export default function ProfilePageTechMinimal({ params }: { params: { slug: str
                 <div className="flex gap-4 mt-5 pt-4 border-t border-gray-100 dark:border-white/[0.06] text-xs font-bold uppercase tracking-wider">
                   <button 
                     onClick={() => handleEditAddress(addr)} 
-                    className="text-gray-500 hover:text-black dark:hover:text-white transition-colors"
+                    className={`${t.buttonSecondary} !px-3 !py-1.5`}
                   >
                     {params.locale === 'km' ? 'កែប្រែ' : 'Edit'}
                   </button>
                   <button 
                     onClick={() => handleDeleteAddress(addr._id)} 
-                    className="text-red-500 hover:text-red-700 transition-colors"
+                    className={`${t.buttonDanger} !px-3 !py-1.5`}
                   >
                     {params.locale === 'km' ? 'លុប' : 'Delete'}
                   </button>
                   {!addr.isDefault && (
                     <button 
                       onClick={() => handleSetDefaultAddress(addr._id)} 
-                      className="text-black dark:text-white hover:underline transition-all"
+                      className={`${t.buttonSecondary} !px-3 !py-1.5`}
                     >
                       {params.locale === 'km' ? 'កំណត់ជាលំនាំដើម' : 'Set as Default'}
                     </button>
@@ -913,8 +904,8 @@ export default function ProfilePageTechMinimal({ params }: { params: { slug: str
         </div>
       ) : activeTab === 'favorites' ? (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 min-h-[44px]">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white tracking-tight leading-snug">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 className={t.title}>
               {params.locale === 'km' ? 'សំណព្វ / Favorites' : 'Favorites'}
             </h2>
           </div>

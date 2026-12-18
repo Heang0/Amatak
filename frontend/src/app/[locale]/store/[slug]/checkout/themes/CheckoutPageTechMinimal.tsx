@@ -11,6 +11,7 @@ import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
 import { ChevronLeft } from 'lucide-react';
 import Select from 'react-select';
 import { getBrandTextProps } from '@/lib/hooks/useResolvedThemeStyle';
+import { openPaymentPreparationWindow } from '@/lib/openPaymentPreparationWindow';
 
 export default function CheckoutPageTechMinimal({ params }: { params: { slug: string, locale: string } }) {
   const { items, getTotalPrice, clearCart, _hasHydrated } = useCartStore();
@@ -226,7 +227,7 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
 
     if (!storeId || items.length === 0) return;
 
-    const paymentWindow = window.open('about:blank', '_blank');
+    const paymentWindow = openPaymentPreparationWindow(params.locale);
     if (!paymentWindow) {
       alert(isKm ? 'សូមអនុញ្ញាតការបើកបង្អួចថ្មី ដើម្បីបន្តការទូទាត់។' : 'Please allow pop-ups so CutLuy can open in a new tab.');
       return;
@@ -1210,52 +1211,54 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
   }
 
   // -------------------------------------------------------------
-  // THEME 1: FASHION EDITORIAL / AURUM (Fallback)
+  // TECH MINIMAL
   // -------------------------------------------------------------
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0E1117] font-sans text-gray-900 dark:text-white pb-32">
+    <div className="min-h-screen bg-[#050505] font-sans text-gray-100 pb-32">
       {modalsJsx}
-      <div className="w-full max-w-5xl mx-auto px-4 pt-6 pb-0 flex items-center justify-between border-b border-gray-100 dark:border-white/[0.08] mb-8">
-        <div className="flex items-center gap-3">
-          <button onClick={() => router.back()} className="p-1 -ml-1 text-gray-500 hover:text-black dark:hover:text-white transition-colors">
-            <ChevronLeft size={20} strokeWidth={1.5} />
-          </button>
-          <h1 className="text-sm font-black uppercase tracking-widest text-gray-900 dark:text-white">
-            {text.checkout}
-          </h1>
+      <div className="w-full max-w-7xl mx-auto px-4 pt-6 pb-3 border-b border-[#333] mb-5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button onClick={() => router.back()} className="p-1 -ml-1 text-gray-400 hover:text-[#00FFcc] transition-colors shrink-0">
+              <ChevronLeft size={20} strokeWidth={1.5} />
+            </button>
+            <h1 className="text-sm sm:text-base font-black uppercase tracking-widest text-[#00FFcc] truncate">
+              {text.checkout}
+            </h1>
+          </div>
+          <span className="shrink-0 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#00FFcc] border border-[#333] px-2 py-1">
+            {items.length} {isKm ? 'ទំនិញ' : 'ITEMS'}
+          </span>
         </div>
-        <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
-          {items.length} {isKm ? 'ទំនិញ' : 'ITEMS'}
-        </span>
+        <h2 className="mt-3 text-xs sm:text-sm font-black uppercase tracking-widest text-gray-100">
+          {isKm ? 'ទំនិញក្នុងការបញ្ជាទិញ' : 'ORDER SUMMARY'}
+        </h2>
       </div>
 
-      <div className="max-w-5xl mx-auto w-full px-4 lg:grid lg:grid-cols-12 lg:gap-10 items-start">
+      <div className="max-w-7xl mx-auto w-full px-4 lg:grid lg:grid-cols-12 lg:gap-10 items-start">
         <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-8 order-1">
           
           {/* ITEMS CARD */}
-          <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 mb-5 border-b border-gray-100 dark:border-white/[0.08]">
-              {isKm ? 'ទំនិញក្នុងការបញ្ជាទិញ' : 'ORDER SUMMARY'}
-            </h3>
+          <div className="bg-black border border-[#333] p-5 sm:p-6 rounded-none shadow-[0_0_15px_rgba(0,255,204,0.08)]">
             <div className="space-y-4 divide-y divide-gray-100 dark:divide-white/[0.04]">
               {items.map((item) => (
                 <div key={item.cartItemId} className="flex gap-4 pt-4 first:pt-0">
-                  <div className="w-16 h-16 bg-stone-100 dark:bg-stone-900 border border-gray-200 dark:border-white/[0.08] shrink-0 overflow-hidden">
+                  <div className="w-16 h-16 bg-black border border-[#333] shrink-0 overflow-hidden">
                     {item.imageUrl && <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-cover" />}
                   </div>
                   <div className="flex-1 flex flex-col justify-center min-w-0">
-                    <h4 className="font-bold text-gray-900 dark:text-white text-xs line-clamp-1 uppercase tracking-wider">{isKm && item.titleKm ? item.titleKm : item.title}</h4>
-                    <div className="text-gray-500 text-xs mt-1">
+                    <h4 className="font-bold text-gray-100 text-xs line-clamp-1 uppercase tracking-wider">{isKm && item.titleKm ? item.titleKm : item.title}</h4>
+                    <div className="text-[#00FFcc] text-xs mt-1">
                       ${item.price.toFixed(2)} × {item.quantity}
                     </div>
                     {item.selectedVariants && Object.keys(item.selectedVariants).length > 0 && (
-                      <p className="text-[10px] text-gray-400 uppercase tracking-wider mt-1">
+                      <p className="text-[10px] text-gray-500 uppercase tracking-wider mt-1">
                         {Object.entries(item.selectedVariants).map(([k, v]) => `${k}: ${v}`).join(' | ')}
                       </p>
                     )}
                   </div>
                   <div className="text-right flex items-center">
-                    <span className="font-extrabold text-gray-900 dark:text-white text-xs">${(item.price * item.quantity).toFixed(2)}</span>
+                    <span className="font-extrabold text-[#00FFcc] text-xs">${(item.price * item.quantity).toFixed(2)}</span>
                   </div>
                 </div>
               ))}
@@ -1263,17 +1266,17 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
           </div>
 
           {/* PROMO CODE */}
-          <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 mb-4">{isKm ? 'លេខកូដបញ្ចុះតម្លៃ' : 'PROMO CODE'}</h3>
+          <div className="bg-black border border-[#333] p-5 sm:p-6 rounded-none shadow-[0_0_15px_rgba(0,255,204,0.08)]">
+            <h3 className="text-xs font-black uppercase tracking-widest text-[#00FFcc] pb-3 mb-4">{isKm ? 'លេខកូដបញ្ចុះតម្លៃ' : 'PROMO CODE'}</h3>
             <div className="flex gap-2">
               <input type="text" placeholder={isKm ? 'បញ្ចូលលេខកូដ...' : 'ENTER CODE'} value={promoInput} onChange={e => setPromoInput(e.target.value.toUpperCase())} disabled={applyingPromo || !!appliedPromo}
-                className="flex-1 w-full px-4 py-2.5 bg-gray-50 dark:bg-[#0E1117] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-black dark:focus:border-white rounded-none text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white placeholder-gray-400" />
+                className="flex-1 min-w-0 w-full px-4 py-2.5 bg-transparent border border-[#333] focus:outline-none focus:border-[#00FFcc] rounded-none text-xs font-bold uppercase tracking-wider text-gray-100 placeholder-gray-500" />
               {appliedPromo ? (
-                <button onClick={() => { setAppliedPromo(null); setDiscountAmount(0); setPromoInput(''); setPromoError(''); }} className="px-6 py-2.5 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-xs font-bold uppercase tracking-widest transition-all">
+                <button onClick={() => { setAppliedPromo(null); setDiscountAmount(0); setPromoInput(''); setPromoError(''); }} className="px-4 sm:px-6 py-2.5 border border-red-500/60 text-red-400 text-xs font-bold uppercase tracking-widest transition-all hover:bg-red-500/10">
                   {isKm ? 'ដកចេញ' : 'REMOVE'}
                 </button>
               ) : (
-                <button onClick={handleApplyPromo} disabled={applyingPromo || !promoInput.trim()} className="px-6 py-2.5 bg-black dark:bg-white text-white dark:text-black text-xs font-bold uppercase tracking-widest hover:opacity-80 transition-all disabled:opacity-50">
+                <button onClick={handleApplyPromo} disabled={applyingPromo || !promoInput.trim()} className="px-4 sm:px-6 py-2.5 border border-[#00FFcc] text-[#00FFcc] text-xs font-bold uppercase tracking-widest hover:bg-[#00FFcc]/10 transition-all disabled:opacity-50">
                   {applyingPromo ? '...' : (isKm ? 'អនុវត្ត' : 'APPLY')}
                 </button>
               )}
@@ -1283,29 +1286,29 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
           </div>
 
           {/* TOTALS */}
-          <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
-            <div className="space-y-3 font-medium text-xs text-gray-500 dark:text-gray-400">
-              <div className="flex justify-between"><span>{text.totalProduct}</span><span className="font-bold text-gray-900 dark:text-white">${totalProduct.toFixed(2)}</span></div>
+          <div className="bg-black border border-[#333] p-5 sm:p-6 rounded-none shadow-[0_0_15px_rgba(0,255,204,0.08)]">
+            <div className="space-y-3 font-medium text-xs text-gray-400">
+              <div className="flex justify-between"><span>{text.totalProduct}</span><span className="font-bold text-gray-100">${totalProduct.toFixed(2)}</span></div>
               <div className="flex justify-between"><span>{text.discount}</span><span className="font-bold text-red-500">-${discount.toFixed(2)}</span></div>
-              <div className="flex justify-between"><span>{text.deliveryFee}</span><span className="font-bold text-gray-900 dark:text-white">${currentDeliveryFee.toFixed(2)}</span></div>
+              <div className="flex justify-between"><span>{text.deliveryFee}</span><span className="font-bold text-gray-100">${currentDeliveryFee.toFixed(2)}</span></div>
             </div>
-            <div className="flex justify-between items-center pt-4 mt-4 border-t border-gray-100 dark:border-white/[0.08]">
-              <span className="font-black text-gray-900 dark:text-white text-xs uppercase tracking-widest">{text.grandTotal}</span>
-              <span className="font-black text-gray-900 dark:text-white text-lg">${grandTotal.toFixed(2)}</span>
+            <div className="flex justify-between items-center pt-4 mt-4 border-t border-[#333]">
+              <span className="font-black text-gray-100 text-xs uppercase tracking-widest">{text.grandTotal}</span>
+              <span className="font-black text-[#00FFcc] text-lg">${grandTotal.toFixed(2)}</span>
             </div>
           </div>
         </div>
 
         <div className="lg:col-span-7 space-y-6 mt-8 lg:mt-0 order-2">
           {/* GUEST DETAILS */}
-          <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 mb-5 border-b border-gray-100 dark:border-white/[0.08]">{text.guestDetails}</h3>
+          <div className="bg-black border border-[#333] p-5 sm:p-6 rounded-none shadow-[0_0_15px_rgba(0,255,204,0.08)]">
+            <h3 className="text-xs font-black uppercase tracking-widest text-[#00FFcc] pb-3 mb-5 border-b border-[#333]">{text.guestDetails}</h3>
             {user ? (
               <div className="space-y-5">
                 {user?.addresses && user.addresses.length > 1 && (
                   <div className="mb-4">
-                    <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-2">{isKm ? 'ជ្រើសរើសអាសយដ្ឋាន' : 'Select Address'}</label>
-                    <select className="w-full px-4 py-3 bg-gray-50 dark:bg-[#0E1117] border border-gray-200 dark:border-white/10 focus:outline-none text-xs font-bold text-gray-900 dark:text-white uppercase tracking-wider rounded-none"
+                    <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">{isKm ? 'ជ្រើសរើសអាសយដ្ឋាន' : 'Select Address'}</label>
+                    <select className="w-full px-4 py-3 bg-[#080808] border border-[#333] focus:outline-none focus:border-[#00FFcc] text-xs font-bold text-gray-100 uppercase tracking-wider rounded-none"
                       onChange={(e) => {
                         const addr = user?.addresses?.find((a: any) => a._id === e.target.value);
                         if (addr) { setGuestName(addr.recipientName); setGuestPhone(addr.phoneNumber); setGuestAddress(addr.addressString); }
@@ -1316,49 +1319,49 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
                     </select>
                   </div>
                 )}
-                <div className="p-4 bg-stone-50 dark:bg-stone-900/30 border border-gray-200 dark:border-white/[0.08] rounded-none">
-                  <p className="font-bold text-gray-900 dark:text-white text-xs uppercase tracking-wider">{guestName}</p>
+                <div className="p-4 bg-[#080808] border border-[#333] rounded-none">
+                  <p className="font-bold text-gray-100 text-xs uppercase tracking-wider">{guestName}</p>
                   <p className="font-mono text-gray-500 text-xs mt-1">{guestPhone}</p>
-                  <p className="font-medium text-gray-600 dark:text-gray-400 text-xs mt-3 leading-relaxed uppercase tracking-wider">{guestAddress || (isKm ? 'សូមបញ្ចូលអាសយដ្ឋានដឹកជញ្ជូន' : 'Please provide a shipping address')}</p>
+                  <p className="font-medium text-gray-400 text-xs mt-3 leading-relaxed uppercase tracking-wider">{guestAddress || (isKm ? 'សូមបញ្ចូលអាសយដ្ឋានដឹកជញ្ជូន' : 'Please provide a shipping address')}</p>
                 </div>
                 <button onClick={() => { setTempName(user?.name || ''); setTempPhone(user?.phone || ''); setTempProvince(null); setTempDistrict(null); setTempCommune(null); setTempStreet(''); setIsAddressModalOpen(true); }}
-                  className="w-full py-2.5 border border-black dark:border-white text-black dark:text-white text-xs font-bold uppercase tracking-widest hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all rounded-none">
+                  className="w-full py-2.5 border border-[#00FFcc] text-[#00FFcc] text-xs font-bold uppercase tracking-widest hover:bg-[#00FFcc]/10 transition-all rounded-none">
                   {isKm ? 'បញ្ចូលអាសយដ្ឋានថ្មី' : 'Add New Address'}
                 </button>
               </div>
             ) : (
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-2">{text.fullName}</label>
-                  <input type="text" value={guestName} onChange={e => setGuestName(e.target.value)} className="w-full px-4 py-3 bg-gray-50 dark:bg-[#0E1117] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-black dark:focus:border-white rounded-none text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white placeholder-gray-400" />
+                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">{text.fullName}</label>
+                  <input type="text" value={guestName} onChange={e => setGuestName(e.target.value)} className="w-full px-4 py-3 bg-transparent border border-[#333] focus:outline-none focus:border-[#00FFcc] rounded-none text-xs font-bold uppercase tracking-wider text-gray-100 placeholder-gray-500" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-2">{text.phoneNumber}</label>
-                  <input type="tel" value={guestPhone} onChange={e => setGuestPhone(e.target.value)} className="w-full px-4 py-3 bg-gray-50 dark:bg-[#0E1117] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-black dark:focus:border-white rounded-none text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white placeholder-gray-400 font-mono" />
+                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">{text.phoneNumber}</label>
+                  <input type="tel" value={guestPhone} onChange={e => setGuestPhone(e.target.value)} className="w-full px-4 py-3 bg-transparent border border-[#333] focus:outline-none focus:border-[#00FFcc] rounded-none text-xs font-bold uppercase tracking-wider text-gray-100 placeholder-gray-500 font-mono" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-2">{text.deliveryAddress}</label>
-                  <textarea value={guestAddress} onChange={e => setGuestAddress(e.target.value)} rows={3} className="w-full px-4 py-3 bg-gray-50 dark:bg-[#0E1117] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-black dark:focus:border-white rounded-none text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white placeholder-gray-400 resize-none" />
+                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">{text.deliveryAddress}</label>
+                  <textarea value={guestAddress} onChange={e => setGuestAddress(e.target.value)} rows={3} className="w-full px-4 py-3 bg-transparent border border-[#333] focus:outline-none focus:border-[#00FFcc] rounded-none text-xs font-bold uppercase tracking-wider text-gray-100 placeholder-gray-500 resize-none" />
                 </div>
               </div>
             )}
           </div>
 
           {/* DELIVERY OPTIONS */}
-          <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 mb-5 border-b border-gray-100 dark:border-white/[0.08]">{text.deliveryPartners}</h3>
+          <div className="bg-black border border-[#333] p-5 sm:p-6 rounded-none shadow-[0_0_15px_rgba(0,255,204,0.08)]">
+            <h3 className="text-xs font-black uppercase tracking-widest text-[#00FFcc] pb-3 mb-5 border-b border-[#333]">{text.deliveryPartners}</h3>
             <div className="space-y-3">
               {deliveryOptions.map((partner) => (
-                <label key={partner.id} className={`flex items-center gap-4 px-4 py-2 border rounded-none cursor-pointer transition-all ${deliveryPartner === partner.id ? 'border-black dark:border-white bg-stone-50 dark:bg-white/[0.02]' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}>
+                <label key={partner.id} className={`flex items-center gap-4 px-4 py-2 border rounded-none cursor-pointer transition-all ${deliveryPartner === partner.id ? 'border-[#00FFcc] bg-[#00FFcc]/5' : 'border-[#333] bg-[#080808]'}`}>
                   <input type="radio" name="delivery" value={partner.id} checked={deliveryPartner === partner.id} onChange={(e) => setDeliveryPartner(e.target.value)} className="hidden" />
-                  <div className={`w-4 h-4 border flex items-center justify-center rounded-none ${deliveryPartner === partner.id ? 'border-black dark:border-white bg-black dark:bg-white' : 'border-gray-300 dark:border-gray-600'}`}>
-                    {deliveryPartner === partner.id && <div className="w-1.5 h-1.5 bg-white dark:bg-black" />}
+                  <div className={`w-4 h-4 border flex items-center justify-center rounded-none ${deliveryPartner === partner.id ? 'border-[#00FFcc] bg-[#00FFcc]' : 'border-gray-600'}`}>
+                    {deliveryPartner === partner.id && <div className="w-1.5 h-1.5 bg-black" />}
                   </div>
                   <img src={partner.logo} alt={partner.name} className="h-8 w-12 object-contain bg-white border border-gray-100 p-1 shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <span className="text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white block">{partner.name}</span>
+                    <span className="text-xs font-bold uppercase tracking-wider text-gray-100 block">{partner.name}</span>
                   </div>
-                  <span className="text-xs font-bold text-gray-900 dark:text-white">
+                  <span className="text-xs font-bold text-[#00FFcc]">
                     {(store?.deliverySettings?.isFreeDeliveryEnabled && store?.deliverySettings?.freeDeliveryThreshold > 0 && totalProduct >= store.deliverySettings.freeDeliveryThreshold)
                       ? <span className="text-gray-500 uppercase">FREE</span> : `$${partner.fee.toFixed(2)}`}
                   </span>
@@ -1368,24 +1371,24 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
           </div>
 
           {/* DELIVERY NOTE */}
-          <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 mb-4">{text.deliveryNote}</h3>
-            <input type="text" placeholder={text.deliveryNotePlaceholder} value={deliveryNote} onChange={e => setDeliveryNote(e.target.value)} className="w-full px-4 py-3 bg-gray-50 dark:bg-[#0E1117] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-black dark:focus:border-white rounded-none text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white placeholder-gray-400" />
+          <div className="bg-black border border-[#333] p-5 sm:p-6 rounded-none shadow-[0_0_15px_rgba(0,255,204,0.08)]">
+            <h3 className="text-xs font-black uppercase tracking-widest text-[#00FFcc] pb-3 mb-4">{text.deliveryNote}</h3>
+            <input type="text" placeholder={text.deliveryNotePlaceholder} value={deliveryNote} onChange={e => setDeliveryNote(e.target.value)} className="w-full px-4 py-3 bg-transparent border border-[#333] focus:outline-none focus:border-[#00FFcc] rounded-none text-xs font-bold uppercase tracking-wider text-gray-100 placeholder-gray-500" />
           </div>
 
           {/* PAYMENT */}
-          <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 mb-5 border-b border-gray-100 dark:border-white/[0.08]">{text.paymentMethod}</h3>
-            <label className={`flex items-center gap-4 px-4 py-2 border rounded-none cursor-pointer transition-all ${paymentMethod === 'KHQR' ? 'border-black dark:border-white bg-stone-50 dark:bg-white/[0.02]' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}>
+          <div className="bg-black border border-[#333] p-5 sm:p-6 rounded-none shadow-[0_0_15px_rgba(0,255,204,0.08)]">
+            <h3 className="text-xs font-black uppercase tracking-widest text-[#00FFcc] pb-3 mb-5 border-b border-[#333]">{text.paymentMethod}</h3>
+            <label className={`flex items-center gap-4 px-4 py-2 border rounded-none cursor-pointer transition-all ${paymentMethod === 'KHQR' ? 'border-[#00FFcc] bg-[#00FFcc]/5' : 'border-[#333] bg-[#080808]'}`}>
               <input type="radio" checked={paymentMethod === 'KHQR'} onChange={() => setPaymentMethod('KHQR')} className="hidden" />
-              <div className={`w-4 h-4 border flex items-center justify-center rounded-none ${paymentMethod === 'KHQR' ? 'border-black dark:border-white bg-black dark:bg-white' : 'border-gray-300 dark:border-gray-600'}`}>
-                {paymentMethod === 'KHQR' && <div className="w-1.5 h-1.5 bg-white dark:bg-black" />}
+              <div className={`w-4 h-4 border flex items-center justify-center rounded-none ${paymentMethod === 'KHQR' ? 'border-[#00FFcc] bg-[#00FFcc]' : 'border-gray-600'}`}>
+                {paymentMethod === 'KHQR' && <div className="w-1.5 h-1.5 bg-black" />}
               </div>
               <div className="w-[90px] h-[57px] bg-white flex items-center justify-center shrink-0">
                 <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="w-[80px] h-[51px] object-contain" />
               </div>
               <div>
-                <h4 className="font-bold text-gray-900 dark:text-white text-xs uppercase tracking-wider">ABA KHQR</h4>
+                <h4 className="font-bold text-gray-100 text-xs uppercase tracking-wider">ABA KHQR</h4>
                 <p className="text-[11px] font-medium text-gray-500 mt-0.5">{text.bakongPayment}</p>
               </div>
             </label>
@@ -1393,11 +1396,11 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
 
           {/* BUTTON */}
           {(store as any)?.plan?.planId?.price === 0 ? (
-            <div className="w-full text-center py-4 bg-stone-50 dark:bg-stone-900/30 border border-gray-200 dark:border-white/10 text-gray-500 text-xs font-bold uppercase tracking-widest">
+            <div className="w-full text-center py-4 bg-[#080808] border border-[#333] text-gray-400 text-xs font-bold uppercase tracking-widest">
               {text.freePlanMessage}
             </div>
           ) : (
-            <button onClick={handleCheckout} disabled={loading || paymentStatus === 'PENDING'} className="w-full py-3.5 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-200 text-white dark:text-black text-xs font-bold uppercase tracking-widest transition-all rounded-none disabled:opacity-50">
+            <button onClick={handleCheckout} disabled={loading || paymentStatus === 'PENDING'} className="w-full py-3.5 bg-[#00FFcc]/10 hover:bg-[#00FFcc]/20 text-[#00FFcc] border border-[#00FFcc] text-xs font-bold uppercase tracking-widest transition-all rounded-none disabled:opacity-50 shadow-[0_0_15px_rgba(0,255,204,0.25)]">
               {loading ? text.processing : text.checkoutBtn}
             </button>
           )}

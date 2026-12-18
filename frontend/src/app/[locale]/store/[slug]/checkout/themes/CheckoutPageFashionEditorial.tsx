@@ -11,6 +11,7 @@ import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
 import { ChevronLeft, ShieldCheck } from 'lucide-react';
 import Select from 'react-select';
 import { getBrandTextProps } from '@/lib/hooks/useResolvedThemeStyle';
+import { openPaymentPreparationWindow } from '@/lib/openPaymentPreparationWindow';
 
 export default function CheckoutPageFashionEditorial({ params }: { params: { slug: string, locale: string } }) {
   const { items, getTotalPrice, clearCart, _hasHydrated } = useCartStore();
@@ -226,7 +227,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
 
     if (!storeId || items.length === 0) return;
 
-    const paymentWindow = window.open('about:blank', '_blank');
+    const paymentWindow = openPaymentPreparationWindow(params.locale);
     if (!paymentWindow) {
       alert(isKm ? 'សូមអនុញ្ញាតការបើកបង្អួចថ្មី ដើម្បីបន្តការទូទាត់។' : 'Please allow pop-ups so CutLuy can open in a new tab.');
       return;
@@ -1215,28 +1216,30 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
   return (
     <div className="min-h-screen bg-white dark:bg-[#0E1117] font-sans text-gray-900 dark:text-white pb-32">
       {modalsJsx}
-      <div className="w-full max-w-5xl mx-auto px-4 pt-6 pb-0 flex items-center justify-between border-b border-gray-100 dark:border-white/[0.08] mb-8">
-        <div className="flex items-center gap-3">
-          <button onClick={() => router.back()} className="p-1 -ml-1 text-gray-500 hover:text-black dark:hover:text-white transition-colors">
-            <ChevronLeft size={20} strokeWidth={1.5} />
-          </button>
-          <h1 className="text-sm font-black uppercase tracking-widest text-gray-900 dark:text-white">
-            {text.checkout}
-          </h1>
+      <div className="w-full max-w-7xl mx-auto px-4 pt-6 pb-3 border-b border-gray-100 dark:border-white/[0.08] mb-5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button onClick={() => router.back()} className="p-1 -ml-1 text-gray-500 hover:text-black dark:hover:text-white transition-colors shrink-0">
+              <ChevronLeft size={20} strokeWidth={1.5} />
+            </button>
+            <h1 className="text-sm sm:text-base font-black uppercase tracking-widest text-gray-900 dark:text-white truncate">
+              {text.checkout}
+            </h1>
+          </div>
+          <span className="shrink-0 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-500">
+            {items.length} {isKm ? 'ទំនិញ' : 'ITEMS'}
+          </span>
         </div>
-        <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
-          {items.length} {isKm ? 'ទំនិញ' : 'ITEMS'}
-        </span>
+        <h2 className="mt-3 text-xs sm:text-sm font-black uppercase tracking-widest text-gray-900 dark:text-white">
+          {isKm ? 'ទំនិញក្នុងការបញ្ជាទិញ' : 'ORDER SUMMARY'}
+        </h2>
       </div>
 
-      <div className="max-w-5xl mx-auto w-full px-4 lg:grid lg:grid-cols-12 lg:gap-10 items-start">
+      <div className="max-w-7xl mx-auto w-full px-4 lg:grid lg:grid-cols-12 lg:gap-10 items-start">
         <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-8 order-1">
           
           {/* ITEMS CARD */}
           <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 mb-5 border-b border-gray-100 dark:border-white/[0.08]">
-              {isKm ? 'ទំនិញក្នុងការបញ្ជាទិញ' : 'ORDER SUMMARY'}
-            </h3>
             <div className="space-y-4 divide-y divide-gray-100 dark:divide-white/[0.04]">
               {items.map((item) => (
                 <div key={item.cartItemId} className="flex gap-4 pt-4 first:pt-0">

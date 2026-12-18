@@ -11,6 +11,7 @@ import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
 import { ChevronLeft } from 'lucide-react';
 import Select from 'react-select';
 import { getBrandTextProps } from '@/lib/hooks/useResolvedThemeStyle';
+import { openPaymentPreparationWindow } from '@/lib/openPaymentPreparationWindow';
 
 export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: string, locale: string } }) {
   const { items, getTotalPrice, clearCart, _hasHydrated } = useCartStore();
@@ -226,7 +227,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
 
     if (!storeId || items.length === 0) return;
 
-    const paymentWindow = window.open('about:blank', '_blank');
+    const paymentWindow = openPaymentPreparationWindow(params.locale);
     if (!paymentWindow) {
       alert(isKm ? 'សូមអនុញ្ញាតការបើកបង្អួចថ្មី ដើម្បីបន្តការទូទាត់។' : 'Please allow pop-ups so CutLuy can open in a new tab.');
       return;
@@ -640,18 +641,23 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
     return (
       <div className="min-h-screen bg-[#f4f4f4] dark:bg-[#111] font-sans text-black dark:text-white pb-32">
         {modalsJsx}
-        <div className="w-full max-w-7xl mx-auto px-4 pt-6 pb-0 flex items-center justify-between border-b-[4px] border-black dark:border-white mb-8">
-          <div className="flex items-center gap-3">
-            <button onClick={() => router.back()} className="p-1 border-[3px] border-black dark:border-white bg-white dark:bg-black text-black dark:text-white hover:scale-110 active:scale-95 transition-transform shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-[2px_2px_0px_0px_rgba(255,255,255,1)]">
-              <ChevronLeft size={24} strokeWidth={3} />
-            </button>
-            <h1 className="text-2xl font-black uppercase tracking-tight text-black dark:text-white">
-              {text.checkout}
-            </h1>
+        <div className="w-full max-w-7xl mx-auto px-4 pt-6 pb-3 border-b-[4px] border-black dark:border-white mb-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button onClick={() => router.back()} className="p-1 border-[3px] border-black dark:border-white bg-white dark:bg-black text-black dark:text-white hover:scale-110 active:scale-95 transition-transform shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-[2px_2px_0px_0px_rgba(255,255,255,1)] shrink-0">
+                <ChevronLeft size={24} strokeWidth={3} />
+              </button>
+              <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-black dark:text-white">
+                {text.checkout}
+              </h1>
+            </div>
+            <span className="shrink-0 text-xs sm:text-sm font-black uppercase tracking-wider bg-black text-white px-2 py-0.5 border-[2px] border-black dark:border-white">
+              {items.length} {isKm ? 'ទំនិញ' : 'ITEMS'}
+            </span>
           </div>
-          <span className="text-sm font-black uppercase tracking-wider bg-black text-white px-2 py-0.5 border-[2px] border-black dark:border-white">
-            {items.length} {isKm ? 'ទំនិញ' : 'ITEMS'}
-          </span>
+          <h2 className="mt-3 text-base sm:text-lg font-black uppercase text-black dark:text-white">
+            {isKm ? 'ទំនិញក្នុងការបញ្ជាទិញ' : 'ORDER SUMMARY'}
+          </h2>
         </div>
 
         <div className="max-w-7xl mx-auto w-full px-4 lg:grid lg:grid-cols-12 lg:gap-10 items-start">
@@ -659,9 +665,6 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
             
             {/* ITEMS CARD */}
             <div className="bg-white dark:bg-black border-[4px] border-black dark:border-white p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,1)]">
-              <h3 className="text-lg font-black uppercase border-b-[4px] border-black dark:border-white pb-3 mb-4">
-                {isKm ? 'ទំនិញក្នុងការបញ្ជាទិញ' : 'ORDER SUMMARY'}
-              </h3>
               <div className="space-y-4">
                 {items.map((item) => (
                   <div key={item.cartItemId} className="flex gap-4 py-3 border-b-[3px] border-black/20 dark:border-white/20 last:border-0">

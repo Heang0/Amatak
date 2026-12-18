@@ -11,6 +11,7 @@ import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
 import { ChevronLeft } from 'lucide-react';
 import Select from 'react-select';
 import { getBrandTextProps } from '@/lib/hooks/useResolvedThemeStyle';
+import { openPaymentPreparationWindow } from '@/lib/openPaymentPreparationWindow';
 
 export default function CheckoutPageSkincareClean({ params }: { params: { slug: string, locale: string } }) {
   const { items, getTotalPrice, clearCart, _hasHydrated } = useCartStore();
@@ -226,7 +227,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
 
     if (!storeId || items.length === 0) return;
 
-    const paymentWindow = window.open('about:blank', '_blank');
+    const paymentWindow = openPaymentPreparationWindow(params.locale);
     if (!paymentWindow) {
       alert(isKm ? 'សូមអនុញ្ញាតការបើកបង្អួចថ្មី ដើម្បីបន្តការទូទាត់។' : 'Please allow pop-ups so CutLuy can open in a new tab.');
       return;
@@ -831,25 +832,29 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
     return (
       <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0C0C0C] font-sans text-[#333] dark:text-[#E5E5E5] pb-32">
         {modalsJsx}
-        <div className="w-full max-w-6xl mx-auto px-4 pt-8 pb-0 flex flex-col items-center border-b border-[#E5E5E5] dark:border-[#222] mb-10">
-          <button onClick={() => router.back()} className="self-start text-[#888] hover:text-[#333] dark:hover:text-[#E5E5E5] transition-colors mb-2">
-            <ChevronLeft size={20} strokeWidth={1} />
-          </button>
-          <h1 className="text-2xl font-light uppercase tracking-widest text-[#222] dark:text-[#FFF] text-center w-full">
-            {text.checkout}
-          </h1>
-          <span className="text-[10px] uppercase tracking-widest mt-2 bg-[#333] text-[#FAF9F6] dark:bg-[#E5E5E5] dark:text-[#0C0C0C] px-2 py-1">
-            {items.length} {isKm ? 'ទំនិញ' : 'ITEMS'}
-          </span>
+        <div className="w-full max-w-7xl mx-auto px-4 pt-6 pb-3 border-b border-[#E5E5E5] dark:border-[#222] mb-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button onClick={() => router.back()} className="text-[#888] hover:text-[#333] dark:hover:text-[#E5E5E5] transition-colors shrink-0">
+                <ChevronLeft size={20} strokeWidth={1} />
+              </button>
+              <h1 className="text-lg sm:text-2xl font-light uppercase tracking-widest text-[#222] dark:text-[#FFF] truncate">
+                {text.checkout}
+              </h1>
+            </div>
+            <span className="shrink-0 text-[10px] uppercase tracking-widest bg-[#333] text-[#FAF9F6] dark:bg-[#E5E5E5] dark:text-[#0C0C0C] px-2 py-1">
+              {items.length} {isKm ? 'ទំនិញ' : 'ITEMS'}
+            </span>
+          </div>
+          <h2 className="mt-3 text-sm font-medium uppercase tracking-widest text-[#555] dark:text-[#AAA]">
+            {isKm ? 'ទំនិញក្នុងការបញ្ជាទិញ' : 'ORDER SUMMARY'}
+          </h2>
         </div>
 
-        <div className="max-w-6xl mx-auto w-full px-4 lg:grid lg:grid-cols-12 lg:gap-12 items-start">
+        <div className="max-w-7xl mx-auto w-full px-4 lg:grid lg:grid-cols-12 lg:gap-12 items-start">
           <div className="lg:col-span-5 space-y-8 lg:sticky lg:top-10 order-1">
             {/* ITEMS */}
             <div className="bg-white dark:bg-[#111] border border-[#E5E5E5] dark:border-[#222] p-8">
-              <h3 className="text-sm font-medium uppercase tracking-widest text-[#555] dark:text-[#AAA] pb-4 mb-6 border-b border-[#E5E5E5] dark:border-[#222]">
-                {isKm ? 'ទំនិញក្នុងការបញ្ជាទិញ' : 'ORDER SUMMARY'}
-              </h3>
               <div className="space-y-6">
                 {items.map((item) => (
                   <div key={item.cartItemId} className="flex gap-6 pb-6 border-b border-[#F0F0F0] dark:border-[#222] last:border-0 last:pb-0">

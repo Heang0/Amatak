@@ -20,7 +20,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
   const [storeId, setStoreId] = useState<string | null>(null);
   const [store, setStore] = useState<any>(null);
   const [mounted, setMounted] = useState(false);
-  const [qrData, setQrData] = useState<{ qrString?: string; paymentUrl?: string; expiresIn?: number; md5: string; orderId: string; totalAmount: number; currency: string; deepLink?: string } | null>(null);
+  const [qrData, setQrData] = useState<{ qrString?: string; paymentUrl?: string; expiresIn?: number; md5: string; orderId: string; totalAmount: number; currency: string; deepLink?: string; directCheckout?: boolean } | null>(null);
   const [paymentStatus, setPaymentStatus] = useState<'IDLE' | 'PENDING' | 'PAID' | 'FAILED'>('IDLE');
   const [paymentMethod, setPaymentMethod] = useState<'KHQR' | 'bakong_app'>('KHQR');
 
@@ -124,9 +124,9 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
       try {
         const data = JSON.parse(savedQR);
         if (Date.now() - data.timestamp < 300000) {
-          setQrData(data);
+          if (!data.directCheckout) setQrData(data);
           setPaymentStatus('PENDING');
-          pollPaymentStatus(data.orderId, data.md5, data.expiresIn);
+          pollPaymentStatus(data.orderId, data.md5, data.expiresIn, Boolean(data.directCheckout));
         } else {
           sessionStorage.removeItem('pendingCartQR');
         }
@@ -245,10 +245,15 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
       }
 
       setLoading(false);
-      setQrData(data);
+      const directCheckout = Boolean(data.paymentUrl);
       setPaymentStatus('PENDING');
-      sessionStorage.setItem('pendingCartQR', JSON.stringify({ ...data, timestamp: Date.now() }));
-      pollPaymentStatus(data.orderId, data.md5, data.expiresIn);
+      sessionStorage.setItem('pendingCartQR', JSON.stringify({ ...data, directCheckout, timestamp: Date.now() }));
+      pollPaymentStatus(data.orderId, data.md5, data.expiresIn, directCheckout);
+      if (directCheckout) {
+        window.location.assign(data.paymentUrl);
+        return;
+      }
+      setQrData(data);
 
     } catch (err: any) {
       console.error(err);
@@ -271,7 +276,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
     }
   };
 
-  const pollPaymentStatus = (orderId: string, md5: string, expiresIn = 300) => {
+  const pollPaymentStatus = (orderId: string, md5: string, expiresIn = 300, directCheckout = false) => {
     clearPolling();
     pollIntervalRef.current = setInterval(async () => {
       try {
@@ -285,6 +290,11 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
           setPaymentStatus('PAID');
           setLoading(false);
           clearPolling();
+          if (directCheckout) {
+            sessionStorage.removeItem('pendingCartQR');
+            clearCart();
+            window.location.href = `/store/${params.slug}/orders/${orderId}`;
+          }
         } else if (data.status === 'FAILED') {
           setPaymentStatus('FAILED');
           setLoading(false);
@@ -388,6 +398,16 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
 
   const modalsJsx = (
     <>
+      {!qrData && paymentStatus === 'PENDING' && (
+        <div role="status" className="fixed top-4 left-1/2 z-[9998] -translate-x-1/2 rounded-lg bg-white px-4 py-3 text-sm text-gray-700 shadow-lg dark:bg-[#111318] dark:text-gray-200">
+          {isKm ? 'កំពុងរង់ចាំការបញ្ជាក់ការទូទាត់...' : 'Waiting for payment confirmation...'}
+        </div>
+      )}
+      {!qrData && paymentStatus === 'FAILED' && (
+        <div role="alert" className="fixed top-4 left-1/2 z-[9998] -translate-x-1/2 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 shadow-lg dark:bg-red-950 dark:text-red-200">
+          {isKm ? 'ការទូទាត់បានបរាជ័យ ឬផុតកំណត់។ សូមព្យាយាមម្តងទៀត។' : 'Payment failed or expired. Please try placing your order again.'}
+        </div>
+      )}
       {qrData && (
         <BakongKHQRModal
           qrString={qrData.qrString}

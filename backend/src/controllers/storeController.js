@@ -68,7 +68,7 @@ const createStore = async (req, res) => {
 // @route   PUT /api/stores/:id/payment-settings
 // @access  Private (Store owner)
 const updatePaymentSettings = async (req, res) => {
-  const { bakongId, bakongName, currency, cutluyPaymentLink, khpayPaywayLink } = req.body;
+  const { bakongId, bakongName, currency, cutluyPaymentLink, khpayPaywayLink, khpayMerchantId } = req.body;
 
   try {
     const store = await Store.findById(req.params.id).populate('plan.planId');
@@ -80,7 +80,7 @@ const updatePaymentSettings = async (req, res) => {
 
       // Check if store is on Free plan and restrict payment settings
       const isFreePlan = store.plan?.planId?.name === 'Free';
-      if ((bakongId || cutluyPaymentLink || khpayPaywayLink) && isFreePlan) {
+      if ((bakongId || cutluyPaymentLink || khpayPaywayLink || khpayMerchantId) && isFreePlan) {
         return res.status(403).json({ message: 'Payment links are only available on Pro and Premium plans.' });
       }
 
@@ -92,6 +92,7 @@ const updatePaymentSettings = async (req, res) => {
       const existingPaymentSettings = store.paymentSettings || {};
       let normalizedCutluyPaymentLink = existingPaymentSettings.cutluyPaymentLink;
       let normalizedKhpayPaywayLink = existingPaymentSettings.khpayPaywayLink;
+      let normalizedKhpayMerchantId = existingPaymentSettings.khpayMerchantId;
       if (cutluyPaymentLink !== undefined) {
         if (typeof cutluyPaymentLink !== 'string') {
           return res.status(400).json({ message: 'CutLuy payment link must be a URL.' });
@@ -130,6 +131,18 @@ const updatePaymentSettings = async (req, res) => {
           }
         }
       }
+      if (khpayMerchantId !== undefined) {
+        if (typeof khpayMerchantId !== 'string') {
+          return res.status(400).json({ message: 'KHPay Merchant ID must be a string.' });
+        }
+        normalizedKhpayMerchantId = khpayMerchantId.trim();
+        if (normalizedKhpayMerchantId.length > 128) {
+          return res.status(400).json({ message: 'KHPay Merchant ID must be 128 characters or fewer.' });
+        }
+        if (normalizedKhpayMerchantId && !/^[a-zA-Z0-9_-]+$/.test(normalizedKhpayMerchantId)) {
+          return res.status(400).json({ message: 'KHPay Merchant ID format is invalid (e.g. mch_3cb927431d7d1b62).' });
+        }
+      }
 
       store.paymentSettings = {
         bakongId: bakongId || existingPaymentSettings.bakongId,
@@ -137,6 +150,7 @@ const updatePaymentSettings = async (req, res) => {
         currency: currency || existingPaymentSettings.currency || 'USD',
         cutluyPaymentLink: normalizedCutluyPaymentLink,
         khpayPaywayLink: normalizedKhpayPaywayLink,
+        khpayMerchantId: normalizedKhpayMerchantId,
       };
 
       const updatedStore = await store.save();

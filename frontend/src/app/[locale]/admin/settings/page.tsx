@@ -19,6 +19,7 @@ interface Store {
  paymentSettings?: {
  currency?: string;
  khpayPaywayLink?: string;
+ khpayMerchantId?: string;
  };
  deliverySettings?: {
  standardDeliveryFee?: number;
@@ -220,6 +221,7 @@ export default function AdminSettings() {
    },
    body: JSON.stringify({
    khpayPaywayLink: storeData.paymentSettings?.khpayPaywayLink || '',
+   khpayMerchantId: storeData.paymentSettings?.khpayMerchantId || '',
    currency: storeData.paymentSettings?.currency || 'USD'
    })
   });
@@ -818,6 +820,27 @@ export default function AdminSettings() {
      disabled={isFreePlan}
      />
      <p className="mt-2 text-xs text-gray-600 dark:text-gray-400 leading-relaxed">{t('khpay_payway_link_help')}</p>
+    </div>
+
+    <div>
+     <label htmlFor="khpay-merchant-id" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+      {isKm ? 'លេខសម្គាល់ KHPay Merchant (Optional)' : 'KHPay Merchant ID (Optional)'}
+     </label>
+     <input
+     id="khpay-merchant-id"
+     type="text"
+     value={storeData.paymentSettings?.khpayMerchantId || ''}
+     onChange={(e) => setStoreData({ ...storeData, paymentSettings: { ...storeData.paymentSettings, khpayMerchantId: e.target.value } })}
+     className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none font-mono text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+     placeholder="mch_3cb927431d7d1b62"
+     maxLength={128}
+     disabled={isFreePlan}
+     />
+     <p className="mt-2 text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+      {isKm
+       ? 'បញ្ចូល mch_... ពី KHPay Dashboard → Merchants ដើម្បីបង្កើត QR ផ្ទាល់ដោយមិនបាច់ហៅ /merchants ជាមុន។'
+       : 'Paste your mch_... ID from KHPay Dashboard → Merchants to generate QR directly without calling /merchants first.'}
+     </p>
     </div>
 
     <div className="border-t border-gray-200 dark:border-gray-700 pt-6">

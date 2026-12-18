@@ -28,7 +28,7 @@ const createOrderAndGenerateQR = async (req, res) => {
       return res.status(404).json({ message: 'Store not found or inactive' });
     }
 
-    if (!isInstantCash && !store.paymentSettings?.khpayPaywayLink) {
+    if (!isInstantCash && !store.paymentSettings?.khpayPaywayLink && !store.paymentSettings?.khpayMerchantId) {
       return res.status(400).json({ message: 'Store has not configured its ABA PayWay merchant link yet.' });
     }
     
@@ -90,8 +90,11 @@ const createOrderAndGenerateQR = async (req, res) => {
     const verifiedDeliveryFee = deliveryFee ? Number(deliveryFee) : 0;
     finalTotalAmount += verifiedDeliveryFee;
 
+    const configuredMerchantId = store.paymentSettings?.khpayMerchantId?.trim();
     const khpayMerchant = isInstantCash
       ? null
+      : configuredMerchantId
+      ? { id: configuredMerchantId }
       : await getKhpayMerchantForLink(store.paymentSettings.khpayPaywayLink);
 
     let cashUpdatedProducts = [];

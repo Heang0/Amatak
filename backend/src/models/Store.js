@@ -56,6 +56,11 @@ const storeSchema = new mongoose.Schema(
         trim: true,
         maxlength: 2048,
       },
+      khpayMerchantId: {
+        type: String,
+        trim: true,
+        maxlength: 128,
+      },
       currency: {
         type: String,
         enum: ['USD', 'KHR'],

@@ -1,4 +1,8 @@
+import crypto from 'node:crypto';
+
 const getKhpayApiUrl = () => (process.env.KHPAY_API_URL || 'https://khpay.site/api/v1').replace(/\/+$/, '');
+const getKhpayUserAgent = () =>
+  process.env.KHPAY_USER_AGENT || 'Amatak-Store-API/1.0 (+https://amatak-backend-sg.onrender.com)';
 
 const khpayRequest = async (path, { method = 'GET', body, idempotencyKey } = {}) => {
   const apiKey = process.env.KHPAY_API_KEY;
@@ -8,9 +12,12 @@ const khpayRequest = async (path, { method = 'GET', body, idempotencyKey } = {})
     throw error;
   }
 
+  const clientRequestId = `amatak_${crypto.randomBytes(8).toString('hex')}`;
   const headers = {
     Authorization: `Bearer ${apiKey}`,
     Accept: 'application/json',
+    'User-Agent': getKhpayUserAgent(),
+    'X-Request-ID': clientRequestId,
   };
 
   const options = { method, headers };
@@ -45,13 +52,14 @@ const khpayRequest = async (path, { method = 'GET', body, idempotencyKey } = {})
       Boolean(cfRay || serverHeader?.toLowerCase().includes('cloudflare'));
 
     console.error('[KHPay] Request failed:', {
+      utcTimestamp: new Date().toISOString(),
       endpoint: path,
       method,
       status: response.status,
       server: serverHeader,
       contentType,
       cfRay,
-      requestId,
+      requestId: requestId || clientRequestId,
       errorCode,
       bodyPreview: responseMessage ? undefined : responseText.slice(0, 200),
     });

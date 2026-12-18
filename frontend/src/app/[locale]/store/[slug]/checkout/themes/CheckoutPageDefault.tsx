@@ -276,6 +276,19 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
     }
   };
 
+  const handleRetryCheckout = () => {
+    const confirmed = window.confirm(isKm
+      ? 'បន្តតែក្នុងករណីដែលអ្នកមិនបានទូទាត់ប្រាក់ពីមុនទេ។ តំណទូទាត់ចាស់អាចនៅដំណើរការ។ តើអ្នកចង់ចាប់ផ្តើមការទូទាត់ថ្មីមែនទេ?'
+      : 'Only continue if you did not pay. The previous payment link may still work. Start a new checkout?');
+    if (!confirmed) return;
+
+    clearPolling();
+    sessionStorage.removeItem('pendingCartQR');
+    setQrData(null);
+    setPaymentStatus('IDLE');
+    setLoading(false);
+  };
+
   const pollPaymentStatus = (orderId: string, md5: string, expiresIn = 300, directCheckout = false) => {
     clearPolling();
     pollIntervalRef.current = setInterval(async () => {
@@ -401,6 +414,9 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
       {!qrData && paymentStatus === 'PENDING' && (
         <div role="status" className="fixed top-4 left-1/2 z-[9998] -translate-x-1/2 rounded-lg bg-white px-4 py-3 text-sm text-gray-700 shadow-lg dark:bg-[#111318] dark:text-gray-200">
           {isKm ? 'កំពុងរង់ចាំការបញ្ជាក់ការទូទាត់...' : 'Waiting for payment confirmation...'}
+          <button type="button" onClick={handleRetryCheckout} className="ml-3 font-semibold underline">
+            {isKm ? 'មិនបានទូទាត់? ព្យាយាមម្តងទៀត' : "Didn't pay? Retry"}
+          </button>
         </div>
       )}
       {!qrData && paymentStatus === 'FAILED' && (

@@ -22,7 +22,6 @@ interface Store {
  khpayMerchantId?: string;
  cutluyPaymentLink?: string;
  hasCutluyApiKey?: boolean;
- cutluyApiKeyPreview?: string;
  };
  deliverySettings?: {
  standardDeliveryFee?: number;
@@ -96,8 +95,6 @@ export default function AdminSettings() {
  
  const [profileUploaded, setProfileUploaded] = useState(false);
  const [logoUploaded, setLogoUploaded] = useState(false);
- const [cutluyApiKeyInput, setCutluyApiKeyInput] = useState('');
- const [clearCutluyApiKey, setClearCutluyApiKey] = useState(false);
 
  const handleTelegramResponse = async (response: any) => {
  try {
@@ -226,8 +223,6 @@ export default function AdminSettings() {
    },
    body: JSON.stringify({
    cutluyPaymentLink: storeData.paymentSettings?.cutluyPaymentLink || '',
-   cutluyApiKey: cutluyApiKeyInput.trim() || undefined,
-   clearCutluyApiKey,
    khpayPaywayLink: storeData.paymentSettings?.khpayPaywayLink || '',
    khpayMerchantId: storeData.paymentSettings?.khpayMerchantId || '',
    currency: storeData.paymentSettings?.currency || 'USD'
@@ -239,8 +234,6 @@ export default function AdminSettings() {
   }
   const updatedStoreWithPayment = await paymentRes.json();
   setStoreData((prev) => (prev ? { ...prev, paymentSettings: updatedStoreWithPayment.paymentSettings } : prev));
-  setCutluyApiKeyInput('');
-  setClearCutluyApiKey(false);
 
   setSuccessMsg(t('store_success'));
   setLogoUploaded(false);
@@ -824,7 +817,7 @@ export default function AdminSettings() {
       <label htmlFor="cutluy-payment-link" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
        {isKm ? 'តំណទូទាត់ធនាគារ (ABA PayWay Link)' : 'Bank / ABA PayWay Link'}
       </label>
-      {storeData.paymentSettings?.hasCutluyApiKey && !clearCutluyApiKey ? (
+      {storeData.paymentSettings?.hasCutluyApiKey ? (
        <span className="px-2.5 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
         {isKm ? 'បានភ្ជាប់រួចរាល់' : 'Active & Connected'}
        </span>
@@ -848,56 +841,6 @@ export default function AdminSettings() {
       {isKm
        ? 'គ្រាន់តែបិទភ្ជាប់តំណ ABA PayWay របស់ហាងអ្នកនៅទីនេះ ហើយរក្សាទុក — ក្រុមការងារ Amatak នឹងភ្ជាប់ប្រព័ន្ធទូទាត់ជូនអ្នក។'
        : 'Simply paste your shop’s ABA PayWay link here and save — Amatak admin will connect your store payment for you.'}
-     </p>
-    </div>
-
-    <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
-     <div className="flex items-center justify-between gap-2 mb-2">
-      <label htmlFor="cutluy-api-key" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-       {isKm ? 'CutLuy API Key (សម្រាប់ Admin កម្រិតខ្ពស់ - Optional)' : 'CutLuy API Key (Optional / Managed by Amatak)'}
-      </label>
-      {storeData.paymentSettings?.hasCutluyApiKey && !clearCutluyApiKey && (
-       <span className="text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400">
-        {storeData.paymentSettings.cutluyApiKeyPreview}
-       </span>
-      )}
-     </div>
-     <div className="flex gap-2">
-      <input
-       id="cutluy-api-key"
-       type="password"
-       value={cutluyApiKeyInput}
-       onChange={(e) => {
-        setCutluyApiKeyInput(e.target.value);
-        if (clearCutluyApiKey) setClearCutluyApiKey(false);
-       }}
-       className="flex-1 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none font-mono text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-       placeholder={
-        storeData.paymentSettings?.hasCutluyApiKey && !clearCutluyApiKey
-         ? (isKm ? 'បានភ្ជាប់រួចរាល់ (ទុកទទេដើម្បីរក្សា Key)' : 'Connected (leave blank to keep)')
-         : 'ck_live_...'
-       }
-       maxLength={256}
-       disabled={isFreePlan}
-      />
-      {storeData.paymentSettings?.hasCutluyApiKey && !clearCutluyApiKey && (
-       <button
-        type="button"
-        onClick={() => {
-         setClearCutluyApiKey(true);
-         setCutluyApiKeyInput('');
-        }}
-        disabled={isFreePlan}
-        className="px-4 py-3 border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50"
-       >
-        {isKm ? 'លុប Key' : 'Clear'}
-       </button>
-      )}
-     </div>
-     <p className="mt-2 text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
-      {isKm
-       ? 'អ្នកមិនចាំបាច់បំពេញប្រអប់នេះទេ ប្រសិនបើអ្នកបានបញ្ចូលតំណ ABA PayWay ខាងលើរួចហើយ។'
-       : 'Store owners can leave this blank — Amatak Superadmin can paste it from the Superadmin dashboard.'}
      </p>
     </div>
 

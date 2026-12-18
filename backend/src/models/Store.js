@@ -51,6 +51,12 @@ const storeSchema = new mongoose.Schema(
         trim: true,
         maxlength: 2048,
       },
+      cutluyApiKey: {
+        type: String,
+        trim: true,
+        maxlength: 256,
+        select: false,
+      },
       khpayPaywayLink: {
         type: String,
         trim: true,

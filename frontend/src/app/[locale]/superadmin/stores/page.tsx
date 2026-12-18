@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useBaseDomain } from '@/lib/hooks/useBaseDomain';
-import { Store, Globe, ExternalLink, ShieldCheck, ShieldAlert, Edit2, Check, X } from 'lucide-react';
+import { Store, Globe, ExternalLink, ShieldCheck, ShieldAlert, Edit2, Check, X, KeyRound, Copy } from 'lucide-react';
 
 interface StoreItem {
   _id: string;
@@ -16,6 +16,12 @@ interface StoreItem {
     isActive: boolean;
   };
   customDomain?: string;
+  paymentSettings?: {
+    cutluyPaymentLink?: string;
+    hasCutluyApiKey?: boolean;
+    cutluyApiKeyPreview?: string;
+    currency?: string;
+  };
   isActive: boolean;
 }
 
@@ -29,6 +35,12 @@ export default function StoresManagement() {
   const [isDomainModalOpen, setIsDomainModalOpen] = useState(false);
   const [selectedStore, setSelectedStore] = useState<{ id: string; domain: string; name: string } | null>(null);
   const [domainInput, setDomainInput] = useState('');
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [paymentStore, setPaymentStore] = useState<StoreItem | null>(null);
+  const [paymentLinkInput, setPaymentLinkInput] = useState('');
+  const [cutluyKeyInput, setCutluyKeyInput] = useState('');
+  const [clearCutluyKey, setClearCutluyKey] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -92,6 +104,37 @@ export default function StoresManagement() {
     }
   };
 
+  const handleSavePayment = async () => {
+    if (!paymentStore) return;
+    setIsSubmitting(true);
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${paymentStore._id}/payment-settings`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${user?.token}`,
+        },
+        body: JSON.stringify({
+          cutluyPaymentLink: paymentLinkInput.trim(),
+          cutluyApiKey: cutluyKeyInput.trim() || undefined,
+          clearCutluyApiKey: clearCutluyKey,
+          currency: paymentStore.paymentSettings?.currency || 'USD',
+        }),
+      });
+      if (res.ok) {
+        fetchStores();
+        setIsPaymentModalOpen(false);
+      } else {
+        const err = await res.json();
+        alert(err.message || 'Failed to save payment settings');
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
       {/* Header */}
@@ -124,6 +167,7 @@ export default function StoresManagement() {
                   <th className="py-4 px-4">Owner</th>
                   <th className="py-4 px-4">Domain</th>
                   <th className="py-4 px-4">Plan</th>
+                  <th className="py-4 px-4">CutLuy</th>
                   <th className="py-4 px-4">Expiry</th>
                   <th className="py-4 px-4">Status</th>
                   <th className="py-4 pr-6 text-right">Actions</th>
@@ -168,6 +212,19 @@ export default function StoresManagement() {
                           {store.plan?.planId?.name || 'Free'}
                         </span>
                       </td>
+                      <td className="py-4 px-4">
+                        {store.paymentSettings?.hasCutluyApiKey ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-none text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
+                            <Check size={11} /> {store.paymentSettings.cutluyApiKeyPreview || 'Connected'}
+                          </span>
+                        ) : store.paymentSettings?.cutluyPaymentLink ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-none text-[11px] font-bold bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300">
+                            Pending Key
+                          </span>
+                        ) : (
+                          <span className="text-xs text-gray-400 italic">Not set</span>
+                        )}
+                      </td>
                       <td className="py-4 px-4 text-xs text-gray-500 dark:text-gray-400">
                         {store.plan?.expiresAt ? new Date(store.plan.expiresAt).toLocaleDateString() : 'Never'}
                       </td>
@@ -191,6 +248,19 @@ export default function StoresManagement() {
                       </td>
                       <td className="py-4 pr-6 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => {
+                              setPaymentStore(store);
+                              setPaymentLinkInput(store.paymentSettings?.cutluyPaymentLink || '');
+                              setCutluyKeyInput('');
+                              setClearCutluyKey(false);
+                              setCopiedLink(false);
+                              setIsPaymentModalOpen(true);
+                            }}
+                            className="px-3 py-1.5 rounded-none text-xs font-bold bg-blue-50 dark:bg-blue-950/30 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-blue-600 dark:text-blue-400 transition-colors"
+                          >
+                            CutLuy
+                          </button>
                           <button
                             onClick={() => {
                               setSelectedStore({ id: store._id, domain: store.customDomain || '', name: store.name });
@@ -218,6 +288,106 @@ export default function StoresManagement() {
                 })}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* CutLuy Store Setup Modal */}
+      {isPaymentModalOpen && paymentStore && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div className="w-full max-w-md bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex justify-between items-center pb-2 border-b border-gray-100 dark:border-white/[0.06]">
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                <KeyRound size={18} className="text-[#E84C3D]" /> Connect CutLuy Store
+              </h3>
+              <button onClick={() => setIsPaymentModalOpen(false)} className="p-1 rounded-none text-gray-400 hover:text-gray-700 dark:hover:text-white">
+                <X size={18} />
+              </button>
+            </div>
+
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Store: <strong className="text-gray-900 dark:text-white">{paymentStore.name}</strong> ({paymentStore.slug})
+            </p>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider">Merchant Bank / PayWay Link</label>
+                {paymentLinkInput && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(paymentLinkInput);
+                      setCopiedLink(true);
+                      setTimeout(() => setCopiedLink(false), 1500);
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#E84C3D] hover:underline"
+                  >
+                    <Copy size={11} /> {copiedLink ? 'Copied!' : 'Copy Link'}
+                  </button>
+                )}
+              </div>
+              <input
+                type="url"
+                placeholder="https://link.payway.com.kh/ABAPAY..."
+                value={paymentLinkInput}
+                onChange={(e) => setPaymentLinkInput(e.target.value)}
+                className="w-full px-4 py-3 border border-gray-200 dark:border-white/10 rounded-none bg-gray-50 dark:bg-[#171B26] text-gray-900 dark:text-white text-sm font-medium focus:outline-none focus:border-[#E84C3D]"
+              />
+              <p className="text-[11px] text-gray-400">
+                1. Create a store in your CutLuy Dashboard with this link. 2. Paste its <code className="font-mono">ck_live_...</code> key below.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider">CutLuy API Key (ck_live_...)</label>
+                {paymentStore.paymentSettings?.hasCutluyApiKey && !clearCutluyKey && (
+                  <span className="text-[11px] font-mono text-emerald-500 font-bold">
+                    {paymentStore.paymentSettings.cutluyApiKeyPreview}
+                  </span>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="password"
+                  placeholder={paymentStore.paymentSettings?.hasCutluyApiKey && !clearCutluyKey ? 'Leave blank to keep existing key' : 'ck_live_...'}
+                  value={cutluyKeyInput}
+                  onChange={(e) => {
+                    setCutluyKeyInput(e.target.value);
+                    if (clearCutluyKey) setClearCutluyKey(false);
+                  }}
+                  className="flex-1 px-4 py-3 border border-gray-200 dark:border-white/10 rounded-none bg-gray-50 dark:bg-[#171B26] text-gray-900 dark:text-white text-sm font-mono focus:outline-none focus:border-[#E84C3D]"
+                />
+                {paymentStore.paymentSettings?.hasCutluyApiKey && !clearCutluyKey && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setClearCutluyKey(true);
+                      setCutluyKeyInput('');
+                    }}
+                    className="px-3 py-2 border border-gray-200 dark:border-white/10 text-xs font-bold text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <button
+                onClick={() => setIsPaymentModalOpen(false)}
+                className="flex-1 py-3 text-xs font-bold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 rounded-none transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSavePayment}
+                disabled={isSubmitting}
+                className="flex-1 py-3 text-xs font-bold text-white bg-[#E84C3D] hover:bg-red-600 rounded-none transition-colors disabled:opacity-50 shadow-md shadow-red-500/20"
+              >
+                {isSubmitting ? 'Saving...' : 'Save Payment'}
+              </button>
+            </div>
           </div>
         </div>
       )}

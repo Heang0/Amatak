@@ -70,8 +70,8 @@ export default function BakongKHQRModal({
     expired: isKm ? 'បានផុតកំណត់' : 'Expired',
     awaitingPayment: isKm ? 'កំពុងរង់ចាំការទូទាត់...' : 'Awaiting payment...',
     securePayment: isKm ? 'ការទូទាត់មានសុវត្ថិភាព' : 'Secure Payment',
-    openHostedCheckout: isKm ? 'បន្តទៅការទូទាត់ KHPay' : 'Continue to KHPay checkout',
-    openAbaMobile: isKm ? 'បើកកម្មវិធី ABA Mobile' : 'Open ABA Mobile',
+    openHostedCheckout: isKm ? 'បន្តទៅការទូទាត់ KHQR' : 'Continue to KHQR Checkout',
+    openAbaMobile: isKm ? 'បើកទំព័រទូទាត់ / ធនាគារ' : 'Open Payment Page / Bank App',
     hostedCheckoutHelp: isKm ? 'ទំព័រទូទាត់ដែលមានសុវត្ថិភាពនឹងបើកនៅផ្ទាំងថ្មី។' : 'Secure hosted checkout opens in a new tab.',
     paymentUnavailable: isKm ? 'មិនអាចបង្ហាញកូដ QR បានទេ។ សូមព្យាយាមម្តងទៀត។' : 'Payment QR is unavailable. Please try again.',
     paymentFailed: isKm ? 'ការទូទាត់បានផុតកំណត់ ឬបរាជ័យ' : 'Payment expired or failed',
@@ -144,7 +144,7 @@ export default function BakongKHQRModal({
             {qrString ? (
               <div className="w-full flex flex-col items-center mt-4">
                 <div className="w-full aspect-square relative mx-auto max-w-[234px] flex items-center justify-center bg-white">
-                  <QRCodeSVG value={qrString} size={234} />
+                  <QRCodeSVG value={qrString} size={234} level="H" />
                   <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[38px] h-[38px] bg-[#000000] rounded-full flex items-center justify-center border-[2.5px] border-[#FFFFFF] box-content">
                     <span className="text-white font-bold text-xl leading-none pt-0.5" style={numFont}>$</span>
                   </div>
@@ -152,6 +152,8 @@ export default function BakongKHQRModal({
                 {deepLink && (
                   <a
                     href={deepLink}
+                    target={deepLink.startsWith('http') ? '_blank' : undefined}
+                    rel={deepLink.startsWith('http') ? 'noopener noreferrer' : undefined}
                     className="w-full mt-3 text-center bg-[#E1232E] hover:bg-red-700 text-white font-semibold rounded-xl px-4 py-3 transition-colors"
                     style={isKm ? khmerFont : numFont}
                   >

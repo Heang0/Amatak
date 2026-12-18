@@ -4,8 +4,8 @@ import Product from '../models/Product.js';
 import PromoCode from '../models/PromoCode.js';
 import User from '../models/User.js';
 import jwt from 'jsonwebtoken';
-import { checkCutLuyPaymentStatus } from '../services/cutluyService.js';
-import { checkKhpayPaymentStatus, expireKhpayPayment, generateKhpayPayment, getKhpayMerchantForLink } from '../services/khpayService.js';
+import { checkCutLuyPaymentStatus, generateCutLuyPayment } from '../services/cutluyService.js';
+import { checkKhpayPaymentStatus, expireKhpayPayment } from '../services/khpayService.js';
 import {
   validateStockAvailability,
   deductOrderStockAtomic,
@@ -14,7 +14,7 @@ import {
   notifyLowStockIfNeeded,
 } from '../utils/inventoryUtils.js';
 
-// @desc    Create Order & Generate KHPay Payment
+// @desc    Create Order & Generate CutLuy KHQR Payment
 // @route   POST /api/orders
 // @access  Private (Customer)
 const createOrderAndGenerateQR = async (req, res) => {
@@ -22,14 +22,21 @@ const createOrderAndGenerateQR = async (req, res) => {
     const { storeId, items, totalAmount, guestInfo, deliveryPartner, deliveryFee, deliveryNote, subtotal, orderSource, paymentMethod, cashReceived, changeGiven, promoCode } = req.body;
     const isInstantCash = paymentMethod === 'CASH';
 
-    const store = await Store.findById(storeId);
+    const store = await Store.findById(storeId).select('+paymentSettings.cutluyApiKey');
 
     if (!store || !store.isActive) {
       return res.status(404).json({ message: 'Store not found or inactive' });
     }
 
-    if (!isInstantCash && !store.paymentSettings?.khpayPaywayLink && !store.paymentSettings?.khpayMerchantId) {
-      return res.status(400).json({ message: 'Store has not configured its ABA PayWay merchant link yet.' });
+    const storeCutluyKey = store.paymentSettings?.cutluyApiKey?.trim();
+    const hasSubmittedBankLink = Boolean(store.paymentSettings?.cutluyPaymentLink?.trim());
+    if (!isInstantCash && !storeCutluyKey && hasSubmittedBankLink) {
+      return res.status(400).json({ message: 'Store payment link is waiting for Amatak admin activation.' });
+    }
+
+    const cutluyApiKey = storeCutluyKey || process.env.CUTLUY_API_KEY;
+    if (!isInstantCash && !cutluyApiKey) {
+      return res.status(400).json({ message: 'Store has not configured CutLuy payments yet.' });
     }
     
     const customerId = req.user ? req.user._id : null;
@@ -90,17 +97,13 @@ const createOrderAndGenerateQR = async (req, res) => {
     const verifiedDeliveryFee = deliveryFee ? Number(deliveryFee) : 0;
     finalTotalAmount += verifiedDeliveryFee;
 
-    const configuredMerchantId = store.paymentSettings?.khpayMerchantId?.trim();
-    const khpayMerchant = isInstantCash
-      ? null
-      : configuredMerchantId
-      ? { id: configuredMerchantId }
-      : await getKhpayMerchantForLink(store.paymentSettings.khpayPaywayLink);
-
     let cashUpdatedProducts = [];
     if (isInstantCash) {
       cashUpdatedProducts = await deductOrderStockAtomic(verifiedItems);
     }
+
+    const chargeAmountUsd = Number(finalTotalAmount.toFixed(2));
+    const orderCurrency = isInstantCash ? (store.paymentSettings?.currency || 'USD') : 'USD';
 
     const order = new Order({
       storeId,
@@ -108,7 +111,7 @@ const createOrderAndGenerateQR = async (req, res) => {
       isGuest,
       guestInfo,
       items: verifiedItems,
-      totalAmount: finalTotalAmount,
+      totalAmount: chargeAmountUsd,
       subtotal: verifiedSubtotal,
       deliveryPartner,
       deliveryFee: deliveryFee || 0,
@@ -118,8 +121,7 @@ const createOrderAndGenerateQR = async (req, res) => {
       orderSource: isPOS ? 'POS' : 'ONLINE',
       paymentMethod: paymentMethod || 'KHQR',
       paymentStatus: isInstantCash ? 'PAID' : 'PENDING',
-      paymentCurrency: store.paymentSettings?.currency || 'USD',
-      khpayMerchantId: khpayMerchant?.id,
+      paymentCurrency: orderCurrency,
       stockDeducted: isInstantCash,
       cashReceived: cashReceived,
       changeGiven: changeGiven,
@@ -140,34 +142,34 @@ const createOrderAndGenerateQR = async (req, res) => {
       });
     }
 
-    const paymentData = await generateKhpayPayment({
-      amount: finalTotalAmount,
-      currency: order.paymentCurrency,
-      note: `Amatak order ${order._id.toString().slice(-10)}`,
-      merchantId: khpayMerchant.id,
+    const paymentData = await generateCutLuyPayment(chargeAmountUsd, order._id.toString(), {
+      apiKey: cutluyApiKey,
+      idempotencyKey: `amatak-order-${order._id}`,
       metadata: {
         order_id: order._id.toString(),
         store_id: store._id.toString(),
       },
-      idempotencyKey: `amatak-order-${order._id}`,
     });
 
-    order.khpayTransactionId = paymentData.transaction_id;
-    order.bakongMd5 = paymentData.transaction_id;
+    order.bakongMd5 = paymentData.id;
     order.qrString = paymentData.qr_string;
-    order.paymentUrl = paymentData.payment_url;
+    order.paymentUrl = paymentData.checkout_url;
     await order.save();
+
+    const expiresInSeconds = paymentData.expires_at
+      ? Math.max(60, Math.round((new Date(paymentData.expires_at).getTime() - Date.now()) / 1000))
+      : 300;
 
     res.status(201).json({
       orderId: order._id,
       qrString: paymentData.qr_string,
-      paymentUrl: paymentData.payment_url,
-      expiresIn: paymentData.expires_in || 180,
-      md5: paymentData.transaction_id,
-      totalAmount: finalTotalAmount,
-      currency: order.paymentCurrency,
+      paymentUrl: paymentData.checkout_url,
+      expiresIn: expiresInSeconds,
+      md5: paymentData.id,
+      totalAmount: chargeAmountUsd,
+      currency: 'USD',
       status: 'PENDING',
-      deepLink: paymentData.abapay_deeplink || null
+      deepLink: paymentData.checkout_url || null
     });
   } catch (error) {
     res.status(error.statusCode || 500).json({ message: error.message });
@@ -186,7 +188,8 @@ const cancelOrderPayment = async (req, res) => {
       return res.status(404).json({ message: 'Order not found' });
     }
 
-    if (!md5 || md5 !== order.khpayTransactionId) {
+    const expectedPaymentRef = order.khpayTransactionId || order.bakongMd5;
+    if (!md5 || md5 !== expectedPaymentRef) {
       return res.status(403).json({ message: 'Not authorized to cancel this payment' });
     }
 
@@ -198,11 +201,23 @@ const cancelOrderPayment = async (req, res) => {
       return res.json({ status: 'FAILED' });
     }
 
-    if (!order.khpayTransactionId) {
-      return res.status(400).json({ message: 'This order does not have a KHPay payment to cancel.' });
+    if (order.khpayTransactionId) {
+      await expireKhpayPayment(order.khpayTransactionId);
+    } else if (order.bakongMd5) {
+      try {
+        const store = await Store.findById(order.storeId).select('+paymentSettings.cutluyApiKey');
+        const cutluyApiKey = store?.paymentSettings?.cutluyApiKey?.trim() || process.env.CUTLUY_API_KEY;
+        const latest = await checkCutLuyPaymentStatus(order.bakongMd5, { apiKey: cutluyApiKey });
+        if (latest.status === 'paid' || latest.status === 'approved') {
+          return res.status(409).json({ status: 'PAID', message: 'Payment has already completed.' });
+        }
+      } catch {
+        // Proceed with local cancellation if status check fails
+      }
+    } else {
+      return res.status(400).json({ message: 'This order does not have a KHQR payment to cancel.' });
     }
 
-    await expireKhpayPayment(order.khpayTransactionId);
     order.paymentStatus = 'FAILED';
     order.orderStatus = 'CANCELLED';
     await order.save();
@@ -254,8 +269,24 @@ const verifyOrderPayment = async (req, res) => {
         return res.json({ status: 'FAILED' });
       }
     } else if (md5 || order.bakongMd5) {
-      const verificationResult = await checkCutLuyPaymentStatus(md5 || order.bakongMd5);
+      const store = await Store.findById(order.storeId).select('+paymentSettings.cutluyApiKey');
+      const cutluyApiKey = store?.paymentSettings?.cutluyApiKey?.trim() || process.env.CUTLUY_API_KEY;
+      const verificationResult = await checkCutLuyPaymentStatus(md5 || order.bakongMd5, { apiKey: cutluyApiKey });
       isPaid = verificationResult.status === 'paid' || verificationResult.status === 'approved';
+
+      if (isPaid && verificationResult.amount !== undefined) {
+        const paidAmount = Number(verificationResult.amount);
+        const amountMatches = Number.isFinite(paidAmount)
+          && Math.round(paidAmount * 100) === Math.round(order.totalAmount * 100);
+        if (!amountMatches) {
+          return res.status(409).json({ status: 'PENDING', message: 'CutLuy payment amount does not match this order.' });
+        }
+      } else if (['expired', 'failed'].includes(verificationResult.status)) {
+        order.paymentStatus = 'FAILED';
+        order.orderStatus = 'CANCELLED';
+        await order.save();
+        return res.json({ status: 'FAILED' });
+      }
     }
 
     if (isPaid) {

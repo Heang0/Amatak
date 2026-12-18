@@ -20,6 +20,9 @@ interface Store {
  currency?: string;
  khpayPaywayLink?: string;
  khpayMerchantId?: string;
+ cutluyPaymentLink?: string;
+ hasCutluyApiKey?: boolean;
+ cutluyApiKeyPreview?: string;
  };
  deliverySettings?: {
  standardDeliveryFee?: number;
@@ -93,6 +96,8 @@ export default function AdminSettings() {
  
  const [profileUploaded, setProfileUploaded] = useState(false);
  const [logoUploaded, setLogoUploaded] = useState(false);
+ const [cutluyApiKeyInput, setCutluyApiKeyInput] = useState('');
+ const [clearCutluyApiKey, setClearCutluyApiKey] = useState(false);
 
  const handleTelegramResponse = async (response: any) => {
  try {
@@ -220,6 +225,9 @@ export default function AdminSettings() {
    Authorization: `Bearer ${user?.token}`
    },
    body: JSON.stringify({
+   cutluyPaymentLink: storeData.paymentSettings?.cutluyPaymentLink || '',
+   cutluyApiKey: cutluyApiKeyInput.trim() || undefined,
+   clearCutluyApiKey,
    khpayPaywayLink: storeData.paymentSettings?.khpayPaywayLink || '',
    khpayMerchantId: storeData.paymentSettings?.khpayMerchantId || '',
    currency: storeData.paymentSettings?.currency || 'USD'
@@ -229,6 +237,10 @@ export default function AdminSettings() {
    const data = await paymentRes.json();
    throw new Error(data.message || 'Failed to update payment settings');
   }
+  const updatedStoreWithPayment = await paymentRes.json();
+  setStoreData((prev) => (prev ? { ...prev, paymentSettings: updatedStoreWithPayment.paymentSettings } : prev));
+  setCutluyApiKeyInput('');
+  setClearCutluyApiKey(false);
 
   setSuccessMsg(t('store_success'));
   setLogoUploaded(false);
@@ -808,38 +820,84 @@ export default function AdminSettings() {
     )}
 
     <div>
-     <label htmlFor="khpay-payway-link" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('khpay_payway_link')}</label>
+     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+      <label htmlFor="cutluy-payment-link" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+       {isKm ? 'តំណទូទាត់ធនាគារ (ABA PayWay Link)' : 'Bank / ABA PayWay Link'}
+      </label>
+      {storeData.paymentSettings?.hasCutluyApiKey && !clearCutluyApiKey ? (
+       <span className="px-2.5 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+        {isKm ? 'បានភ្ជាប់រួចរាល់' : 'Active & Connected'}
+       </span>
+      ) : storeData.paymentSettings?.cutluyPaymentLink ? (
+       <span className="px-2.5 py-0.5 text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+        {isKm ? 'កំពុងរង់ចាំ Amatak ភ្ជាប់' : 'Pending Amatak Activation'}
+       </span>
+      ) : null}
+     </div>
      <input
-     id="khpay-payway-link"
-     type="url"
-     value={storeData.paymentSettings?.khpayPaywayLink || ''}
-     onChange={(e) => setStoreData({ ...storeData, paymentSettings: { ...storeData.paymentSettings, khpayPaywayLink: e.target.value } })}
-     className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-     placeholder={t('eg_khpay_payway_link')}
-     maxLength={2048}
-     disabled={isFreePlan}
-     />
-     <p className="mt-2 text-xs text-gray-600 dark:text-gray-400 leading-relaxed">{t('khpay_payway_link_help')}</p>
-    </div>
-
-    <div>
-     <label htmlFor="khpay-merchant-id" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-      {isKm ? 'លេខសម្គាល់ KHPay Merchant (Optional)' : 'KHPay Merchant ID (Optional)'}
-     </label>
-     <input
-     id="khpay-merchant-id"
-     type="text"
-     value={storeData.paymentSettings?.khpayMerchantId || ''}
-     onChange={(e) => setStoreData({ ...storeData, paymentSettings: { ...storeData.paymentSettings, khpayMerchantId: e.target.value } })}
-     className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none font-mono text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-     placeholder="mch_3cb927431d7d1b62"
-     maxLength={128}
-     disabled={isFreePlan}
+      id="cutluy-payment-link"
+      type="url"
+      value={storeData.paymentSettings?.cutluyPaymentLink || ''}
+      onChange={(e) => setStoreData({ ...storeData, paymentSettings: { ...storeData.paymentSettings, cutluyPaymentLink: e.target.value } })}
+      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+      placeholder="https://link.payway.com.kh/ABAPAY..."
+      maxLength={2048}
+      disabled={isFreePlan}
      />
      <p className="mt-2 text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
       {isKm
-       ? 'បញ្ចូល mch_... ពី KHPay Dashboard → Merchants ដើម្បីបង្កើត QR ផ្ទាល់ដោយមិនបាច់ហៅ /merchants ជាមុន។'
-       : 'Paste your mch_... ID from KHPay Dashboard → Merchants to generate QR directly without calling /merchants first.'}
+       ? 'គ្រាន់តែបិទភ្ជាប់តំណ ABA PayWay របស់ហាងអ្នកនៅទីនេះ ហើយរក្សាទុក — ក្រុមការងារ Amatak នឹងភ្ជាប់ប្រព័ន្ធទូទាត់ជូនអ្នក។'
+       : 'Simply paste your shop’s ABA PayWay link here and save — Amatak admin will connect your store payment for you.'}
+     </p>
+    </div>
+
+    <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
+     <div className="flex items-center justify-between gap-2 mb-2">
+      <label htmlFor="cutluy-api-key" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+       {isKm ? 'CutLuy API Key (សម្រាប់ Admin កម្រិតខ្ពស់ - Optional)' : 'CutLuy API Key (Optional / Managed by Amatak)'}
+      </label>
+      {storeData.paymentSettings?.hasCutluyApiKey && !clearCutluyApiKey && (
+       <span className="text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+        {storeData.paymentSettings.cutluyApiKeyPreview}
+       </span>
+      )}
+     </div>
+     <div className="flex gap-2">
+      <input
+       id="cutluy-api-key"
+       type="password"
+       value={cutluyApiKeyInput}
+       onChange={(e) => {
+        setCutluyApiKeyInput(e.target.value);
+        if (clearCutluyApiKey) setClearCutluyApiKey(false);
+       }}
+       className="flex-1 px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none font-mono text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+       placeholder={
+        storeData.paymentSettings?.hasCutluyApiKey && !clearCutluyApiKey
+         ? (isKm ? 'បានភ្ជាប់រួចរាល់ (ទុកទទេដើម្បីរក្សា Key)' : 'Connected (leave blank to keep)')
+         : 'ck_live_...'
+       }
+       maxLength={256}
+       disabled={isFreePlan}
+      />
+      {storeData.paymentSettings?.hasCutluyApiKey && !clearCutluyApiKey && (
+       <button
+        type="button"
+        onClick={() => {
+         setClearCutluyApiKey(true);
+         setCutluyApiKeyInput('');
+        }}
+        disabled={isFreePlan}
+        className="px-4 py-3 border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50"
+       >
+        {isKm ? 'លុប Key' : 'Clear'}
+       </button>
+      )}
+     </div>
+     <p className="mt-2 text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+      {isKm
+       ? 'អ្នកមិនចាំបាច់បំពេញប្រអប់នេះទេ ប្រសិនបើអ្នកបានបញ្ចូលតំណ ABA PayWay ខាងលើរួចហើយ។'
+       : 'Store owners can leave this blank — Amatak Superadmin can paste it from the Superadmin dashboard.'}
      </p>
     </div>
 
@@ -854,7 +912,9 @@ export default function AdminSettings() {
      <option value="USD">{t('usd_label')}</option>
      <option value="KHR">{t('khr_label')}</option>
      </select>
-     <p className="mt-2 text-xs text-gray-600 dark:text-gray-400">{t('currency_desc')}</p>
+     <p className="mt-2 text-xs text-gray-600 dark:text-gray-400">
+      {isKm ? 'CutLuy គាំទ្រការទូទាត់ KHQR ជាប្រាក់ដុល្លារ (USD)។' : 'CutLuy processes KHQR checkout payments in USD.'}
+     </p>
     </div>
     </div>
 

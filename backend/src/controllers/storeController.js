@@ -2,6 +2,22 @@ import Store from '../models/Store.js';
 import Order from '../models/Order.js';
 import { aggregateStoreCustomers } from '../utils/customerUtils.js';
 
+const sanitizeStorePaymentSettings = (storeDoc) => {
+  const obj = storeDoc?.toObject ? storeDoc.toObject() : { ...storeDoc };
+  if (obj?.paymentSettings) {
+    const rawKey = obj.paymentSettings.cutluyApiKey;
+    delete obj.paymentSettings.cutluyApiKey;
+    obj.paymentSettings.hasCutluyApiKey = Boolean(rawKey);
+    if (rawKey) {
+      obj.paymentSettings.cutluyApiKeyPreview =
+        rawKey.length > 12 ? `${rawKey.slice(0, 8)}...${rawKey.slice(-4)}` : '••••••••';
+    } else {
+      obj.paymentSettings.cutluyApiKeyPreview = '';
+    }
+  }
+  return obj;
+};
+
 // @desc    Get all stores (Superadmin) or User's stores (Store Admin)
 // @route   GET /api/stores
 // @access  Private
@@ -9,11 +25,17 @@ const getStores = async (req, res) => {
   try {
     let stores;
     if (req.user.role === 'superadmin') {
-      stores = await Store.find({}).populate('ownerId', 'name email').populate('plan.planId', 'name price');
+      stores = await Store.find({})
+        .select('+paymentSettings.cutluyApiKey')
+        .populate('ownerId', 'name email')
+        .populate('plan.planId', 'name price');
     } else {
-      stores = await Store.find({ ownerId: req.user._id }).populate('ownerId', 'name email').populate('plan.planId', 'name price');
+      stores = await Store.find({ ownerId: req.user._id })
+        .select('+paymentSettings.cutluyApiKey')
+        .populate('ownerId', 'name email')
+        .populate('plan.planId', 'name price');
     }
-    res.json(stores);
+    res.json(stores.map(sanitizeStorePaymentSettings));
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -68,19 +90,21 @@ const createStore = async (req, res) => {
 // @route   PUT /api/stores/:id/payment-settings
 // @access  Private (Store owner)
 const updatePaymentSettings = async (req, res) => {
-  const { bakongId, bakongName, currency, cutluyPaymentLink, khpayPaywayLink, khpayMerchantId } = req.body;
+  const { bakongId, bakongName, currency, cutluyPaymentLink, cutluyApiKey, clearCutluyApiKey, khpayPaywayLink, khpayMerchantId } = req.body;
 
   try {
-    const store = await Store.findById(req.params.id).populate('plan.planId');
+    const store = await Store.findById(req.params.id)
+      .select('+paymentSettings.cutluyApiKey')
+      .populate('plan.planId');
 
     if (store) {
-      if (store.ownerId.toString() !== req.user._id.toString()) {
+      if (store.ownerId.toString() !== req.user._id.toString() && req.user.role !== 'superadmin') {
         return res.status(403).json({ message: 'Not authorized to update this store' });
       }
 
-      // Check if store is on Free plan and restrict payment settings
+      // Check if store is on Free plan and restrict payment settings (Superadmin can override)
       const isFreePlan = store.plan?.planId?.name === 'Free';
-      if ((bakongId || cutluyPaymentLink || khpayPaywayLink || khpayMerchantId) && isFreePlan) {
+      if (req.user.role !== 'superadmin' && (bakongId || cutluyPaymentLink || cutluyApiKey || khpayPaywayLink || khpayMerchantId) && isFreePlan) {
         return res.status(403).json({ message: 'Payment links are only available on Pro and Premium plans.' });
       }
 
@@ -91,6 +115,7 @@ const updatePaymentSettings = async (req, res) => {
 
       const existingPaymentSettings = store.paymentSettings || {};
       let normalizedCutluyPaymentLink = existingPaymentSettings.cutluyPaymentLink;
+      let normalizedCutluyApiKey = existingPaymentSettings.cutluyApiKey;
       let normalizedKhpayPaywayLink = existingPaymentSettings.khpayPaywayLink;
       let normalizedKhpayMerchantId = existingPaymentSettings.khpayMerchantId;
       if (cutluyPaymentLink !== undefined) {
@@ -144,17 +169,33 @@ const updatePaymentSettings = async (req, res) => {
         }
       }
 
+      if (clearCutluyApiKey) {
+        normalizedCutluyApiKey = '';
+      } else if (cutluyApiKey !== undefined && cutluyApiKey !== '') {
+        if (typeof cutluyApiKey !== 'string') {
+          return res.status(400).json({ message: 'CutLuy API key must be a string.' });
+        }
+        normalizedCutluyApiKey = cutluyApiKey.trim();
+        if (normalizedCutluyApiKey.length > 256) {
+          return res.status(400).json({ message: 'CutLuy API key must be 256 characters or fewer.' });
+        }
+        if (!/^ck_[a-zA-Z0-9_-]+$/.test(normalizedCutluyApiKey)) {
+          return res.status(400).json({ message: 'CutLuy API key must start with ck_ (e.g. ck_live_...).' });
+        }
+      }
+
       store.paymentSettings = {
         bakongId: bakongId || existingPaymentSettings.bakongId,
         bakongName: bakongName || existingPaymentSettings.bakongName,
         currency: currency || existingPaymentSettings.currency || 'USD',
         cutluyPaymentLink: normalizedCutluyPaymentLink,
+        cutluyApiKey: normalizedCutluyApiKey,
         khpayPaywayLink: normalizedKhpayPaywayLink,
         khpayMerchantId: normalizedKhpayMerchantId,
       };
 
       const updatedStore = await store.save();
-      res.json(updatedStore);
+      res.json(sanitizeStorePaymentSettings(updatedStore));
     } else {
       res.status(404).json({ message: 'Store not found' });
     }

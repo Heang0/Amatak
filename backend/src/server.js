@@ -36,6 +36,7 @@ import notificationRoutes from './routes/notificationRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
 
 const app = express();
+app.set('trust proxy', 1);
 
 // Middleware
 // Set Security HTTP Headers

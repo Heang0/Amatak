@@ -1,5 +1,6 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
@@ -219,7 +220,7 @@ export default function ReportsPage() {
                           <div className="flex items-center">
                             <div className="h-10 w-10 flex-shrink-0 rounded-md bg-gray-100 dark:bg-gray-800 overflow-hidden border border-gray-200 dark:border-white/10">
                               {item._id?.imageUrl ? (
-                                <img className="h-10 w-10 object-cover" src={item._id.imageUrl} alt="" />
+                                <img className="h-10 w-10 object-cover" src={getOptimizedImageUrl(item._id.imageUrl, 150)} alt="" loading="lazy" />
                               ) : (
                                 <div className="h-full w-full flex items-center justify-center text-gray-400">
                                   <Package size={16} />

@@ -1,5 +1,7 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
+
 import { useState, useEffect } from 'react';
 import { useCartStore } from '@/lib/store/useCartStore';
 import Link from 'next/link';
@@ -63,7 +65,7 @@ export default function CartPageSoftRounded({ params }: { params: { slug: string
                   className="flex gap-4 p-4 rounded-2xl border border-gray-200/80 dark:border-white/10 bg-gray-50/40 dark:bg-white/[0.03]"
                 >
                   <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-gray-200/60 dark:border-white/10 bg-white dark:bg-white/[0.04] shrink-0">
-                    {item.imageUrl && <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />}
+                    {item.imageUrl && <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-cover" />}
                   </div>
                   <div className="flex-1 flex flex-col min-w-0">
                     <div className="flex items-start justify-between gap-2">

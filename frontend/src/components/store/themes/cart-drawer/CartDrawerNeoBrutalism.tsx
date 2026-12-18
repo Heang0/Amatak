@@ -1,5 +1,7 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
+
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { X, Minus, Plus, Trash2, ShoppingBag, ArrowRight, Bookmark } from 'lucide-react';
@@ -88,7 +90,7 @@ export default function CartDrawerNeoBrutalism({}: {
                 items.map((item) => (
                   <div key={item.cartItemId} className="flex gap-4 p-3 bg-white dark:bg-white/5 rounded-2xl shadow-sm border border-gray-100 dark:border-white/5">
                     <div className="w-20 h-20 shrink-0 bg-gray-50 dark:bg-black/20 rounded-xl overflow-hidden">
-                      {item.imageUrl ? <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-gray-300"><ShoppingBag size={20} /></div>}
+                      {item.imageUrl ? <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-gray-300"><ShoppingBag size={20} /></div>}
                     </div>
                     <div className="flex-1 flex flex-col min-w-0">
                       <div className="flex justify-between items-start gap-2">
@@ -187,7 +189,7 @@ export default function CartDrawerNeoBrutalism({}: {
                 items.map((item) => (
                   <div key={item.cartItemId} className="flex gap-4 pb-4 border-b border-[#E5E5E5] dark:border-[#222] last:border-0">
                     <div className="w-20 h-20 shrink-0 bg-white dark:bg-[#111] p-2 border border-[#E5E5E5] dark:border-[#222]">
-                      {item.imageUrl ? <img src={item.imageUrl} alt={item.title} className="w-full h-full object-contain" /> : <div className="w-full h-full flex items-center justify-center"><ShoppingBag size={16} className="text-[#E5E5E5]" /></div>}
+                      {item.imageUrl ? <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-contain" /> : <div className="w-full h-full flex items-center justify-center"><ShoppingBag size={16} className="text-[#E5E5E5]" /></div>}
                     </div>
                     <div className="flex-1 flex flex-col">
                       <div className="flex justify-between items-start gap-2">
@@ -284,7 +286,7 @@ export default function CartDrawerNeoBrutalism({}: {
                 items.map((item) => (
                   <div key={item.cartItemId} className="flex gap-4 p-3 border-[3px] border-black dark:border-white bg-white dark:bg-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)]">
                     <div className="w-20 h-20 shrink-0 bg-gray-100 dark:bg-gray-800 border-[2px] border-black dark:border-white p-1">
-                      {item.imageUrl ? <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover border-[2px] border-black dark:border-white" /> : <div className="w-full h-full flex items-center justify-center border-[2px] border-black"><ShoppingBag size={20} /></div>}
+                      {item.imageUrl ? <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-cover border-[2px] border-black dark:border-white" /> : <div className="w-full h-full flex items-center justify-center border-[2px] border-black"><ShoppingBag size={20} /></div>}
                     </div>
                     <div className="flex-1 flex flex-col justify-between min-w-0">
                       <div>
@@ -380,7 +382,7 @@ export default function CartDrawerNeoBrutalism({}: {
               items.map((item) => (
                 <div key={item.cartItemId} className="pt-5 first:pt-0 flex gap-4">
                   <div className="w-20 h-20 shrink-0 bg-stone-100 dark:bg-stone-900 rounded-none overflow-hidden border border-gray-200 dark:border-white/[0.08]">
-                    {item.imageUrl ? <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-xs text-gray-400">No Image</div>}
+                    {item.imageUrl ? <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-xs text-gray-400">No Image</div>}
                   </div>
                   <div className="flex-1 flex flex-col justify-between min-w-0">
                     <div>

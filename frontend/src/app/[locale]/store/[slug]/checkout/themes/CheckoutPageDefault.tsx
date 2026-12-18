@@ -1,5 +1,7 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
+
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
@@ -120,7 +122,26 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
     setMounted(true);
 
     const savedQR = sessionStorage.getItem('pendingCartQR');
-    if (savedQR) {
+    const callbackOrderId = searchParams.get('reference_id');
+    const callbackPaymentId = searchParams.get('payment_id');
+    if (callbackOrderId && /^[a-f0-9]{24}$/i.test(callbackOrderId) && callbackPaymentId && callbackPaymentId.length <= 128) {
+      const callbackData = {
+        orderId: callbackOrderId,
+        md5: callbackPaymentId,
+        expiresIn: 300,
+        directCheckout: true,
+        timestamp: Date.now(),
+      };
+      sessionStorage.setItem('pendingCartQR', JSON.stringify(callbackData));
+      setPaymentStatus('PENDING');
+      pollPaymentStatus(callbackData.orderId, callbackData.md5, callbackData.expiresIn, true);
+
+      const returnUrl = new URL(window.location.href);
+      returnUrl.searchParams.delete('status');
+      returnUrl.searchParams.delete('payment_id');
+      returnUrl.searchParams.delete('reference_id');
+      router.replace(`${returnUrl.pathname}${returnUrl.search}${returnUrl.hash}`, { scroll: false });
+    } else if (savedQR) {
       try {
         const data = JSON.parse(savedQR);
         if (Date.now() - data.timestamp < 300000) {
@@ -205,6 +226,13 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
 
     if (!storeId || items.length === 0) return;
 
+    const paymentWindow = window.open('about:blank', '_blank');
+    if (!paymentWindow) {
+      alert(isKm ? 'សូមអនុញ្ញាតការបើកបង្អួចថ្មី ដើម្បីបន្តការទូទាត់។' : 'Please allow pop-ups so CutLuy can open in a new tab.');
+      return;
+    }
+    paymentWindow.opener = null;
+
     setLoading(true);
     try {
       const orderData = {
@@ -250,12 +278,15 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
       sessionStorage.setItem('pendingCartQR', JSON.stringify({ ...data, directCheckout, timestamp: Date.now() }));
       pollPaymentStatus(data.orderId, data.md5, data.expiresIn, directCheckout);
       if (directCheckout) {
-        window.location.assign(data.paymentUrl);
+        if (paymentWindow.closed) window.location.assign(data.paymentUrl);
+        else paymentWindow.location.href = data.paymentUrl;
         return;
       }
+      if (!paymentWindow.closed) paymentWindow.close();
       setQrData(data);
 
     } catch (err: any) {
+      if (!paymentWindow.closed) paymentWindow.close();
       console.error(err);
       alert(err.message || text.createOrderError);
       setLoading(false);
@@ -278,8 +309,8 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
 
   const handleRetryCheckout = () => {
     const confirmed = window.confirm(isKm
-      ? 'បន្តតែក្នុងករណីដែលអ្នកមិនបានទូទាត់ប្រាក់ពីមុនទេ។ តំណទូទាត់ចាស់អាចនៅដំណើរការ។ តើអ្នកចង់ចាប់ផ្តើមការទូទាត់ថ្មីមែនទេ?'
-      : 'Only continue if you did not pay. The previous payment link may still work. Start a new checkout?');
+      ? 'តើអ្នកចង់ចាប់ផ្តើមការទូទាត់ថ្មីមែនទេ?'
+      : 'Start a new payment?');
     if (!confirmed) return;
 
     clearPolling();
@@ -412,9 +443,11 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
   const modalsJsx = (
     <>
       {!qrData && paymentStatus === 'PENDING' && (
-        <div role="status" className="fixed top-4 left-1/2 z-[9998] -translate-x-1/2 rounded-lg bg-white px-4 py-3 text-sm text-gray-700 shadow-lg dark:bg-[#111318] dark:text-gray-200">
-          {isKm ? 'កំពុងរង់ចាំការបញ្ជាក់ការទូទាត់...' : 'Waiting for payment confirmation...'}
-          <button type="button" onClick={handleRetryCheckout} className="ml-3 font-semibold underline">
+        <div role="status" className="fixed top-4 left-4 right-4 z-[9998] mx-auto flex max-w-xl flex-col items-center gap-2 rounded-lg bg-white px-4 py-3 text-center text-sm text-gray-700 shadow-lg dark:bg-[#111318] dark:text-gray-200 sm:flex-row sm:justify-between sm:text-left">
+          <span className="min-w-0 break-words">
+            {isKm ? 'កំពុងរង់ចាំការបញ្ជាក់ការទូទាត់...' : 'Waiting for payment confirmation...'}
+          </span>
+          <button type="button" onClick={handleRetryCheckout} className="shrink-0 whitespace-nowrap rounded px-2 py-1 text-xs font-semibold underline underline-offset-2">
             {isKm ? 'មិនបានទូទាត់? ព្យាយាមម្តងទៀត' : "Didn't pay? Retry"}
           </button>
         </div>
@@ -607,7 +640,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
     return (
       <div className="min-h-screen bg-[#f4f4f4] dark:bg-[#111] font-sans text-black dark:text-white pb-32">
         {modalsJsx}
-        <div className="w-full max-w-7xl mx-auto px-4 pt-6 pb-2 flex items-center justify-between border-b-[4px] border-black dark:border-white mb-8">
+        <div className="w-full max-w-7xl mx-auto px-4 pt-6 pb-0 flex items-center justify-between border-b-[4px] border-black dark:border-white mb-8">
           <div className="flex items-center gap-3">
             <button onClick={() => router.back()} className="p-1 border-[3px] border-black dark:border-white bg-white dark:bg-black text-black dark:text-white hover:scale-110 active:scale-95 transition-transform shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-[2px_2px_0px_0px_rgba(255,255,255,1)]">
               <ChevronLeft size={24} strokeWidth={3} />
@@ -633,7 +666,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
                 {items.map((item) => (
                   <div key={item.cartItemId} className="flex gap-4 py-3 border-b-[3px] border-black/20 dark:border-white/20 last:border-0">
                     <div className="w-20 h-20 bg-gray-100 dark:bg-gray-800 border-[3px] border-black dark:border-white shrink-0 p-1">
-                      {item.imageUrl && <img src={item.imageUrl.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} alt={item.title} className="w-full h-full object-cover border-[2px] border-black dark:border-white" />}
+                      {item.imageUrl && <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-cover border-[2px] border-black dark:border-white" />}
                     </div>
                     <div className="flex-1 flex flex-col justify-center min-w-0">
                       <h4 className="font-black text-black dark:text-white text-base line-clamp-1 uppercase">{isKm && item.titleKm ? item.titleKm : item.title}</h4>
@@ -658,7 +691,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
             <div className="bg-white dark:bg-black border-[4px] border-black dark:border-white p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,1)]">
               <h3 className="text-lg font-black uppercase border-b-[4px] border-black dark:border-white pb-3 mb-4">{isKm ? 'លេខកូដបញ្ចុះតម្លៃ' : 'PROMO CODE'}</h3>
               <div className="flex gap-2">
-                <input type="text" placeholder={isKm ? 'បញ្ចូលលេខកូដ...' : 'ENTER CODE'} value={promoInput} onChange={e => setPromoInput(e.target.value)} disabled={applyingPromo || !!appliedPromo}
+                <input type="text" placeholder={isKm ? 'បញ្ចូលលេខកូដ...' : 'ENTER CODE'} value={promoInput} onChange={e => setPromoInput(e.target.value.toUpperCase())} disabled={applyingPromo || !!appliedPromo}
                   className="flex-1 w-full px-4 py-3 bg-white dark:bg-black border-[3px] border-black dark:border-white focus:outline-none shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] font-bold text-black dark:text-white uppercase placeholder-gray-500" />
                 {appliedPromo ? (
                   <button onClick={() => { setAppliedPromo(null); setDiscountAmount(0); setPromoInput(''); setPromoError(''); }} className="px-6 py-3 border-[3px] border-black bg-[#f87171] text-black font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none">
@@ -798,7 +831,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
     return (
       <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0C0C0C] font-sans text-[#333] dark:text-[#E5E5E5] pb-32">
         {modalsJsx}
-        <div className="w-full max-w-6xl mx-auto px-4 pt-8 pb-4 flex flex-col items-center border-b border-[#E5E5E5] dark:border-[#222] mb-10">
+        <div className="w-full max-w-6xl mx-auto px-4 pt-8 pb-0 flex flex-col items-center border-b border-[#E5E5E5] dark:border-[#222] mb-10">
           <button onClick={() => router.back()} className="self-start text-[#888] hover:text-[#333] dark:hover:text-[#E5E5E5] transition-colors mb-2">
             <ChevronLeft size={20} strokeWidth={1} />
           </button>
@@ -821,7 +854,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
                 {items.map((item) => (
                   <div key={item.cartItemId} className="flex gap-6 pb-6 border-b border-[#F0F0F0] dark:border-[#222] last:border-0 last:pb-0">
                     <div className="w-20 h-20 bg-white dark:bg-[#111] border border-[#E5E5E5] dark:border-[#222] shrink-0 p-2">
-                      {item.imageUrl && <img src={item.imageUrl.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} alt={item.title} className="w-full h-full object-contain" />}
+                      {item.imageUrl && <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-contain" />}
                     </div>
                     <div className="flex-1 flex flex-col justify-center min-w-0">
                       <h4 className="font-medium text-[#333] dark:text-[#E5E5E5] text-sm line-clamp-2">{isKm && item.titleKm ? item.titleKm : item.title}</h4>
@@ -846,7 +879,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
             <div className="bg-white dark:bg-[#111] border border-[#E5E5E5] dark:border-[#222] p-8">
               <h3 className="text-sm font-medium uppercase tracking-widest text-[#555] dark:text-[#AAA] pb-4 mb-6 border-b border-[#E5E5E5] dark:border-[#222]">{isKm ? 'លេខកូដបញ្ចុះតម្លៃ' : 'PROMO CODE'}</h3>
               <div className="flex gap-0">
-                <input type="text" placeholder={isKm ? 'បញ្ចូលលេខកូដ...' : 'ENTER CODE'} value={promoInput} onChange={e => setPromoInput(e.target.value)} disabled={applyingPromo || !!appliedPromo}
+                <input type="text" placeholder={isKm ? 'បញ្ចូលលេខកូដ...' : 'ENTER CODE'} value={promoInput} onChange={e => setPromoInput(e.target.value.toUpperCase())} disabled={applyingPromo || !!appliedPromo}
                   className="flex-1 px-4 py-3 bg-transparent border border-[#CCC] dark:border-[#444] border-r-0 focus:border-[#000] dark:focus:border-[#FFF] focus:outline-none text-[#222] dark:text-[#FFF] placeholder-[#999] text-xs font-medium uppercase tracking-widest" />
                 {appliedPromo ? (
                   <button onClick={() => { setAppliedPromo(null); setDiscountAmount(0); setPromoInput(''); setPromoError(''); }} className="px-6 py-3 border border-[#333] dark:border-[#E5E5E5] bg-transparent text-[#333] dark:text-[#E5E5E5] text-xs font-medium uppercase tracking-widest hover:opacity-70">
@@ -1018,7 +1051,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
                 {items.map((item) => (
                   <div key={item.cartItemId} className="flex gap-4 py-4 border-b border-gray-100 dark:border-white/10 last:border-0">
                     <div className="w-20 h-20 bg-gray-50 dark:bg-black/20 rounded-2xl border border-gray-100 dark:border-white/5 shrink-0 overflow-hidden">
-                      {item.imageUrl && <img src={item.imageUrl.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} alt={item.title} className="w-full h-full object-cover" />}
+                      {item.imageUrl && <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-cover" />}
                     </div>
                     <div className="flex-1 flex flex-col justify-center min-w-0">
                       <h4 className="font-bold text-gray-900 dark:text-white text-sm line-clamp-2 leading-tight">{isKm && item.titleKm ? item.titleKm : item.title}</h4>
@@ -1043,7 +1076,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
             <div className="bg-white dark:bg-white/5 border border-gray-100 dark:border-white/5 p-6 rounded-3xl shadow-sm">
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{isKm ? 'លេខកូដបញ្ចុះតម្លៃ' : 'Promo Code'}</h3>
               <div className="flex gap-3">
-                <input type="text" placeholder={isKm ? 'បញ្ចូលលេខកូដ...' : 'Enter code'} value={promoInput} onChange={e => setPromoInput(e.target.value)} disabled={applyingPromo || !!appliedPromo}
+                <input type="text" placeholder={isKm ? 'បញ្ចូលលេខកូដ...' : 'Enter code'} value={promoInput} onChange={e => setPromoInput(e.target.value.toUpperCase())} disabled={applyingPromo || !!appliedPromo}
                   className="flex-1 w-full px-4 py-3 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 focus:ring-2 focus:ring-gray-200 dark:focus:ring-white/20 focus:outline-none rounded-xl font-medium text-gray-900 dark:text-white placeholder-gray-400" />
                 {appliedPromo ? (
                   <button onClick={() => { setAppliedPromo(null); setDiscountAmount(0); setPromoInput(''); setPromoError(''); }} className="px-6 py-3 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 font-bold rounded-xl shadow-sm active:scale-95 transition-all">
@@ -1192,7 +1225,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
   return (
     <div className="min-h-screen bg-white dark:bg-[#0E1117] font-sans text-gray-900 dark:text-white pb-32">
       {modalsJsx}
-      <div className="w-full max-w-5xl mx-auto px-4 pt-6 pb-2 flex items-center justify-between border-b border-gray-100 dark:border-white/[0.08] mb-8">
+      <div className="w-full max-w-5xl mx-auto px-4 pt-6 pb-0 flex items-center justify-between border-b border-gray-100 dark:border-white/[0.08] mb-8">
         <div className="flex items-center gap-3">
           <button onClick={() => router.back()} className="p-1 -ml-1 text-gray-500 hover:text-black dark:hover:text-white transition-colors">
             <ChevronLeft size={20} strokeWidth={1.5} />
@@ -1218,7 +1251,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
               {items.map((item) => (
                 <div key={item.cartItemId} className="flex gap-4 pt-4 first:pt-0">
                   <div className="w-16 h-16 bg-stone-100 dark:bg-stone-900 border border-gray-200 dark:border-white/[0.08] shrink-0 overflow-hidden">
-                    {item.imageUrl && <img src={item.imageUrl.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} alt={item.title} className="w-full h-full object-cover" />}
+                    {item.imageUrl && <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-cover" />}
                   </div>
                   <div className="flex-1 flex flex-col justify-center min-w-0">
                     <h4 className="font-bold text-gray-900 dark:text-white text-xs line-clamp-1 uppercase tracking-wider">{isKm && item.titleKm ? item.titleKm : item.title}</h4>
@@ -1243,7 +1276,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
           <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
             <h3 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 mb-4">{isKm ? 'លេខកូដបញ្ចុះតម្លៃ' : 'PROMO CODE'}</h3>
             <div className="flex gap-2">
-              <input type="text" placeholder={isKm ? 'បញ្ចូលលេខកូដ...' : 'ENTER CODE'} value={promoInput} onChange={e => setPromoInput(e.target.value)} disabled={applyingPromo || !!appliedPromo}
+              <input type="text" placeholder={isKm ? 'បញ្ចូលលេខកូដ...' : 'ENTER CODE'} value={promoInput} onChange={e => setPromoInput(e.target.value.toUpperCase())} disabled={applyingPromo || !!appliedPromo}
                 className="flex-1 w-full px-4 py-2.5 bg-gray-50 dark:bg-[#0E1117] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-black dark:focus:border-white rounded-none text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white placeholder-gray-400" />
               {appliedPromo ? (
                 <button onClick={() => { setAppliedPromo(null); setDiscountAmount(0); setPromoInput(''); setPromoError(''); }} className="px-6 py-2.5 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-xs font-bold uppercase tracking-widest transition-all">

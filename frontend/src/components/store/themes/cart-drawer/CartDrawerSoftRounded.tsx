@@ -1,5 +1,7 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
+
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { X, Minus, Plus, Trash2, ShoppingBag, ArrowRight, Heart } from 'lucide-react';
@@ -116,7 +118,7 @@ export default function CartDrawerSoftRounded({
                 >
                   <div className="w-20 h-20 shrink-0 rounded-xl bg-white dark:bg-white/[0.04] border border-gray-200/60 dark:border-white/10 overflow-hidden">
                     {item.imageUrl ? (
-                      <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
+                      <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-gray-300">
                         <ShoppingBag size={20} />

@@ -1,5 +1,6 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { useAuthStore } from '@/lib/store/useAuthStore';
@@ -34,6 +35,7 @@ export default function InventoryPage() {
   const [loading, setLoading] = useState(!initialCached);
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'low' | 'out'>('all');
+  const [visibleProductCount, setVisibleProductCount] = useState(50);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -53,7 +55,7 @@ export default function InventoryPage() {
       const myStore = await getMyStore(user.token, user._id);
 
       if (myStore?._id) {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${myStore._id}?limit=1000`);
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${myStore._id}?limit=1000&summary=1`);
         const data = await res.json();
         if (res.ok) {
           const list = data.products || [];
@@ -158,6 +160,11 @@ export default function InventoryPage() {
       return matchesSearch && matchesFilter;
     });
   }, [products, debouncedSearch, filter]);
+  const visibleProducts = filteredProducts.slice(0, visibleProductCount);
+
+  useEffect(() => {
+    setVisibleProductCount(50);
+  }, [debouncedSearch, filter]);
 
   return (
     <div className="space-y-8">
@@ -326,7 +333,7 @@ export default function InventoryPage() {
                   </td>
                 </tr>
               ) : (
-                filteredProducts.map((product) => {
+                visibleProducts.map((product) => {
                   const status = getStockStatus(product.stock);
                   const isUpdating = updatingId === product._id;
                   const draftVal = draftStocks[product._id] ?? String(product.stock ?? 0);
@@ -337,7 +344,7 @@ export default function InventoryPage() {
                         <div className="flex items-center">
                           <div className="h-11 w-11 flex-shrink-0 rounded-none bg-gray-100 dark:bg-gray-800 overflow-hidden border border-gray-100 dark:border-white/10">
                             {product.imageUrl ? (
-                              <img className="h-11 w-11 object-cover" src={product.imageUrl} alt="" />
+                              <img className="h-11 w-11 object-cover" src={getOptimizedImageUrl(product.imageUrl, 150)} alt="" loading="lazy" />
                             ) : (
                               <div className="h-full w-full flex items-center justify-center text-gray-400">
                                 <PackageX size={16} />
@@ -429,6 +436,13 @@ export default function InventoryPage() {
             </tbody>
           </table>
         </div>
+        {!loading && filteredProducts.length > visibleProductCount && (
+          <div className="py-4 flex justify-center border-t border-gray-100 dark:border-white/10">
+            <button type="button" onClick={() => setVisibleProductCount(count => Math.min(count + 50, filteredProducts.length))} className="px-5 py-2.5 border border-gray-200 dark:border-gray-700 text-sm font-semibold text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5">
+              {isKm ? 'មើលបន្ថែម' : 'Load more products'}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
@@ -190,6 +191,9 @@ export default function ProductDetailSkincare({
             <button onClick={handleToggleWishlist} className="text-[#333] dark:text-[#E5E5E5] hover:opacity-70 transition-opacity">
               <Heart size={22} strokeWidth={1.5} style={{ color: primaryColor, fill: isFav ? primaryColor : 'none' }} />
             </button>
+            <button type="button" onClick={handleShare} className="text-[#333] dark:text-[#E5E5E5] hover:opacity-70 transition-opacity" aria-label={isKm ? 'ចែករំលែកផលិតផល' : 'Share product'} title={isKm ? 'ចែករំលែកផលិតផល' : 'Share product'}>
+              <Share2 size={22} strokeWidth={1.5} />
+            </button>
             <button onClick={() => setDrawerOpen(true)} className="text-[#333] dark:text-[#E5E5E5] hover:opacity-70 transition-opacity relative">
               <ShoppingBag size={22} strokeWidth={1.5} />
               {totalCartItems > 0 && (
@@ -207,13 +211,13 @@ export default function ProductDetailSkincare({
             {/* Gallery */}
             <div className="lg:col-span-6 flex flex-col gap-4">
               <div className="w-full aspect-square bg-white dark:bg-[#111] border border-[#E5E5E5] dark:border-[#222] relative">
-                <img src={imagesList[currentImageIndex]} alt={productTitle} className="w-full h-full object-cover mix-blend-multiply dark:mix-blend-normal" />
+                <img src={getOptimizedImageUrl(imagesList[currentImageIndex], 600)} alt={productTitle} className="w-full h-full object-cover mix-blend-multiply dark:mix-blend-normal" />
               </div>
               {imagesList.length > 1 && (
                 <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
                   {imagesList.map((img: string, idx: number) => (
                     <button key={idx} onClick={() => setCurrentImageIndex(idx)} className={`w-16 h-16 shrink-0 bg-white dark:bg-[#111] border p-1 ${currentImageIndex === idx ? 'border-[#333] dark:border-[#E5E5E5]' : 'border-[#E5E5E5] dark:border-[#222] opacity-60 hover:opacity-100'}`}>
-                      <img src={img} alt={`Thumb ${idx}`} className="w-full h-full object-cover mix-blend-multiply dark:mix-blend-normal" />
+                      <img src={getOptimizedImageUrl(img, 150)} alt={`Thumb ${idx}`} className="w-full h-full object-cover mix-blend-multiply dark:mix-blend-normal" />
                     </button>
                   ))}
                 </div>

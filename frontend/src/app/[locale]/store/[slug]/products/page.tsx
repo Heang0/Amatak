@@ -12,7 +12,7 @@ async function getProductsStoreData(slug: string) {
     
     // 2. Fetch products and categories in parallel
     const [prodRes, catRes] = await Promise.all([
-      fetch(`${apiUrl}/api/products/store/${store._id}?limit=1000`, { next: { revalidate: 60 } }),
+      fetch(`${apiUrl}/api/products/store/${store._id}?limit=1000&summary=1`, { next: { revalidate: 60 } }),
       fetch(`${apiUrl}/api/categories/store/${store._id}`, { next: { revalidate: 60 } })
     ]);
     

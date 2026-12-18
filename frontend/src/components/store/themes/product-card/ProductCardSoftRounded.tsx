@@ -1,5 +1,6 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
@@ -153,7 +154,7 @@ export default function ProductCardSoftRounded({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={product.imageUrl?.replace('/upload/', '/upload/w_600,c_limit,q_auto/')}
+          src={getOptimizedImageUrl(product.imageUrl, 150)}
           alt={productTitle}
           className="w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-300"
           loading="lazy"

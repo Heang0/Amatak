@@ -124,11 +124,10 @@ const orderSchema = new mongoose.Schema(
   }
 );
 
-const Order = mongoose.model('Order', orderSchema);
-
-// Create indexes
 orderSchema.index({ storeId: 1, paymentStatus: 1, createdAt: -1 });
 orderSchema.index({ customerId: 1 });
 orderSchema.index({ createdAt: 1 }, { expireAfterSeconds: 7 * 24 * 60 * 60, partialFilterExpression: { paymentStatus: 'PENDING' } });
+
+const Order = mongoose.model('Order', orderSchema);
 
 export default Order;

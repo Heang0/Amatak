@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
@@ -190,6 +191,9 @@ export default function ProductDetailNeoBrutalism({
             <button onClick={handleToggleWishlist} className="w-10 h-10 flex items-center justify-center bg-white dark:bg-black border-[3px] border-black dark:border-white shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-[3px_3px_0px_0px_rgba(255,255,255,1)] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none transition-all">
               <Bookmark size={20} className="text-black dark:text-white" strokeWidth={2.5} style={isFav ? { fill: '#000', color: '#000' } : {}} />
             </button>
+            <button type="button" onClick={handleShare} className="w-10 h-10 flex items-center justify-center bg-white dark:bg-black border-[3px] border-black dark:border-white shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-[3px_3px_0px_0px_rgba(255,255,255,1)] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none transition-all" aria-label={isKm ? 'ចែករំលែកផលិតផល' : 'Share product'} title={isKm ? 'ចែករំលែកផលិតផល' : 'Share product'}>
+              <Share2 size={20} className="text-black dark:text-white" strokeWidth={2.5} />
+            </button>
             <button onClick={() => setDrawerOpen(true)} className="w-10 h-10 flex items-center justify-center bg-white dark:bg-black border-[3px] border-black dark:border-white shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-[3px_3px_0px_0px_rgba(255,255,255,1)] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none transition-all relative">
               <ShoppingBag size={20} className="text-black dark:text-white" strokeWidth={2.5} />
               {totalCartItems > 0 && (
@@ -207,7 +211,7 @@ export default function ProductDetailNeoBrutalism({
             {/* Gallery */}
             <div className="lg:col-span-6 flex flex-col gap-4">
               <div className="w-full aspect-square bg-white dark:bg-[#222] border-[4px] border-black dark:border-white shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,1)] relative">
-                <img src={imagesList[currentImageIndex]} alt={productTitle} className="w-full h-full object-cover" />
+                <img src={getOptimizedImageUrl(imagesList[currentImageIndex], 600)} alt={productTitle} className="w-full h-full object-cover" />
                 {imagesList.length > 1 && (
                   <>
                     <button onClick={() => setCurrentImageIndex(prev => prev === 0 ? imagesList.length - 1 : prev - 1)} className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-[#4ade80] border-[3px] border-black text-black flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all">

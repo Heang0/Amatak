@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
@@ -199,9 +200,11 @@ export default function ProductDetailTech({
             <Bookmark size={19} className={isFav ? 'fill-current text-black dark:text-white' : ''} />
           </button>
           <button
+            type="button"
             onClick={handleShare}
             className="p-1.5 text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors"
-            title="Share"
+            title={isKm ? 'ចែករំលែកផលិតផល' : 'Share product'}
+            aria-label={isKm ? 'ចែករំលែកផលិតផល' : 'Share product'}
           >
             <Share2 size={19} />
           </button>
@@ -229,7 +232,7 @@ export default function ProductDetailTech({
             <div className="w-full aspect-square bg-black border border-[#222] rounded-none relative overflow-hidden group border border-gray-200 dark:border-white/[0.08]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img 
-                src={imagesList[currentImageIndex]} 
+                src={getOptimizedImageUrl(imagesList[currentImageIndex], 600)}
                 alt={productTitle} 
                 className="w-full h-full object-cover" 
               />
@@ -286,7 +289,7 @@ export default function ProductDetailTech({
                         : 'border-stone-200 dark:border-white/10 opacity-60 hover:opacity-100'
                     }`}
                   >
-                    <img src={img} alt={`Thumbnail ${idx}`} className="w-full h-full object-cover" />
+                    <img src={getOptimizedImageUrl(img, 150)} alt={`Thumbnail ${idx}`} className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>

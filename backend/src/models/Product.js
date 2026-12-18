@@ -72,10 +72,10 @@ const productSchema = new mongoose.Schema(
   }
 );
 
-const Product = mongoose.model('Product', productSchema);
-
-// Create indexes
 productSchema.index({ storeId: 1, createdAt: -1 });
 productSchema.index({ storeId: 1, category: 1 });
+productSchema.index({ storeId: 1, category: 1, createdAt: -1 });
+
+const Product = mongoose.model('Product', productSchema);
 
 export default Product;

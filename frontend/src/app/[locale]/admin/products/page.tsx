@@ -1,5 +1,6 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useLocale, useTranslations } from 'next-intl';
@@ -200,7 +201,8 @@ export default function ManageProducts() {
  try {
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/upload?type=product`, {
   method: 'POST',
-  body: formData, // No Auth headers for this mock public route
+  headers: { Authorization: `Bearer ${user?.token}` },
+  body: formData,
   });
   const data = await res.json();
   if (res.ok) setImageUrl(data.url);
@@ -224,6 +226,7 @@ export default function ManageProducts() {
   try {
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/upload?type=product`, {
    method: 'POST',
+   headers: { Authorization: `Bearer ${user?.token}` },
    body: formData,
   });
   const data = await res.json();
@@ -462,7 +465,7 @@ export default function ManageProducts() {
     <input type="file" accept="image/*" onChange={handleUpload} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none text-sm file:mr-4 file:py-2 file:px-4 file:rounded-none file:border-0 file:text-sm file:font-semibold file:bg-red-50 file:text-red-700 hover:file:bg-red-100 dark:file:bg-red-900/20 dark:file:text-red-400" />
     {imageUrl && (
      <div className="w-12 h-12 shrink-0 rounded-none overflow-hidden border-none relative group">
-     <img src={imageUrl} alt="Preview" className="w-full h-full object-cover" />
+     <img src={getOptimizedImageUrl(imageUrl, 150)} alt="Preview" className="w-full h-full object-cover" />
      <button type="button" onClick={() => setImageUrl('')} className="absolute top-0 right-0 bg-red-500 text-white text-xs w-4 h-4 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">✕</button>
      </div>
     )}
@@ -476,7 +479,7 @@ export default function ManageProducts() {
      <div className="flex gap-2">
      {images.map((img, i) => (
       <div key={i} className="w-12 h-12 shrink-0 rounded-none overflow-hidden border-none relative group">
-      <img src={img} alt="Gallery" className="w-full h-full object-cover" />
+      <img src={getOptimizedImageUrl(img, 150)} alt="Gallery" className="w-full h-full object-cover" />
       <button type="button" onClick={() => setImages(images.filter((_, idx) => idx !== i))} className="absolute top-0 right-0 bg-red-500 text-white text-xs w-4 h-4 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">✕</button>
       </div>
      ))}
@@ -704,7 +707,7 @@ export default function ManageProducts() {
      <div className="flex items-center gap-3 min-w-0">
      <div className="flex-shrink-0 h-11 w-11 rounded-none overflow-hidden border border-none dark:border-gray-700 shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="h-full w-full object-cover" src={product.imageUrl} alt="" />
+      <img className="h-full w-full object-cover" src={getOptimizedImageUrl(product.imageUrl, 150)} alt="" loading="lazy" />
      </div>
      <div className="min-w-0 flex-1 font-semibold text-sm text-gray-900 dark:text-white">
       <div

@@ -34,7 +34,7 @@ export default function StoreFavoritesPageSoftRounded({ params }: { params: { lo
           setPrimaryColor(store.branding.primaryColor);
         }
 
-        const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000`);
+        const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000&summary=1`);
         const prods = await prodRes.json();
         const storeProducts = prods.products || [];
         setProducts(storeProducts.filter((p: any) => favorites.some((f) => f.productId === p._id)));

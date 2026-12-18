@@ -1,5 +1,7 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
+
 import { useState, useEffect } from 'react';
 import { useCartStore } from '@/lib/store/useCartStore';
 import Link from 'next/link';
@@ -92,7 +94,7 @@ export default function CartPageDefault({ params }: { params: { slug: string, lo
             {items.map((item) => (
               <div key={item.cartItemId} className="p-4 sm:p-5 flex gap-4 sm:gap-6 items-start bg-white dark:bg-black border-[4px] border-black dark:border-white shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_rgba(255,255,255,1)]">
                 <div className="w-24 sm:w-28 aspect-square bg-white dark:bg-[#222] border-[3px] border-black dark:border-white shrink-0 p-2 relative">
-                  {item.imageUrl ? <img src={item.imageUrl} alt={item.title} className="w-full h-full object-contain" /> : <div className="w-full h-full flex items-center justify-center"><ShoppingBag size={24} /></div>}
+                  {item.imageUrl ? <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-contain" /> : <div className="w-full h-full flex items-center justify-center"><ShoppingBag size={24} /></div>}
                 </div>
                 <div className="flex flex-col flex-1 min-w-0">
                   <div className="flex justify-between items-start gap-2">
@@ -185,7 +187,7 @@ export default function CartPageDefault({ params }: { params: { slug: string, lo
             {items.map((item) => (
               <div key={item.cartItemId} className="p-4 sm:p-5 flex gap-5 items-center bg-white dark:bg-white/5 border border-gray-100 dark:border-white/5 rounded-3xl shadow-sm hover:shadow-md transition-shadow">
                 <div className="w-24 aspect-[4/5] bg-gray-50 dark:bg-black/20 rounded-2xl overflow-hidden shrink-0 border border-gray-100 dark:border-white/5">
-                  {item.imageUrl ? <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center"><ShoppingBag size={24} className="text-gray-300" /></div>}
+                  {item.imageUrl ? <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center"><ShoppingBag size={24} className="text-gray-300" /></div>}
                 </div>
                 <div className="flex flex-col flex-1 min-w-0 py-1">
                   <div className="flex justify-between items-start gap-4">
@@ -276,7 +278,7 @@ export default function CartPageDefault({ params }: { params: { slug: string, lo
             {items.map((item) => (
               <div key={item.cartItemId} className="py-6 flex gap-6 items-start border-b border-[#E5E5E5] dark:border-[#222] first:pt-0">
                 <div className="w-24 sm:w-28 aspect-square bg-white dark:bg-[#111] p-3 border border-[#E5E5E5] dark:border-[#222] shrink-0">
-                  {item.imageUrl ? <img src={item.imageUrl} alt={item.title} className="w-full h-full object-contain" /> : <div className="w-full h-full flex items-center justify-center"><ShoppingBag size={24} className="text-[#888]" strokeWidth={1}/></div>}
+                  {item.imageUrl ? <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-contain" /> : <div className="w-full h-full flex items-center justify-center"><ShoppingBag size={24} className="text-[#888]" strokeWidth={1}/></div>}
                 </div>
                 <div className="flex flex-col flex-1 min-w-0">
                   <div className="flex justify-between items-start gap-4">
@@ -375,7 +377,7 @@ export default function CartPageDefault({ params }: { params: { slug: string, lo
             <div key={item.cartItemId} className="py-4 flex gap-4 items-start">
               {/* Square Image Thumbnail */}
               <div className="w-20 sm:w-24 aspect-square bg-stone-100 dark:bg-stone-900 rounded-none overflow-hidden shrink-0 border border-gray-200 dark:border-white/[0.08]">
-                {item.imageUrl ? <img src={item.imageUrl.replace('/upload/', '/upload/w_300,c_limit,q_auto/')} alt={item.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-gray-300"><ShoppingBag size={20} /></div>}
+                {item.imageUrl ? <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-gray-300"><ShoppingBag size={20} /></div>}
               </div>
               {/* Item Details */}
               <div className="flex flex-col flex-1 min-w-0">

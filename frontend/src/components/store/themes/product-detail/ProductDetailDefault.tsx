@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
@@ -190,6 +191,9 @@ export default function ProductDetailDefault({
             <button onClick={handleToggleWishlist} className="w-10 h-10 flex items-center justify-center bg-gray-100 dark:bg-white/10 rounded-full hover:bg-gray-200 dark:hover:bg-white/20 transition-all shadow-sm">
               <Bookmark size={18} className="text-gray-900 dark:text-white" strokeWidth={2.5} style={isFav ? { fill: primaryColor || '#10b981', color: primaryColor || '#10b981' } : {}} />
             </button>
+            <button type="button" onClick={handleShare} className="w-10 h-10 flex items-center justify-center bg-gray-100 dark:bg-white/10 rounded-full hover:bg-gray-200 dark:hover:bg-white/20 transition-all shadow-sm" aria-label={isKm ? 'ចែករំលែកផលិតផល' : 'Share product'} title={isKm ? 'ចែករំលែកផលិតផល' : 'Share product'}>
+              <Share2 size={18} className="text-gray-900 dark:text-white" strokeWidth={2.5} />
+            </button>
             <button onClick={() => setDrawerOpen(true)} className="w-10 h-10 flex items-center justify-center bg-gray-100 dark:bg-white/10 rounded-full hover:bg-gray-200 dark:hover:bg-white/20 transition-all shadow-sm relative">
               <ShoppingBag size={18} className="text-gray-900 dark:text-white" strokeWidth={2.5} />
               {totalCartItems > 0 && (
@@ -207,7 +211,7 @@ export default function ProductDetailDefault({
             {/* Gallery */}
             <div className="lg:col-span-6 flex flex-col gap-4">
               <div className="w-full aspect-square bg-white dark:bg-white/5 rounded-3xl relative overflow-hidden shadow-sm border border-gray-100 dark:border-white/5">
-                <img src={imagesList[currentImageIndex]} alt={productTitle} className="w-full h-full object-cover" />
+                <img src={getOptimizedImageUrl(imagesList[currentImageIndex], 600)} alt={productTitle} className="w-full h-full object-cover" />
                 {imagesList.length > 1 && (
                   <>
                     <button onClick={() => setCurrentImageIndex(prev => prev === 0 ? imagesList.length - 1 : prev - 1)} className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/90 dark:bg-black/60 backdrop-blur-md rounded-full shadow-lg flex items-center justify-center text-gray-900 dark:text-white hover:scale-105 active:scale-95 transition-all">
@@ -223,7 +227,7 @@ export default function ProductDetailDefault({
                 <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide px-1">
                   {imagesList.map((img: string, idx: number) => (
                     <button key={idx} onClick={() => setCurrentImageIndex(idx)} className={`w-20 h-20 shrink-0 rounded-2xl overflow-hidden border-2 transition-all ${currentImageIndex === idx ? 'border-gray-900 dark:border-white shadow-md scale-105' : 'border-transparent opacity-60 hover:opacity-100'}`} style={currentImageIndex === idx ? { borderColor: primaryColor || undefined } : {}}>
-                      <img src={img} alt={`Thumb ${idx}`} className="w-full h-full object-cover rounded-xl" />
+                      <img src={getOptimizedImageUrl(img, 150)} alt={`Thumb ${idx}`} className="w-full h-full object-cover rounded-xl" />
                     </button>
                   ))}
                 </div>

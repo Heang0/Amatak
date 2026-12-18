@@ -53,9 +53,10 @@ const learnVariants = async (store, variants) => {
 // @access  Public
 const getProductsByStore = async (req, res) => {
   try {
-    const hasPage = !!req.query.page;
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || (hasPage ? 10 : 1000);
+    const hasPage = Boolean(req.query.page);
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const requestedLimit = parseInt(req.query.limit, 10);
+    const limit = Math.min(Math.max(requestedLimit || (hasPage ? 10 : 1000), 1), 1000);
     const skip = (page - 1) * limit;
     const search = req.query.search || '';
     const categoryId = req.query.categoryId || '';
@@ -72,11 +73,23 @@ const getProductsByStore = async (req, res) => {
     if (categoryId) {
       filter.category = categoryId;
     }
+    if (req.query.excludeId) {
+      if (!mongoose.isValidObjectId(req.query.excludeId)) {
+        return res.status(400).json({ message: 'Invalid excluded product ID' });
+      }
+      filter._id = { $ne: req.query.excludeId };
+    }
 
-    const products = await Product.find(filter)
+    let productsQuery = Product.find(filter)
       .skip(skip)
       .limit(limit)
       .sort({ createdAt: -1 });
+    if (req.query.summary === '1') {
+      productsQuery = productsQuery.select(
+        'category title titleKm slug price discountPercentage imageUrl stock sku barcode variants isBestSeller createdAt'
+      );
+    }
+    const products = await productsQuery.lean();
       
     const total = await Product.countDocuments(filter);
 

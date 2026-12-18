@@ -1,5 +1,7 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
+
 import { X, Moon, Sun, Heart, ChevronDown, ShoppingBag, User, Home, Grid, Tag } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -90,7 +92,7 @@ export default function StoreSidebarMenuSoftRounded({
             {storeLogo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={storeLogo.replace('/upload/', '/upload/w_200,c_limit,q_auto/')}
+                src={getOptimizedImageUrl(storeLogo, 150)}
                 alt=""
                 className="w-8 h-8 rounded-full object-cover border border-gray-200 dark:border-white/10 shrink-0"
               />

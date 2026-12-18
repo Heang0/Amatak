@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import ProductCard from '@/components/store/ProductCard';
 import StoreBannerCarousel from '@/components/store/StoreBannerCarousel';
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
 
 // --- Toast Component ---
@@ -65,22 +66,39 @@ export default function StorefrontViewNeoBrutalism({
   );
   const [toast, setToast] = useState<{ message: string; visible: boolean }>({ message: '', visible: false });
   const [sortOption, setSortOption] = useState<'name-asc' | 'name-desc' | 'price-asc' | 'price-desc' | 'newest' | 'best-seller'>('name-asc');
+  const [visibleProductCount, setVisibleProductCount] = useState(24);
   const allLabel = params.locale === 'km' ? 'ទាំងអស់' : 'All';
   const isKm = params.locale === 'km';
+
+  const centerCategoryTab = useCallback((element: HTMLElement) => {
+    const scrollContainer = element.closest('.overflow-x-auto');
+    if (!(scrollContainer instanceof HTMLElement)) return;
+
+    const elementRect = element.getBoundingClientRect();
+    const containerRect = scrollContainer.getBoundingClientRect();
+    const left = scrollContainer.scrollLeft
+      + elementRect.left
+      - containerRect.left
+      - (containerRect.width - elementRect.width) / 2;
+
+    scrollContainer.scrollTo({ left, behavior: 'smooth' });
+  }, []);
 
   useEffect(() => {
     setActiveCategorySlug(categorySlug || 'All');
   }, [categorySlug]);
 
+  useEffect(() => {
+    setVisibleProductCount(24);
+  }, [activeCategorySlug, sortOption, viewMode]);
+
   // Auto-scroll active category tab to the center
   useEffect(() => {
     if (categoryTabsRef.current) {
-      const activeEl = categoryTabsRef.current.querySelector('[data-category-active="true"]') as HTMLElement;
-      if (activeEl) {
-        activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-      }
+      const activeTabs = categoryTabsRef.current.querySelectorAll<HTMLElement>('[data-category-active="true"]');
+      activeTabs.forEach(centerCategoryTab);
     }
-  }, [activeCategorySlug]);
+  }, [activeCategorySlug, categories, centerCategoryTab]);
 
   useEffect(() => {
     if (initialProducts && initialCategories && initialStore && !storeCache[cacheKey]) {
@@ -116,7 +134,7 @@ export default function StorefrontViewNeoBrutalism({
         setBannerUrls(bUrls);
 
         // Fetch up to 1000 items to cover the storefront list properly
-        const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000`);
+        const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000&summary=1`);
         const prods = await prodRes.json();
         const loadedProducts = prods.products || [];
         setProducts(loadedProducts);
@@ -150,19 +168,6 @@ export default function StorefrontViewNeoBrutalism({
     setToast({ message: isKm ? 'បានបញ្ចូលទៅកន្ត្រក!' : 'Added to cart!', visible: true });
     setTimeout(() => setToast(t => ({ ...t, visible: false })), 1500);
   }, [params.locale]);
-
-  useEffect(() => {
-    const activeTab = categoryTabsRef.current?.querySelector('a[data-category-active="true"]');
-    const container = categoryTabsRef.current;
-    if (!activeTab || !container) return;
-
-    setTimeout(() => {
-      const activeRect = (activeTab as HTMLElement).getBoundingClientRect();
-      const containerRect = container.getBoundingClientRect();
-      const targetScroll = activeRect.left - containerRect.left - (container.clientWidth / 2 - activeRect.width / 2);
-      container.scrollTo({ left: container.scrollLeft + targetScroll, behavior: 'smooth' });
-    }, 80);
-  }, [activeCategorySlug, categories, viewMode]);
 
   const filteredProducts = products.filter(p => {
     // If we're on the promotions page, we only show best sellers
@@ -224,6 +229,7 @@ export default function StorefrontViewNeoBrutalism({
   const showBestSellerViewAll = bestSellers.length > 8;
   const newArrivals = [...filteredProducts].reverse().slice(0, 8);
   const productList = viewMode === 'catalog' || activeCategorySlug !== 'All' ? sortedProducts : filteredProducts;
+  const visibleProductList = productList.slice(0, visibleProductCount);
   const selectedCategory = categories.find(cat => cat.slug === activeCategorySlug);
 
   let bannerContainerClass = "w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 mb-4 md:mb-6 ";
@@ -311,7 +317,7 @@ export default function StorefrontViewNeoBrutalism({
                   onClick={(e) => {
                     e.preventDefault();
                     setActiveCategorySlug('All');
-                    (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                    centerCategoryTab(e.currentTarget);
                   }}
                 >
                   <Grid size={16} className="shrink-0" />
@@ -340,6 +346,7 @@ export default function StorefrontViewNeoBrutalism({
                           href={href}
                           className={getCategoryPillClass(isActive)}
                           data-category-active={isActive ? 'true' : 'false'}
+                          onClick={(e) => centerCategoryTab(e.currentTarget)}
                         >
                           {params.locale === 'km' && cat.nameKm ? cat.nameKm : cat.name}
                         </Link>
@@ -353,7 +360,7 @@ export default function StorefrontViewNeoBrutalism({
                         onClick={(e) => {
                           e.preventDefault();
                           setActiveCategorySlug(cat.slug);
-                          (e.currentTarget as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                          centerCategoryTab(e.currentTarget);
                         }}
                         className={getCategoryPillClass(isActive)}
                         data-category-active={isActive ? 'true' : 'false'}
@@ -382,6 +389,7 @@ export default function StorefrontViewNeoBrutalism({
                  <div className="overflow-x-auto pb-2 scrollbar-hide scroll-smooth -mx-4 px-4 sm:-mx-0 sm:px-0">
                    <div className="flex gap-2 min-w-max">
                      <Link
+                        data-category-active={activeCategorySlug === activeMainCat.slug ? 'true' : 'false'}
                         href={getAppendParams(`/${params.locale}/store/${params.slug}/category/${activeMainCat.slug}`)}
                         className={`text-xs px-3 py-1.5 rounded-none border transition-all ${activeCategorySlug === activeMainCat.slug ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white font-bold' : 'bg-transparent text-gray-600 border-gray-200 dark:border-gray-800 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900'}`}
                         onClick={(e) => {
@@ -389,6 +397,7 @@ export default function StorefrontViewNeoBrutalism({
                             e.preventDefault();
                             setActiveCategorySlug(activeMainCat?.slug || '');
                           }
+                          centerCategoryTab(e.currentTarget);
                         }}
                       >
                         {isKm ? 'ទាំងអស់ ' : 'All in '} {isKm ? (activeMainCat.nameKm || activeMainCat.name) : activeMainCat.name}
@@ -396,6 +405,7 @@ export default function StorefrontViewNeoBrutalism({
                      {subCategories.map(subCat => (
                         <Link
                           key={subCat._id}
+                          data-category-active={activeCategorySlug === subCat.slug ? 'true' : 'false'}
                           href={getAppendParams(`/${params.locale}/store/${params.slug}/category/${subCat.slug}`)}
                           className={`text-xs px-3 py-1.5 rounded-none border transition-all ${activeCategorySlug === subCat.slug ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white font-bold' : 'bg-transparent text-gray-600 border-gray-200 dark:border-gray-800 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900'}`}
                           onClick={(e) => {
@@ -403,6 +413,7 @@ export default function StorefrontViewNeoBrutalism({
                               e.preventDefault();
                               setActiveCategorySlug(subCat.slug);
                             }
+                            centerCategoryTab(e.currentTarget);
                           }}
                         >
                           {params.locale === 'km' && subCat.nameKm ? subCat.nameKm : subCat.name}
@@ -539,7 +550,7 @@ export default function StorefrontViewNeoBrutalism({
                           className={`group block overflow-hidden bg-white dark:bg-[#0b0b0b] border border-gray-100 dark:border-gray-800 rounded-md ${index >= 4 ? 'hidden lg:block' : ''}`}
                         >
                           <div className="w-full aspect-square overflow-hidden bg-gray-100">
-                            <img src={imageUrl} alt={cat.name} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
+                            <img src={getOptimizedImageUrl(imageUrl, 150)} alt={cat.name} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
                           </div>
                           <div className="p-3">
                             <div className="flex items-center justify-between">
@@ -579,7 +590,7 @@ export default function StorefrontViewNeoBrutalism({
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10">
-                {productList.map((product) => (
+                {visibleProductList.map((product) => (
                   <ProductCard 
                     key={product._id} 
                     product={product} 
@@ -589,6 +600,13 @@ export default function StorefrontViewNeoBrutalism({
                     isBestSeller={product.isBestSeller}
                   />
                 ))}
+              </div>
+            )}
+            {productList.length > visibleProductCount && (
+              <div className="mt-8 flex justify-center">
+                <button type="button" onClick={() => setVisibleProductCount(count => Math.min(count + 24, productList.length))} className="px-5 py-3 border border-gray-300 dark:border-white/20 text-sm font-semibold text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-white/5">
+                  {isKm ? 'មើលបន្ថែម' : 'Load more'}
+                </button>
               </div>
             )}
           </>

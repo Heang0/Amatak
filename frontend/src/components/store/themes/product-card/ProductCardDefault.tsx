@@ -1,5 +1,6 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
@@ -138,7 +139,7 @@ export default function ProductCardDefault({
         <Link href={`${basePath}/product/${product.slug || product._id}`} className="relative aspect-square w-full bg-stone-100 dark:bg-stone-900 rounded-none overflow-hidden mb-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img 
-            src={product.imageUrl?.replace('/upload/', '/upload/w_600,c_limit,q_auto/')} 
+            src={getOptimizedImageUrl(product.imageUrl, 150)}
             alt={productTitle} 
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
             loading="lazy"
@@ -195,7 +196,7 @@ export default function ProductCardDefault({
         <div className="relative aspect-square w-full bg-[#F8F6F2] dark:bg-[#1A1C20] rounded-none mb-3 overflow-hidden p-3.5 flex items-center justify-center border border-stone-200/60 dark:border-white/[0.04]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img 
-            src={product.imageUrl?.replace('/upload/', '/upload/w_600,c_limit,q_auto/')} 
+            src={getOptimizedImageUrl(product.imageUrl, 150)}
             alt={productTitle} 
             className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 rounded-none" 
             loading="lazy"
@@ -254,7 +255,7 @@ export default function ProductCardDefault({
         <div className="relative aspect-square w-full bg-[#f4f4f4] dark:bg-[#222] border-[1.5px] border-black dark:border-white overflow-hidden mb-2 p-2 rounded-none">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img 
-            src={product.imageUrl?.replace('/upload/', '/upload/w_600,c_limit,q_auto/')} 
+            src={getOptimizedImageUrl(product.imageUrl, 150)}
             alt={productTitle} 
             className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300 rounded-none" 
             loading="lazy"
@@ -302,7 +303,7 @@ export default function ProductCardDefault({
       <div className="relative aspect-square w-full bg-gray-50 dark:bg-black/20 overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img 
-          src={product.imageUrl?.replace('/upload/', '/upload/w_600,c_limit,q_auto/')} 
+          src={getOptimizedImageUrl(product.imageUrl, 150)}
           alt={productTitle} 
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
           loading="lazy"

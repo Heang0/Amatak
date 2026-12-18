@@ -1,5 +1,7 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
+
 import { X, Moon, Sun, Bookmark, ChevronDown, ShoppingBag, User, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -93,7 +95,7 @@ export default function StoreSidebarMenuDefault({
         <div className="flex justify-between items-center px-6 py-5 border-b border-gray-100 dark:border-white/10 shrink-0">
           {storeLogo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={storeLogo.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} alt={storeName} className="h-7 sm:h-8 w-auto object-contain" />
+            <img src={getOptimizedImageUrl(storeLogo, 150)} alt={storeName} className="h-7 sm:h-8 w-auto object-contain" />
           ) : (
             <span className={`text-base font-extrabold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-black dark:text-white`}>
               {storeName}
@@ -190,7 +192,7 @@ export default function StoreSidebarMenuDefault({
         <div className="flex items-center justify-between p-6 border-b-[4px] border-black dark:border-white shrink-0" style={{ backgroundColor: primaryColor || '#ff90e8' }}>
           {storeLogo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={storeLogo.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} alt={storeName} className="h-10 w-auto object-contain" />
+            <img src={getOptimizedImageUrl(storeLogo, 150)} alt={storeName} className="h-10 w-auto object-contain" />
           ) : (
             <span className="text-2xl font-black text-black dark:text-white uppercase tracking-tighter">{storeName}</span>
           )}
@@ -271,7 +273,7 @@ export default function StoreSidebarMenuDefault({
         <div className="flex items-center justify-between px-6 py-5 shrink-0 border-b border-[#E5E5E5] dark:border-[#222]">
           <div className="flex items-center gap-3 min-w-0">
             {storeLogo ? (
-              <img src={storeLogo.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} alt={storeName} className="h-8 w-auto object-contain shrink-0 mix-blend-multiply dark:mix-blend-normal" />
+              <img src={getOptimizedImageUrl(storeLogo, 150)} alt={storeName} className="h-8 w-auto object-contain shrink-0 mix-blend-multiply dark:mix-blend-normal" />
             ) : (
               <span className="text-xl font-light text-[#222] dark:text-[#E5E5E5] tracking-widest uppercase">{storeName}</span>
             )}
@@ -352,7 +354,7 @@ export default function StoreSidebarMenuDefault({
         <div className="flex items-center gap-3 min-w-0">
           {storeLogo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={storeLogo.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} alt={storeName} className="h-9 w-auto object-contain shrink-0 drop-shadow-sm" />
+            <img src={getOptimizedImageUrl(storeLogo, 150)} alt={storeName} className="h-9 w-auto object-contain shrink-0 drop-shadow-sm" />
           ) : (
             <span className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">{storeName}</span>
           )}

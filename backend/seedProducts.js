@@ -12,10 +12,13 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.join(__dirname, '.env') });
 
 // Force cloud URI since local is failing
-const uri = "mongodb://hakchhaiheang0:a3RBb6LsumMGXXPP@ac-8hon8qn-shard-00-00.pv4ugik.mongodb.net:27017,ac-8hon8qn-shard-00-01.pv4ugik.mongodb.net:27017,ac-8hon8qn-shard-00-02.pv4ugik.mongodb.net:27017/shoppingot?ssl=true&authSource=admin&replicaSet=atlas-fdjc0u-shard-0&retryWrites=true&w=majority";
+const uri = process.env.MONGODB_URI;
 
 const seedData = async () => {
   try {
+    if (!uri) {
+      throw new Error("MONGODB_URI is required");
+    }
     console.log('Connecting to database...');
     await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
     console.log('Connected to MongoDB');

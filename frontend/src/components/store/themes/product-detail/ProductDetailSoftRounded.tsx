@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
-import { ArrowLeft, Heart, ShoppingBag, Plus, Minus, ChevronDown, CheckCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Heart, Share2, ShoppingBag, Plus, Minus, ChevronDown, CheckCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import ProductCard from '../../ProductCard';
 import ProductSalePrice from '../../ProductSalePrice';
@@ -81,6 +82,26 @@ export default function ProductDetailSoftRounded({
     }
   };
 
+  const handleShare = async () => {
+    const url = window.location.href;
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({ title: productTitle, text: productDesc, url });
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(url);
+      alert(isKm ? 'បានចម្លងតំណភ្ជាប់!' : 'Link copied to clipboard!');
+    } catch (error) {
+      console.error('Unable to share product link:', error);
+      alert(isKm ? 'មិនអាចចែករំលែកតំណភ្ជាប់បានទេ' : 'Unable to share the product link.');
+    }
+  };
+
   const handleAddToCart = () => {
     if (isOutOfStock) return;
     if (product.variants && product.variants.length > 0) {
@@ -134,11 +155,20 @@ export default function ProductDetailSoftRounded({
             <span className="hidden md:inline">{isKm ? 'ត្រឡប់ក្រោយ' : 'Back'}</span>
           </button>
 
-          <div className="flex items-center gap-2 md:hidden">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleShare}
+              className="w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] flex items-center justify-center text-gray-800 dark:text-gray-100"
+              aria-label={isKm ? 'ចែករំលែកផលិតផល' : 'Share product'}
+              title={isKm ? 'ចែករំលែកផលិតផល' : 'Share product'}
+            >
+              <Share2 size={18} />
+            </button>
             <button
               type="button"
               onClick={handleToggleWishlist}
-              className="w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] flex items-center justify-center text-gray-800 dark:text-gray-100"
+              className="w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] md:hidden flex items-center justify-center text-gray-800 dark:text-gray-100"
               aria-label="Wishlist"
             >
               <Heart size={18} style={{ color: primaryColor, fill: mounted && isFavorite ? primaryColor : 'none' }} />
@@ -146,7 +176,7 @@ export default function ProductDetailSoftRounded({
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="relative w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] flex items-center justify-center text-gray-800 dark:text-gray-100"
+              className="relative w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] md:hidden flex items-center justify-center text-gray-800 dark:text-gray-100"
               aria-label="Bag"
             >
               <ShoppingBag size={18} />
@@ -168,7 +198,7 @@ export default function ProductDetailSoftRounded({
             <div className="relative aspect-square w-full rounded-[20px] border border-gray-200/80 dark:border-white/10 bg-gray-50 dark:bg-white/[0.04] overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={imagesList[currentImageIndex]}
+                src={getOptimizedImageUrl(imagesList[currentImageIndex], 600)}
                 alt={productTitle}
                 className="w-full h-full object-cover rounded-2xl"
               />
@@ -238,7 +268,7 @@ export default function ProductDetailSoftRounded({
                       style={currentImageIndex === idx ? { borderColor: primaryColor } : undefined}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={imgUrl} alt={`${productTitle} ${idx + 1}`} className="w-full h-full object-cover" />
+                      <img src={getOptimizedImageUrl(imgUrl, 150)} alt={`${productTitle} ${idx + 1}`} className="w-full h-full object-cover" />
                     </button>
                   ))}
                 </div>

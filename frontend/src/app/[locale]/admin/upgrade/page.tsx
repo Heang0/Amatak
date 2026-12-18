@@ -1,5 +1,6 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useTranslations, useLocale } from 'next-intl';
@@ -321,7 +322,7 @@ export default function UpgradePlan() {
               <div className="flex items-center gap-4 bg-gray-50 dark:bg-[#171B26] p-3.5 sm:p-4 rounded-none border border-gray-100 dark:border-white/[0.04] shadow-xs">
                 {storeData.branding?.logoUrl ? (
                   <div className="w-14 h-14 rounded-none overflow-hidden bg-white dark:bg-gray-800 flex items-center justify-center shrink-0 ring-2 ring-gray-200 dark:ring-white/10 shadow-xs">
-                    <img src={storeData.branding.logoUrl} alt="Store Logo" className="w-full h-full object-cover rounded-none aspect-square" />
+                    <img src={getOptimizedImageUrl(storeData.branding.logoUrl, 150)} alt="Store Logo" className="w-full h-full object-cover rounded-none aspect-square" />
                   </div>
                 ) : (
                   <div className="w-14 h-14 bg-gradient-to-tr from-[#E84C3D] to-red-400 text-white rounded-none flex items-center justify-center font-extrabold text-xl shrink-0 shadow-md shadow-red-500/20 ring-2 ring-white/20">

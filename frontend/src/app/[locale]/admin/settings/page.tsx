@@ -1,5 +1,6 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useBaseDomain } from '@/lib/hooks/useBaseDomain';
@@ -395,7 +396,7 @@ export default function AdminSettings() {
     <div className="shrink-0">
     <div className="h-24 w-24 rounded-none bg-gray-200 dark:bg-gray-800 flex items-center justify-center overflow-hidden border-2 border-none dark:border-gray-700">
      {profileData.profilePic ? (
-     <img src={profileData.profilePic} alt="Profile" className="h-full w-full object-cover" />
+     <img src={getOptimizedImageUrl(profileData.profilePic, 150)} alt="Profile" className="h-full w-full object-cover" />
      ) : (
      <User className="w-10 h-10 text-gray-600 dark:text-gray-400" />
      )}
@@ -700,7 +701,7 @@ export default function AdminSettings() {
      <div className="shrink-0">
       <div className="h-20 w-20 rounded-none bg-white dark:bg-gray-800 flex items-center justify-center overflow-hidden border-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none">
       {storeData.branding?.logoUrl ? (
-       <img src={storeData.branding.logoUrl} alt="Store Logo" className="h-full w-full object-cover" />
+       <img src={getOptimizedImageUrl(storeData.branding.logoUrl, 150)} alt="Store Logo" className="h-full w-full object-cover" />
       ) : (
        <StoreIcon className="w-8 h-8 text-gray-600 dark:text-gray-400" />
       )}
@@ -733,7 +734,7 @@ export default function AdminSettings() {
         <div key={bannerIndex} className="space-y-2">
          <div className="relative h-20 w-full rounded-none bg-white dark:bg-gray-800 overflow-hidden border border-gray-200 dark:border-gray-700">
           {bannerUrl ? (
-           <img src={bannerUrl} alt={`Store Banner ${bannerIndex + 1}`} className="h-full w-full object-cover" />
+           <img src={getOptimizedImageUrl(bannerUrl, 800)} alt={`Store Banner ${bannerIndex + 1}`} className="h-full w-full object-cover" />
           ) : (
            <div className="h-full flex items-center justify-center text-xs text-gray-400">
             {isKm ? `បដា ${bannerIndex + 1}` : `Banner ${bannerIndex + 1}`}

@@ -16,20 +16,17 @@ async function getProductPageData(slug: string, productSlug: string) {
     const product = await prodRes.json();
     const store = await storeRes.json();
     
-    // Fetch store products to select related items (same category, excluding current product)
-    const allProdRes = await fetch(`${apiUrl}/api/products/store/${store._id}?limit=1000`, { next: { revalidate: 60 } });
     let relatedProducts = [];
-    if (allProdRes.ok) {
-      const prodData = await allProdRes.json();
-      const allProducts = prodData.products || [];
-      const pCat = product.category?._id ?? product.category;
-      
-      relatedProducts = allProducts
-        .filter((p: any) => {
-          const catId = p.category?._id ?? p.category;
-          return String(catId) === String(pCat) && String(p._id) !== String(product._id);
-        })
-        .slice(0, 4); // Limit to 4 related products
+    const categoryId = product.category?._id ?? product.category;
+    if (categoryId) {
+      const relatedRes = await fetch(
+        `${apiUrl}/api/products/store/${store._id}?categoryId=${encodeURIComponent(String(categoryId))}&excludeId=${product._id}&limit=4&summary=1`,
+        { next: { revalidate: 60 } }
+      );
+      if (relatedRes.ok) {
+        const relatedData = await relatedRes.json();
+        relatedProducts = relatedData.products || [];
+      }
     }
     
     return {

@@ -53,7 +53,7 @@ export default function StoreSearchModal({
           const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${slug}`);
           if (!storeRes.ok) return;
           const store = await storeRes.json();
-          const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}`);
+          const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000&summary=1`);
           if (!prodRes.ok) return;
           const prods = await prodRes.json();
           setProducts(prods.products || []);

@@ -1,5 +1,7 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
+
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { navigateStoreLocale } from '@/lib/localeNavigation';
 import { useTheme } from 'next-themes';
@@ -165,7 +167,7 @@ export default function StoreTopNavTechMinimal({ storeName, storeLogo, primaryCo
         <Link href={homeHref} className="flex-1 flex justify-start items-center gap-2.5 md:hidden overflow-hidden py-1">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} alt="" className="h-7 sm:h-8 w-auto object-contain shrink-0" />
+            <img src={getOptimizedImageUrl(logoUrl, 150)} alt="" className="h-7 sm:h-8 w-auto object-contain shrink-0" />
           ) : null}
           <span className="text-base font-extrabold uppercase tracking-wider text-black dark:text-white truncate">
             {storeName}
@@ -210,7 +212,7 @@ export default function StoreTopNavTechMinimal({ storeName, storeLogo, primaryCo
         <Link href={homeHref} className="hidden md:flex items-center gap-2.5 shrink-0 mr-8">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} alt="" className="h-7 sm:h-8 w-auto object-contain shrink-0" />
+            <img src={getOptimizedImageUrl(logoUrl, 150)} alt="" className="h-7 sm:h-8 w-auto object-contain shrink-0" />
           ) : null}
           <span className="text-lg font-extrabold uppercase tracking-wider text-black dark:text-white whitespace-nowrap">
             {storeName}

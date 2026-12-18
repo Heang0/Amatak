@@ -1,5 +1,7 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
+
 import { usePathname, useSearchParams } from 'next/navigation';
 import { navigateStoreLocale } from '@/lib/localeNavigation';
 import { Menu, Search, Heart, ShoppingBag, ChevronDown, User, Sun, Moon } from 'lucide-react';
@@ -131,7 +133,7 @@ export default function StoreTopNavSoftRounded({
               {logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={logoUrl.replace('/upload/', '/upload/w_200,c_limit,q_auto/')}
+                  src={getOptimizedImageUrl(logoUrl, 150)}
                   alt=""
                   className="w-8 h-8 md:w-9 md:h-9 rounded-full object-cover border border-gray-200 dark:border-white/10 shrink-0"
                 />

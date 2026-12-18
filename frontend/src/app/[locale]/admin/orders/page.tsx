@@ -1,5 +1,6 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect, useMemo } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useTranslations, useLocale } from 'next-intl';
@@ -467,7 +468,7 @@ export default function OrderTracking() {
                   <div key={idx} className="flex items-center gap-3 p-2.5 rounded-none bg-gray-50 dark:bg-[#171B26] border border-gray-100 dark:border-white/[0.04]">
                     <div className="w-11 h-11 rounded-none bg-white dark:bg-gray-800 border border-gray-200/60 dark:border-white/10 flex items-center justify-center overflow-hidden shrink-0">
                       {(item.productId?.imageUrl || item.productId?.images?.[0]) ? (
-                        <img src={item.productId.imageUrl || item.productId.images[0]} alt="Product" className="w-full h-full object-cover" />
+                        <img src={getOptimizedImageUrl(item.productId.imageUrl || item.productId.images[0], 150)} alt="Product" className="w-full h-full object-cover" loading="lazy" />
                       ) : (
                         <Package size={18} className="text-gray-400" />
                       )}

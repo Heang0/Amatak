@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 export default function StoreBannerCarousel({
   images,
@@ -48,7 +49,7 @@ export default function StoreBannerCarousel({
             <div key={`${image}-${index}`} className="h-full w-full shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={image}
+                src={getOptimizedImageUrl(image, 800)}
                 alt={`Store promotion banner ${index + 1}`}
                 className={imageClassName || 'h-full w-full object-cover object-center'}
                 loading={index === currentIndex ? 'eager' : 'lazy'}

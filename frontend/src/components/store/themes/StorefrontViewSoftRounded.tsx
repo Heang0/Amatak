@@ -8,6 +8,7 @@ import { CheckCircle, Grid, ShoppingBag, ChevronDown } from 'lucide-react';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { appendThemeParams, getBrandTextProps, getContrastTextColor } from '@/lib/hooks/useResolvedThemeStyle';
 import StoreBannerCarousel from '@/components/store/StoreBannerCarousel';
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
 
 function SoftRoundedToast({ message, visible, primaryColor }: { message: string; visible: boolean; primaryColor: string }) {
@@ -52,6 +53,7 @@ export default function StorefrontViewSoftRounded({
   const [storeName, setStoreName] = useState<string>(initialStore?.name || '');
   const [activeCategorySlug, setActiveCategorySlug] = useState<string>(categorySlug || 'All');
   const [sortOption, setSortOption] = useState<'newest' | 'best-seller' | 'price-asc' | 'price-desc' | 'name-asc' | 'name-desc'>('newest');
+  const [visibleProductCount, setVisibleProductCount] = useState(24);
   const [loading, setLoading] = useState(initialProducts === null);
   const [toast, setToast] = useState<{ message: string; visible: boolean }>({ message: '', visible: false });
 
@@ -62,6 +64,10 @@ export default function StorefrontViewSoftRounded({
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    setVisibleProductCount(24);
+  }, [activeCategorySlug, sortOption, viewMode]);
 
   useEffect(() => {
     const colorParam = searchParams?.get('color');
@@ -84,7 +90,7 @@ export default function StorefrontViewSoftRounded({
         setBannerUrls(getStoreBannerUrls(store.branding));
 
         const [prodRes, catRes] = await Promise.all([
-          fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000`),
+          fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000&summary=1`),
           fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/categories/store/${store._id}`),
         ]);
         const prodData = await prodRes.json();
@@ -140,6 +146,7 @@ export default function StorefrontViewSoftRounded({
         }
       }
     });
+  const visibleCatalog = displayCatalog.slice(0, visibleProductCount);
 
   const parentCategories = categories
     .filter((cat) => !cat.parentCategory)
@@ -227,7 +234,7 @@ export default function StorefrontViewSoftRounded({
                       {repProduct?.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={repProduct.imageUrl.replace('/upload/', '/upload/w_240,c_limit,q_auto/')}
+                          src={getOptimizedImageUrl(repProduct.imageUrl, 150)}
                           alt={catLabel}
                           className="w-full h-full object-cover"
                         />
@@ -309,7 +316,7 @@ export default function StorefrontViewSoftRounded({
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
-                {displayCatalog.map((product) => (
+                {visibleCatalog.map((product) => (
                   <ProductCard
                     key={product._id}
                     product={product}
@@ -318,6 +325,13 @@ export default function StorefrontViewSoftRounded({
                     onAddToCart={showToast}
                   />
                 ))}
+              </div>
+            )}
+            {displayCatalog.length > visibleProductCount && (
+              <div className="mt-8 flex justify-center">
+                <button type="button" onClick={() => setVisibleProductCount(count => Math.min(count + 24, displayCatalog.length))} className="px-5 py-3 rounded-full border border-gray-300 dark:border-white/20 text-sm font-semibold text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-white/5">
+                  {isKm ? 'មើលបន្ថែម' : 'Load more'}
+                </button>
               </div>
             )}
           </section>

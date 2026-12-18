@@ -1,5 +1,6 @@
 'use client';
 
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { createPortal } from 'react-dom';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
@@ -35,6 +36,7 @@ export default function POSPage() {
  
  const [cart, setCart] = useState<CartItem[]>([]);
  const [searchQuery, setSearchQuery] = useState('');
+ const [visibleProductCount, setVisibleProductCount] = useState(24);
  
  // Checkout States
  const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'KHQR'>('CASH');
@@ -61,7 +63,7 @@ export default function POSPage() {
   
   if (myStore) {
   setStore(myStore);
-  const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${myStore._id}?limit=1000`);
+  const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${myStore._id}?limit=1000&summary=1`);
   const prodData = await prodRes.json();
   setProducts(prodData.products || []);
   }
@@ -158,6 +160,11 @@ export default function POSPage() {
   (p.sku && p.sku.toLowerCase().includes(lowerQ))
  );
  }, [products, searchQuery]);
+ const visibleProducts = filteredProducts.slice(0, visibleProductCount);
+
+ useEffect(() => {
+  setVisibleProductCount(24);
+ }, [searchQuery]);
 
  const totalAmount = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
  const change = (Number(cashReceived) - totalAmount);
@@ -297,7 +304,7 @@ export default function POSPage() {
 
   <div className="flex-1 overflow-y-auto pr-2 pb-20">
    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-   {filteredProducts.map(product => {
+   {visibleProducts.map(product => {
     const isOutOfStock = (product.stock ?? 0) <= 0;
     return (
     <div 
@@ -310,7 +317,7 @@ export default function POSPage() {
     }`}
     >
     <div className="h-32 w-full relative bg-gray-100">
-     <Image src={product.imageUrl} alt={product.title} fill className="object-cover" />
+     <Image src={getOptimizedImageUrl(product.imageUrl, 150)} alt={product.title} fill className="object-cover" />
      {isOutOfStock && (
       <span className="absolute top-2 left-2 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 uppercase">
        Out of Stock
@@ -333,6 +340,13 @@ export default function POSPage() {
     );
    })}
    </div>
+   {filteredProducts.length > visibleProductCount && (
+    <div className="mt-6 flex justify-center">
+     <button type="button" onClick={() => setVisibleProductCount(count => Math.min(count + 24, filteredProducts.length))} className="px-5 py-2.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-sm font-semibold text-gray-800 dark:text-gray-200">
+      {locale === 'km' ? 'មើលបន្ថែម' : 'Load more products'}
+     </button>
+    </div>
+   )}
   </div>
   </div>
 
@@ -352,7 +366,7 @@ export default function POSPage() {
    cart.map(item => (
     <div key={item._id} className="flex gap-3 bg-[#F4F7FE] dark:bg-gray-900 p-3 rounded-none ">
     <div className="w-12 h-12 relative rounded-none overflow-hidden shrink-0">
-     <Image src={item.imageUrl} alt={item.title} fill className="object-cover" />
+     <Image src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} fill className="object-cover" />
     </div>
     <div className="flex-1">
      <h4 className="text-sm font-semibold text-gray-900 dark:text-white line-clamp-1">{getProductName(item)}</h4>

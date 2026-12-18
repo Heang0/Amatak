@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
 
 import express from 'express';
+import compression from 'compression';
 import cors from 'cors';
 import helmet from 'helmet';
 import hpp from 'hpp';
@@ -42,6 +43,7 @@ app.set('trust proxy', 1);
 // Set Security HTTP Headers
 app.use(helmet());
 app.use(helmet.crossOriginResourcePolicy({ policy: "cross-origin" }));
+app.use(compression({ threshold: 1024 }));
 
 // Configure CORS
 app.use(cors({

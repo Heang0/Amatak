@@ -66,7 +66,7 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
         setPrimaryColor(store.branding?.primaryColor || '#000000');
         setThemeStyle(store.branding?.themeStyle || 'fashion-editorial');
 
-        const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}`);
+        const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000&summary=1`);
         const prods = await prodRes.json();
         
         const storeProducts = prods.products || [];

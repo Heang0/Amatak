@@ -20,12 +20,12 @@ const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: async (req, file) => {
     // Default transformation for products (600px is the sweet spot for crisp e-commerce photos without wasting bandwidth)
-    let transformation = [{ width: 600, crop: 'limit' }, { quality: 'auto:good', fetch_format: 'webp' }];
+    let transformation = [{ width: 600, height: 600, crop: 'limit' }, { quality: 'auto:good', fetch_format: 'webp' }];
     
     // Check type from query params
     if (req.query.type === 'profile' || req.query.type === 'storeLogo') {
       // Logos and Avatars are kept extremely small (200px) and highly compressed to save maximum bandwidth
-      transformation = [{ width: 200, crop: 'limit' }, { quality: 'auto:eco', fetch_format: 'webp' }];
+      transformation = [{ width: 150, height: 150, crop: 'limit' }, { quality: 'auto:eco', fetch_format: 'webp' }];
     } else if (req.query.type === 'banner') {
       // Banners are wide but highly compressed
       transformation = [{ width: 800, crop: 'limit' }, { quality: 'auto:eco', fetch_format: 'webp' }];

@@ -1,7 +1,7 @@
 import express from 'express';
 import multer from 'multer';
 import { v2 as cloudinary } from 'cloudinary';
-import { CloudinaryStorage } from 'multer-storage-cloudinary';
+import { validatedImage } from '../utils/imageUpload.js';
 import dotenv from 'dotenv';
 import { protect } from '../middlewares/authMiddleware.js';
 dotenv.config();
@@ -15,42 +15,33 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-// Configure Multer storage
-const storage = new CloudinaryStorage({
-  cloudinary: cloudinary,
-  params: async (req, file) => {
-    // Default transformation for products (600px is the sweet spot for crisp e-commerce photos without wasting bandwidth)
-    let transformation = [{ width: 600, height: 600, crop: 'limit' }, { quality: 'auto:good', fetch_format: 'webp' }];
-    
-    // Check type from query params
-    if (req.query.type === 'profile' || req.query.type === 'storeLogo') {
-      // Logos and Avatars are kept extremely small (200px) and highly compressed to save maximum bandwidth
-      transformation = [{ width: 150, height: 150, crop: 'limit' }, { quality: 'auto:eco', fetch_format: 'webp' }];
-    } else if (req.query.type === 'banner') {
-      // Banners are wide but highly compressed
-      transformation = [{ width: 800, crop: 'limit' }, { quality: 'auto:eco', fetch_format: 'webp' }];
-    }
-
-    return {
-      folder: 'amatak',
-      allowed_formats: ['jpg', 'png', 'jpeg', 'webp'],
-      transformation: transformation,
-    };
-  },
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5*1024*1024, files:1, fields:5, parts:7 },
+  fileFilter: (req,file,done) => done(null,['image/jpeg','image/png','image/webp'].includes(file.mimetype)),
 });
-
-const upload = multer({ storage: storage });
 
 // @desc    Upload image to Cloudinary
 // @route   POST /api/upload
 // @access  Private
-router.post('/', protect, upload.single('image'), (req, res) => {
+router.post('/', protect, upload.single('image'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ message: 'No file uploaded' });
     }
+    let bytes;
+    try {
+      bytes = await validatedImage(req.file.buffer,req.file.mimetype,req.query.type);
+    } catch {
+      return res.status(400).json({message:'Use a valid JPEG, PNG or WebP image up to 25 megapixels'});
+    }
+    const result = await new Promise((resolve,reject) => {
+      cloudinary.uploader.upload_stream({
+        folder:'amatak/'+req.user._id,resource_type:'image',format:'webp',overwrite:false
+      },(err,data)=>err ? reject(err) : resolve(data)).end(bytes);
+    });
     res.json({
-      url: req.file.path,
+      url: result.secure_url,
       message: 'Image uploaded successfully',
     });
   } catch (error) {

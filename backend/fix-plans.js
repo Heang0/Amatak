@@ -1,32 +1,17 @@
-import mongoose from 'mongoose';
+import 'dotenv/config';
+import connectDB from './src/config/db.js';
 import Store from './src/models/Store.js';
 import SubscriptionPlan from './src/models/SubscriptionPlan.js';
-import dotenv from 'dotenv';
-dotenv.config();
 
-mongoose.connect(process.env.MONGODB_URI || process.env.MONGO_URI).then(async () => {
-  const freePlan = await SubscriptionPlan.findOne({ price: 0 });
-  if (!freePlan) {
-    console.log('No free plan found in DB');
-    process.exit(1);
+await connectDB();
+const freePlan = await SubscriptionPlan.findOne({ price: 0 });
+if (!freePlan) throw new Error('No free plan found');
+const stores = await Store.find({});
+for (const store of stores) {
+  if (!store.plan?.planId) {
+    const expiresAt = new Date(Date.now() + freePlan.durationDays * 86400000);
+    store.plan = { planId: freePlan._id, expiresAt, isActive: true };
+    await store.save();
   }
-  
-  const expiryDate = new Date();
-  expiryDate.setDate(expiryDate.getDate() + freePlan.durationDays);
-  
-  const result = await Store.updateMany(
-    { 'plan.planId': { $exists: false } },
-    { 
-      $set: { 
-        plan: {
-          planId: freePlan._id,
-          expiresAt: expiryDate,
-          isActive: true
-        }
-      } 
-    }
-  );
-  
-  console.log('Updated existing stores:', result.modifiedCount);
-  process.exit(0);
-});
+}
+console.log(`Checked ${stores.length} stores`);

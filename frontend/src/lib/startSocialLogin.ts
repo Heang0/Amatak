@@ -8,8 +8,8 @@ export async function startSocialLogin(provider: 'google' | 'telegram/session', 
 
   for (let attempt = 0; ; attempt++) {
     try {
-      return await fetch(api + '/api/auth/' + provider, {
-        method: 'POST',
+      return await fetch('/api/auth/' + provider, {
+        method: 'POST', credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body,
       });

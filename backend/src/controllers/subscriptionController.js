@@ -59,7 +59,7 @@ const generateSubscriptionQR = async (req, res) => {
       paymentId: payment._id,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -85,7 +85,7 @@ const verifySubscriptionPayment = async (req, res) => {
     }
     res.json({ status: 'PENDING' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -119,7 +119,7 @@ const activateFreePlan = async (req, res) => {
 
     res.json({ status: 'SUCCESS', store });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 

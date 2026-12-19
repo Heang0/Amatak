@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
-import { useBaseDomain } from '@/lib/hooks/useBaseDomain';
+import { useBaseDomain, storeUrl as buildStoreUrl } from '@/lib/hooks/useBaseDomain';
 import { useTranslations, useLocale } from 'next-intl';
 import { useRouter } from '@/navigation';
 import { 
@@ -88,7 +88,7 @@ export default function StoreSetup() {
   const selectedCategoryObj = CATEGORY_OPTIONS.find(c => c.value === category) || CATEGORY_OPTIONS[4];
   const SelectedIcon = selectedCategoryObj.icon;
 
-  const handleSaveStore = async (e: React.FormEvent) => {
+  const handleSaveStore = async (e: React.FormEvent, skipPayment = false) => {
     e.preventDefault();
     if (step === 1) {
       if (!name.trim() || !slug.trim()) {
@@ -116,7 +116,7 @@ export default function StoreSetup() {
       if (!res.ok) throw new Error(data.message || (isKm ? 'ការបង្កើតហាងមិនបានជោគជ័យ' : 'Failed to create store'));
       const storeId = data._id;
 
-      if (storeId) {
+      if (storeId && !skipPayment) {
         const paymentSettingsResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeId}/payment-settings`, {
           method: 'PUT',
           headers: { 
@@ -131,6 +131,7 @@ export default function StoreSetup() {
         }
       }
 
+      localStorage.removeItem(`setupDeferred:${user?._id}`);
       setStep(3);
       setTimeout(() => {
         router.push('/admin');
@@ -241,12 +242,10 @@ export default function StoreSetup() {
                   <input 
                     type="text" 
                     readOnly
-                    value={slug || 'your-store-name'} 
+                    value={buildStoreUrl(baseDomain, slug || 'your-store-name')}
                     className="flex-1 min-w-0 h-full px-4 bg-transparent text-gray-900 dark:text-white outline-none font-medium text-sm" 
                   />
-                  <span className="inline-flex items-center h-full px-4 bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 text-xs sm:text-sm font-semibold border-l border-gray-200 dark:border-gray-800 select-none">
-                    .{baseDomain}
-                  </span>
+
                 </div>
                 <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
                   {isKm ? 'អតិថិជននឹងចូលមើលហាងរបស់អ្នកតាមរយៈតំណភ្ជាប់នេះ' : 'Customers will access your storefront using this unique link'}
@@ -370,17 +369,30 @@ export default function StoreSetup() {
 
           {/* Navigation Action Buttons */}
           {step < 3 && (
-            <div className="pt-6 mt-6 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-4">
+            <div className="pt-6 mt-6 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-4">
               {step === 2 ? (
                 <button 
                   type="button" 
                   onClick={() => setStep(1)}
+                  disabled={isSubmitting}
                   className="px-5 py-2.5 text-sm text-gray-700 dark:text-gray-300 font-bold hover:bg-gray-100 dark:hover:bg-gray-800 rounded-none transition-colors flex items-center gap-2"
                 >
                   <ChevronLeft size={16} /> {isKm ? 'ថយក្រោយ' : 'Back'}
                 </button>
               ) : (
-                <div></div>
+                <button type="button" className="text-sm font-semibold underline underline-offset-4"
+                  onClick={() => {
+                    localStorage.setItem(`setupDeferred:${user?._id}`, '1');
+                    router.replace('/admin');
+                  }}>
+                  {isKm ? 'រៀបចំហាងនៅពេលក្រោយ' : 'Set up later'}
+                </button>
+              )}
+              {step === 2 && (
+                <button type="button" disabled={isSubmitting} onClick={e => handleSaveStore(e, true)}
+                  className="text-sm font-semibold underline underline-offset-4 disabled:opacity-50">
+                  {isKm ? 'រំលងការទូទាត់ ហើយបង្កើតហាង (USD)' : 'Skip payment and create store (USD)'}
+                </button>
               )}
               
               <button 

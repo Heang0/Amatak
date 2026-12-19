@@ -14,9 +14,10 @@ export default async function middleware(req: NextRequest) {
   const response = intlMiddleware(req);
 
   // 2. Check if we are on a subdomain or a custom domain
-  const hostname = req.headers.get('host') || '';
-  const isLocalhost = hostname.includes('localhost') || hostname.includes('127.0.0.1');
-  const isMainDomain = hostname.includes('amatak.com') || hostname.includes('vercel.app') || isLocalhost;
+  const hostname = req.nextUrl.hostname.toLowerCase().replace(/\.$/, '');
+  const isLocalhost = hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === '127.0.0.1';
+  const platformHost = ['amatak-kh.site', 'amatak.com'].some(root => hostname === root || hostname.endsWith('.' + root));
+  const isMainDomain = platformHost || hostname.endsWith('.vercel.app') || isLocalhost;
   const hostParts = hostname.replace(/:\d+$/, '').split('.');
 
   let subdomain = null;
@@ -25,11 +26,11 @@ export default async function middleware(req: NextRequest) {
 
   if (isLocalhost && hostParts.length > 1) {
     subdomain = hostParts[0];
-  } else if (!isLocalhost && !isIpAddress && hostParts.length > 2 && hostname.includes('amatak.com')) {
+  } else if (!isLocalhost && !isIpAddress && hostParts.length === 3 && platformHost) {
     subdomain = hostParts[0];
   }
 
-  // Check for custom domains (only if not on main amatak.com or vercel.app domains)
+  // Check for custom domains (only outside platform domains)
   if (!isMainDomain && !isIpAddress) {
     try {
       const cleanHostname = hostname.replace(/:\d+$/, '');
@@ -45,7 +46,7 @@ export default async function middleware(req: NextRequest) {
   }
 
   // 3. Rewrite requests for subdomains or custom domains to the /store/[slug] route
-  if ((subdomain && subdomain !== 'www' && subdomain !== 'app' && subdomain !== 'admin' && subdomain !== 'amatak') || customDomainSlug) {
+  if ((subdomain && subdomain !== 'api' && subdomain !== 'www' && subdomain !== 'app' && subdomain !== 'admin' && subdomain !== 'amatak') || customDomainSlug) {
     // Only rewrite if it's not a redirect from next-intl (status 307/308)
     if (response.status === 200) {
       // next-intl might have rewritten the request internally, check x-middleware-rewrite

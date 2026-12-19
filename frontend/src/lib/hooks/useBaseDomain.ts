@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 
 export function useBaseDomain() {
-  const [baseDomain, setBaseDomain] = useState('.amatak.com'); // Default fallback for SSR
+  const [baseDomain, setBaseDomain] = useState('.amatak-kh.site'); // Default fallback for SSR
 
   useEffect(() => {
     const host = window.location.host;
@@ -17,14 +17,22 @@ export function useBaseDomain() {
       // Production custom domain
       const parts = host.split('.');
       if (parts.length > 2) {
-        // e.g., app.amatak.com -> .amatak.com
+        // e.g., app.amatak-kh.site -> .amatak-kh.site
         setBaseDomain(`.${parts.slice(-2).join('.')}`);
       } else {
-        // e.g., amatak.com -> .amatak.com
+        // e.g., amatak-kh.site -> .amatak-kh.site
         setBaseDomain(`.${host}`);
       }
     }
   }, []);
 
   return baseDomain;
+}
+
+export function storeUrl(baseDomain: string, slug: string) {
+  const host = baseDomain.slice(1);
+  if (host === 'amatak-kh.site' || host.endsWith('.vercel.app')) {
+    return 'https://' + host + '/store/' + encodeURIComponent(slug);
+  }
+  return (host.startsWith('localhost:') ? 'http://' : 'https://') + slug + baseDomain;
 }

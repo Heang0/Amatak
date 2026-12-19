@@ -1,3 +1,4 @@
+import { rotateSession } from '../utils/generateToken.js';
 import express from 'express';
 import { authUser, superAdminLogin, registerUser, telegramLogin, linkTelegramAccount, googleLogin, createTelegramSession, checkTelegramSession, telegramWebhook } from '../controllers/authController.js';
 import { protect } from '../middlewares/authMiddleware.js';
@@ -11,12 +12,14 @@ const authLimiter = rateLimit({
   message: 'Too many login attempts from this IP, please try again after 15 minutes',
 });
 
+router.post('/refresh', rotateSession);
+router.post('/logout', rotateSession);
 router.post('/register', authLimiter, registerUser);
 router.post('/login', authLimiter, authUser);
 router.post('/superadmin-login', authLimiter, superAdminLogin);
 router.post('/google', authLimiter, googleLogin);
 router.post('/telegram', authLimiter, telegramLogin);
-router.post('/telegram/session', createTelegramSession);
+router.post('/telegram/session', authLimiter, createTelegramSession);
 router.get('/telegram/session/:sessionId', checkTelegramSession);
 router.post('/telegram/webhook', telegramWebhook); // Telegram sends updates here in production
 router.put('/telegram/link', protect, linkTelegramAccount);

@@ -1,3 +1,4 @@
+import { validPassword, revokeAll } from '../utils/generateToken.js';
 import User from '../models/User.js';
 
 // @desc    Update user profile
@@ -9,6 +10,8 @@ const updateUserProfile = async (req, res) => {
   if (user) {
     user.name = req.body.name || user.name;
     if (req.body.password) {
+      if (!await user.matchPassword(req.body.currentPassword)) return res.status(403).json({message:'Current password required'});
+      if (!validPassword(req.body.password)) return res.status(400).json({message:'Use at least 12 characters and at most 72 bytes'});
       user.password = req.body.password;
     }
     if (req.body.profilePic !== undefined) {
@@ -22,6 +25,7 @@ const updateUserProfile = async (req, res) => {
     }
 
     const updatedUser = await user.save();
+    if (req.body.password) await revokeAll(user._id);
 
     res.json({
       _id: updatedUser._id,
@@ -87,7 +91,7 @@ const deleteAddress = async (req, res) => {
   if (user) {
     const address = user.addresses.id(req.params.id);
     if (address) {
-      // Use standard mongoose subdocument removal if possible, or pull
+      // Remove an address by index for PostgreSQL-backed address JSON.
       user.addresses.pull(req.params.id);
       
       // If we deleted the default, set another one to default

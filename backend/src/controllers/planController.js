@@ -8,7 +8,7 @@ const getPlans = async (req, res) => {
     const plans = await SubscriptionPlan.find({});
     res.json(plans);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -21,7 +21,7 @@ const createPlan = async (req, res) => {
     const createdPlan = await plan.save();
     res.status(201).json(createdPlan);
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    res.status(400).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -40,7 +40,7 @@ const updatePlan = async (req, res) => {
       res.status(404).json({ message: 'Plan not found' });
     }
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    res.status(400).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -58,7 +58,7 @@ const deletePlan = async (req, res) => {
       res.status(404).json({ message: 'Plan not found' });
     }
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 

@@ -67,7 +67,7 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
 
         try {
           checking = true;
-          const checkRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/auth/telegram/session/${data.sessionId}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+          const checkRes = await fetch(`/api/auth/telegram/session/${data.sessionId}`, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(8000) });
           if (pollIntervalRef.current !== timer) return;
           if ([401, 403, 404, 429].includes(checkRes.status)) {
             clearInterval(timer);

@@ -1,3 +1,5 @@
+import 'dotenv/config';
+import { monitorSecurity } from './middleware/securityAlerts.js';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'node:url';
@@ -8,13 +10,15 @@ import express from 'express';
 import compression from 'compression';
 import cors from 'cors';
 import helmet from 'helmet';
-import hpp from 'hpp';
+import { randomUUID } from 'node:crypto';
+import { allowedOrigin, validateConfig, safeResponses, redact } from './middleware/httpSecurity.js';
 import rateLimit from 'express-rate-limit';
-import { mongoSanitize, xssSanitize } from './middleware/securityMiddleware.js';
+import { dbOperatorSanitize, xssSanitize } from './middleware/securityMiddleware.js';
 import connectDB from './config/db.js';
 
-// Connect to database
-connectDB();
+// Connect to PostgreSQL/Supabase
+validateConfig();
+await connectDB();
 
 // Init telegram bot AFTER env vars are loaded (dynamic import ensures this)
 await import('./services/telegramBot.js');
@@ -38,7 +42,16 @@ import notificationRoutes from './routes/notificationRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
 
 const app = express();
-app.set('trust proxy', 1);
+app.set('json replacer',redact);
+app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS || 0));
+app.use((req,res,next) => {
+  req.requestId = randomUUID();
+  res.set('X-Request-ID',req.requestId);
+  res.set('Cache-Control','no-store');
+  next();
+});
+app.use(monitorSecurity);
+app.use(safeResponses);
 
 // Middleware
 // Set Security HTTP Headers
@@ -47,21 +60,12 @@ app.use(helmet.crossOriginResourcePolicy({ policy: "cross-origin" }));
 app.use(compression({ threshold: 1024 }));
 
 // Configure CORS
+app.use((req,res,next) => {
+  if (!allowedOrigin(req.get('origin'))) return res.sendStatus(403);
+  next();
+});
 app.use(cors({
-  origin: function (origin, callback) {
-    if (!origin) return callback(null, true);
-    
-    // Allow localhost, local network testing, and Vercel domains
-    if (
-      origin.match(/^http:\/\/(?:[a-zA-Z0-9-]+\.)?(localhost|192\.168\.1\.7|192\.168\.1\.7\.nip\.io)(:\d+)?$/) ||
-      origin.endsWith('.vercel.app') ||
-      origin.includes('amatak')
-    ) {
-      return callback(null, true);
-    }
-    
-    return callback(new Error('Not allowed by CORS'), false);
-  },
+  origin: (origin,cb) => cb(null,allowedOrigin(origin)),
   credentials: true,
 }));
 
@@ -83,21 +87,19 @@ app.use(express.json({
   },
 }));
 
-// Data Sanitization against NoSQL query injection
-app.use(mongoSanitize);
+// Reject database operator-like keys in request input.
+app.use(dbOperatorSanitize);
 
 // Data Sanitization against XSS
 app.use(xssSanitize);
-
-// Prevent HTTP Parameter Pollution
-// Disabled due to Express 5 compatibility issues
-// app.use(hpp());
 
 // Serve static uploads folder
 const __dirname = path.resolve();
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Routes
+app.use('/api/upload',rateLimit({windowMs:60000,limit:30}));
+app.use('/api/users/profile',rateLimit({windowMs:900000,limit:20}));
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/superadmin/plans', planRoutes);
@@ -117,6 +119,13 @@ app.use('/api/payments', paymentRoutes);
 
 app.get('/', (req, res) => {
   res.send('Amatak API is running...');
+});
+
+app.use((error,req,res,next) => {
+  if (res.headersSent) return next(error);
+  const status = error.code === 'LIMIT_FILE_SIZE' ? 413 :
+    error.name === 'MulterError' ? 400 : [400,413,415].includes(error.status) ? error.status : 500;
+  res.status(status).json({message:status === 413 ? 'Upload or request too large' : 'Request failed', requestId:req.requestId});
 });
 
 const PORT = process.env.PORT || 5000;

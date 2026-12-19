@@ -1,20 +1,20 @@
 import ProductDetailClient from '@/components/store/ProductDetailClient';
 import { Metadata } from 'next';
 import Link from 'next/link';
+import { getPublicStore } from '@/lib/server/publicStore';
 
 async function getProductPageData(slug: string, productSlug: string) {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
   
   try {
-    const [prodRes, storeRes] = await Promise.all([
+    const [prodRes, store] = await Promise.all([
       fetch(`${apiUrl}/api/products/${productSlug}`, { next: { revalidate: 60 } }),
-      fetch(`${apiUrl}/api/stores/${slug}`, { cache: 'no-store' })
+      getPublicStore(slug),
     ]);
-    
-    if (!prodRes.ok || !storeRes.ok) return null;
-    
+
+    if (!prodRes.ok || !store) return null;
+
     const product = await prodRes.json();
-    const store = await storeRes.json();
     
     let relatedProducts = [];
     const categoryId = product.category?._id ?? product.category;

@@ -1,395 +1,378 @@
-import { useTranslations, useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
+import {
+  ArrowRight,
+  BarChart3,
+  Box,
+  Check,
+  CreditCard,
+  Layers3,
+  LockKeyhole,
+  PackageCheck,
+  ShoppingBag,
+  Store,
+  Users,
+} from 'lucide-react';
 import { FadeIn } from '@/components/ui/FadeIn';
 import { Navbar } from '@/components/ui/Navbar';
 import PricingSection from '@/components/ui/PricingSection';
 import FAQSection from '@/components/ui/FAQSection';
 import ContactForm from '@/components/ui/ContactForm';
-import { Building2, ShieldCheck, CreditCard, ArrowRight } from 'lucide-react';
+
+const DashboardPreview = ({ isKm }: { isKm: boolean }) => (
+  <div className="relative mx-auto w-full max-w-5xl">
+    <div className="absolute -inset-12 -z-10 rounded-full bg-[#e84c3d]/10 blur-3xl" />
+    <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_32px_90px_-35px_rgba(15,23,42,0.35)] dark:border-white/10 dark:bg-[#111318]">
+      <div className="flex h-12 items-center gap-2 border-b border-slate-200 px-5 dark:border-white/10">
+        <div className="h-2.5 w-2.5 rounded-full bg-rose-400" />
+        <div className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+        <div className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+        <div className="mx-auto h-6 w-40 rounded-md bg-slate-100 dark:bg-white/[0.06]" />
+      </div>
+      <div className="grid min-h-[430px] grid-cols-[68px_1fr] md:grid-cols-[190px_1fr]">
+        <aside className="border-r border-slate-200 bg-slate-50 p-3 md:p-5 dark:border-white/10 dark:bg-white/[0.025]">
+          <img src="/logo/logo-website.png" alt="Amatak" className="mx-auto h-8 w-8 object-contain md:mx-0 md:h-9 md:w-auto" />
+          <div className="mt-8 space-y-3">
+            {[
+              [BarChart3, isKm ? 'ទិដ្ឋភាព' : 'Overview'],
+              [ShoppingBag, isKm ? 'ការបញ្ជាទិញ' : 'Orders'],
+              [PackageCheck, isKm ? 'ផលិតផល' : 'Products'],
+              [Users, isKm ? 'អតិថិជន' : 'Customers'],
+            ].map(([Icon, label], index) => (
+              <div key={String(label)} className={`flex items-center gap-3 rounded-lg px-2 py-2.5 text-xs font-semibold ${index === 0 ? 'bg-[#e84c3d] text-white' : 'text-slate-500 dark:text-slate-400'}`}>
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="hidden md:inline">{label as string}</span>
+              </div>
+            ))}
+          </div>
+        </aside>
+        <main className="p-4 md:p-7">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="h-3 w-20 rounded bg-slate-200 dark:bg-white/10" />
+              <div className="mt-3 h-6 w-36 rounded bg-slate-900/90 dark:bg-white/90" />
+            </div>
+            <div className="h-9 w-9 rounded-full bg-slate-100 ring-4 ring-slate-50 dark:bg-white/10 dark:ring-white/[0.03]" />
+          </div>
+          <div className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[
+              [isKm ? 'ចំណូល' : 'Revenue', '$12,840', '+18.2%', BarChart3],
+              [isKm ? 'ការបញ្ជាទិញ' : 'Orders', '384', '+12.4%', ShoppingBag],
+              [isKm ? 'ផលិតផល' : 'Products', '126', '+8', Box],
+              [isKm ? 'អតិថិជន' : 'Customers', '2,180', '+22%', Users],
+            ].map(([label, value, change, Icon]) => (
+              <div key={String(label)} className="rounded-xl border border-slate-200 p-3 md:p-4 dark:border-white/10">
+                <div className="flex items-center justify-between">
+                  <span className="truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">{label as string}</span>
+                  <Icon className="h-4 w-4 text-[#e84c3d]" />
+                </div>
+                <div className="mt-3 text-lg font-bold text-slate-900 md:text-xl dark:text-white">{value as string}</div>
+                <div className="mt-1 text-[10px] font-semibold text-emerald-600">{change as string}</div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+            <div className="rounded-xl border border-slate-200 p-4 dark:border-white/10">
+              <div className="h-3 w-28 rounded bg-slate-200 dark:bg-white/10" />
+              <div className="mt-5 flex h-28 items-end gap-2">
+                {[35, 52, 43, 68, 58, 82, 74, 92, 78, 100].map((height, index) => (
+                  <div key={index} className="flex-1 rounded-t-sm bg-[#e84c3d]/80" style={{ height: `${height}%`, opacity: 0.45 + index * 0.05 }} />
+                ))}
+              </div>
+            </div>
+            <div className="hidden rounded-xl border border-slate-200 p-4 lg:block dark:border-white/10">
+              <div className="h-3 w-24 rounded bg-slate-200 dark:bg-white/10" />
+              <div className="mx-auto mt-5 aspect-square w-28 rounded-full border-[18px] border-[#e84c3d]/85 border-r-slate-100 dark:border-r-white/10" />
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+);
+
+const StorefrontPhoneDemo = ({ isKm }: { isKm: boolean }) => (
+  <div className="relative mx-auto w-[230px] max-w-[78vw] rounded-[42px] border-[8px] border-slate-950 bg-slate-950 p-[3px] shadow-[0_38px_90px_-28px_rgba(15,23,42,0.72)] sm:w-[270px]">
+    <div className="pointer-events-none absolute inset-y-16 -left-[10px] h-16 w-[3px] rounded-l-full bg-slate-800" />
+    <div className="pointer-events-none absolute inset-y-28 -right-[10px] h-20 w-[3px] rounded-r-full bg-slate-800" />
+    <div className="absolute left-1/2 top-[9px] z-20 flex h-[22px] w-[94px] -translate-x-1/2 items-center justify-end rounded-full bg-slate-950 px-2.5">
+      <div className="h-1.5 w-1.5 rounded-full bg-slate-700 ring-1 ring-slate-600" />
+    </div>
+    <div className="overflow-hidden rounded-[32px] bg-white">
+      <div className="flex h-9 items-end justify-between px-5 pb-1.5 text-[8px] font-bold text-slate-950">
+        <span>9:41</span>
+        <div className="flex items-center gap-1">
+          <div className="h-1.5 w-3 rounded-sm border border-slate-950" />
+          <div className="h-2 w-2 rounded-full border border-slate-950" />
+        </div>
+      </div>
+      <div className="px-3 pb-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-[8px] font-semibold text-slate-400">{isKm ? 'សូមស្វាគមន៍មកកាន់' : 'Welcome to'}</div>
+            <div className="mt-0.5 text-xs font-bold text-slate-900">Amatak Store</div>
+          </div>
+          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100">
+            <ShoppingBag className="h-3.5 w-3.5 text-slate-700" />
+          </div>
+        </div>
+        <div className="mt-3 overflow-hidden rounded-xl bg-gradient-to-br from-slate-900 to-slate-700 p-3 text-white">
+          <div className="text-[8px] font-semibold text-white/70">{isKm ? 'ថ្មី' : 'New collection'}</div>
+          <div className="mt-1 text-sm font-bold leading-4">{isKm ? 'រចនាប័ទ្មសម្រាប់ថ្ងៃនេះ' : 'Style for every day'}</div>
+          <div className="mt-3 h-5 w-16 rounded-md bg-white text-center text-[8px] font-bold leading-5 text-slate-900">
+            {isKm ? 'ទិញឥឡូវ' : 'Shop now'}
+          </div>
+        </div>
+        <div className="mt-3 flex gap-2">
+          {['All', 'New', 'Sale'].map((tab, index) => (
+            <div key={tab} className={`rounded-full px-2.5 py-1 text-[8px] font-bold ${index === 0 ? 'bg-[#e84c3d] text-white' : 'bg-slate-100 text-slate-500'}`}>
+              {tab}
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {[
+            ['bg-[#ddd7ce]', '$48'],
+            ['bg-[#b9c4ca]', '$36'],
+          ].map(([color, price], index) => (
+            <div key={price} className="overflow-hidden rounded-lg border border-slate-100">
+              <div className={`h-[92px] sm:h-[108px] ${color}`} />
+              <div className="p-2">
+                <div className="h-2 w-16 rounded bg-slate-200" />
+                <div className="mt-1.5 text-[9px] font-bold text-slate-900">{price}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 flex items-center justify-around border-t border-slate-100 pt-2 text-slate-400">
+          <Store className="h-3.5 w-3.5 text-[#e84c3d]" />
+          <Box className="h-3.5 w-3.5" />
+          <ShoppingBag className="h-3.5 w-3.5" />
+          <Users className="h-3.5 w-3.5" />
+        </div>
+      </div>
+      <div className="mx-auto mb-1.5 h-1 w-24 rounded-full bg-slate-950/80" />
+    </div>
+  </div>
+);
 
 export default function Index() {
   const t = useTranslations('Index');
-
   const locale = useLocale();
   const isKm = locale === 'km';
 
+  const features = [
+    {
+      icon: Store,
+      title: isKm ? 'ហាងរបស់អ្នកក្នុងរយៈពេលតែមួយ' : 'Your storefront, ready to sell',
+      text: isKm ? 'បង្កើតទំព័រផលិតផល និងម៉ាកហាងរបស់អ្នកដោយមិនចាំបាច់សរសេរកូដ។' : 'Create a polished storefront and product catalog without technical work.',
+    },
+    {
+      icon: PackageCheck,
+      title: isKm ? 'ស្តុក និងការបញ្ជាទិញច្បាស់លាស់' : 'Clear inventory and orders',
+      text: isKm ? 'គ្រប់គ្រងស្តុក ការបញ្ជាទិញ និងអតិថិជននៅកន្លែងតែមួយ។' : 'Manage stock, fulfillment, and customers from one focused workspace.',
+    },
+    {
+      icon: CreditCard,
+      title: isKm ? 'ទូទាត់ក្នុងស្រុកបានភ្លាមៗ' : 'Payments built for Cambodia',
+      text: isKm ? 'ភ្ជាប់ KHQR និង Bakong ដើម្បីធ្វើឱ្យការទូទាត់មានភាពរលូន។' : 'Accept local payments through KHQR and Bakong with automatic order updates.',
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#0a0a0a] text-gray-900 dark:text-gray-100 transition-colors duration-300">
+    <div className="min-h-screen overflow-hidden bg-white text-slate-950 dark:bg-[#090a0c] dark:text-white">
       <Navbar />
 
-      {/* Hero Section */}
-      <section className="relative flex flex-col items-center justify-center overflow-hidden min-h-screen pt-20">
-        {/* Dynamic Background with Professional Gradient Mask */}
-        <div className="absolute inset-0 z-0 overflow-hidden bg-white dark:bg-[#050505] pointer-events-none">
-          <video
-            autoPlay
-            muted
-            loop
-            playsInline
-            className="absolute inset-0 w-full h-full object-cover opacity-60 dark:opacity-30 pointer-events-none"
-          >
-            <source src="/video/ecommerce.mp4" type="video/mp4" />
-          </video>
-          {/* Radial Gradient for Focus */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-white/30 via-white/80 to-white dark:from-black/30 dark:via-[#050505]/90 dark:to-[#050505]"></div>
-          {/* Ambient Top Glow */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-[400px] bg-[#E84C3D]/10 dark:bg-[#E84C3D]/5 blur-[100px] rounded-full pointer-events-none"></div>
-        </div>
-
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full w-full relative z-10 flex flex-col items-center justify-center">
-          <FadeIn delay={0.1}>
-            <div className="text-center mb-8 max-w-5xl mx-auto">
-
-
-              <h1 className="text-[2.5rem] sm:text-5xl md:text-6xl lg:text-[72px] font-black tracking-[-0.02em] text-gray-900 dark:text-white leading-[1.05] mb-8">
-                {isKm
-                  ? "ដំណើរការអាជីវកម្មអនឡាញរបស់អ្នក "
-                  : "Run your entire online business "}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#E84C3D] to-orange-500">
-                  {isKm ? "ប្រកបដោយភាពឆ្លាតវៃ" : "smartly"}
-                </span>
-              </h1>
-              <p className="text-xl sm:text-2xl text-gray-600 dark:text-gray-300 leading-relaxed max-w-3xl mx-auto font-medium tracking-tight">
-                {isKm
-                  ? "គ្រប់គ្រងការលក់ ស្តុកទំនិញ និងអតិថិជនពីគ្រប់ទីកន្លែង ដោយមិនចាំបាច់មានជំនាញបច្ចេកទេស។"
-                  : "Manage sales, inventory, and customers from anywhere with zero technical skills required."}
-              </p>
-            </div>
-          </FadeIn>
-
-          <FadeIn delay={0.2}>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center mt-6">
-              <Link href="/register" className="group inline-flex items-center justify-center gap-2 px-6 py-2 text-base font-bold bg-[#E84C3D] text-white rounded-full hover:bg-red-600 hover:-translate-y-0.5 transition-all duration-300 shadow-[0_0_20px_rgba(232,76,61,0.3)] hover:shadow-[0_0_30px_rgba(232,76,61,0.5)]">
-                {isKm ? "ចាប់ផ្តើមប្រើប្រាស់ឥតគិតថ្លៃ" : "Start Using for Free"}
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-              </Link>
-              <a href="#demo" className="inline-flex items-center justify-center gap-2 px-6 py-2 text-base font-bold bg-white/50 dark:bg-gray-900/50 backdrop-blur-md border border-gray-200 dark:border-gray-800 text-gray-900 dark:text-white rounded-full hover:bg-white dark:hover:bg-gray-800 hover:-translate-y-0.5 transition-all duration-300 shadow-sm hover:shadow-md">
-                {isKm ? "ស្វែងយល់បន្ថែម" : "Learn More"}
-              </a>
-            </div>
-          </FadeIn>
-        </div>
-      </section>
-
-      {/* Product Showcase - Unique Overlapping Layout */}
-      <section className="relative z-10 pb-20 px-4 sm:px-6 lg:px-8 max-w-[1400px] mx-auto pt-16">
-        <FadeIn delay={0.3} zoom={true}>
-          <div className="relative w-full aspect-[16/9] lg:aspect-[21/9] rounded-3xl bg-gray-900 dark:bg-black shadow-[0_20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.4)] border border-gray-800/80 flex items-center justify-center overflow-hidden group">
-
-            <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=2000&q=80" alt="Dashboard Mockup" className="absolute inset-0 w-full h-full object-cover opacity-50 group-hover:opacity-70 transition-opacity duration-700" />
-            <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/20 to-transparent dark:from-black dark:via-black/20"></div>
-
-            {/* Ambient glow inside the mockup */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 bg-[#E84C3D]/20 blur-[120px] rounded-full"></div>
-
-            <div className="relative z-10 text-center">
-              <div className="w-20 h-20 bg-gray-800/80 backdrop-blur-md rounded-2xl mx-auto mb-6 flex items-center justify-center border border-gray-700/50 group-hover:scale-110 transition-transform duration-500 shadow-[0_0_30px_rgba(232,76,61,0.2)]">
-                <img src="/logo/logo-website.png" alt="Amatak" className="w-12 h-12 object-contain" />
-              </div>
-            </div>
-
-            {/* Overlapping Mobile Mockup */}
-            <div className="absolute -bottom-10 -right-10 lg:bottom-10 lg:right-20 w-[200px] lg:w-[280px] aspect-[9/19] bg-gray-950 rounded-[2.5rem] border-[8px] border-gray-800 shadow-2xl flex flex-col overflow-hidden group-hover:-translate-y-4 transition-transform duration-500">
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-1/2 h-5 bg-gray-800 rounded-b-xl z-10"></div>
-              <img src="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=600&q=80" alt="Mobile Storefront" className="w-full h-full object-cover opacity-80" />
-              <div className="absolute bottom-0 w-full p-4 bg-gradient-to-t from-black to-transparent">
-                <span className="text-white text-sm font-bold bg-[#E84C3D] px-3 py-1 rounded-full">{isKm ? "ទិញឥឡូវនេះ" : "Buy Now"}</span>
-              </div>
-            </div>
-
-            {/* Floating Stats Card */}
-            <div className="absolute top-10 lg:top-20 -left-10 lg:left-20 bg-white/10 backdrop-blur-md border border-white/20 p-6 rounded-2xl shadow-2xl hidden md:flex flex-col gap-2 group-hover:translate-y-4 transition-transform duration-500">
-              <span className="text-gray-300 text-sm">{isKm ? "ចំណូលថ្ងៃនេះ" : "Today's Revenue"}</span>
-              <span className="text-3xl font-bold text-white">$1,240.00</span>
-              <span className="text-[#00C853] text-sm font-medium">+15% {isKm ? "កើនឡើង" : "Growth"}</span>
-            </div>
-
-            {/* Floating Telegram Notification Card */}
-            <div className="absolute bottom-10 lg:bottom-20 -left-10 lg:left-32 bg-white/10 backdrop-blur-md border border-white/20 p-4 rounded-2xl shadow-2xl hidden lg:flex items-center gap-4 group-hover:-translate-y-4 transition-transform duration-500 delay-100">
-              <div className="w-12 h-12 rounded-full bg-[#0088cc] flex items-center justify-center text-white shrink-0 shadow-lg">
-                <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.18-.08-.05-.19-.02-.27 0-.11.03-1.84 1.18-5.18 3.42-.49.33-.94.5-1.35.49-.45-.01-1.32-.26-1.96-.46-.79-.26-1.42-.4-1.37-.84.03-.23.34-.47.93-.72 3.65-1.59 6.09-2.64 7.31-3.15 3.47-1.45 4.19-1.71 4.67-1.72.11 0 .35.03.48.14.11.09.14.22.15.34.01.07.01.16 0 .2z" /></svg>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-white font-bold text-sm">🛍️ New Order Paid!</span>
-                <span className="text-gray-300 text-xs">Total: $45.00 via KHQR</span>
-              </div>
-            </div>
-          </div>
-        </FadeIn>
-
-        {/* Integration Partners Strip */}
-        <FadeIn delay={0.4}>
-          <div className="mt-12 pt-8 border-t border-gray-200 dark:border-gray-800 flex flex-col items-center">
-            <p className="text-sm font-bold text-gray-600 uppercase tracking-widest mb-6 text-center">
-              {isKm ? "ភ្ជាប់ជាមួយនឹងបច្ចេកវិទ្យាល្បីៗ" : "Seamlessly Integrates With"}
-            </p>
-            <div className="flex flex-wrap justify-center items-center gap-8 md:gap-16 transition-all duration-500">
-              <div className="flex items-center gap-2 font-bold text-xl text-[#0088cc]"><svg className="w-8 h-8" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.18-.08-.05-.19-.02-.27 0-.11.03-1.84 1.18-5.18 3.42-.49.33-.94.5-1.35.49-.45-.01-1.32-.26-1.96-.46-.79-.26-1.42-.4-1.37-.84.03-.23.34-.47.93-.72 3.65-1.59 6.09-2.64 7.31-3.15 3.47-1.45 4.19-1.71 4.67-1.72.11 0 .35.03.48.14.11.09.14.22.15.34.01.07.01.16 0 .2z" /></svg> Telegram</div>
-              <div className="flex items-center gap-2 font-bold text-xl text-[#E84C3D]">
-                <img src="/logo/KHQR%20available%20here%20-%20logo%20with%20bg.png" alt="KHQR" className="h-8 object-contain rounded-md" />
-                KHQR
-              </div>
-              <div className="flex items-center gap-2 font-bold text-xl text-[#E82C2A]">
-                <img src="/logo/bakong-logo.jpg" alt="Bakong" className="h-8 w-8 object-cover rounded-full shadow-sm" />
-                Bakong
-              </div>
-            </div>
-          </div>
-        </FadeIn>
-      </section>
-
-      {/* Advanced Features (Services) Bento Grid */}
-      <section id="services" className="py-32 bg-gray-50 dark:bg-[#0a0a0a] relative z-10 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <FadeIn delay={0.1}>
-            <div className="text-center mb-16">
-              <span className="text-[#E84C3D] font-bold tracking-widest uppercase text-sm mb-2 block">
-                {isKm ? "មុខងារពិសេសៗ" : "Powerful Features"}
-              </span>
-              <h2 className="text-4xl md:text-5xl font-bold mb-6 text-gray-900 dark:text-white">
-                {isKm ? "អ្វីគ្រប់យ៉ាងដែលអ្នកត្រូវការ ដើម្បីរីកចម្រើន" : "Everything you need to grow"}
-              </h2>
-              <p className="text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
-                {isKm ? "បំពាក់ដោយបច្ចេកវិទ្យាទំនើប ដើម្បីជួយឱ្យការលក់របស់អ្នកកាន់តែងាយស្រួល និងរហ័ស។" : "Equipped with state-of-the-art technology to make selling easier and faster."}
-              </p>
-            </div>
-          </FadeIn>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 auto-rows-[320px]">
-            {/* Big Bento Box 1 */}
-            <FadeIn delay={0.2} className="md:col-span-2 relative bg-white dark:bg-[#111111] rounded-3xl p-8 md:p-12 overflow-hidden border border-gray-100 dark:border-gray-800/80 shadow-sm group hover:border-gray-300 dark:hover:border-gray-700 transition-colors duration-300">
-              <div className="relative z-10 w-full md:w-2/3">
-                <div className="w-12 h-12 bg-red-50 dark:bg-red-900/20 rounded-xl flex items-center justify-center mb-6 text-[#E84C3D] ring-1 ring-red-100 dark:ring-red-900/30">
-                  <CreditCard className="w-6 h-6" />
-                </div>
-                <h3 className="text-3xl font-extrabold tracking-tight mb-4 text-gray-900 dark:text-white">
-                  {isKm ? "ការទូទាត់រហ័សតាម KHQR" : "Instant KHQR Payments"}
-                </h3>
-                <p className="text-lg text-gray-600 dark:text-gray-300 leading-relaxed font-medium">
-                  {isKm ? "លែងបារម្ភរឿងផ្ទៀងផ្ទាត់វិក្កយបត្រ! ប្រព័ន្ធរបស់យើងភ្ជាប់ជាមួយ Bakong KHQR ដោយផ្ទាល់ អតិថិជនស្កេនទូទាត់ភ្លាម វិក្កយបត្រនឹងបញ្ជាក់ដោយស្វ័យប្រវត្តិ។" : "Stop manually verifying receipts! Our system integrates directly with Bakong KHQR. Customers scan, pay, and the order is instantly verified."}
+      <main>
+        <section className="relative pt-32 sm:pt-36">
+          <div className="absolute inset-x-0 top-0 h-[650px] bg-[radial-gradient(circle_at_50%_0%,rgba(232,76,61,0.10),transparent_58%)]" />
+          <div className="relative mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
+            <FadeIn>
+              <div className="mx-auto max-w-4xl text-center">
+                <h1 className="text-balance text-[44px] font-bold leading-[0.98] tracking-[-0.045em] sm:text-6xl lg:text-[76px]">
+                  {isKm ? 'បង្កើត ហាង លក់ និងកសាងអាជីវកម្មតែម្តង' : 'Build, sell, and grow'}
+                  <span className="block text-[#e84c3d]">{isKm ? 'នៅក្នុងប្រព័ន្ធតែមួយ' : 'from one workspace.'}</span>
+                </h1>
+                <p className="mx-auto mt-7 max-w-2xl text-lg leading-8 text-slate-600 sm:text-xl dark:text-slate-300">
+                  {isKm
+                    ? 'Amatak ជួយអ្នកលក់គ្រប់គ្រងហាង ផលិតផល ស្តុក ការបញ្ជាទិញ និងការទូទាត់ដោយងាយស្រួល។'
+                    : 'Amatak gives merchants a professional storefront and one simple place to manage products, inventory, orders, customers, and payments.'}
                 </p>
-              </div>
-              <img loading="lazy" src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=600&q=70" alt="Payment" className="absolute -right-20 -bottom-20 w-[400px] h-[400px] object-cover rounded-full opacity-10 group-hover:opacity-20 transition-opacity duration-700 pointer-events-none" />
-            </FadeIn>
-
-            {/* Small Bento Box 1 */}
-            <FadeIn delay={0.3} className="relative bg-[#E84C3D] rounded-3xl p-8 md:p-10 overflow-hidden shadow-[0_10px_30px_rgba(232,76,61,0.2)] group text-white">
-              <div className="relative z-10">
-                <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center mb-6 backdrop-blur-md ring-1 ring-white/30">
-                  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.18-.08-.05-.19-.02-.27 0-.11.03-1.84 1.18-5.18 3.42-.49.33-.94.5-1.35.49-.45-.01-1.32-.26-1.96-.46-.79-.26-1.42-.4-1.37-.84.03-.23.34-.47.93-.72 3.65-1.59 6.09-2.64 7.31-3.15 3.47-1.45 4.19-1.71 4.67-1.72.11 0 .35.03.48.14.11.09.14.22.15.34.01.07.01.16 0 .2z" /></svg>
+                <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                  <Link href="/register" className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#e84c3d] px-6 text-sm font-bold text-white shadow-[0_12px_30px_-12px_rgba(232,76,61,0.8)] transition hover:-translate-y-0.5 hover:bg-[#d94335] sm:w-auto">
+                    {isKm ? 'ចាប់ផ្តើមប្រើប្រាស់' : 'Start for free'}
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <a href="#platform" className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-6 text-sm font-bold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 sm:w-auto dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:bg-white/[0.08]">
+                    {isKm ? 'មើលប្រព័ន្ធរបស់យើង' : 'Explore the platform'}
+                  </a>
                 </div>
-                <h3 className="text-2xl font-extrabold tracking-tight mb-3">{isKm ? "Telegram Bot" : "Telegram Bot"}</h3>
-                <p className="text-white/80 leading-relaxed font-medium">
-                  {isKm ? "ទទួលការជូនដំណឹងរាល់ពេលមានការបញ្ជាទិញថ្មី ចូលទៅកាន់គ្រុប Telegram របស់អ្នកភ្លាមៗ។" : "Get instant notifications for every new order directly to your merchant Telegram group."}
-                </p>
-              </div>
-              <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-white/20 rounded-full blur-3xl pointer-events-none"></div>
-            </FadeIn>
-
-            {/* Small Bento Box 2 */}
-            <FadeIn delay={0.4} className="relative bg-gray-900 dark:bg-black rounded-3xl p-8 md:p-10 overflow-hidden shadow-lg group border border-gray-800 text-white hover:border-gray-700 transition-colors duration-300">
-              <div className="relative z-10">
-                <div className="w-12 h-12 bg-gray-800/80 rounded-xl flex items-center justify-center mb-6 ring-1 ring-gray-700">
-                  <ShieldCheck className="w-6 h-6 text-[#00C853]" />
-                </div>
-                <h3 className="text-2xl font-extrabold tracking-tight mb-3">{isKm ? "សុវត្ថិភាពទិន្នន័យ" : "Secure Data"}</h3>
-                <p className="text-gray-400 leading-relaxed font-medium">
-                  {isKm ? "ទិន្នន័យអាជីវកម្ម និងអតិថិជនរបស់អ្នកត្រូវបានរក្សាទុកដោយសុវត្ថិភាពបំផុតនៅលើ Cloud។" : "Your business and customer data are secured with enterprise-grade cloud encryption."}
-                </p>
               </div>
             </FadeIn>
 
-            {/* Big Bento Box 2 */}
-            <FadeIn delay={0.5} className="md:col-span-2 relative bg-white dark:bg-[#111111] rounded-3xl p-8 md:p-12 overflow-hidden border border-gray-100 dark:border-gray-800/80 shadow-sm group hover:border-gray-300 dark:hover:border-gray-700 transition-colors duration-300">
-              <div className="relative z-10 w-full md:w-2/3">
-                <div className="w-12 h-12 bg-red-50 dark:bg-red-900/20 rounded-xl flex items-center justify-center mb-6 text-[#E84C3D] ring-1 ring-red-100 dark:ring-red-900/30">
-                  <Building2 className="w-6 h-6" />
-                </div>
-                <h3 className="text-3xl font-extrabold tracking-tight mb-4 text-gray-900 dark:text-white">
-                  {isKm ? "ប្រព័ន្ធគ្រប់គ្រងការបញ្ជាទិញ & ស្តុក" : "Order & Inventory Management"}
-                </h3>
-                <p className="text-lg text-gray-600 dark:text-gray-300 leading-relaxed font-medium">
-                  {isKm ? "តាមដានរាល់ការបញ្ជាទិញ និងកាត់ស្តុកដោយស្វ័យប្រវត្តិ។ អ្វីគ្រប់យ៉ាងដំណើរការស៊ីសង្វាក់គ្នានៅក្នុងប្រព័ន្ធតែមួយ ដើម្បីជួយឱ្យអ្នកលក់បានកាន់តែច្រើន។" : "Track all your orders and sync your inventory automatically. Everything works seamlessly in one platform to help you sell more."}
-                </p>
-              </div>
-              <img loading="lazy" src="https://images.unsplash.com/photo-1556740749-887f6717d7e4?auto=format&fit=crop&w=600&q=70" alt="POS System" className="absolute -right-20 -top-20 w-[450px] h-[450px] object-cover rounded-full opacity-10 group-hover:opacity-20 transition-opacity duration-700 pointer-events-none" />
-            </FadeIn>
-          </div>
-        </div>
-      </section>
-
-      {/* About Section - Story & Stats Layout */}
-      <section id="about" className="py-32 bg-white dark:bg-[#050505] relative z-10 border-t border-gray-100 dark:border-gray-900 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
-
-            {/* Images Grid */}
-            <FadeIn delay={0.2} className="relative" zoom={true}>
-              <div className="grid grid-cols-2 gap-4">
-                <img loading="lazy" src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=70" alt="Team" className="rounded-[2rem] w-full h-[320px] object-cover mt-12 shadow-[0_20px_50px_rgba(0,0,0,0.1)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-gray-100 dark:border-gray-800" />
-                <img loading="lazy" src="https://images.unsplash.com/photo-1600880292203-757bb62b4baf?auto=format&fit=crop&w=600&q=70" alt="Office" className="rounded-[2rem] w-full h-[320px] object-cover shadow-[0_20px_50px_rgba(0,0,0,0.1)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] border border-gray-100 dark:border-gray-800" />
-              </div>
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-[#E84C3D]/5 blur-[120px] rounded-full pointer-events-none -z-10"></div>
+            <FadeIn delay={0.12} className="mt-16 sm:mt-20">
+              <DashboardPreview isKm={isKm} />
             </FadeIn>
 
-            {/* Content */}
-            <FadeIn delay={0.3}>
-              <span className="text-[#E84C3D] font-bold tracking-widest uppercase text-sm mb-4 block">
-                {isKm ? "អំពីពួកយើង" : "About Us"}
-              </span>
-              <h2 className="text-4xl md:text-5xl font-black mb-8 text-gray-900 dark:text-white leading-[1.1] tracking-tight">
-                {isKm ? "បេសកកម្មរបស់យើងគឺ ជួយអ្នកឱ្យជោគជ័យ" : "Our mission is to help your business thrive"}
-              </h2>
-              <p className="text-xl text-gray-600 dark:text-gray-300 mb-8 leading-relaxed font-medium">
-                {isKm
-                  ? "Amatak ត្រូវបានបង្កើតឡើងក្នុងគោលបំណងដោះស្រាយបញ្ហាស្មុគស្មាញរបស់អ្នកលក់អនឡាញនៅកម្ពុជា។ យើងផ្តោតសំខាន់លើការបង្កើតបច្ចេកវិទ្យាដែលងាយស្រួលប្រើ ប៉ុន្តែមានប្រសិទ្ធភាពខ្ពស់ ក្នុងការគ្រប់គ្រងអាជីវកម្មទាំងមូលក្នុងប្រព័ន្ធតែមួយ។"
-                  : "Amatak was built to solve the complex challenges faced by online sellers. We focus on building technology that is extremely easy to use, yet incredibly powerful for managing your entire business ecosystem in one place."}
-              </p>
-
-              <div className="grid grid-cols-2 gap-8 mt-12 pt-12 border-t border-gray-100 dark:border-gray-800">
+            <FadeIn delay={0.18} className="mt-20">
+              <div className="grid items-center gap-10 overflow-hidden rounded-[32px] border border-slate-200 bg-slate-50 px-5 py-12 sm:px-8 lg:grid-cols-[1fr_0.8fr] lg:px-14 dark:border-white/10 dark:bg-white/[0.025]">
                 <div>
-                  <h4 className="text-4xl font-black text-gray-900 dark:text-white mb-2">99.9%</h4>
-                  <p className="text-gray-600 font-medium">{isKm ? "ប្រព័ន្ធដំណើរការមិនរអាក់រអួល" : "System Uptime Guaranteed"}</p>
+                  <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#e84c3d]">
+                    {isKm ? 'មើលដោយឃើញតាមទូរស័ព្ទ' : 'See it on mobile'}
+                  </p>
+                  <h2 className="mt-4 max-w-xl text-3xl font-bold tracking-tight sm:text-5xl">
+                    {isKm ? 'ហាងរបស់អ្នកមើលល្អនៅលើទូរស័ព្ទ' : 'A storefront that feels native on every phone'}
+                  </h2>
+                  <p className="mt-5 max-w-xl text-lg leading-8 text-slate-600 dark:text-slate-300">
+                    {isKm
+                      ? 'អតិថិជនរុករក ផលិតផល និងបញ្ជាទិញបានយ៉ាងងាយស្រួលពីទូរស័ព្ទរបស់ពួកគេ។'
+                      : 'Customers can browse products, view details, and complete purchases comfortably from their phone.'}
+                  </p>
+                  <div className="mt-7 flex flex-wrap gap-3">
+                    {(isKm ? ['ការរុករករហ័ស', 'ទិញងាយ', 'សមស្របទូរស័ព្ទ'] : ['Fast browsing', 'Simple checkout', 'Mobile-first']).map((item) => (
+                      <span key={item} className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200">
+                        {item}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                <div>
-                  <h4 className="text-4xl font-black text-[#E84C3D] mb-2">24/7</h4>
-                  <p className="text-gray-600 font-medium">{isKm ? "សេវាកម្មជួយគាំទ្រជានិច្ច" : "Dedicated Support Availability"}</p>
+                <div className="flex min-w-0 justify-center pb-2 lg:justify-end">
+                  <StorefrontPhoneDemo isKm={isKm} />
                 </div>
               </div>
             </FadeIn>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Pricing Section */}
-      <PricingSection isKm={isKm} />
+        <section className="mx-auto max-w-7xl px-5 py-24 sm:px-6 lg:px-8">
+          <div className="grid gap-4 border-y border-slate-200 py-7 sm:grid-cols-3 dark:border-white/10">
+            {[
+              [isKm ? 'ហាង និងផ្ទាំងគ្រប់គ្រង' : 'Storefront + admin', <Store className="h-5 w-5" />],
+              [isKm ? 'KHQR និង Bakong' : 'KHQR + Bakong', <CreditCard className="h-5 w-5" />],
+              [isKm ? 'Telegram ការជូនដំណឹង' : 'Telegram notifications', <Layers3 className="h-5 w-5" />],
+            ].map(([label, icon]) => (
+              <div key={String(label)} className="flex items-center justify-center gap-3 text-sm font-bold text-slate-700 dark:text-slate-200">
+                <span className="text-[#e84c3d]">{icon}</span>
+                {label as string}
+              </div>
+            ))}
+          </div>
+        </section>
 
-      {/* FAQ Section */}
-      <FAQSection isKm={isKm} />
-
-      {/* Clean & Professional Contact Section */}
-      <section id="contact" className="py-24 bg-white dark:bg-[#050505] relative z-10 border-t border-gray-100 dark:border-gray-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-16">
-
-            {/* Contact Information */}
-            <FadeIn delay={0.1}>
-              <span className="text-[#E84C3D] font-bold tracking-widest uppercase text-sm mb-4 block">
-                {isKm ? "ទំនាក់ទំនង" : "Contact Us"}
-              </span>
-              <h2 className="text-4xl md:text-5xl font-extrabold mb-6 text-gray-900 dark:text-white leading-tight">
-                {isKm ? "តើមានអ្វីឱ្យយើងជួយអ្នក?" : "How can we help you?"}
-              </h2>
-              <p className="text-lg text-gray-600 dark:text-gray-300 mb-12 leading-relaxed">
-                {isKm
-                  ? "ពួកយើងរង់ចាំជានិច្ចក្នុងការឆ្លើយតបរាល់ចម្ងល់របស់អ្នក។ សូមទាក់ទងមកកាន់ក្រុមការងារយើងតាមរយៈព័ត៌មានខាងក្រោម។"
-                  : "We're here to help and answer any question you might have. We look forward to hearing from you."}
-              </p>
-
-              <div className="space-y-8">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-red-50 dark:bg-red-900/20 rounded-xl flex items-center justify-center shrink-0 text-[#E84C3D]">
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-                  </div>
-                  <div>
-                    <h4 className="text-xl font-bold text-gray-900 dark:text-white mb-1">{isKm ? "អ៊ីមែល" : "Email"}</h4>
-                    <p className="text-gray-600 dark:text-gray-300">support@amatak.com</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-red-50 dark:bg-red-900/20 rounded-xl flex items-center justify-center shrink-0 text-[#E84C3D]">
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
-                  </div>
-                  <div>
-                    <h4 className="text-xl font-bold text-gray-900 dark:text-white mb-1">{isKm ? "លេខទូរស័ព្ទ" : "Phone"}</h4>
-                    <p className="text-gray-600 dark:text-gray-300">096 392 5127</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-red-50 dark:bg-red-900/20 rounded-xl flex items-center justify-center shrink-0 text-[#E84C3D]">
-                    <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.18-.08-.05-.19-.02-.27 0-.11.03-1.84 1.18-5.18 3.42-.49.33-.94.5-1.35.49-.45-.01-1.32-.26-1.96-.46-.79-.26-1.42-.4-1.37-.84.03-.23.34-.47.93-.72 3.65-1.59 6.09-2.64 7.31-3.15 3.47-1.45 4.19-1.71 4.67-1.72.11 0 .35.03.48.14.11.09.14.22.15.34.01.07.01.16 0 .2z" /></svg>
-                  </div>
-                  <div>
-                    <h4 className="text-xl font-bold text-gray-900 dark:text-white mb-1">Telegram</h4>
-                    <a href="https://t.me/Emma_Heang" target="_blank" rel="noopener noreferrer" className="text-gray-600 dark:text-gray-300 hover:text-[#E84C3D] transition-colors">
-                      @Emma_Heang
-                    </a>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-red-50 dark:bg-red-900/20 rounded-xl flex items-center justify-center shrink-0 text-[#E84C3D]">
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.243-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                  </div>
-                  <div>
-                    <h4 className="text-xl font-bold text-gray-900 dark:text-white mb-1">{isKm ? "ទីតាំងទីស្នាក់ការ" : "Office"}</h4>
-                    <p className="text-gray-600 dark:text-gray-300">Phnom Penh, Cambodia</p>
-                  </div>
-                </div>
+        <section id="platform" className="bg-slate-50 py-24 dark:bg-white/[0.025]">
+          <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
+            <FadeIn>
+              <div className="max-w-2xl">
+                <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#e84c3d]">{isKm ? 'មុខងារសំខាន់' : 'Built for daily operations'}</p>
+                <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">
+                  {isKm ? 'អ្វីដែលអ្នកត្រូវការ ដើម្បីលក់បានលឿនជាងមុន' : 'Everything you need to run commerce'}
+                </h2>
               </div>
             </FadeIn>
+            <div className="mt-12 grid gap-5 md:grid-cols-3">
+              {features.map((feature, index) => (
+                <FadeIn key={feature.title} delay={index * 0.08} className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-white/10 dark:bg-[#111318]">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e84c3d]/10 text-[#e84c3d]">
+                    <feature.icon className="h-5 w-5" />
+                  </div>
+                  <h3 className="mt-6 text-xl font-bold">{feature.title}</h3>
+                  <p className="mt-3 leading-7 text-slate-600 dark:text-slate-300">{feature.text}</p>
+                </FadeIn>
+              ))}
+            </div>
+          </div>
+        </section>
 
-            {/* Contact Form Container */}
-            <FadeIn delay={0.2} className="bg-gray-50 dark:bg-[#111111] rounded-[2rem] p-8 md:p-10 border border-gray-100 dark:border-gray-800 shadow-sm">
+        <section id="services" className="py-24">
+          <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
+            <div className="grid items-center gap-14 lg:grid-cols-2">
+              <FadeIn>
+                <div className="rounded-[28px] border border-slate-200 bg-slate-950 p-7 text-white shadow-2xl dark:border-white/10">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-bold text-slate-400">{isKm ? 'របាយការណ៍ថ្ងៃនេះ' : 'Today’s overview'}</p>
+                      <p className="mt-2 text-3xl font-bold">$2,480</p>
+                    </div>
+                    <BarChart3 className="h-8 w-8 text-[#e84c3d]" />
+                  </div>
+                  <div className="mt-10 flex h-44 items-end gap-3">
+                    {[32, 46, 38, 62, 54, 74, 88, 68, 92, 78].map((height, index) => (
+                      <div key={index} className="flex-1 rounded-t-md bg-gradient-to-t from-[#e84c3d]/30 to-[#e84c3d]" style={{ height: `${height}%` }} />
+                    ))}
+                  </div>
+                </div>
+              </FadeIn>
+              <FadeIn delay={0.1}>
+                <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#e84c3d]">{isKm ? 'ទិដ្ឋភាពរបស់អ្នក' : 'One clear view'}</p>
+                <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">{isKm ? 'ទិន្នន័យច្បាស់ សម្រេចចិត្តរហ័ស' : 'Better decisions from clearer data'}</h2>
+                <p className="mt-5 text-lg leading-8 text-slate-600 dark:text-slate-300">
+                  {isKm ? 'តាមដានការលក់ ការបញ្ជាទិញ និងផលិតផលដែលលក់ដាច់ដោយការរបាយការណ៍សាមញ្ញ។' : 'Track sales, orders, and top products with practical reports that help you act quickly.'}
+                </p>
+                <ul className="mt-8 space-y-4">
+                  {(isKm
+                    ? ['របាយការណ៍លក់ និងការបញ្ជាទិញ', 'ការគ្រប់គ្រងស្តុក និងតាមដានផលិតផល', 'ព័ត៌មានអតិថិជននៅកន្លែងតែមួយ']
+                    : ['Sales and order reporting', 'Inventory and product tracking', 'Customer information in one place']
+                  ).map((item) => (
+                    <li key={item} className="flex items-center gap-3 font-semibold">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"><Check className="h-4 w-4" /></span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </FadeIn>
+            </div>
+          </div>
+        </section>
+
+        <section id="about" className="border-y border-slate-200 py-20 dark:border-white/10">
+          <div className="mx-auto grid max-w-7xl gap-10 px-5 sm:px-6 md:grid-cols-3 lg:px-8">
+            {[
+              [Layers3, isKm ? 'តែឆាប់បង្កើត' : 'Launch quickly', isKm ? 'កំណត់ហាង និងផលិតផលដោយរបៀបសាមញ្ញ។' : 'Set up your store and products without custom development.'],
+              [LockKeyhole, isKm ? 'អាជ្ញាសិទ្ធិច្បាស់' : 'Secure by default', isKm ? 'គ្រប់គ្រងការចូល និងទិន្នន័យរបស់ហាងដោយសុវត្ថិភាព។' : 'Protect accounts and business data with controlled access.'],
+              [Users, isKm ? 'សម្រួលការលក់ជាក្រុម' : 'Built for teams', isKm ? 'គាំទ្រអ្នកគ្រប់គ្រងហាង និងអ្នកលក់ច្រើន។' : 'Give teams the tools they need with clear responsibilities.'],
+            ].map(([Icon, title, text]) => (
+              <div key={String(title)} className="text-center">
+                <Icon className="mx-auto h-7 w-7 text-[#e84c3d]" />
+                <h3 className="mt-5 text-lg font-bold">{title as string}</h3>
+                <p className="mt-2 leading-7 text-slate-600 dark:text-slate-300">{text as string}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <PricingSection isKm={isKm} />
+        <FAQSection isKm={isKm} />
+
+        <section id="contact" className="bg-slate-50 py-24 dark:bg-white/[0.025]">
+          <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:px-8">
+            <FadeIn>
+              <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#e84c3d]">{isKm ? 'ទំនាក់ទំនង' : 'Talk to us'}</p>
+              <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">{isKm ? 'តើយើងអាចជួយអ្វីដែរ?' : 'How can we help?'}</h2>
+              <p className="mt-5 text-lg leading-8 text-slate-600 dark:text-slate-300">
+                {isKm ? 'ទាក់ទងក្រុម Amatak សម្រាប់សំណួរ ការបញ្ចាក់គម្រោង ឬការជួយចាប់ផ្តើម។' : 'Contact the Amatak team for setup help, plan questions, or a quick product walkthrough.'}
+              </p>
+              <div className="mt-8 space-y-3 text-sm font-semibold">
+                <p>support@amatak.com</p>
+                <p>096 392 5127</p>
+                <a href="https://t.me/Emma_Heang" target="_blank" rel="noopener noreferrer" className="inline-block text-[#e84c3d]">@Emma_Heang</a>
+              </div>
+            </FadeIn>
+            <FadeIn delay={0.1} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9 dark:border-white/10 dark:bg-[#111318]">
               <ContactForm isKm={isKm} />
             </FadeIn>
-
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      {/* Ultra-Clean Modern Footer */}
-      <footer className="bg-white dark:bg-[#050505] border-t border-gray-100 dark:border-gray-900 pt-16 pb-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-          <div className="flex flex-col md:flex-row justify-between items-center gap-8 mb-12">
-            {/* Brand */}
-            <div className="flex flex-col items-center md:items-start text-center md:text-left">
-              <Link href="/" className="inline-block hover:opacity-80 transition-opacity mb-4">
-                <img
-                  src="/logo/logo-website.png"
-                  alt="Amatak Logo"
-                  className="h-8 w-auto object-contain"
-                />
-              </Link>
-              <p className="text-sm text-gray-500 dark:text-gray-400 max-w-xs leading-relaxed">
-                {isKm
-                  ? "អមតៈជាវេទិកាលក់ទំនិញតាមអ៊ីនធឺណិតចុងក្រោយរបស់អ្នក។"
-                  : "Amatak, your ultimate online shopping platform."}
-              </p>
-            </div>
-
-            {/* Inline Navigation Links */}
-            <div className="flex flex-wrap justify-center gap-x-8 gap-y-4 text-sm font-bold text-gray-700 dark:text-gray-300">
-              <a href="#about" className="hover:text-[#E84C3D] transition-colors">{isKm ? "អំពីយើង" : "About Us"}</a>
-              <a href="#services" className="hover:text-[#E84C3D] transition-colors">{isKm ? "មុខងារពិសេស" : "Features"}</a>
-              <a href="#pricing" className="hover:text-[#E84C3D] transition-colors">{isKm ? "តម្លៃ" : "Pricing"}</a>
-              <a href="#" className="hover:text-[#E84C3D] transition-colors">{isKm ? "លក្ខខណ្ឌប្រើប្រាស់" : "Terms"}</a>
-              <a href="#" className="hover:text-[#E84C3D] transition-colors">{isKm ? "ឯកជនភាព" : "Privacy"}</a>
-            </div>
+      <footer className="border-t border-slate-200 bg-white dark:border-white/10 dark:bg-[#090a0c]">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-5 py-10 sm:px-6 md:flex-row lg:px-8">
+          <Link href="/" className="opacity-90 hover:opacity-100"><img src="/logo/logo-website.png" alt="Amatak" className="h-9 w-auto" /></Link>
+          <div className="flex flex-wrap justify-center gap-6 text-sm font-semibold text-slate-500 dark:text-slate-400">
+            <a href="#platform" className="hover:text-[#e84c3d]">{isKm ? 'មុខងារ' : 'Platform'}</a>
+            <a href="#pricing" className="hover:text-[#e84c3d]">{isKm ? 'តម្លៃ' : 'Pricing'}</a>
+            <a href="#contact" className="hover:text-[#e84c3d]">{isKm ? 'ទំនាក់ទំនង' : 'Contact'}</a>
           </div>
-
-          <div className="flex flex-col-reverse md:flex-row justify-between items-center gap-6 pt-8 border-t border-gray-100 dark:border-gray-900">
-            {/* Copyright */}
-            <p className="text-gray-400 dark:text-gray-500 text-sm text-center md:text-left font-medium">
-              &copy; {new Date().getFullYear()} Amatak. {isKm ? "រក្សាសិទ្ធិគ្រប់យ៉ាង។" : "All rights reserved."}
-            </p>
-
-            {/* Social Icons (Minimalist) */}
-            <div className="flex items-center gap-5 text-gray-400 dark:text-gray-500">
-              <a href="#" className="hover:text-[#1877F2] transition-colors" aria-label="Facebook">
-                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z" /></svg>
-              </a>
-              <a href="#" className="hover:text-[#0088cc] transition-colors" aria-label="Twitter">
-                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M22.46 6c-.77.35-1.6.58-2.46.69.88-.53 1.56-1.37 1.88-2.38-.83.5-1.75.85-2.72 1.05C18.37 4.5 17.26 4 16 4c-2.35 0-4.27 1.92-4.27 4.29 0 .34.04.67.11.98C8.28 9.09 5.11 7.38 3 4.79c-.37.63-.58 1.37-.58 2.15 0 1.49.75 2.81 1.91 3.56-.71 0-1.37-.2-1.95-.5v.05c0 2.08 1.48 3.82 3.44 4.21a4.22 4.22 0 0 1-1.93.07 4.28 4.28 0 0 0 4 2.98 8.52 8.52 0 0 1-5.33 1.84c-.34 0-.68-.02-1.02-.06C3.44 20.29 5.7 21 8.12 21 16 21 20.33 14.46 20.33 8.79c0-.19 0-.37-.01-.56.84-.6 1.56-1.36 2.14-2.23z" /></svg>
-              </a>
-              <a href="https://t.me/Emma_Heang" target="_blank" rel="noopener noreferrer" className="hover:text-[#0088cc] transition-colors" aria-label="Telegram">
-                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69.01-.03.01-.14-.07-.18-.08-.05-.19-.02-.27 0-.11.03-1.84 1.18-5.18 3.42-.49.33-.94.5-1.35.49-.45-.01-1.32-.26-1.96-.46-.79-.26-1.42-.4-1.37-.84.03-.23.34-.47.93-.72 3.65-1.59 6.09-2.64 7.31-3.15 3.47-1.45 4.19-1.71 4.67-1.72.11 0 .35.03.48.14.11.09.14.22.15.34.01.07.01.16 0 .2z" /></svg>
-              </a>
-            </div>
-          </div>
+          <p className="text-center text-sm text-slate-400 md:text-right">© {new Date().getFullYear()} Amatak.</p>
         </div>
       </footer>
     </div>

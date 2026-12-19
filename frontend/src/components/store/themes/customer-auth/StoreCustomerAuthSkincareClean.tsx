@@ -28,8 +28,8 @@ export default function StoreCustomerAuthSkincareClean({ primaryColor, themeStyl
       const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
       const body = isLogin ? { email, password, role: 'customer' } : { name, email, password, role: 'customer' };
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}${endpoint}`, {
-        method: 'POST',
+      const res = await fetch(endpoint, {
+        method: 'POST', credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
@@ -88,8 +88,8 @@ export default function StoreCustomerAuthSkincareClean({ primaryColor, themeStyl
       }
 
       // LEGACY: Old Telegram widget hash verification flow
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/auth/telegram`, {
-        method: 'POST',
+      const res = await fetch(`/api/auth/telegram`, {
+        method: 'POST', credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(response),
       });

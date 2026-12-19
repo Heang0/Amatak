@@ -4,9 +4,13 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
-    "seed:superadmin": "node seedSuperadmin.js"
+    "test": "node --import ./test/setup.js --import tsx --test test/*.test.js",
+    "start": "tsx src/server.js",
+    "dev": "tsx watch src/server.js",
+    "seed:superadmin": "tsx seedSuperadmin.js",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio"
   },
   "keywords": [],
   "author": "",
@@ -22,21 +26,26 @@
     "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.4",
     "express": "^5.2.1",
-    "express-mongo-sanitize": "^2.2.0",
     "express-rate-limit": "^8.5.2",
     "google-auth-library": "^11.0.2",
     "helmet": "^8.2.0",
     "hpp": "^0.2.3",
     "jsdom": "^30.0.1",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.6.3",
     "multer": "^2.1.1",
     "multer-storage-cloudinary": "^4.0.0",
     "node-telegram-bot-api": "^0.67.0",
+    "otpauth": "^9.6.0",
     "postgres": "^4.3.0",
+    "sharp": "^0.35.6",
     "xss-clean": "^0.1.4"
   },
   "devDependencies": {
-    "drizzle-kit": "^0.31.11"
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/node": "^22.20.8",
+    "drizzle-kit": "^0.31.11",
+    "node": "^22.24.0",
+    "tsx": "^4.23.16",
+    "typescript": "5.9"
   }
 }

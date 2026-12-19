@@ -316,9 +316,9 @@ export default function POSPage() {
   : null;
 
  return (
- <div className="flex h-[calc(100vh-100px)] print:h-auto -mt-6 -mx-6 print:m-0 bg-gray-100 dark:bg-[#080808] print:bg-white">
+ <div className="flex flex-col lg:flex-row lg:h-[calc(100vh-100px)] print:h-auto lg:-mt-6 lg:-mx-6 print:m-0 bg-gray-100 dark:bg-[#080808] print:bg-white">
   {/* LEFT PANEL - PRODUCTS */}
-  <div className="flex-1 flex flex-col p-6 overflow-hidden print:hidden">
+  <div className="flex flex-col min-w-0 lg:flex-1 lg:p-6 overflow-hidden print:hidden">
   <div className="mb-4 flex gap-4 items-center">
    <input 
    type="text"
@@ -332,7 +332,7 @@ export default function POSPage() {
    </div>
   </div>
 
-  <div className="flex-1 overflow-y-auto pr-2 pb-20">
+  <div className="max-h-[50dvh] lg:max-h-none lg:flex-1 overflow-y-auto lg:pr-2 pb-4 lg:pb-20">
    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
    {visibleProducts.map(product => {
     const isOutOfStock = (product.stock ?? 0) <= 0;
@@ -381,7 +381,7 @@ export default function POSPage() {
   </div>
 
   {/* RIGHT PANEL - CART */}
-  <div className="w-[400px] bg-white dark:bg-[#121212] dark:border dark:border-white/10 shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none flex flex-col border-l border-none border-none z-10 print:hidden">
+  <div className="w-full lg:w-[400px] bg-white dark:bg-[#121212] dark:border dark:border-white/10 shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none flex flex-col border-l border-none border-none z-10 print:hidden">
   <div className="p-4 border-b border-none border-none">
    <h2 className="text-xl font-bold text-gray-900 dark:text-white">Current Order</h2>
   </div>

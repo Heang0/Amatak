@@ -16,7 +16,7 @@ const router = express.Router();
 
 router.route('/')
   .get(protect, getStores)
-  .post(protect, createStore);
+  .post(protect, authorize('store_admin','superadmin'), createStore);
 
 router.route('/domain/:domain')
   .get(getStoreSlugByDomain);

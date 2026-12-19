@@ -43,8 +43,14 @@ function CustomGoogleButton({
     if (!credential || loading) return;
     setLoading(true);
     try {
-      const res = await startSocialLogin('google', JSON.stringify({ credential, role }));
-      const data = await res.json().catch(() => null);
+      let res = await startSocialLogin('google', JSON.stringify({ credential, role }));
+      let data = await res.json().catch(() => null);
+      if (res.status === 401 && data?.message === 'Authenticator code required or invalid') {
+        const otp = window.prompt(isKm ? '?????????????????' : 'Authenticator code');
+        if (!otp) return;
+        res = await startSocialLogin('google', JSON.stringify({credential,role,otp}));
+        data = await res.json().catch(() => null);
+      }
       if (!res.ok || !data?.token || data.role !== role) {
         throw new Error(data?.message || (isKm ? 'ការចូលដោយប្រើ Google បានបរាជ័យ' : 'Google login failed'));
       }

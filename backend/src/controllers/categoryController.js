@@ -12,7 +12,7 @@ export const getCategories = async (req, res) => {
     const categories = await Category.find({ storeId: store._id }).sort({ createdAt: -1 });
     res.json(categories);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -22,7 +22,7 @@ export const getCategoriesForStore = async (req, res) => {
     const categories = await Category.find({ storeId: req.params.storeId }).sort({ createdAt: -1 });
     res.json(categories);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -61,6 +61,7 @@ export const createCategory = async (req, res) => {
       }
     }
 
+    if (parentCategory && !await Category.exists({_id:parentCategory,storeId:store._id})) return res.status(400).json({message:'Invalid parent category'});
     const category = new Category({
       name,
       nameKm,
@@ -73,7 +74,7 @@ export const createCategory = async (req, res) => {
     console.log("CATEGORY CREATED SUCCESSFULLY:", createdCategory._id);
     res.status(201).json(createdCategory);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -105,13 +106,14 @@ export const updateCategory = async (req, res) => {
 
     category.name = name;
     if (nameKm !== undefined) category.nameKm = nameKm;
+    if (parentCategory && (parentCategory === category._id || !await Category.exists({_id:parentCategory,storeId:store._id}))) return res.status(400).json({message:'Invalid parent category'});
     if (parentCategory !== undefined) category.parentCategory = parentCategory || null;
     category.slug = newSlug;
     const updatedCategory = await category.save();
     
     res.json(updatedCategory);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -147,6 +149,6 @@ export const deleteCategory = async (req, res) => {
     await category.deleteOne();
     res.json({ message: 'Category removed' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };

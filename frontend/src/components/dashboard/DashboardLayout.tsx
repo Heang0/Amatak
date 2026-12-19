@@ -6,12 +6,13 @@ import { Topbar } from './Topbar';
 import { usePathname } from '@/navigation';
 
 interface DashboardLayoutProps {
+  contentClassName?: string;
   children: React.ReactNode;
   sidebarItems: SidebarItem[];
   title: string;
 }
 
-export function DashboardLayout({ children, sidebarItems, title }: DashboardLayoutProps) {
+export function DashboardLayout({ children, sidebarItems, title, contentClassName = '' }: DashboardLayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [navigatingTo, setNavigatingTo] = useState<string | null>(null);
   const pathname = usePathname();
@@ -57,7 +58,7 @@ export function DashboardLayout({ children, sidebarItems, title }: DashboardLayo
         </div>
         
         <main className="flex-1 overflow-y-auto print:overflow-visible">
-          <div className={`w-full px-6 sm:px-8 py-8 print:p-0 transition-opacity duration-100 ${isNavigating ? 'opacity-60 pointer-events-none' : 'opacity-100'}`}>
+          <div className={`${contentClassName} w-full px-6 sm:px-8 py-8 print:p-0 transition-opacity duration-100 ${isNavigating ? 'opacity-60 pointer-events-none' : 'opacity-100'}`}>
             {children}
           </div>
         </main>

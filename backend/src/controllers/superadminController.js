@@ -10,7 +10,7 @@ export const getAllUsers = async (req, res) => {
     const users = await User.find({}).select('-password').sort({ createdAt: -1 });
     res.json(users);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 // @desc    Get dashboard stats
@@ -36,7 +36,7 @@ export const getDashboardStats = async (req, res) => {
       monthlyRevenue
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -55,7 +55,7 @@ export const toggleStoreStatus = async (req, res) => {
 
     res.json(updatedStore);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -124,7 +124,7 @@ export const updateStoreDomain = async (req, res) => {
     }
     res.json(store);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 

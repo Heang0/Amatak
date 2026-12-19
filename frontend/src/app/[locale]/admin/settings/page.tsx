@@ -4,7 +4,7 @@ import TelegramGroup from './TelegramGroup';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
-import { useBaseDomain } from '@/lib/hooks/useBaseDomain';
+import { useBaseDomain, storeUrl as buildStoreUrl } from '@/lib/hooks/useBaseDomain';
 import { getMyStore } from '@/lib/cache/adminCache';
 import { User, Store as StoreIcon, Palette, CreditCard, Send, Copy, Check, Save, X } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
@@ -75,6 +75,7 @@ export default function AdminSettings() {
  const [profileData, setProfileData] = useState({
  name: user?.name || '',
  password: '',
+ currentPassword: '',
  profilePic: user?.profilePic || ''
  });
 
@@ -126,18 +127,7 @@ export default function AdminSettings() {
  }
  };
 
-  const getStoreUrl = () => {
-    if (!storeData) return '';
-    if (typeof window !== 'undefined') {
-      const origin = window.location.origin;
-      if (origin.includes('vercel.app')) {
-        return `${origin}/store/${storeData.slug}`;
-      }
-    }
-    return baseDomain.includes('vercel.app')
-      ? `https://amatak-kh.vercel.app/store/${storeData.slug}`
-      : `http://${storeData.slug}${baseDomain}`;
-  };
+  const getStoreUrl = () => storeData ? buildStoreUrl(baseDomain, storeData.slug) : '';
 
   const handleCopyUrl = () => {
     if (!storeData) return;
@@ -178,6 +168,10 @@ export default function AdminSettings() {
   const data = await res.json();
   if (res.ok) {
   setSuccessMsg(t('profile_success'));
+  if (profileData.password) {
+    useAuthStore.getState().logout();
+    return;
+  }
   setUser({ ...user, ...data, token: user?.token } as any);
   setProfileUploaded(false);
   setTimeout(() => setSuccessMsg(''), 3000);
@@ -433,7 +427,13 @@ export default function AdminSettings() {
    </div>
 
    <div>
-    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('new_password')}</label>
+    <label className="block text-sm mb-3">
+      {isKm ? '???????????????????????' : 'Current password (for password changes)'}
+      <input type="password" autoComplete="current-password" required={!!profileData.password}
+        className="block w-full mt-2 p-3 border bg-transparent" value={profileData.currentPassword}
+        onChange={e=>setProfileData({...profileData,currentPassword:e.target.value})} />
+    </label>
+    <label className="block text-sm font-medium mb-2">{t('new_password')} (12+)</label>
     <input
     type="password"
     placeholder={t('leave_blank')}

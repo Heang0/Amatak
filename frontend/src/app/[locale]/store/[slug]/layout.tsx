@@ -5,19 +5,14 @@ import CartDrawer from '@/components/store/CartDrawer';
 import StoreSplashScreen from '@/components/store/StoreSplashScreen';
 import { Metadata } from 'next';
 import { cookies } from 'next/headers';
-
-async function getStore(slug: string) {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${slug}`, { cache: 'no-store' });
-  if (!res.ok) return null;
-  return res.json();
-}
+import { getPublicStore } from '@/lib/server/publicStore';
 
 export async function generateMetadata({
   params: { slug, locale }
 }: {
   params: { slug: string; locale: string };
 }): Promise<Metadata> {
-  const store = await getStore(slug);
+  const store = await getPublicStore(slug);
   if (!store) {
     return {
       title: 'Store Not Found',
@@ -62,7 +57,7 @@ export default async function StorefrontLayout({
   children: React.ReactNode;
   params: { slug: string; locale: string };
 }) {
-  const store = await getStore(slug);
+  const store = await getPublicStore(slug);
 
 
   if (!store) {

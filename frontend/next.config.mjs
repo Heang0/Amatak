@@ -10,6 +10,11 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  async rewrites() {
+    // Keep the HttpOnly refresh cookie first-party on Vercel and Render.
+    const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+    return [{source:'/api/auth/:path*',destination:api.replace(/\/$/,'')+'/api/auth/:path*'}];
+  },
   async headers() {
     return [
       {

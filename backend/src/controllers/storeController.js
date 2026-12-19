@@ -1,3 +1,4 @@
+import { sealKey } from '../utils/merchantKeys.js';
 import { randomBytes } from 'node:crypto';
 import Store from '../models/Store.js';
 import Order from '../models/Order.js';
@@ -11,7 +12,7 @@ const sanitizeStorePaymentSettings = (storeDoc) => {
     obj.paymentSettings.hasCutluyApiKey = Boolean(rawKey);
     if (rawKey) {
       obj.paymentSettings.cutluyApiKeyPreview =
-        rawKey.length > 12 ? `${rawKey.slice(0, 8)}...${rawKey.slice(-4)}` : '••••••••';
+        rawKey.startsWith('v1:') ? '********' : rawKey.length > 12 ? `${rawKey.slice(0, 8)}...${rawKey.slice(-4)}` : '••••••••';
     } else {
       obj.paymentSettings.cutluyApiKeyPreview = '';
     }
@@ -38,7 +39,7 @@ const getStores = async (req, res) => {
     }
     res.json(stores.map(sanitizeStorePaymentSettings));
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -83,7 +84,7 @@ const createStore = async (req, res) => {
     const createdStore = await store.save();
     res.status(201).json(createdStore);
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    res.status(400).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -104,7 +105,7 @@ const updatePaymentSettings = async (req, res) => {
       }
 
       // Check if store is on Free plan and restrict payment settings (Superadmin can override)
-      const isFreePlan = store.plan?.planId?.name === 'Free';
+      const isFreePlan = !store.plan?.isActive || !store.plan?.planId?.name || store.plan.planId.name === 'Free' || (store.plan.expiresAt && new Date(store.plan.expiresAt) <= new Date());
       if (req.user.role !== 'superadmin' && (bakongId || cutluyPaymentLink || cutluyApiKey || khpayPaywayLink || khpayMerchantId) && isFreePlan) {
         return res.status(403).json({ message: 'Payment links are only available on Pro and Premium plans.' });
       }
@@ -190,7 +191,7 @@ const updatePaymentSettings = async (req, res) => {
         bakongName: bakongName || existingPaymentSettings.bakongName,
         currency: currency || existingPaymentSettings.currency || 'USD',
         cutluyPaymentLink: normalizedCutluyPaymentLink,
-        cutluyApiKey: normalizedCutluyApiKey,
+        cutluyApiKey: sealKey(normalizedCutluyApiKey,store._id),
         khpayPaywayLink: normalizedKhpayPaywayLink,
         khpayMerchantId: normalizedKhpayMerchantId,
       };
@@ -201,7 +202,7 @@ const updatePaymentSettings = async (req, res) => {
       res.status(404).json({ message: 'Store not found' });
     }
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    res.status(400).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -283,7 +284,7 @@ const updateStore = async (req, res) => {
       res.status(404).json({ message: 'Store not found' });
     }
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    res.status(400).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -301,7 +302,7 @@ const getStoreBySlug = async (req, res) => {
       res.status(404).json({ message: 'Store not found' });
     }
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -318,7 +319,7 @@ const getStoreCustomers = async (req, res) => {
     const customers = await aggregateStoreCustomers(req.params.id);
     res.json(customers);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -334,7 +335,7 @@ const getStoreSlugByDomain = async (req, res) => {
       res.status(404).json({ message: 'Store domain not found' });
     }
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 

@@ -1,5 +1,5 @@
 import User from '../models/User.js';
-import generateToken from '../utils/generateToken.js';
+import { issueSession, validPassword } from '../utils/generateToken.js';
 import crypto from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
 
@@ -33,6 +33,8 @@ const authUser = async (req, res) => {
         }
       }
 
+      const token = await issueSession(req,res,user);
+      if (typeof token !== "string") return;
       res.json({
         _id: user._id,
         name: user.name,
@@ -42,13 +44,13 @@ const authUser = async (req, res) => {
         phone: user.phone,
         address: user.address,
         addresses: user.addresses,
-        token: generateToken(user._id),
+        token,
       });
     } else {
       res.status(401).json({ message: 'Invalid email or password' });
     }
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -57,6 +59,7 @@ const authUser = async (req, res) => {
 // @access  Public (Store Admin registration) / Private (Superadmin creates others)
 const registerUser = async (req, res) => {
   const { name, email, password, role } = req.body;
+  if (!validPassword(password)) return res.status(400).json({message:'Use at least 12 characters and at most 72 bytes'});
   if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
     return res.status(400).json({ message: 'Email and password are required' });
   }
@@ -79,6 +82,8 @@ const registerUser = async (req, res) => {
     });
 
     if (user) {
+      const token = await issueSession(req,res,user);
+      if (typeof token !== "string") return;
       res.status(201).json({
         _id: user._id,
         name: user.name,
@@ -88,13 +93,13 @@ const registerUser = async (req, res) => {
         phone: user.phone,
         address: user.address,
         addresses: user.addresses,
-        token: generateToken(user._id),
+        token,
       });
     } else {
       res.status(400).json({ message: 'Invalid user data' });
     }
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -123,13 +128,13 @@ const telegramLogin = async (req, res) => {
   const secretKey = crypto.createHash('sha256').update(botToken).digest();
   const calculatedHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
 
-  if (calculatedHash !== hash) {
+  if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash) || !crypto.timingSafeEqual(Buffer.from(calculatedHash),Buffer.from(hash))) {
     return res.status(401).json({ message: 'Invalid Telegram authentication' });
   }
 
-  // 2. Check if auth_date is too old (e.g., older than 24 hours)
+  // Accept recent Telegram assertions with limited clock skew.
   const now = Math.floor(Date.now() / 1000);
-  if (now - data.auth_date > 86400) {
+  if (!Number.isSafeInteger(Number(data.auth_date)) || now - data.auth_date > 300 || data.auth_date > now + 30) {
     return res.status(401).json({ message: 'Authentication data expired' });
   }
 
@@ -163,6 +168,8 @@ const telegramLogin = async (req, res) => {
     }
 
     // 5. Return token
+    const token = await issueSession(req,res,user);
+    if (typeof token !== "string") return;
     res.json({
       _id: user._id,
       name: user.name,
@@ -172,10 +179,10 @@ const telegramLogin = async (req, res) => {
       phone: user.phone,
       address: user.address,
       addresses: user.addresses,
-      token: generateToken(user._id),
+      token,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 // @desc    Link Telegram to existing user account
@@ -203,13 +210,13 @@ const linkTelegramAccount = async (req, res) => {
   const secretKey = crypto.createHash('sha256').update(botToken).digest();
   const calculatedHash = crypto.createHmac('sha256', secretKey).update(dataCheckString).digest('hex');
 
-  if (calculatedHash !== hash) {
+  if (typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash) || !crypto.timingSafeEqual(Buffer.from(calculatedHash),Buffer.from(hash))) {
     return res.status(401).json({ message: 'Invalid Telegram authentication' });
   }
 
-  // 2. Check if auth_date is too old (e.g., older than 24 hours)
+  // Accept recent Telegram assertions with limited clock skew.
   const now = Math.floor(Date.now() / 1000);
-  if (now - data.auth_date > 86400) {
+  if (!Number.isSafeInteger(Number(data.auth_date)) || now - data.auth_date > 300 || data.auth_date > now + 30) {
     return res.status(401).json({ message: 'Authentication data expired' });
   }
 
@@ -230,7 +237,7 @@ const linkTelegramAccount = async (req, res) => {
 
     res.json({ message: 'Telegram account linked successfully', telegramId: user.telegramId });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -318,6 +325,8 @@ const googleLogin = async (req, res) => {
     }
 
     // 3. Return user profile and JWT
+    const token = await issueSession(req,res,user);
+    if (typeof token !== "string") return;
     res.json({
       _id: user._id,
       name: user.name,
@@ -327,7 +336,7 @@ const googleLogin = async (req, res) => {
       phone: user.phone,
       address: user.address,
       addresses: user.addresses,
-      token: generateToken(user._id),
+      token,
     });
   } catch (error) {
     console.error('Error in googleLogin:', error);
@@ -341,7 +350,7 @@ const googleLogin = async (req, res) => {
 const createTelegramSession = async (req, res) => {
   try {
     const { createAuthSession } = await import('../services/telegramBot.js');
-    const sessionId = await createAuthSession(); // now async (MongoDB)
+    const sessionId = await createAuthSession();
     const botUsername = process.env.TELEGRAM_BOT_USERNAME || process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || 'amatakshop_bot';
     const deepLink = `https://t.me/${botUsername}?start=login_${sessionId}`;
     res.json({ sessionId, deepLink, botUsername });
@@ -357,7 +366,7 @@ const checkTelegramSession = async (req, res) => {
   try {
     const { sessionId } = req.params;
     const { getAuthSession } = await import('../services/telegramBot.js');
-    const session = await getAuthSession(sessionId); // now async (MongoDB)
+    const session = await getAuthSession(sessionId);
 
     if (!session) {
       return res.status(404).json({ status: 'expired', message: 'Session not found or expired' });
@@ -372,6 +381,8 @@ const checkTelegramSession = async (req, res) => {
       if (user.role !== 'customer') {
         return res.status(403).json({ message: 'Telegram login is for customers only' });
       }
+      const token = await issueSession(req,res,user);
+      if (typeof token !== "string") return;
       return res.json({
         status: 'authenticated',
         user: {
@@ -383,7 +394,7 @@ const checkTelegramSession = async (req, res) => {
           phone: user.phone,
           address: user.address,
           addresses: user.addresses,
-          token: generateToken(user._id),
+          token,
         },
       });
     }
@@ -428,6 +439,8 @@ const superAdminLogin = async (req, res) => {
         return res.status(403).json({ message: 'Unauthorized. You do not have superadmin privileges.' });
       }
 
+      const token = await issueSession(req,res,user);
+      if (typeof token !== "string") return;
       // Send Telegram login notification if user has linked Telegram account
       if (user.telegramId) {
         try {
@@ -448,13 +461,13 @@ const superAdminLogin = async (req, res) => {
         email: user.email,
         role: user.role,
         profilePic: user.profilePic,
-        token: generateToken(user._id),
+        token,
       });
     } else {
       res.status(401).json({ message: 'Invalid email or password' });
     }
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 

@@ -1,14 +1,18 @@
 'use client';
 
-import ProductDetailFashion from './themes/product-detail/ProductDetailFashion';
-import ProductDetailSkincare from './themes/product-detail/ProductDetailSkincare';
-import ProductDetailNeoBrutalism from './themes/product-detail/ProductDetailNeoBrutalism';
-import ProductDetailDefault from './themes/product-detail/ProductDetailDefault';
-import ProductDetailTech from './themes/product-detail/ProductDetailTech';
-import ProductDetailSoftRounded from './themes/product-detail/ProductDetailSoftRounded';
+import dynamic from 'next/dynamic';
 import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 import { getDiscountedPrice } from '@/lib/productPricing';
 import AskAdminButton from './AskAdminButton';
+
+const themeLoading = () => <div className="min-h-[70vh] animate-pulse bg-gray-100 dark:bg-white/[0.04]" />;
+
+const ProductDetailFashion = dynamic(() => import('./themes/product-detail/ProductDetailFashion'), { loading: themeLoading });
+const ProductDetailSkincare = dynamic(() => import('./themes/product-detail/ProductDetailSkincare'), { loading: themeLoading });
+const ProductDetailNeoBrutalism = dynamic(() => import('./themes/product-detail/ProductDetailNeoBrutalism'), { loading: themeLoading });
+const ProductDetailDefault = dynamic(() => import('./themes/product-detail/ProductDetailDefault'), { loading: themeLoading });
+const ProductDetailTech = dynamic(() => import('./themes/product-detail/ProductDetailTech'), { loading: themeLoading });
+const ProductDetailSoftRounded = dynamic(() => import('./themes/product-detail/ProductDetailSoftRounded'), { loading: themeLoading });
 
 interface ProductDetailClientProps {
   product: any;

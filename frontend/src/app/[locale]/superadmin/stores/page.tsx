@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
-import { useBaseDomain } from '@/lib/hooks/useBaseDomain';
+import { useBaseDomain, storeUrl as buildStoreUrl } from '@/lib/hooks/useBaseDomain';
 import { Store, Globe, ExternalLink, ShieldCheck, ShieldAlert, Edit2, Check, X, KeyRound, Copy } from 'lucide-react';
 
 interface StoreItem {
@@ -175,9 +175,7 @@ export default function StoresManagement() {
               </thead>
               <tbody className="divide-y divide-gray-50 dark:divide-white/[0.03] text-sm font-medium">
                 {stores.map((store) => {
-                  const storeUrl = baseDomain.includes('vercel.app') 
-                    ? `https://amatak-kh.vercel.app/store/${store.slug}` 
-                    : `http://${store.slug}${baseDomain}`;
+                  const storeUrl = buildStoreUrl(baseDomain, store.slug);
 
                   return (
                     <tr key={store._id} className="hover:bg-gray-50/70 dark:hover:bg-white/[0.02] transition-colors">

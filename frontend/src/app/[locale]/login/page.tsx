@@ -14,6 +14,7 @@ export default function LoginPage() {
   const isKm = params?.locale === 'km';
   const setUser = useAuthStore((state) => state.setUser);
   
+  const [otp, setOtp] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -25,10 +26,10 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/auth/login`, {
-        method: 'POST',
+      const res = await fetch(`/api/auth/login`, {
+        method: 'POST', credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, otp }),
       });
 
       const data = await res.json();
@@ -106,6 +107,9 @@ export default function LoginPage() {
             </div>
 
             <div>
+              <input className="w-full border bg-transparent p-3" name="otp" inputMode="numeric"
+                autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value)}
+                placeholder={isKm ? '????????????????? (??????????)' : 'Authenticator code (if enabled)'} />
               <button
                 type="submit"
                 disabled={loading}

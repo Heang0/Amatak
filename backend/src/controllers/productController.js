@@ -1,6 +1,6 @@
+import StoreCategory from '../models/Category.js';
 import Product from '../models/Product.js';
 import Store from '../models/Store.js';
-import mongoose from 'mongoose';
 
 const placeholder = '/product-placeholder.svg';
 const legacyImage = 'https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=500&q=80';
@@ -91,7 +91,7 @@ const getProductsByStore = async (req, res) => {
       filter.category = categoryId;
     }
     if (req.query.excludeId) {
-      if (!mongoose.isValidObjectId(req.query.excludeId)) {
+      if (!req.query.excludeId) {
         return res.status(400).json({ message: 'Invalid excluded product ID' });
       }
       filter._id = { $ne: req.query.excludeId };
@@ -121,7 +121,7 @@ const getProductsByStore = async (req, res) => {
       total
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -133,7 +133,7 @@ const getProductByIdOrSlug = async (req, res) => {
     const { id } = req.params;
     let product;
 
-    if (mongoose.isValidObjectId(id)) {
+    if (id) {
       product = await Product.findById(id);
     }
     
@@ -148,7 +148,7 @@ const getProductByIdOrSlug = async (req, res) => {
 
     res.json(displayPhotos(product.toObject()));
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -191,6 +191,7 @@ const createProduct = async (req, res) => {
     } while (await Product.exists({ storeId, sku: normalizedSku }));
     const normalizedBarcode = req.body.barcode?.trim() || undefined;
 
+    if (categoryId && !await StoreCategory.exists({_id:categoryId,storeId})) return res.status(400).json({message:'Invalid category'});
     const product = new Product({
       storeId,
       title,
@@ -214,7 +215,7 @@ const createProduct = async (req, res) => {
 
     res.status(201).json(createdProduct);
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    res.status(400).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -273,6 +274,7 @@ const updateProduct = async (req, res) => {
 
     if (Object.prototype.hasOwnProperty.call(req.body, 'categoryId')) {
       if (categoryId) {
+        if (!await StoreCategory.exists({_id:categoryId,storeId:product.storeId})) return res.status(400).json({message:'Invalid category'});
         updates.category = categoryId;
       } else {
         unsetUpdates.category = '';
@@ -293,7 +295,7 @@ const updateProduct = async (req, res) => {
 
     res.json(updatedProduct);
   } catch (error) {
-    res.status(400).json({ message: error.message });
+    res.status(400).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -316,7 +318,7 @@ const deleteProduct = async (req, res) => {
     await product.deleteOne();
     res.json({ message: 'Product removed' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 

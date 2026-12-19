@@ -1,13 +1,12 @@
 import StorefrontView from '@/components/store/StorefrontView';
+import { getPublicStore } from '@/lib/server/publicStore';
 
 async function getStoreData(slug: string) {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
   
   try {
-    // 1. Fetch store
-    const storeRes = await fetch(`${apiUrl}/api/stores/${slug}`, { cache: 'no-store' });
-    if (!storeRes.ok) return null;
-    const store = await storeRes.json();
+    const store = await getPublicStore(slug);
+    if (!store) return null;
     
     // 2. Fetch products and categories in parallel
     const [prodRes, catRes] = await Promise.all([

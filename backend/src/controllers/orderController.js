@@ -1,10 +1,12 @@
+import {orderStatusEnum} from '../db/schema.ts';
+import { authenticate } from '../utils/generateToken.js';
 import { confirmPaidOrder, notifyOrder } from '../services/orderNotifications.js';
 import Order from '../models/Order.js';
 import Store from '../models/Store.js';
 import Product from '../models/Product.js';
 import PromoCode from '../models/PromoCode.js';
 import User from '../models/User.js';
-import jwt from 'jsonwebtoken';
+import { openKey } from '../utils/merchantKeys.js';
 import { checkCutLuyPaymentStatus, generateCutLuyPayment } from '../services/cutluyService.js';
 import { checkKhpayPaymentStatus, expireKhpayPayment } from '../services/khpayService.js';
 import {
@@ -48,7 +50,7 @@ const createOrderAndGenerateQR = async (req, res) => {
       }
     }
 
-    const storeCutluyKey = store.paymentSettings?.cutluyApiKey?.trim();
+    const storeCutluyKey = openKey(store.paymentSettings?.cutluyApiKey,storeId)?.trim();
     const hasSubmittedBankLink = Boolean(store.paymentSettings?.cutluyPaymentLink?.trim());
     if (!isInstantCash && !storeCutluyKey && hasSubmittedBankLink) {
       return res.status(400).json({ message: 'Store payment link is waiting for Amatak admin activation.' });
@@ -73,6 +75,10 @@ const createOrderAndGenerateQR = async (req, res) => {
       return res.status(400).json({ message: 'Order must contain at least one item' });
     }
 
+    if (items.length > 100 || items.some(i => !i || typeof i.productId !== 'string' || !Number.isSafeInteger(i.quantity) || i.quantity < 1 || i.quantity > 10000)) {
+      return res.status(400).json({message:'Invalid order items'});
+    }
+    if (!Number.isFinite(Number(deliveryFee ?? 0)) || Number(deliveryFee) < 0) return res.status(400).json({message:'Invalid delivery fee'});
     const productMap = await validateStockAvailability(items);
 
     let verifiedSubtotal = 0;
@@ -80,6 +86,7 @@ const createOrderAndGenerateQR = async (req, res) => {
 
     for (const item of items) {
       const product = productMap.get(item.productId?.toString());
+      if (!product || product.storeId !== store.id) return res.status(400).json({message:'Invalid product for store'});
       const discountPercentage = Math.min(100, Math.max(0, Number(product.discountPercentage) || 0));
       const genuinePrice = Number((product.price * (1 - discountPercentage / 100)).toFixed(2));
       verifiedSubtotal += genuinePrice * item.quantity;
@@ -93,6 +100,7 @@ const createOrderAndGenerateQR = async (req, res) => {
     // Validate and Apply Promo Code based on verified subtotal
     let discountApplied = 0;
     let finalTotalAmount = verifiedSubtotal;
+    let appliedPromotion;
     let appliedPromoCode = undefined;
 
     if (promoCode) {
@@ -109,21 +117,21 @@ const createOrderAndGenerateQR = async (req, res) => {
           finalTotalAmount = verifiedSubtotal - discountApplied;
           appliedPromoCode = promo.code;
 
-          // Increment usage count
-          promo.usedCount += 1;
-          await promo.save();
+          appliedPromotion = promo;
         }
       }
     }
 
     // Add delivery fee safely
-    const verifiedDeliveryFee = deliveryFee ? Number(deliveryFee) : 0;
+    const shipping = store.deliverySettings || {};
+    const free = shipping.isFreeDeliveryEnabled && shipping.freeDeliveryThreshold > 0 && verifiedSubtotal >= shipping.freeDeliveryThreshold;
+    const verifiedDeliveryFee = isPOS ? Number(deliveryFee || 0) : free ? 0 : Number(shipping.standardDeliveryFee || 0);
+    if (verifiedDeliveryFee < 0 || !Number.isFinite(verifiedDeliveryFee)) return res.status(400).json({message:'Invalid store delivery settings'});
     finalTotalAmount += verifiedDeliveryFee;
 
+    if (!Number.isFinite(finalTotalAmount) || finalTotalAmount <= 0) return res.status(400).json({message:'Invalid order total'});
     let cashUpdatedProducts = [];
-    if (isInstantCash) {
-      cashUpdatedProducts = await deductOrderStockAtomic(verifiedItems);
-    }
+
 
     const chargeAmountUsd = Number(finalTotalAmount.toFixed(2));
     const orderCurrency = isInstantCash ? (store.paymentSettings?.currency || 'USD') : 'USD';
@@ -137,7 +145,7 @@ const createOrderAndGenerateQR = async (req, res) => {
       totalAmount: chargeAmountUsd,
       subtotal: verifiedSubtotal,
       deliveryPartner,
-      deliveryFee: deliveryFee || 0,
+      deliveryFee: verifiedDeliveryFee,
       deliveryNote,
       promoCode: appliedPromoCode,
       discountApplied,
@@ -150,7 +158,16 @@ const createOrderAndGenerateQR = async (req, res) => {
       changeGiven: changeGiven,
       cashierId: isPOS ? req.user._id : undefined,
     });
-    await order.save();
+    await Order.db.transaction(async session => {
+      if (appliedPromotion) {
+        const filter = {_id:appliedPromotion.id,storeId,isActive:true};
+        if (appliedPromotion.usageLimit) filter.usedCount = {$lt:appliedPromotion.usageLimit};
+        const claimed = await PromoCode.findOneAndUpdate(filter,{$inc:{usedCount:1}},{session});
+        if (!claimed) throw Object.assign(Error('Promotion unavailable'),{statusCode:409});
+      }
+      if (isInstantCash) cashUpdatedProducts = await deductOrderStockAtomic(verifiedItems,session);
+      await order.save(session);
+    });
 
     if (isInstantCash) {
       await notifyLowStockIfNeeded(storeId, cashUpdatedProducts);
@@ -196,7 +213,7 @@ const createOrderAndGenerateQR = async (req, res) => {
       deepLink: paymentData.checkout_url || null
     });
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -235,13 +252,13 @@ const cancelOrderPayment = async (req, res) => {
     } else if (order.bakongMd5) {
       try {
         const store = await Store.findById(order.storeId).select('+paymentSettings.cutluyApiKey');
-        const cutluyApiKey = store?.paymentSettings?.cutluyApiKey?.trim() || process.env.CUTLUY_API_KEY;
+        const cutluyApiKey = openKey(store?.paymentSettings?.cutluyApiKey,order.storeId)?.trim() || process.env.CUTLUY_API_KEY;
         const latest = await checkCutLuyPaymentStatus(order.bakongMd5, { apiKey: cutluyApiKey });
         if (latest.status === 'paid' || latest.status === 'approved') {
           return res.status(409).json({ status: 'PAID', message: 'Payment has already completed.' });
         }
       } catch {
-        // Proceed with local cancellation if status check fails
+        return res.status(503).json({message:'Could not confirm payment state'});
       }
     } else {
       return res.status(400).json({ message: 'This order does not have a KHQR payment to cancel.' });
@@ -251,7 +268,7 @@ const cancelOrderPayment = async (req, res) => {
 
     res.json({ status: 'FAILED' });
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -300,15 +317,16 @@ const verifyOrderPayment = async (req, res) => {
       }
     } else if (md5 || order.bakongMd5) {
       const store = await Store.findById(order.storeId).select('+paymentSettings.cutluyApiKey');
-      const cutluyApiKey = store?.paymentSettings?.cutluyApiKey?.trim() || process.env.CUTLUY_API_KEY;
+      const cutluyApiKey = openKey(store?.paymentSettings?.cutluyApiKey,order.storeId)?.trim() || process.env.CUTLUY_API_KEY;
       const verificationResult = await checkCutLuyPaymentStatus(md5 || order.bakongMd5, { apiKey: cutluyApiKey });
       isPaid = verificationResult.status === 'paid' || verificationResult.status === 'approved';
 
-      if (isPaid && verificationResult.amount !== undefined) {
+      if (isPaid) {
         const paidAmount = Number(verificationResult.amount);
         const amountMatches = Number.isFinite(paidAmount)
           && Math.round(paidAmount * 100) === Math.round(order.totalAmount * 100);
-        if (!amountMatches) {
+        if (!amountMatches || verificationResult.currency?.toUpperCase() !== order.paymentCurrency ||
+            String(verificationResult.id) !== order.bakongMd5 || String(verificationResult.reference_id) !== order._id) {
           return res.status(409).json({ status: 'PENDING', message: 'CutLuy payment amount does not match this order.' });
         }
       } else if (['expired', 'failed'].includes(verificationResult.status)) {
@@ -324,7 +342,7 @@ const verifyOrderPayment = async (req, res) => {
 
     res.json({ status: 'PENDING' });
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -361,7 +379,7 @@ const getOrdersForStore = async (req, res) => {
       total
     });
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -377,7 +395,7 @@ const getCustomerOrders = async (req, res) => {
 
     res.json(orders);
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -400,8 +418,7 @@ const getOrderById = async (req, res) => {
     if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
       try {
         const token = req.headers.authorization.split(' ')[1];
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        const user = await User.findById(decoded.userId).select('role');
+        const user = await authenticate(token);
         
         if (user) {
           if (
@@ -435,6 +452,9 @@ const getOrderById = async (req, res) => {
       
       // Remove customerId reference
       delete orderData.customerId;
+      delete orderData.deliveryNote;
+      delete orderData.cashierId;
+      if (orderData.storeId?.ownerId) delete orderData.storeId.ownerId;
       delete orderData.khpayMerchantId;
       delete orderData.khpayTransactionId;
       delete orderData.paymentUrl;
@@ -444,7 +464,7 @@ const getOrderById = async (req, res) => {
 
     res.json(orderData);
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -466,7 +486,7 @@ const updateOrderStatus = async (req, res) => {
     }
 
     const oldStatus = order.orderStatus;
-    if (!Order.schema.path('orderStatus').enumValues.includes(orderStatus)) return res.sendStatus(400);
+    if (!orderStatusEnum.enumValues.includes(orderStatus)) return res.sendStatus(400);
     if (oldStatus === orderStatus) return res.json(order);
     const updatedOrder = await Order.findOneAndUpdate(
       { _id: order._id, orderStatus: oldStatus, paymentStatus: 'PAID' },
@@ -482,7 +502,7 @@ const updateOrderStatus = async (req, res) => {
     notifyOrder(updatedOrder, false);
     res.json(updatedOrder);
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -536,7 +556,7 @@ ${itemsList}
     
     res.json({ message: 'Simulated payment success' });
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -603,7 +623,7 @@ const getStoreAnalytics = async (req, res) => {
     });
 
   } catch (error) {
-    res.status(error.statusCode || 500).json({ message: error.message });
+    res.status(error.statusCode || 500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 

@@ -31,7 +31,7 @@ export const createPromoCode = async (req, res) => {
 
     res.status(201).json(promoCode);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -51,7 +51,7 @@ export const getPromoCodes = async (req, res) => {
     const promos = await PromoCode.find({ storeId }).sort({ createdAt: -1 });
     res.json(promos);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -73,7 +73,7 @@ export const togglePromoCode = async (req, res) => {
     await promo.save();
     res.json(promo);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -94,7 +94,7 @@ export const deletePromoCode = async (req, res) => {
     await promo.deleteOne();
     res.json({ message: 'Promo code deleted' });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -131,7 +131,7 @@ export const updatePromoCode = async (req, res) => {
     const updatedPromo = await promo.save();
     res.json(updatedPromo);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };
 
@@ -187,6 +187,6 @@ export const validatePromoCode = async (req, res) => {
     });
 
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };

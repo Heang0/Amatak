@@ -80,7 +80,7 @@ export const notifyLowStockIfNeeded = async (storeId, updatedProducts = []) => {
  * Atomically deduct stock for instant orders (e.g. CASH POS).
  * Rolls back previous decrements if any product runs out mid-request.
  */
-export const deductOrderStockAtomic = async (items = []) => {
+export const deductOrderStockAtomic = async (items = [],session) => {
   const quantities = aggregateItemQuantities(items);
   const deducted = [];
   const updatedProducts = [];
@@ -90,10 +90,11 @@ export const deductOrderStockAtomic = async (items = []) => {
       const updated = await Product.findOneAndUpdate(
         { _id: productId, stock: { $gte: qty } },
         { $inc: { stock: -qty } },
-        { new: true }
+        { new: true, session }
       );
 
       if (!updated) {
+        if (session) throw Object.assign(Error('Stock changed'),{statusCode:409});
         const current = await Product.findById(productId);
         const name = current?.title || productId;
         const available = current ? Number(current.stock ?? 0) : 0;
@@ -112,6 +113,7 @@ export const deductOrderStockAtomic = async (items = []) => {
 
     return updatedProducts;
   } catch (err) {
+    if (session) throw err;
     for (const entry of deducted) {
       await Product.findByIdAndUpdate(entry.productId, { $inc: { stock: entry.qty } });
     }
@@ -123,11 +125,11 @@ export const deductOrderStockAtomic = async (items = []) => {
  * Idempotently deduct stock once an order is confirmed PAID (via verify or webhook).
  * Guards against double-deduction using Order.stockDeducted.
  */
-export const deductPaidOrderStock = async (orderId) => {
+export const deductPaidOrderStock = async (orderId,session) => {
   const lockedOrder = await Order.findOneAndUpdate(
     { _id: orderId, stockDeducted: { $ne: true } },
     { $set: { stockDeducted: true } },
-    { new: true }
+    { new: true, session }
   );
 
   if (!lockedOrder) return [];
@@ -138,24 +140,24 @@ export const deductPaidOrderStock = async (orderId) => {
   for (const [productId, qty] of quantities.entries()) {
     // Prefer conditional decrement so stock stays non-negative
     let updated = await Product.findOneAndUpdate(
-      { _id: productId, stock: { $gte: qty } },
+      { _id: productId, storeId: lockedOrder.storeId, stock: { $gte: qty } },
       { $inc: { stock: -qty } },
-      { new: true }
+      { new: true, session }
     );
 
     // If stock changed while customer was paying KHQR, clamp to 0 rather than going negative
     if (!updated) {
-      updated = await Product.findByIdAndUpdate(
-        productId,
+      updated = await Product.findOneAndUpdate(
+        { _id:productId,storeId:lockedOrder.storeId },
         { $set: { stock: 0 } },
-        { new: true }
+        { new: true, session }
       );
     }
 
     if (updated) updatedProducts.push(updated);
   }
 
-  await notifyLowStockIfNeeded(lockedOrder.storeId, updatedProducts);
+  if (!session) await notifyLowStockIfNeeded(lockedOrder.storeId, updatedProducts);
   return updatedProducts;
 };
 

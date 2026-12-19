@@ -1,0 +1,60 @@
+@media screen and (max-width: 639px) {
+  main > .merchant-content {
+    --page-gutter: clamp(.75rem, 4vw, 1.125rem);
+    --panel-padding: clamp(.75rem, 3.75vw, 1rem);
+    padding: 1.25rem max(var(--page-gutter), env(safe-area-inset-right)) 2rem max(var(--page-gutter), env(safe-area-inset-left));
+    overflow-wrap: anywhere;
+  }
+
+  .merchant-content :is(div, section, article, form, fieldset, button):is(.p-5, .p-6, .p-8, .p-10, .p-12, .p-16) {
+    padding: 1rem var(--panel-padding);
+  }
+
+  .merchant-content :is(.px-5, .px-6, .px-7, .px-8) {
+    padding-inline: var(--panel-padding);
+  }
+
+  .merchant-content .grid:is(.gap-4, .gap-5, .gap-6, .gap-8) {
+    gap: .75rem;
+  }
+
+  .merchant-content .flex.justify-between:has(> :is(h1, h2, h3, button, a)) {
+    flex-wrap: wrap;
+    row-gap: .5rem;
+  }
+
+  .merchant-content :is(button, a).whitespace-nowrap {
+    white-space: normal;
+  }
+
+  .merchant-content .flex > :where(.flex-1, .grow, input, select),
+  .merchant-content .grid > :where(div, section, button) {
+    min-width: 0;
+  }
+
+  .merchant-content :is(input, select, textarea) {
+    max-width: 100%;
+    font-size: 1rem;
+  }
+
+  .merchant-content .text-xs {
+    font-size: .875rem;
+    line-height: 1.5;
+  }
+
+  .merchant-content .text-sm {
+    font-size: .9375rem;
+    line-height: 1.5;
+  }
+
+  .merchant-content :is(h1, h2, h3, p, label, button, a).truncate {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* Keep data columns readable inside each table's horizontal scroll area. */
+  .merchant-content .overflow-x-auto > table {
+    overflow-wrap: normal;
+    min-width: max(100%, 36rem);
+  }
+}

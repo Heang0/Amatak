@@ -14,16 +14,21 @@ export const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET ||
 
 let bot = null;
 
-// ─── Session helpers (MongoDB-backed, works across serverless instances) ──────
+// ─── PostgreSQL-backed session helpers ──────
 export const createAuthSession = async () => {
   const sessionId = crypto.randomBytes(16).toString("hex");
-  await TelegramSession.create({ sessionId, status: "pending" });
+  await TelegramSession.create({ sessionId, status: "pending", expiresAt: new Date(Date.now()+300000) });
   return sessionId;
 };
 
 export const getAuthSession = async (sessionId) => {
-  const session = await TelegramSession.findOne({ sessionId });
+  const session = await TelegramSession.findOne({ sessionId, expiresAt: { $gt: new Date() } });
   if (!session) return null;
+  if (session.status === 'authenticated' && session.id) {
+    const { sql } = await import('../db/index.ts');
+    const [claimed] = await sql`delete from telegram_sessions where id=${session.id} and expires_at>now() returning id`;
+    if (!claimed) return null;
+  }
   return { status: session.status, user: session.user };
 };
 
@@ -67,7 +72,7 @@ export const processTelegramUpdate = async (update) => {
   const loginMatch = text.match(/^\/start\s+login_([a-zA-Z0-9_-]+)/);
   if (loginMatch) {
     const sessionId = loginMatch[1];
-    const session = await TelegramSession.findOne({ sessionId });
+    const session = await TelegramSession.findOne({ sessionId, expiresAt: { $gt: new Date() } });
 
     if (!session || session.status !== "pending") {
       return bot?.sendMessage(
@@ -85,7 +90,7 @@ export const processTelegramUpdate = async (update) => {
 
       // Update session to authenticated in DB
       const confirmed = await TelegramSession.findOneAndUpdate(
-        { sessionId, status: "pending" },
+        { sessionId, status: "pending", expiresAt: { $gt: new Date() } },
         {
           status: "authenticated",
           user: { _id: user._id },

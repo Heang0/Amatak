@@ -16,40 +16,48 @@ export default function AdminDashboard() {
   const t = useTranslations('AdminDashboard');
   const locale = useLocale();
   const isKm = locale === 'km';
-  const [analytics, setAnalytics] = useState<any>(() => getCachedAdminData('analytics:default'));
-  const [loading, setLoading] = useState(() => !getCachedAdminData('analytics:default'));
+  const [analytics, setAnalytics] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [needsStore, setNeedsStore] = useState(false);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    let cancelled = false;
+    setNeedsStore(false);
     const cacheKey = user?._id ? `analytics:${user._id}` : 'analytics:default';
     const cached = getCachedAdminData(cacheKey);
-    if (cached) {
-      setAnalytics(cached);
-      setLoading(false);
-    }
+    setAnalytics(cached);
+    setLoading(!cached);
 
     const fetchAnalytics = async () => {
       try {
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/analytics`, {
           headers: { Authorization: `Bearer ${user?.token}` }
         });
+        if (cancelled) return;
         if (res.ok) {
           const data = await res.json();
+          if (cancelled) return;
           setAnalytics(data);
           setCachedAdminData(cacheKey, data);
         } else if (res.status === 404) {
-          router.push('/admin/setup');
+          setAnalytics(null);
+          setNeedsStore(true);
+          if (!localStorage.getItem(`setupDeferred:${user?._id}`)) {
+            router.replace('/admin/setup');
+          }
         }
       } catch (err) {
         console.error('Failed to fetch analytics', err);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     if (user?.token) fetchAnalytics();
-  }, [user]);
+    return () => { cancelled = true; };
+  }, [user, router]);
 
   return (
     <div className="space-y-8">
@@ -71,6 +79,13 @@ export default function AdminDashboard() {
           <div className="w-8 h-8 border-3 border-red-500/20 border-t-[#E84C3D] rounded-none animate-spin" />
           <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{t('loading_analytics')}</p>
         </div>
+      ) : needsStore ? (
+        <section className="bg-white dark:bg-[#13161F] p-8 text-center space-y-4">
+          <p>{isKm ? 'បង្កើតហាងដើម្បីមើលទិន្នន័យវិភាគ។' : 'Create your store to see sales analytics.'}</p>
+          <Link href="/admin/setup" className="inline-block bg-[#E84C3D] px-5 py-3 text-sm font-bold text-white">
+            {isKm ? 'បន្តការរៀបចំហាង' : 'Resume store setup'}
+          </Link>
+        </section>
       ) : analytics ? (
         <>
           {/* Plan Status Warning Banners */}

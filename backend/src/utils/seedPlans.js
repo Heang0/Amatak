@@ -1,4 +1,3 @@
-import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import SubscriptionPlan from '../models/SubscriptionPlan.js';
 
@@ -6,10 +5,6 @@ dotenv.config();
 
 const seedPlans = async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URI || process.env.MONGO_URI);
-
-    console.log('MongoDB Connected');
-
     // Define the preset plans
     const plans = [
       {
@@ -52,11 +47,13 @@ const seedPlans = async () => {
 
     // Upsert each plan
     for (const planData of plans) {
-      await SubscriptionPlan.findOneAndUpdate(
-        { name: planData.name },
-        planData,
-        { upsert: true, new: true }
-      );
+      const existing = await SubscriptionPlan.findOne({ name: planData.name });
+      if (existing) {
+        Object.assign(existing, planData);
+        await existing.save();
+      } else {
+        await SubscriptionPlan.create(planData);
+      }
     }
 
     console.log('Plans seeded successfully!');

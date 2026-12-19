@@ -1,7 +1,7 @@
 import Order from '../models/Order.js';
 import Store from '../models/Store.js';
 import User from '../models/User.js';
-import { deductPaidOrderStock } from '../utils/inventoryUtils.js';
+import { deductPaidOrderStock, notifyLowStockIfNeeded } from '../utils/inventoryUtils.js';
 
 const labels = {
   PROCESSING: 'កំពុងរៀបចំ • Processing',
@@ -50,12 +50,18 @@ export function notifyOrder(order, purchase) {
 
 export async function confirmPaidOrder(order, deduct = deductPaidOrderStock, notify = notifyOrder) {
   // Only the first verified callback claims the transition.
-  const paid = await Order.findOneAndUpdate(
-    { _id: order._id, paymentStatus: { $ne: 'PAID' } },
-    { $set: { paymentStatus: 'PAID', ...(order.orderStatus === 'PENDING' && { orderStatus: 'PROCESSING' }) } },
-    { new: true }
-  );
-  if (!paid) return;
-  notify(paid, true);
-  await deduct(paid._id);
+  const claim = async session => {
+    const paid = await Order.findOneAndUpdate(
+      { _id: order._id, paymentStatus: { $ne: 'PAID' }, orderStatus: { $ne: 'CANCELLED' } },
+      { $set: { paymentStatus:'PAID', ...(order.orderStatus === 'PENDING' && {orderStatus:'PROCESSING'}) } },
+      { new:true, session }
+    );
+    if (!paid) return null;
+    const products = await deduct(paid._id,session);
+    return {paid,products};
+  };
+  const result = deduct === deductPaidOrderStock ? await Order.db.transaction(claim) : await claim();
+  if (!result) return;
+  notify(result.paid,true);
+  if (result.products?.length) await notifyLowStockIfNeeded(result.paid.storeId,result.products);
 }

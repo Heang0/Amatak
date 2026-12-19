@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { Check, Save, Lock, Shirt, Smartphone } from 'lucide-react';
 import Link from 'next/link';
-import { useBaseDomain } from '@/lib/hooks/useBaseDomain';
+import { useBaseDomain, storeUrl as buildStoreUrl } from '@/lib/hooks/useBaseDomain';
 import { useTranslations, useLocale } from 'next-intl';
 import { getMyStore } from '@/lib/cache/adminCache';
 
@@ -109,39 +109,12 @@ export default function ThemeCustomizer() {
     }
   };
 
-  const getPreviewDisplayUrl = () => {
-    if (!storeSlug) return '';
-    if (typeof window !== 'undefined') {
-      const host = window.location.host;
-      const protocol = window.location.protocol;
-      if (host.includes('vercel.app')) {
-        return `${protocol}//${host}/store/${storeSlug}`;
-      }
-      if (host.includes('localhost')) {
-        const port = host.split(':')[1] || '3000';
-        return `http://${storeSlug}.localhost:${port}`;
-      }
-      return `${protocol}//${storeSlug}${baseDomain}`;
-    }
-    return `https://${storeSlug}.amatak.com`;
-  };
+  const getPreviewDisplayUrl = () => storeSlug ? buildStoreUrl(baseDomain, storeSlug) : '';
 
   const getPreviewIframeUrl = () => {
     if (!storeSlug) return '';
-    const params = `theme=${themeStyle}&color=${encodeURIComponent(primaryColor)}`;
-    if (typeof window !== 'undefined') {
-      const host = window.location.host;
-      const protocol = window.location.protocol;
-      if (host.includes('vercel.app')) {
-        return `${protocol}//${host}/store/${storeSlug}?${params}`;
-      }
-      if (host.includes('localhost')) {
-        const port = host.split(':')[1] || '3000';
-        return `http://${storeSlug}.localhost:${port}/?${params}`;
-      }
-      return `${protocol}//${storeSlug}${baseDomain}/?${params}`;
-    }
-    return `https://${storeSlug}.amatak.com/?${params}`;
+    const params = new URLSearchParams({theme: themeStyle, color: primaryColor});
+    return getPreviewDisplayUrl() + '?' + params;
   };
 
   const themeOptions = [

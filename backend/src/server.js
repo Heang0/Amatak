@@ -55,7 +55,9 @@ app.use(safeResponses);
 
 // Middleware
 // Set Security HTTP Headers
-app.use(helmet());
+app.use(helmet({
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+}));
 app.use(helmet.crossOriginResourcePolicy({ policy: "cross-origin" }));
 app.use(compression({ threshold: 1024 }));
 

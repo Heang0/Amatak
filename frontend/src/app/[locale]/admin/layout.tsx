@@ -31,7 +31,7 @@ export default function StoreAdminLayout({
  useEffect(() => {
  if (isHydrated) {
   if (!user || user.role !== 'store_admin') {
-  router.push('/admin/login');
+  router.push('/login');
   }
  }
  }, [user, router, isHydrated]);

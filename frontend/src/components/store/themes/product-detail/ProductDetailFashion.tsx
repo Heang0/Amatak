@@ -62,7 +62,7 @@ export default function ProductDetailFashion({
   slug
 }: ProductDetailClientProps) {
   const router = useRouter();
-  const themeStyle = store?.branding?.themeStyle || 'fashion-editorial';
+  const themeStyle = 'fashion-editorial';
   const primaryColor = store?.branding?.primaryColor || '#111111';
 
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
@@ -440,13 +440,6 @@ export default function ProductDetailFashion({
 
             </div>
 
-            <FreeDeliveryBanner
-              deliverySettings={store?.deliverySettings}
-              locale={locale}
-              primaryColor={primaryColor}
-              themeStyle={themeStyle}
-              className="mt-5"
-            />
 
           </div>
         </div>
@@ -471,6 +464,16 @@ export default function ProductDetailFashion({
           </div>
         </div>
       )}
+
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <FreeDeliveryBanner
+          deliverySettings={store?.deliverySettings}
+          locale={locale}
+          primaryColor={primaryColor}
+          themeStyle={themeStyle}
+          className="mt-8 sm:mt-10"
+        />
+      </div>
     </div>
   );
 }

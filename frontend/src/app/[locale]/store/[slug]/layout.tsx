@@ -1,3 +1,4 @@
+import StoreTheme from '@/components/store/StoreTheme';
 import StoreBottomNav from '@/components/store/StoreBottomNav';
 import StoreTopNav from '@/components/store/StoreTopNav';
 import CartDrawer from '@/components/store/CartDrawer';
@@ -6,7 +7,7 @@ import { Metadata } from 'next';
 import { cookies } from 'next/headers';
 
 async function getStore(slug: string) {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${slug}`, { next: { revalidate: 60 } });
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${slug}`, { cache: 'no-store' });
   if (!res.ok) return null;
   return res.json();
 }
@@ -79,21 +80,11 @@ export default async function StorefrontLayout({
 
   const themeStyle = store.branding?.themeStyle || 'fashion-editorial';
 
-  const layoutBg = themeStyle === 'soft-rounded'
-    ? 'bg-white dark:bg-[#0D0F14]'
-    : themeStyle === 'neo-brutalism'
-    ? 'bg-[#f4f4f4] dark:bg-[#111111]'
-    : themeStyle === 'skincare-clean'
-    ? 'bg-[#FAF9F6] dark:bg-[#0C0C0C]'
-    : themeStyle === 'default'
-    ? 'bg-gray-50 dark:bg-[#111318]'
-    : 'bg-white dark:bg-[#0E1117]'; // fashion-editorial default
-
   const splashKey = `splash_shown_${slug}`;
   const hasSeenSplash = cookies().get(splashKey)?.value === '1';
 
   return (
-    <div className={`min-h-screen ${layoutBg} w-full lg:w-[70%] lg:mx-auto selection:bg-black/10 dark:selection:bg-white/10`}>
+    <StoreTheme saved={themeStyle}>
 
       {/* App-like Splash Screen on first visit */}
       <StoreSplashScreen
@@ -106,10 +97,10 @@ export default async function StorefrontLayout({
       />
       
       {/* Sleek App Top Bar */}
-      <StoreTopNav storeName={store.name} storeLogo={store.branding?.logoUrl} primaryColor={primaryColor} slug={slug} locale={locale} initialThemeStyle={store.branding?.themeStyle || 'default'} />
+      <StoreTopNav storeName={store.name} storeLogo={store.branding?.logoUrl} primaryColor={primaryColor} slug={slug} locale={locale} initialThemeStyle={themeStyle} />
 
       {/* Content Area */}
-      <main className={`w-full ${layoutBg} pb-8 md:pb-12 min-h-[calc(100vh-180px)]`}>
+      <main className="w-full pb-8 md:pb-12 min-h-[calc(100vh-180px)]">
         {children}
       </main>
 
@@ -123,10 +114,10 @@ export default async function StorefrontLayout({
       </footer>
 
       {/* Bottom Navigation (Mobile Only) */}
-      <StoreBottomNav locale={locale} primaryColor={primaryColor} slug={slug} initialThemeStyle={store.branding?.themeStyle || 'default'} />
+      <StoreBottomNav locale={locale} primaryColor={primaryColor} slug={slug} initialThemeStyle={themeStyle} />
 
       {/* Cart Drawer */}
-      <CartDrawer primaryColor={primaryColor} themeStyle={store.branding?.themeStyle || 'default'} />
-    </div>
+      <CartDrawer primaryColor={primaryColor} themeStyle={themeStyle} />
+    </StoreTheme>
   );
 }

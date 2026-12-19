@@ -7,11 +7,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
-    email: {
-      type: String,
-      unique: true,
-      sparse: true, // Allows nulls to not clash on unique constraint
-    },
+    email: { type: String, trim: true, lowercase: true },
     password: {
       type: String,
     },
@@ -20,17 +16,14 @@ const userSchema = new mongoose.Schema(
       unique: true,
       sparse: true,
     },
-    googleId: {
-      type: String,
-      unique: true,
-      sparse: true,
-    },
+    googleId: String,
     role: {
       type: String,
       enum: ['superadmin', 'store_admin', 'customer'],
       default: 'customer',
     },
     profilePic: {
+      get: value => value?.includes('telegram.org/file/bot') ? '' : value,
       type: String,
       default: '',
     },
@@ -61,6 +54,14 @@ const userSchema = new mongoose.Schema(
   }
 );
 
+// A shopper and a merchant can use the same identity with separate profiles.
+for (const field of ['email', 'googleId']) {
+  userSchema.index({ [field]: 1, role: 1 }, {
+    unique: true,
+    partialFilterExpression: { [field]: { $type: 'string' } },
+  });
+}
+
 // Hash password before saving
 userSchema.pre('save', async function () {
   if (!this.isModified('password') || !this.password) {
@@ -72,7 +73,7 @@ userSchema.pre('save', async function () {
 
 // Match user entered password to hashed password in database
 userSchema.methods.matchPassword = async function (enteredPassword) {
-  return await bcrypt.compare(enteredPassword, this.password);
+  return !!this.password && typeof enteredPassword === "string" && await bcrypt.compare(enteredPassword, this.password);
 };
 
 const User = mongoose.model('User', userSchema);

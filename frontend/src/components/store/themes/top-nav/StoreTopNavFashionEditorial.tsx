@@ -36,7 +36,7 @@ export default function StoreTopNavFashionEditorial({ storeName, storeLogo, prim
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [themeStyle, setThemeStyle] = useState('fashion-editorial');
+  const themeStyle = 'fashion-editorial';
   const [logoUrl, setLogoUrl] = useState(storeLogo || '');
 
   const items = useCartStore(state => state.items);
@@ -53,8 +53,6 @@ export default function StoreTopNavFashionEditorial({ storeName, storeLogo, prim
         if (!storeRes.ok) return;
         const store = await storeRes.json();
         
-        const previewTheme = searchParams.get('theme');
-        setThemeStyle(previewTheme || store.branding?.themeStyle || 'default');
         if (store.branding?.logoUrl) setLogoUrl(store.branding.logoUrl);
 
         const catRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/categories/store/${store._id}`);

@@ -8,7 +8,7 @@ async function getProductPageData(slug: string, productSlug: string) {
   try {
     const [prodRes, storeRes] = await Promise.all([
       fetch(`${apiUrl}/api/products/${productSlug}`, { next: { revalidate: 60 } }),
-      fetch(`${apiUrl}/api/stores/${slug}`, { next: { revalidate: 60 } })
+      fetch(`${apiUrl}/api/stores/${slug}`, { cache: 'no-store' })
     ]);
     
     if (!prodRes.ok || !storeRes.ok) return null;

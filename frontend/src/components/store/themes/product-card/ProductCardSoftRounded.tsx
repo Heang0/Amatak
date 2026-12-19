@@ -1,5 +1,6 @@
 'use client';
 
+import DiscountBadge from '../../DiscountBadge';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
@@ -160,14 +161,16 @@ export default function ProductCardSoftRounded({
           loading="lazy"
         />
 
-        {/* Top-Left: Stock badge only when Out of Stock or Very Low (<= 3) */}
-        {stockBadge && (
-          <span
-            className={`absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full border text-[10px] font-semibold leading-tight ${stockBadge.cls}`}
-          >
-            {stockBadge.label}
-          </span>
-        )}
+        <div className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1">
+          <DiscountBadge value={product.discountPercentage} km={isKm} rounded />
+          {stockBadge && (
+            <span
+              className={`px-2.5 py-0.5 rounded-full border text-[10px] font-semibold leading-tight ${stockBadge.cls}`}
+            >
+              {stockBadge.label}
+            </span>
+          )}
+        </div>
 
         {/* Top-Right: Circular Heart Wishlist Icon */}
         <button

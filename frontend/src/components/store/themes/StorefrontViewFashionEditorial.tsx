@@ -1,5 +1,6 @@
 'use client';
 
+import { centerCategoryTab } from '../centerCategoryTab';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { Plus, CheckCircle, Grid, ChevronDown } from 'lucide-react';
@@ -60,7 +61,7 @@ export default function StorefrontViewFashionEditorial({
   const [loading, setLoading] = useState(!initialProducts && !cached);
   const categoryTabsRef = useRef<HTMLDivElement | null>(null);
   const [primaryColor, setPrimaryColor] = useState<string>(previewColor || initialStore?.branding?.primaryColor || cached?.primaryColor || '#000000');
-  const [themeStyle, setThemeStyle] = useState('fashion-editorial');
+  const themeStyle = 'fashion-editorial';
   const [deliverySettings, setDeliverySettings] = useState<any>(initialStore?.deliverySettings || cached?.deliverySettings || null);
   const [bannerUrls, setBannerUrls] = useState<string[]>(
     initialStore
@@ -68,24 +69,11 @@ export default function StorefrontViewFashionEditorial({
       : getStoreBannerUrls(cached ? { bannerUrls: cached.bannerUrls, bannerUrl: cached.bannerUrl } : null)
   );
   const [toast, setToast] = useState<{ message: string; visible: boolean }>({ message: '', visible: false });
+  const [allBestSellers, setAllBestSellers] = useState(false);
   const [sortOption, setSortOption] = useState<'name-asc' | 'name-desc' | 'price-asc' | 'price-desc' | 'newest' | 'best-seller'>('name-asc');
   const [visibleProductCount, setVisibleProductCount] = useState(24);
   const allLabel = params.locale === 'km' ? 'ទាំងអស់' : 'All';
   const isKm = params.locale === 'km';
-
-  const centerCategoryTab = useCallback((element: HTMLElement) => {
-    const scrollContainer = element.closest('.overflow-x-auto');
-    if (!(scrollContainer instanceof HTMLElement)) return;
-
-    const elementRect = element.getBoundingClientRect();
-    const containerRect = scrollContainer.getBoundingClientRect();
-    const left = scrollContainer.scrollLeft
-      + elementRect.left
-      - containerRect.left
-      - (containerRect.width - elementRect.width) / 2;
-
-    scrollContainer.scrollTo({ left, behavior: 'smooth' });
-  }, []);
 
   useEffect(() => {
     setActiveCategorySlug(categorySlug || 'All');
@@ -101,7 +89,7 @@ export default function StorefrontViewFashionEditorial({
       const activeTabs = categoryTabsRef.current.querySelectorAll<HTMLElement>('[data-category-active="true"]');
       activeTabs.forEach(centerCategoryTab);
     }
-  }, [activeCategorySlug, categories, centerCategoryTab]);
+  }, [activeCategorySlug, categories]);
 
   useEffect(() => {
     if (initialProducts && initialCategories && initialStore && !storeCache[cacheKey]) {
@@ -109,7 +97,7 @@ export default function StorefrontViewFashionEditorial({
         products: initialProducts,
         categories: initialCategories,
         primaryColor: initialStore.branding?.primaryColor || '#000000',
-        themeStyle: initialStore.branding?.themeStyle || 'default',
+        themeStyle,
         deliverySettings: initialStore.deliverySettings || null,
         bannerUrls: getStoreBannerUrls(initialStore.branding),
         bannerUrl: initialStore.branding?.bannerUrl || null
@@ -130,11 +118,9 @@ export default function StorefrontViewFashionEditorial({
         const store = await storeRes.json();
         
         const pColor = previewColor || store.branding?.primaryColor || '#000000';
-        const tStyle = previewTheme || store.branding?.themeStyle || 'default';
         const bUrls = getStoreBannerUrls(store.branding);
 
         setPrimaryColor(pColor);
-        setThemeStyle(tStyle);
         setBannerUrls(bUrls);
         setDeliverySettings(store.deliverySettings || null);
 
@@ -155,7 +141,7 @@ export default function StorefrontViewFashionEditorial({
           products: loadedProducts,
           categories: loadedCategories,
           primaryColor: store.branding?.primaryColor || '#000000',
-          themeStyle: store.branding?.themeStyle || 'default',
+          themeStyle,
           deliverySettings: store.deliverySettings || null,
           bannerUrls: bUrls,
           bannerUrl: bUrls[0] || null
@@ -176,8 +162,7 @@ export default function StorefrontViewFashionEditorial({
   }, [params.locale]);
 
   const filteredProducts = products.filter(p => {
-    // If we're on the promotions page, we only show best sellers
-    if (viewMode === 'promotions' && !p.isBestSeller) return false;
+    if (viewMode === 'promotions' && !(Number(p.discountPercentage) > 0)) return false;
 
     if (activeCategorySlug !== 'All') {
       const cat = categories.find(c => c.slug === activeCategorySlug);
@@ -231,7 +216,7 @@ export default function StorefrontViewFashionEditorial({
   });
 
   const bestSellers = filteredProducts.filter(p => p.isBestSeller);
-  const visibleBestSellers = bestSellers.slice(0, 8);
+  const visibleBestSellers = allBestSellers ? bestSellers : bestSellers.slice(0, 8);
   const showBestSellerViewAll = bestSellers.length > 8;
   const newArrivals = [...filteredProducts].reverse().slice(0, 8);
   const productList = viewMode === 'catalog' || activeCategorySlug !== 'All' ? sortedProducts : filteredProducts;
@@ -483,7 +468,7 @@ export default function StorefrontViewFashionEditorial({
             {viewMode === 'promotions' && (
               <div className="pt-2 mb-4">
                 <h2 className="text-3xl font-bold text-gray-900 dark:text-white tracking-tight">{isKm ? 'ប្រូម៉ូសិន' : 'Promotions'}</h2>
-                <p className="text-gray-500 mt-1">{isKm ? 'ផលិតផលលក់ដាច់បំផុតនិងប្រូម៉ូសិន' : 'Best sellers and special offers'}</p>
+                <p className="text-gray-500 mt-1">{isKm ? 'ផលិតផលកំពុងបញ្ចុះតម្លៃ' : 'Currently discounted products'}</p>
               </div>
             )}
             {(viewMode === 'catalog' || categorySlug || activeCategorySlug !== 'All') && (
@@ -592,7 +577,7 @@ export default function StorefrontViewFashionEditorial({
               </div>
             ) : productList.length === 0 ? (
               <div className="text-center py-20 bg-white dark:bg-[#13161F] rounded-none border border-gray-200 dark:border-white/[0.08] shadow-2xs">
-                <p className="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase tracking-wider">{isKm ? 'មិនមានផលិតផលទេ។' : 'No products found.'}</p>
+                <p className="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase tracking-wider">{viewMode === 'promotions' ? (isKm ? 'មិនមានផលិតផលបញ្ចុះតម្លៃនៅពេលនេះទេ។' : 'No promotions right now.') : (isKm ? 'មិនមានផលិតផលទេ។' : 'No products found.')}</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10">
@@ -628,10 +613,9 @@ export default function StorefrontViewFashionEditorial({
                 <div className="flex items-center justify-between mb-4">
                   <h3 className={`text-2xl font-bold tracking-tight ${getBrandTextProps(primaryColor).className}`} style={getBrandTextProps(primaryColor).style}>{isKm ? 'លក់ដាច់បំផុត' : 'Best Sellers'}</h3>
                   {showBestSellerViewAll && (
-                    <Link href={getAppendParams(`/${params.locale}/store/${params.slug}/promotions`)} className="group flex items-center text-sm font-semibold text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors">
-                      {isKm ? 'មើលទាំងអស់' : 'View all'} 
-                      <span className="ml-1 inline-block transition-transform group-hover:translate-x-1">→</span>
-                    </Link>
+                    <button type="button" aria-expanded={allBestSellers} onClick={() => setAllBestSellers(!allBestSellers)} className="text-sm font-semibold text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">
+                      {allBestSellers ? (isKm ? 'បង្ហាញតិច' : 'Show less') : (isKm ? 'មើលទាំងអស់' : 'View all')}
+                    </button>
                   )}
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
@@ -660,7 +644,7 @@ export default function StorefrontViewFashionEditorial({
                     <span className="ml-1 inline-block transition-transform group-hover:translate-x-1">→</span>
                   </Link>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10">
                   {newArrivals.map(product => (
                     <ProductCard 
                       key={product._id} 

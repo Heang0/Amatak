@@ -9,6 +9,9 @@ dotenv.config();
 const token = process.env.TELEGRAM_BOT_TOKEN;
 const webhookUrl = process.env.TELEGRAM_WEBHOOK_URL; // Only set this on truly serverless hosts (Vercel, etc.)
 
+export const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET ||
+  (token && crypto.createHmac("sha256", token).update("amatak-telegram-webhook").digest("hex"));
+
 let bot = null;
 
 // ─── Session helpers (MongoDB-backed, works across serverless instances) ──────
@@ -32,38 +35,27 @@ const resolveUserByTelegram = async (from) => {
     from.username ||
     "User";
 
-  let profilePic = "";
-  if (bot) {
-    try {
-      const photos = await bot.getUserProfilePhotos(from.id, { limit: 1 });
-      if (photos?.total_count > 0 && photos.photos[0]) {
-        const file = await bot.getFile(photos.photos[0][0].file_id);
-        if (file?.file_path)
-          profilePic = `https://api.telegram.org/file/bot${token}/${file.file_path}`;
-      }
-    } catch (_) {}
-  }
-
-  let user = await User.findOne({ telegramId });
-  if (!user) {
-    user = await User.create({
-      name,
-      telegramId,
-      profilePic,
-      role: "customer",
-    });
-  } else if (
-    profilePic &&
-    (!user.profilePic || user.profilePic.includes("telegram.org"))
-  ) {
-    user.profilePic = profilePic;
-    await user.save();
-  }
-
-  return user;
+  // Avoid two Telegram API calls and never expose bot credentials in avatar URLs.
+  const result = await User.findOneAndUpdate(
+    { telegramId },
+    { $setOnInsert: { name, telegramId, role: "customer" } },
+    { upsert: true, returnDocument: "after", runValidators: true, includeResultMetadata: true },
+  );
+  return { user: result.value, isNew: Boolean(result.lastErrorObject?.upserted) };
 };
 
 // ─── Central message processor (used by both polling and webhook) ─────────────
+export function telegramLoginMessage(name, isNew) {
+  const safeName = name.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  const title = isNew ? "Account created!" : "Logged in!";
+  const greeting = isNew ? "Welcome" : "Welcome back";
+  return [
+    "✅ <b>" + title + "</b>",
+    greeting + ", <b>" + safeName + "</b>!",
+    "Return to the website — you're now signed in.",
+  ].join("\n\n");
+}
+
 export const processTelegramUpdate = async (update) => {
   const msg = update.message;
   if (!msg || !msg.text) return;
@@ -77,7 +69,7 @@ export const processTelegramUpdate = async (update) => {
     const sessionId = loginMatch[1];
     const session = await TelegramSession.findOne({ sessionId });
 
-    if (!session) {
+    if (!session || session.status !== "pending") {
       return bot?.sendMessage(
         chatId,
         `⚠️ *Link expired*\n\nThis login link has already been used or expired.\n\nPlease go back to the website and tap *"Continue with Telegram"* again.`,
@@ -86,22 +78,24 @@ export const processTelegramUpdate = async (update) => {
     }
 
     try {
-      const user = await resolveUserByTelegram(msg.from);
+      const { user, isNew } = await resolveUserByTelegram(msg.from);
+      if (user.role !== "customer") {
+        return bot?.sendMessage(chatId, "Telegram sign-in is for customer accounts only.");
+      }
 
       // Update session to authenticated in DB
-      await TelegramSession.findOneAndUpdate(
-        { sessionId },
+      const confirmed = await TelegramSession.findOneAndUpdate(
+        { sessionId, status: "pending" },
         {
           status: "authenticated",
           user: { _id: user._id },
         },
       );
 
-      bot?.sendMessage(
-        chatId,
-        `✅ *Logged in!*\n\nWelcome back, *${user.name}*!\n\n_Return to the website — you're now signed in._`,
-        { parse_mode: "Markdown" },
-      );
+      if (!confirmed) return;
+      await bot?.sendMessage(chatId, telegramLoginMessage(user.name, isNew), {
+        parse_mode: "HTML",
+      }).catch(err => console.error("Telegram confirmation failed:", err.message));
     } catch (err) {
       console.error("Telegram login error:", err);
       bot?.sendMessage(chatId, `❌ Something went wrong. Please try again.`);
@@ -112,7 +106,7 @@ export const processTelegramUpdate = async (update) => {
   // /start (plain) — auto-create/link account
   if (text === "/start") {
     try {
-      const user = await resolveUserByTelegram(msg.from);
+      const { user } = await resolveUserByTelegram(msg.from);
       bot?.sendMessage(
         chatId,
         `👋 Hello *${user.name}*!\n\n` +
@@ -130,30 +124,23 @@ export const processTelegramUpdate = async (update) => {
     return;
   }
 
-  // /link <storeId> — link Telegram group to a store
-  const linkMatch = text.match(/^\/link\s+([a-f0-9]{24})$/i);
-  if (linkMatch) {
-    const storeId = linkMatch[1];
+  const link = text.match(/^\/link(?:@\w+)?\s+([A-Za-z0-9_-]{12}|[a-f0-9]{32})$/i);
+  if (link && ['group', 'supergroup'].includes(msg.chat.type)) {
     try {
-      const store = await Store.findById(storeId);
-      if (!store)
-        return bot?.sendMessage(
-          chatId,
-          `❌ Store not found. Please check the ID.`,
-        );
-      store.telegramGroupId = chatId.toString();
-      await store.save();
-      bot?.sendMessage(
-        chatId,
-        `✅ *Store linked!*\n\n*${store.name}* is now connected to this chat.\nYou'll receive order notifications here.`,
-        { parse_mode: "Markdown" },
+      const store = await Store.findOneAndUpdate(
+        { telegramLinkCode: link[1], telegramLinkExpiresAt: { $gt: new Date() } },
+        {
+          $set: { telegramPending: {
+            requestId: crypto.randomUUID(), groupId: String(chatId), name: msg.chat.title || String(chatId),
+            expiresAt: new Date(Date.now() + 600000),
+          } },
+          $unset: { telegramLinkCode: 1, telegramLinkExpiresAt: 1 },
+        },
       );
-    } catch (err) {
-      console.error("Error linking store:", err);
-      bot?.sendMessage(chatId, `❌ Failed to link store.`);
-    }
-    return;
+      await bot?.sendMessage(chatId, store ? '⏳ Waiting for store owner approval in Settings. Group ID: ' + chatId : 'Invalid or expired code. Generate a new code in store settings.');
+    } catch (err) { console.error('Group connection failed', err.message); }
   }
+
 };
 
 // ─── Bot initialization ───────────────────────────────────────────────────────
@@ -164,7 +151,7 @@ if (token) {
     // WEBHOOK MODE: Telegram POSTs updates to our backend URL
     bot = new TelegramBot(token, { webHook: false });
     bot
-      .setWebHook(`${webhookUrl}/api/auth/telegram/webhook`)
+      .setWebHook(`${webhookUrl}/api/auth/telegram/webhook`, { secret_token: webhookSecret })
       .then(() =>
         console.log(
           `✅ Telegram webhook set: ${webhookUrl}/api/auth/telegram/webhook`,
@@ -197,10 +184,10 @@ if (token) {
 }
 
 // ─── Send notification helper ─────────────────────────────────────────────────
-export const sendTelegramNotification = async (chatId, message) => {
+export const sendTelegramNotification = async (chatId, message, options = { parse_mode: "Markdown" }) => {
   if (!bot || !chatId) return;
   try {
-    await bot.sendMessage(chatId, message, { parse_mode: "Markdown" });
+    await bot.sendMessage(chatId, message, options);
   } catch (err) {
     console.error("Failed to send Telegram message:", err.message);
   }

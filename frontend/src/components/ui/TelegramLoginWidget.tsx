@@ -1,5 +1,7 @@
 'use client';
 
+import { startSocialLogin } from '@/lib/startSocialLogin';
+
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, X, ExternalLink } from 'lucide-react';
 import { createPortal } from 'react-dom';
@@ -24,6 +26,7 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
     setMounted(true);
     return () => {
       if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+      pollIntervalRef.current = null;
     };
   }, []);
 
@@ -32,10 +35,7 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
     setLoading(true);
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/auth/telegram/session`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
+      const res = await startSocialLogin('telegram/session');
 
       const data = await res.json();
       if (!res.ok || !data.sessionId) {
@@ -54,7 +54,9 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
       if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
 
       const startTime = Date.now();
-      pollIntervalRef.current = setInterval(async () => {
+      let checking = false;
+      const timer = setInterval(async () => {
+        if (checking) return;
         // Stop polling after 4 minutes
         if (Date.now() - startTime > 240000) {
           if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
@@ -64,7 +66,15 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
         }
 
         try {
-          const checkRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/auth/telegram/session/${data.sessionId}`);
+          checking = true;
+          const checkRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/auth/telegram/session/${data.sessionId}`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+          if (pollIntervalRef.current !== timer) return;
+          if ([401, 403, 404, 429].includes(checkRes.status)) {
+            clearInterval(timer);
+            setIsWaiting(false);
+            setError((await checkRes.json().catch(() => null))?.message || 'Telegram login unavailable. Please try again.');
+            return;
+          }
           if (checkRes.ok) {
             const checkData = await checkRes.json();
             if (checkData.status === 'authenticated' && checkData.user) {
@@ -74,9 +84,12 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
             }
           }
         } catch (e) {
-          // ignore transient poll error
+          // Retry transient network errors.
+        } finally {
+          checking = false;
         }
-      }, 1500);
+      }, 1000);
+      pollIntervalRef.current = timer;
 
     } catch (err: any) {
       console.error('Telegram session login error:', err);
@@ -87,6 +100,7 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
 
   const handleCloseModal = () => {
     if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+    pollIntervalRef.current = null;
     setIsWaiting(false);
   };
 
@@ -174,7 +188,7 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
 
           </div>
         </div>,
-        document.body
+        document.getElementById('store-dialogs') || document.getElementById('app-root') || document.body
       )}
     </>
   );

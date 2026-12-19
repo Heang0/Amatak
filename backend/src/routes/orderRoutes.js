@@ -17,8 +17,8 @@ const router = express.Router();
 router.post('/', protect, createOrderAndGenerateQR);
 router.post('/guest', createOrderAndGenerateQR);
 
-// Disable simulate payment endpoint in production
-if (process.env.NODE_ENV !== 'production') {
+// Simulated receipts must never enter a merchant dashboard.
+if (process.env.NODE_ENV === 'test') {
   router.post('/:id/simulate-pay', simulateOrderPayment);
 }
 

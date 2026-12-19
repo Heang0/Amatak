@@ -1,0 +1,73 @@
+import Store from '../models/Store.js';
+import Order from '../models/Order.js';
+import Product from '../models/Product.js';
+
+const DAY = 86400000;
+const OFFSET = 7 * 3600000;
+const dateLabel = ms => new Date(ms + OFFSET).toISOString().slice(0, 10);
+
+export function reportPeriod(days, now = Date.now()) {
+  const today = Math.floor((now + OFFSET) / DAY) * DAY - OFFSET;
+  const start = today - (days - 1) * DAY;
+  return {
+    start: new Date(start),
+    previous: new Date(start - days * DAY),
+    end: new Date(now),
+    dates: Array.from({ length: days }, (_, i) => dateLabel(start + i * DAY)),
+  };
+}
+
+export async function getSalesReport(req, res) {
+  const days = Number(req.query.days || 7);
+  if (![7, 30, 90, 365].includes(days)) return res.status(400).json({ message: 'Invalid period' });
+  const currency = req.query.currency || 'USD';
+  if (!['USD', 'KHR'].includes(currency)) return res.status(400).json({ message: 'Invalid currency' });
+  try {
+    const store = await Store.findOne({ ownerId: req.user._id }).select('name branding.logoUrl').lean();
+    if (!store) return res.status(404).json({ message: 'Store not found' });
+    const { start, previous, end, dates } = reportPeriod(days);
+    const current = { $match: { createdAt: { $gte: start } } };
+    const [result] = await Order.aggregate([
+      { $match: {
+        storeId: store._id, paymentStatus: 'PAID', orderStatus: { $ne: 'CANCELLED' },
+        paymentCurrency: currency === 'USD' ? { $in: ['USD', null] } : 'KHR',
+        createdAt: { $gte: previous, $lte: end },
+      } },
+      { $facet: {
+        daily: [current, { $group: {
+          _id: { $dateToString: { date: '$createdAt', format: '%Y-%m-%d', timezone: 'Asia/Phnom_Penh' } },
+          revenue: { $sum: '$totalAmount' }, orders: { $sum: 1 },
+          units: { $sum: { $sum: '$items.quantity' } },
+          pos: { $sum: { $cond: [{ $eq: ['$orderSource', 'POS'] }, '$totalAmount', 0] } },
+          fees: { $sum: '$deliveryFee' }, discounts: { $sum: '$discountApplied' },
+        } }],
+        previous: [{ $match: { createdAt: { $lt: start } } }, { $group: {
+          _id: null, revenue: { $sum: '$totalAmount' }, orders: { $sum: 1 },
+          units: { $sum: { $sum: '$items.quantity' } },
+        } }],
+        products: [current, { $unwind: '$items' }, { $group: {
+          _id: '$items.productId', units: { $sum: '$items.quantity' },
+          sales: { $sum: { $multiply: ['$items.price', '$items.quantity'] } },
+        } }, { $sort: { units: -1, sales: -1, _id: 1 } }, { $limit: 10 }],
+      } },
+    ]);
+    const rows = new Map(result.daily.map(row => [row._id, row]));
+    const products = await Product.find({
+      storeId: store._id, _id: { $in: result.products.map(p => p._id) },
+    }).select('title titleKm sku imageUrl').lean();
+    const byId = new Map(products.map(p => [String(p._id), p]));
+    res.json({
+      store, currency, days, generatedAt: end,
+      previous: result.previous[0] || { revenue: 0, orders: 0, units: 0 },
+      daily: dates.map(date => {
+        const row = rows.get(date);
+        return { date, revenue: row?.revenue || 0, orders: row?.orders || 0, units: row?.units || 0,
+          pos: row?.pos || 0, fees: row?.fees || 0, discounts: row?.discounts || 0 };
+      }),
+      products: result.products.map(p => ({ ...p, ...byId.get(String(p._id)) })),
+    });
+  } catch (error) {
+    console.error('Sales report failed:', error.message);
+    res.status(500).json({ message: 'Unable to load sales report' });
+  }
+}

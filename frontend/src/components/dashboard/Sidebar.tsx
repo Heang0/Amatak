@@ -2,10 +2,10 @@
 
 import { Link, usePathname, useRouter } from '@/navigation';
 import { useAuthStore } from '@/lib/store/useAuthStore';
-import { X, LogOut, Activity, Loader2 } from 'lucide-react';
+import { X, LogOut, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
-import { getMyStore } from '@/lib/cache/adminCache';
+import { StoreLogo, useMerchantBrand } from './StoreLogo';
 
 export type SidebarItem = {
   label: string;
@@ -29,8 +29,7 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
   const router = useRouter();
   const locale = useLocale();
   const isKm = locale === 'km';
-  const [storeLogo, setStoreLogo] = useState<string | null>(null);
-  const [storeName, setStoreName] = useState<string | null>(null);
+  const brand = useMerchantBrand();
   const [localPendingHref, setLocalPendingHref] = useState<string | null>(null);
   const pendingHref = controlledPendingHref !== undefined ? controlledPendingHref : localPendingHref;
 
@@ -53,18 +52,6 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
     return () => clearTimeout(timer);
   }, [items, pathname, router]);
 
-  useEffect(() => {
-    const fetchStoreLogo = async () => {
-      if (user?.token && user?.role === 'store_admin') {
-        const myStore = await getMyStore(user.token, user._id);
-        if (myStore?.branding?.logoUrl) setStoreLogo(myStore.branding.logoUrl);
-        if (myStore?.name) setStoreName(myStore.name);
-      }
-    };
-    fetchStoreLogo();
-    window.addEventListener('storeUpdated', fetchStoreLogo);
-    return () => window.removeEventListener('storeUpdated', fetchStoreLogo);
-  }, [user]);
 
   const handleLogout = () => {
     const isSuperadmin = user?.role === 'superadmin';
@@ -72,7 +59,7 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
     if (isSuperadmin) {
       router.push('/superadmin/login');
     } else {
-      router.push('/admin/login');
+      router.push('/login');
     }
   };
 
@@ -98,20 +85,14 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
       >
         {/* Top: Brand Header + Primary Nav */}
         <div className="flex flex-col min-h-0 flex-1">
-          <div className="h-14 flex items-center justify-between px-4 border-b border-white/[0.06] shrink-0">
+          <div className="h-16 flex items-center justify-between px-4 border-b border-white/[0.06] shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-7 h-7 rounded-none bg-gradient-to-tr from-[#E84C3D] to-red-500 flex items-center justify-center text-white shadow-md shadow-red-500/20 shrink-0 overflow-hidden ring-1 ring-white/20">
-                {storeLogo ? (
-                  <img src={storeLogo} alt="Logo" className="w-full h-full object-cover" />
-                ) : (
-                  <Activity size={16} strokeWidth={2.5} />
-                )}
-              </div>
+              <StoreLogo src={brand?.logo} name={brand?.name} />
               <div className="min-w-0">
                 <p className="text-[13px] font-bold text-white truncate tracking-tight leading-tight">
-                  {storeName || title || 'Amatak'}
+                  {brand?.name || title || 'Amatak'}
                 </p>
-                <p className="text-[10px] text-gray-400 font-semibold tracking-wider uppercase truncate leading-tight">
+                <p className="text-[11px] text-gray-300 font-medium truncate leading-relaxed">
                   {user?.role === 'superadmin' ? (isKm ? 'អ្នកគ្រប់គ្រងជាន់ខ្ពស់' : 'Super Admin') : (isKm ? 'ផ្ទាំងគ្រប់គ្រងហាង' : 'Merchant Hub')}
                 </p>
               </div>

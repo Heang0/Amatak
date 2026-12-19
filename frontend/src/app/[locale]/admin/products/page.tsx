@@ -1,5 +1,8 @@
 'use client';
 
+import VariantPresets, { type Preset } from './VariantPresets';
+import { useTranslationPair } from '@/lib/hooks/useTranslationPair';
+
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
@@ -29,6 +32,7 @@ export default function ManageProducts() {
  const initialProductsCache = user?._id ? getCachedAdminData<any>(`products:${user._id}:1`) : null;
  const [products, setProducts] = useState<Product[]>(initialProductsCache?.products || []);
  const [storeId, setStoreId] = useState<string | null>(initialProductsCache?.storeId || null);
+ const [presets, setPresets] = useState<Preset[]>([]);
  const [predefinedVariants, setPredefinedVariants] = useState<{ name: string, options: string[] }[]>([]);
 
  const [currentPage, setCurrentPage] = useState(1);
@@ -52,54 +56,12 @@ export default function ManageProducts() {
  const [images, setImages] = useState<string[]>([]);
  const [variants, setVariants] = useState<{ name: string, options: string }[]>([]);
  const [isBestSeller, setIsBestSeller] = useState(false);
- const [translating, setTranslating] = useState<string | null>(null);
+ const formKey = showForm ? editingProduct?._id || 'new' : undefined;
+ const titles = useTranslationPair(formKey, title, titleKm, setTitle, setTitleKm);
+ const descriptions = useTranslationPair(formKey, description, descriptionKm, setDescription, setDescriptionKm);
 
  const [searchQuery, setSearchQuery] = useState('');
  const [filterCategoryId, setFilterCategoryId] = useState('');
-
- const handleTranslate = async (text: string, from: string, to: string, setter: (val: string) => void, fieldId: string) => {
- if (!text.trim()) return;
- setTranslating(fieldId);
- try {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/translate?text=${encodeURIComponent(text)}&from=${from}&to=${to}`, {
-  headers: { Authorization: `Bearer ${user?.token}` }
-  });
-  const data = await res.json();
-  if (res.ok && data.translatedText) {
-  setter(data.translatedText);
-  } else {
-  console.error('Translation failed', data.message);
-  }
- } catch (err) {
-  console.error('Translation error', err);
- } finally {
-  setTranslating(null);
- }
- };
-
- const handleTitleBlur = () => {
- if (title.trim() && !titleKm.trim()) {
-  handleTranslate(title, 'en', 'km', setTitleKm, 'prod-title-km');
- }
- };
-
- const handleTitleKmBlur = () => {
- if (titleKm.trim() && !title.trim()) {
-  handleTranslate(titleKm, 'km', 'en', setTitle, 'prod-title-en');
- }
- };
-
- const handleDescriptionBlur = () => {
- if (description.trim() && !descriptionKm.trim()) {
-  handleTranslate(description, 'en', 'km', setDescriptionKm, 'prod-desc-km');
- }
- };
-
- const handleDescriptionKmBlur = () => {
- if (descriptionKm.trim() && !description.trim()) {
-  handleTranslate(descriptionKm, 'km', 'en', setDescription, 'prod-desc-en');
- }
- };
 
  const getCategoryName = (category: any) =>
  locale === 'km' && category.nameKm ? category.nameKm : category.name;
@@ -110,6 +72,7 @@ export default function ManageProducts() {
   const myStore = await getMyStore(user.token, user._id);
   if (myStore) {
   setStoreId(myStore._id);
+  setPresets(myStore.variantPresets || []);
   const cat = myStore.category || 'General Retail';
   setStoreCategory(cat);
   if (myStore.predefinedVariants && myStore.predefinedVariants.length > 0) {
@@ -191,54 +154,43 @@ export default function ManageProducts() {
  return () => clearTimeout(delayDebounceFn);
  }, [storeId, currentPage, searchQuery, filterCategoryId]);
 
- const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
- const file = e.target.files?.[0];
- if (!file) return;
+ const [pending, setPending] = useState<{ gallery: boolean; urls: string[] } | null>(null);
+ const [uploadError, setUploadError] = useState('');
+ const km = locale === 'km';
+ useEffect(() => () => pending?.urls.forEach(url => URL.revokeObjectURL(url)), [pending]);
 
- const formData = new FormData();
- formData.append('image', file);
-
- try {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/upload?type=product`, {
-  method: 'POST',
-  headers: { Authorization: `Bearer ${user?.token}` },
-  body: formData,
-  });
-  const data = await res.json();
-  if (res.ok) setImageUrl(data.url);
- } catch (err) {
-  console.error('Upload error', err);
- }
- };
-
- const handleExtraUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
- const files = e.target.files;
- if (!files) return;
-
- const remainingSlots = 3 - images.length;
- if (remainingSlots <= 0) return alert('Max 3 extra images allowed');
-
- const filesToUpload = Array.from(files).slice(0, remainingSlots);
-
- for (const file of filesToUpload) {
-  const formData = new FormData();
-  formData.append('image', file);
+ const uploadPhotos = async (e: React.ChangeEvent<HTMLInputElement>, gallery: boolean) => {
+  const files = Array.from(e.target.files || []).slice(0, gallery ? 3 - images.length : 1);
+  e.target.value = '';
+  if (!files.length || pending) return;
+  setUploadError('');
+  setPending({ gallery, urls: files.map(file => URL.createObjectURL(file)) });
   try {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/upload?type=product`, {
-   method: 'POST',
-   headers: { Authorization: `Bearer ${user?.token}` },
-   body: formData,
-  });
-  const data = await res.json();
-  if (res.ok) setImages(prev => [...prev, data.url]);
-  } catch (err) {
-  console.error('Upload error', err);
-  }
- }
+   const results = await Promise.allSettled(files.map(async file => {
+    const body = new FormData();
+    body.append('image', file);
+    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/upload?type=product`, {
+     method: 'POST', headers: { Authorization: 'Bearer ' + user?.token }, body,
+    });
+    const data = await response.json();
+    if (!response.ok || !data.url) throw new Error('Upload failed');
+    return data.url as string;
+   }));
+   const uploaded = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
+   if (gallery) setImages(current => [...current, ...uploaded]);
+   else if (uploaded.length) setImageUrl(uploaded[0]);
+   if (uploaded.length !== files.length) setUploadError(km
+    ? 'មានរូបភាពបង្ហោះមិនបានជោគជ័យ។ សូមពិនិត្យរូបភាព ហើយសាកល្បងម្តងទៀត។'
+    : 'Some images could not be uploaded. Check the previews and retry with JPG, PNG or WebP.');
+  } finally { setPending(null); }
  };
+
+ const previewCover = pending && !pending.gallery ? pending.urls[0] : imageUrl;
+ const previewGallery = [...images, ...(pending?.gallery ? pending.urls : [])];
 
  const handleCreateOrUpdateProduct = async (e: React.FormEvent) => {
  e.preventDefault();
+ if (pending) return;
  if (!storeId) return alert(t('setup_store_first'));
 
  try {
@@ -259,7 +211,7 @@ export default function ManageProducts() {
   price: Number(price),
   discountPercentage: Number(discountPercentage) || 0,
   stock: Math.max(0, Number(stock) || 0),
-  sku: sku.trim(),
+
   imageUrl,
   images,
   isBestSeller,
@@ -286,6 +238,7 @@ export default function ManageProducts() {
   setEditingProduct(null);
   setTitle(''); setTitleKm(''); setDescription(''); setDescriptionKm(''); setPrice(''); setDiscountPercentage('0'); setStock(''); setSku(''); setImageUrl(''); setImages([]); setCategoryId(''); setVariants([]); setIsBestSeller(false);
   fetchProducts(storeId, currentPage);
+  window.dispatchEvent(new Event('storeUpdated'));
   fetchMyStore(); // Refresh predefined variants
   } else {
   const data = await res.json();
@@ -335,6 +288,8 @@ export default function ManageProducts() {
  try {
   // Actually, since products in the list might not have all fields populated in some setups,
   // let's use what we have, but ensure we have all fields.
+  if (pending) return;
+  setUploadError("");
   setEditingProduct(product);
   setTitle(product.title || '');
   setTitleKm(product.titleKm || '');
@@ -344,7 +299,7 @@ export default function ManageProducts() {
   setDiscountPercentage((product.discountPercentage || 0).toString());
   setStock((product.stock || 0).toString());
   setSku(product.sku || '');
-  setImageUrl(product.imageUrl || '');
+  setImageUrl(product.imageUrl === '/product-placeholder.svg' ? '' : product.imageUrl || '');
   setImages(product.images || []);
   setIsBestSeller(product.isBestSeller || false);
   const productCategory = typeof product.category === 'object' ? product.category?._id : product.category;
@@ -367,6 +322,7 @@ export default function ManageProducts() {
  };
 
  const handleToggleForm = () => {
+ setUploadError("");
  if (!showForm) {
   // Clear form when opening for a new product
   setEditingProduct(null);
@@ -387,7 +343,7 @@ export default function ManageProducts() {
    <p className="text-sm text-gray-600 dark:text-gray-400 mt-0.5">Manage your store products</p>
   </div>
    <button
-    onClick={handleToggleForm}
+    disabled={!!pending} onClick={handleToggleForm}
     className="h-10 px-5 bg-[#E84C3D] hover:bg-red-600 text-white text-sm font-bold rounded-none flex items-center justify-center gap-2 transition-all shadow-sm shadow-red-500/20 whitespace-nowrap shrink-0"
    >
     {showForm ? <X size={18} /> : <Plus size={18} />}
@@ -407,15 +363,15 @@ export default function ManageProducts() {
     {titleKm && (
      <button
      type="button"
-     onClick={() => handleTranslate(titleKm, 'km', 'en', setTitle, 'prod-title-en')}
+     onClick={titles.km.translate}
      className="text-xs text-[#E84C3D] hover:underline font-semibold"
-     disabled={translating === 'prod-title-en'}
+     disabled={titles.busy === 'en'}
      >
-     {translating === 'prod-title-en' ? '...' : '✨ Translate from KM'}
+     {titles.busy === 'en' ? '...' : '✨ Translate from KM'}
      </button>
     )}
     </div>
-    <input type="text" required value={title} onChange={e => setTitle(e.target.value)} onBlur={handleTitleBlur} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
+    <input type="text" required {...titles.en.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
    </div>
    <div>
     <div className="flex justify-between items-center mb-1">
@@ -423,15 +379,15 @@ export default function ManageProducts() {
     {title && (
      <button
      type="button"
-     onClick={() => handleTranslate(title, 'en', 'km', setTitleKm, 'prod-title-km')}
+     onClick={titles.en.translate}
      className="text-xs text-[#E84C3D] hover:underline font-semibold"
-     disabled={translating === 'prod-title-km'}
+     disabled={titles.busy === 'km'}
      >
-     {translating === 'prod-title-km' ? '...' : '✨ បកប្រែពី EN'}
+     {titles.busy === 'km' ? '...' : '✨ បកប្រែពី EN'}
      </button>
     )}
     </div>
-    <input type="text" value={titleKm} onChange={e => setTitleKm(e.target.value)} onBlur={handleTitleKmBlur} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
+    <input type="text" {...titles.km.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
    </div>
    <div>
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('price')}</label>
@@ -447,8 +403,8 @@ export default function ManageProducts() {
     <input type="number" min="0" required value={stock} onChange={e => setStock(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
    </div>
    <div>
-    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{locale === 'km' ? 'កូដទំនិញ (SKU)' : 'SKU (Optional)'}</label>
-    <input type="text" value={sku} onChange={e => setSku(e.target.value)} placeholder="e.g. SHIRT-BLK-M" className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
+    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{locale === 'km' ? 'កូដទំនិញ (SKU)' : 'SKU'}</label>
+    <input type="text" value={sku} readOnly placeholder={locale === "km" ? "បង្កើតដោយស្វ័យប្រវត្តិពេលរក្សាទុក" : "Assigned automatically when saved"} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
    </div>
    <div>
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('custom_category')}</label>
@@ -459,34 +415,31 @@ export default function ManageProducts() {
     ))}
     </select>
    </div>
-   <div>
-    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('image_upload')} (Main)</label>
-    <div className="flex gap-4 items-center">
-    <input type="file" accept="image/*" onChange={handleUpload} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none text-sm file:mr-4 file:py-2 file:px-4 file:rounded-none file:border-0 file:text-sm file:font-semibold file:bg-red-50 file:text-red-700 hover:file:bg-red-100 dark:file:bg-red-900/20 dark:file:text-red-400" />
-    {imageUrl && (
-     <div className="w-12 h-12 shrink-0 rounded-none overflow-hidden border-none relative group">
-     <img src={getOptimizedImageUrl(imageUrl, 150)} alt="Preview" className="w-full h-full object-cover" />
-     <button type="button" onClick={() => setImageUrl('')} className="absolute top-0 right-0 bg-red-500 text-white text-xs w-4 h-4 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">✕</button>
-     </div>
-    )}
-    </div>
+   <div className="min-w-0">
+    <label className="block text-sm font-medium mb-2">{t('image_upload')} ({km ? 'រូបភាពចម្បង' : 'Main'})
+     <input type="file" accept="image/jpeg,image/png,image/webp" disabled={!!pending} onChange={e => uploadPhotos(e, false)} className="mt-2 block w-full text-xs file:mr-3 file:border-0 file:bg-red-50 file:px-3 file:py-2 file:text-red-700" />
+    </label>
+    {previewCover && <div className="relative w-40 max-w-full aspect-square bg-gray-100 dark:bg-gray-800">
+     <img src={getOptimizedImageUrl(previewCover, 600)} alt={km ? 'រូបភាពចម្បង' : 'Main preview'} className="w-full h-full object-contain" />
+     <button type="button" disabled={!!pending} aria-label={km ? 'លុបរូបភាពចម្បង' : 'Remove main image'} onClick={() => setImageUrl('')} className="absolute top-1 right-1 bg-black/70 text-white w-7 h-7">✕</button>
+    </div>}
    </div>
-   <div>
-    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('gallery_images')}</label>
-    <div className="flex flex-col gap-2">
-    <input type="file" multiple accept="image/*" onChange={handleExtraUpload} disabled={images.length >= 3} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none text-sm file:mr-4 file:py-2 file:px-4 file:rounded-none file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 dark:file:bg-blue-900/20 dark:file:text-blue-400 disabled:opacity-50" />
-    {images.length > 0 && (
-     <div className="flex gap-2">
-     {images.map((img, i) => (
-      <div key={i} className="w-12 h-12 shrink-0 rounded-none overflow-hidden border-none relative group">
-      <img src={getOptimizedImageUrl(img, 150)} alt="Gallery" className="w-full h-full object-cover" />
-      <button type="button" onClick={() => setImages(images.filter((_, idx) => idx !== i))} className="absolute top-0 right-0 bg-red-500 text-white text-xs w-4 h-4 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">✕</button>
+   <div className="min-w-0">
+    <label className="block text-sm font-medium mb-2">{t('gallery_images')} ({previewGallery.length}/3)
+     <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => uploadPhotos(e, true)} disabled={!!pending || images.length >= 3} className="mt-2 block w-full text-xs file:mr-3 file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-blue-700 disabled:opacity-50" />
+    </label>
+    <div className="grid grid-cols-3 gap-2">
+     {previewGallery.map((img, i) => (
+      <div key={img + i} className="relative aspect-square bg-gray-100 dark:bg-gray-800">
+       <img src={getOptimizedImageUrl(img, 150)} alt={(km ? 'រូបភាព ' : 'Gallery preview ') + (i + 1)} className="w-full h-full object-contain" />
+       <button type="button" disabled={!!pending} aria-label={(km ? 'លុបរូបភាព ' : 'Remove image ') + (i + 1)} onClick={() => setImages(images.filter((_, idx) => idx !== i))} className="absolute top-1 right-1 bg-black/70 text-white w-7 h-7">✕</button>
       </div>
      ))}
-     </div>
-    )}
     </div>
+    {!previewCover && previewGallery.length > 0 && <p className="mt-2 text-xs">{km ? 'រូបភាពទីមួយនឹងក្លាយជារូបភាពចម្បង' : 'The first gallery photo will be the main image.'}</p>}
    </div>
+   {pending && <p role="status" className="md:col-span-2 text-sm">{km ? 'កំពុងបង្ហោះរូបភាព…' : 'Uploading photos…'}</p>}
+   {uploadError && <p role="alert" className="md:col-span-2 text-red-600 text-sm">{uploadError}</p>}
    <div className="col-span-1 md:col-span-2">
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">{t('flags')}</label>
     <div className="flex flex-wrap gap-6">
@@ -503,15 +456,15 @@ export default function ManageProducts() {
     {descriptionKm && (
      <button
      type="button"
-     onClick={() => handleTranslate(descriptionKm, 'km', 'en', setDescription, 'prod-desc-en')}
+     onClick={descriptions.km.translate}
      className="text-xs text-[#E84C3D] hover:underline font-semibold"
-     disabled={translating === 'prod-desc-en'}
+     disabled={descriptions.busy === 'en'}
      >
-     {translating === 'prod-desc-en' ? '...' : '✨ Translate from KM'}
+     {descriptions.busy === 'en' ? '...' : '✨ Translate from KM'}
      </button>
     )}
     </div>
-    <textarea rows={3} value={description} onChange={e => setDescription(e.target.value)} onBlur={handleDescriptionBlur} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors"></textarea>
+    <textarea rows={3} {...descriptions.en.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors"></textarea>
    </div>
    <div className="col-span-1 md:col-span-2">
     <div className="flex justify-between items-center mb-1">
@@ -519,15 +472,15 @@ export default function ManageProducts() {
     {description && (
      <button
      type="button"
-     onClick={() => handleTranslate(description, 'en', 'km', setDescriptionKm, 'prod-desc-km')}
+     onClick={descriptions.en.translate}
      className="text-xs text-[#E84C3D] hover:underline font-semibold"
-     disabled={translating === 'prod-desc-km'}
+     disabled={descriptions.busy === 'km'}
      >
-     {translating === 'prod-desc-km' ? '...' : '✨ បកប្រែពី EN'}
+     {descriptions.busy === 'km' ? '...' : '✨ បកប្រែពី EN'}
      </button>
     )}
     </div>
-    <textarea rows={3} value={descriptionKm} onChange={e => setDescriptionKm(e.target.value)} onBlur={handleDescriptionKmBlur} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors"></textarea>
+    <textarea rows={3} {...descriptions.km.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors"></textarea>
    </div>
 
    <div className="col-span-1 md:col-span-2 border-t border-none border-none pt-6 mt-2">
@@ -538,6 +491,7 @@ export default function ManageProducts() {
     </button>
     </div>
     
+    {storeId && user && <VariantPresets km={locale === "km"} storeId={storeId} token={user.token} presets={presets} setPresets={setPresets} rows={variants} apply={setVariants} />}
     {predefinedVariants.length > 0 && (
     <div className="flex flex-wrap items-center gap-5 mb-5">
      {predefinedVariants.map((pv, idx) => {
@@ -570,8 +524,8 @@ export default function ManageProducts() {
 
      return (
      <div key={index} className="flex flex-col gap-3 bg-[#F4F7FE] dark:bg-gray-800/50 p-4 rounded-none border border-none dark:border-gray-700">
-      <div className="flex gap-4 items-start">
-      <div className="flex-1">
+      <div className="grid gap-3 sm:grid-cols-[1fr_2fr_auto] items-start">
+      <div className="min-w-0">
        <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{t('variant_name')}</label>
        <input type="text" value={variant.name} onChange={e => { const newV = [...variants]; newV[index].name = e.target.value; setVariants(newV); }} className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-none focus:ring-2 focus:ring-[#E84C3D] text-sm" />
       </div>
@@ -586,7 +540,7 @@ export default function ManageProducts() {
 
       {(predefinedMatch || currentOptionsList.length > 0) && (
       <div className="flex flex-wrap gap-3 pl-1 pt-1 border-t border-none dark:border-gray-700">
-       <span className="text-[11px] uppercase font-bold text-gray-600 dark:text-gray-400 mt-0.5">Quick Tick:</span>
+       <span className="text-[11px] uppercase font-bold text-gray-600 dark:text-gray-400 mt-0.5">{locale === 'km' ? 'ជ្រើសរើសជម្រើស' : 'Choose options'}</span>
        {Array.from(new Set([
        ...(predefinedMatch ? predefinedMatch.options.map(o => o.trim()) : []),
        ...currentOptionsList
@@ -626,7 +580,8 @@ export default function ManageProducts() {
     </div>
    </div>
    </div>
-   <button type="submit" className="bg-[#E84C3D] hover:bg-red-600 text-white px-6 py-2.5 rounded-none font-bold transition-all shadow-md shadow-red-500/20">
+   {(titles.error || descriptions.error) && <p role="alert" className="text-sm text-red-600">{titles.error || descriptions.error}</p>}
+   <button type="submit" disabled={!!(pending || titles.busy || descriptions.busy)} className="disabled:opacity-50 bg-[#E84C3D] hover:bg-red-600 text-white px-6 py-2.5 rounded-none font-bold transition-all shadow-md shadow-red-500/20">
    {t('save_product')}
    </button>
   </form>

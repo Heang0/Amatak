@@ -88,7 +88,11 @@ export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
 
     // Live auto-polling every 30 seconds
     const interval = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(interval);
+    window.addEventListener('storeUpdated', fetchNotifications);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('storeUpdated', fetchNotifications);
+    };
   }, [user]);
 
   // Click outside listener
@@ -189,7 +193,7 @@ export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
 
   return (
     <header className="h-16 bg-white dark:bg-[#111622] border-b border-gray-200/70 dark:border-white/[0.06] z-30 flex items-center shrink-0 relative transition-colors">
-      <div className="w-full px-6 sm:px-8 flex items-center justify-between h-full gap-4">
+      <div className="w-full px-3 sm:px-8 flex items-center justify-between h-full gap-2 sm:gap-4">
         
         {/* Left: Mobile hamburger + Global Search */}
         <div className="flex items-center gap-4 flex-1 relative">
@@ -200,7 +204,7 @@ export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
             <Menu size={20} />
           </button>
           
-          <div ref={searchRef} className="hidden md:flex flex-col relative w-64 md:w-80">
+          <div ref={searchRef} className="hidden md:flex flex-col relative w-56 lg:w-64 xl:w-80">
             <div className="flex items-center gap-2.5 h-10 px-3.5 bg-gray-50 dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.08] rounded-none w-full text-gray-600 dark:text-gray-400 focus-within:border-gray-400 dark:focus-within:border-white/20 focus-within:ring-2 focus-within:ring-gray-200 dark:focus-within:ring-white/5 transition-all">
               <Search size={16} className="text-gray-400 shrink-0" />
               <input 
@@ -277,14 +281,16 @@ export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
         </div>
 
         {/* Right: Floating action icons + Notification Center + Profile Pill */}
-        <div className="flex items-center gap-3 sm:gap-4">
+        <div className="flex items-center gap-2 sm:gap-4">
           
           {/* REAL DYNAMIC NOTIFICATION CENTER */}
-          <div className="relative" ref={notifRef}>
+          <div className="xl:relative" ref={notifRef}>
             <button
               onClick={() => setIsNotifOpen(!isNotifOpen)}
               className="w-10 h-10 rounded-none bg-gray-50 dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.08] flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/[0.08] transition-colors relative"
               title="Notifications"
+              aria-expanded={isNotifOpen}
+              aria-controls={isNotifOpen ? "admin-notifications" : undefined}
             >
               <Bell size={18} />
               
@@ -298,10 +304,10 @@ export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
 
             {/* Floating Notification Drawer Dropdown */}
             {isNotifOpen && (
-              <div className="absolute right-0 mt-3 w-80 sm:w-96 bg-white dark:bg-[#13161F] border border-gray-200/90 dark:border-white/[0.08] rounded-none shadow-2xl overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+              <div id="admin-notifications" className="absolute top-full inset-x-3 mx-auto sm:ml-auto sm:mr-0 sm:right-8 sm:w-96 xl:left-auto xl:right-0 xl:mt-3 flex flex-col max-h-[calc(100dvh-5rem-env(safe-area-inset-bottom))] bg-white dark:bg-[#13161F] border border-gray-200/90 dark:border-white/[0.08] rounded-none shadow-2xl overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150">
                 
                 {/* Header */}
-                <div className="p-4 border-b border-gray-100 dark:border-white/[0.06] flex items-center justify-between">
+                <div className="shrink-0 p-3 sm:p-4 border-b border-gray-100 dark:border-white/[0.06] flex flex-wrap gap-2 items-center justify-between">
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-extrabold text-gray-900 dark:text-white">
                       {isKm ? 'ការជូនដំណឹង' : 'Notifications'}
@@ -325,10 +331,10 @@ export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
                 </div>
 
                 {/* Filter Tabs */}
-                <div className="flex items-center gap-2 px-4 py-2 bg-gray-50/70 dark:bg-[#171B26] border-b border-gray-100 dark:border-white/[0.04] text-xs font-bold">
+                <div className="flex shrink-0 items-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 bg-gray-50/70 dark:bg-[#171B26] border-b border-gray-100 dark:border-white/[0.04] text-xs font-bold">
                   <button
                     onClick={() => setNotifFilter('all')}
-                    className={`px-3 py-1 rounded-none transition-colors ${
+                    className={`flex-1 sm:flex-none px-1 sm:px-3 py-2 sm:py-1 rounded-none transition-colors ${
                       notifFilter === 'all'
                         ? 'bg-white dark:bg-white text-gray-900 shadow-xs'
                         : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
@@ -338,7 +344,7 @@ export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
                   </button>
                   <button
                     onClick={() => setNotifFilter('order')}
-                    className={`px-3 py-1 rounded-none transition-colors ${
+                    className={`flex-1 sm:flex-none px-1 sm:px-3 py-2 sm:py-1 rounded-none transition-colors ${
                       notifFilter === 'order'
                         ? 'bg-white dark:bg-white text-gray-900 shadow-xs'
                         : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
@@ -348,7 +354,7 @@ export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
                   </button>
                   <button
                     onClick={() => setNotifFilter('alert')}
-                    className={`px-3 py-1 rounded-none transition-colors ${
+                    className={`flex-1 sm:flex-none px-1 sm:px-3 py-2 sm:py-1 rounded-none transition-colors ${
                       notifFilter === 'alert'
                         ? 'bg-white dark:bg-white text-gray-900 shadow-xs'
                         : 'text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'
@@ -359,7 +365,7 @@ export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
                 </div>
 
                 {/* Notification List */}
-                <div className="max-h-[380px] overflow-y-auto divide-y divide-gray-50 dark:divide-white/[0.03]">
+                <div className="min-h-0 max-h-[380px] overflow-y-auto overscroll-contain divide-y divide-gray-50 dark:divide-white/[0.03]">
                   {filteredNotifications.map((notif) => {
                     const isUnread = !readNotificationIds.includes(notif.id);
 
@@ -425,7 +431,7 @@ export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
                 </div>
 
                 {/* Footer Link */}
-                <div className="p-3 border-t border-gray-100 dark:border-white/[0.06] bg-gray-50/50 dark:bg-[#171B26] text-center">
+                <div className="shrink-0 p-3 border-t border-gray-100 dark:border-white/[0.06] bg-gray-50/50 dark:bg-[#171B26] text-center">
                   <Link
                     href="/admin/orders"
                     onClick={() => setIsNotifOpen(false)}
@@ -509,7 +515,7 @@ export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
                         if (isSuperadmin) {
                           router.push('/superadmin/login');
                         } else {
-                          router.push('/admin/login');
+                          router.push('/login');
                         }
                       }}
                       className="w-full flex items-center gap-3 px-3 py-2 text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-none transition-colors"

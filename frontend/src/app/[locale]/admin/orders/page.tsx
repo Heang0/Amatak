@@ -80,6 +80,16 @@ export default function OrderTracking() {
         body: JSON.stringify({ orderStatus: newStatus })
       });
       if (res.ok) {
+        if (newStatus === 'CANCELLED') {
+          const remaining = orders.filter(order => order._id !== orderId);
+          setOrders(remaining);
+          setSelectedOrder(remaining[0] || null);
+          if (user) setCachedAdminData(`orders:${user._id}:page:${currentPage}`, null);
+          window.dispatchEvent(new Event('storeUpdated'));
+          if (!remaining.length && currentPage > 1) setCurrentPage(currentPage - 1);
+          else await fetchOrders(currentPage);
+          return;
+        }
         const updated = orders.map(order => order._id === orderId ? { ...order, orderStatus: newStatus } : order);
         setOrders(updated);
         if (selectedOrder?._id === orderId) {
@@ -257,7 +267,6 @@ export default function OrderTracking() {
               <option value="PROCESSING">{isKm ? 'កំពុងរៀបចំ (Processing)' : 'Processing'}</option>
               <option value="SHIPPED">{isKm ? 'កំពុងដឹកជញ្ជូន (Shipped)' : 'Shipped'}</option>
               <option value="DELIVERED">{isKm ? 'បានដឹកជញ្ជូន (Delivered)' : 'Delivered'}</option>
-              <option value="CANCELLED">{isKm ? 'បានបោះបង់ (Cancelled)' : 'Cancelled'}</option>
             </select>
             <ChevronDown size={14} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
           </div>

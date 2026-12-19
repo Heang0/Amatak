@@ -26,15 +26,6 @@ export default function CartDrawerSkincareClean({}: {
   const checkoutHref = isPathRouting ? `/${params.locale}/store/${params.slug}/checkout` : `/${params.locale}/checkout`;
 
   useEffect(() => {
-    if (isDrawerOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-    return () => { document.body.style.overflow = 'unset'; };
-  }, [isDrawerOpen]);
-
-  useEffect(() => {
     if (isCheckoutLoading) {
       setIsCheckoutLoading(false);
       setDrawerOpen(false);
@@ -50,8 +41,8 @@ export default function CartDrawerSkincareClean({}: {
   if ('skincare-clean' === 'default') {
     return (
       <>
-        <div className="fixed inset-0 bg-gray-900/40 z-[100] transition-opacity backdrop-blur-sm" onClick={() => setDrawerOpen(false)} />
-        <div className="fixed inset-y-0 right-0 w-full sm:w-[420px] bg-white dark:bg-[#111318] z-[101] shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out border-l border-gray-200 dark:border-white/10 rounded-l-3xl overflow-hidden">
+        <div className="cart-backdrop fixed inset-0 bg-gray-900/40 z-[100] transition-opacity backdrop-blur-sm" onClick={() => setDrawerOpen(false)} />
+        <div className="cart-panel fixed inset-y-0 right-0 w-full sm:w-[420px] bg-white dark:bg-[#111318] z-[101] shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out border-l border-gray-200 dark:border-white/10 rounded-l-3xl overflow-hidden">
           <div className="h-16 flex items-center justify-between px-6 border-b border-gray-100 dark:border-white/5 shrink-0 bg-gray-50/50 dark:bg-white/5">
             <span className="text-sm font-bold text-gray-900 dark:text-white">
               {isKm ? 'កន្ត្រករបស់អ្នក' : 'Your Bag'}
@@ -151,8 +142,8 @@ export default function CartDrawerSkincareClean({}: {
   if ('skincare-clean' === 'skincare-clean') {
     return (
       <>
-        <div className="fixed inset-0 bg-[#333]/20 z-[100] transition-opacity backdrop-blur-md" onClick={() => setDrawerOpen(false)} />
-        <div className="fixed inset-y-0 right-0 w-full sm:w-[420px] bg-[#FAF9F6] dark:bg-[#0C0C0C] z-[101] shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out">
+        <div className="cart-backdrop fixed inset-0 bg-[#333]/20 z-[100] transition-opacity backdrop-blur-md" onClick={() => setDrawerOpen(false)} />
+        <div className="cart-panel fixed inset-y-0 right-0 w-full sm:w-[420px] bg-[#FAF9F6] dark:bg-[#0C0C0C] z-[101] shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out">
           <div className="h-16 flex items-center justify-between px-6 border-b border-[#E5E5E5] dark:border-[#222] shrink-0">
             <span className="text-xs font-medium uppercase tracking-widest text-[#333] dark:text-[#E5E5E5]">
               {isKm ? 'កន្ត្រករបស់អ្នក' : 'APOTHECARY BAG'}
@@ -246,8 +237,8 @@ export default function CartDrawerSkincareClean({}: {
   if ('skincare-clean' === 'neo-brutalism') {
     return (
       <>
-        <div className="fixed inset-0 bg-black/60 z-[100]" onClick={() => setDrawerOpen(false)} />
-        <div className="fixed inset-y-0 right-0 w-full sm:w-[420px] bg-white dark:bg-[#111] z-[101] shadow-[-10px_0px_0px_0px_rgba(0,0,0,1)] dark:shadow-[-10px_0px_0px_0px_rgba(255,255,255,1)] flex flex-col transform transition-transform duration-200 border-l-[4px] border-black dark:border-white">
+        <div className="cart-backdrop fixed inset-0 bg-black/60 z-[100]" onClick={() => setDrawerOpen(false)} />
+        <div className="cart-panel fixed inset-y-0 right-0 w-full sm:w-[420px] bg-white dark:bg-[#111] z-[101] shadow-[-10px_0px_0px_0px_rgba(0,0,0,1)] dark:shadow-[-10px_0px_0px_0px_rgba(255,255,255,1)] flex flex-col transform transition-transform duration-200 border-l-[4px] border-black dark:border-white">
           <div className="h-16 flex items-center justify-between px-6 border-b-[4px] border-black dark:border-white shrink-0 bg-[#c084fc] dark:bg-[#9333ea]">
             <span className="text-sm font-black uppercase tracking-widest text-black dark:text-white">
               {isKm ? 'កន្ត្រករបស់អ្នក' : 'YOUR SELECTION'}
@@ -342,8 +333,8 @@ export default function CartDrawerSkincareClean({}: {
   // -------------------------------------------------------------
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 z-[100] transition-opacity backdrop-blur-2xs" onClick={() => setDrawerOpen(false)} />
-      <div className="fixed inset-y-0 right-0 w-full sm:w-[420px] bg-white dark:bg-[#111318] z-[101] shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out border-l border-gray-100 dark:border-white/[0.08]">
+      <div className="cart-backdrop fixed inset-0 bg-black/50 z-[100] transition-opacity backdrop-blur-2xs" onClick={() => setDrawerOpen(false)} />
+      <div className="cart-panel fixed inset-y-0 right-0 w-full sm:w-[420px] bg-white dark:bg-[#111318] z-[101] shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out border-l border-gray-100 dark:border-white/[0.08]">
         <div className="h-14 md:h-16 flex items-center justify-between px-4 md:px-6 border-b border-gray-100 dark:border-white/[0.06] shrink-0">
           <span className="text-xs font-bold uppercase tracking-widest text-gray-400">
             {isKm ? 'កន្ត្រករបស់អ្នក' : 'YOUR SELECTION'}

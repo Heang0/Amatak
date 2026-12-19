@@ -1,12 +1,11 @@
 'use client';
 
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useTranslations, useLocale } from 'next-intl';
-import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
 import { openPaymentPreparationWindow } from '@/lib/openPaymentPreparationWindow';
-import { getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
+import { clearAdminCache, getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 
 interface Plan {
   _id: string;
@@ -33,33 +32,66 @@ export default function UpgradePlan() {
   const [storeData, setStoreData] = useState<any>(null);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annually'>('monthly');
 
-  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
-  const [qrData, setQrData] = useState<{ qrString?: string; paymentUrl?: string; md5: string; paymentId: string } | null>(null);
-  const [paymentStatus, setPaymentStatus] = useState<'PENDING' | 'PAID' | 'FAILED'>('PENDING');
+  const [startingCheckout, setStartingCheckout] = useState(false);
+  const [paid, setPaid] = useState(false);
+  const [pending, setPending] = useState<{ paymentId: string; timestamp: number } | null>(null);
 
   useEffect(() => {
-    // Restore pending QR session
-    const savedQR = sessionStorage.getItem('pendingUpgradeQR');
-    const savedPlanId = sessionStorage.getItem('pendingUpgradePlanId');
-    if (savedQR && savedPlanId) {
-      try {
-        const data = JSON.parse(savedQR);
-        if (Date.now() - data.timestamp < 300000) { // 5 mins validity
-          setQrData(data);
-          setSelectedPlanId(savedPlanId);
-          setPaymentStatus('PENDING');
-          pollPaymentStatus(data.paymentId, data.md5);
-        } else {
-          sessionStorage.removeItem('pendingUpgradeQR');
-          sessionStorage.removeItem('pendingUpgradePlanId');
-        }
-      } catch (e) {}
-    }
-
-    if (user?.token && user?._id) {
-      fetchData();
+    if (!user?.token) return;
+    fetchData();
+    // Resume verification from older tabs without reopening the QR dialog.
+    sessionStorage.removeItem('pendingUpgradePlanId');
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('pendingUpgradeQR') || 'null');
+      if (saved?.paymentId && (!saved.userId || saved.userId === user._id)) {
+        setPending(saved);
+      }
+    } catch {
+      sessionStorage.removeItem('pendingUpgradeQR');
     }
   }, [user]);
+
+  useEffect(() => {
+    if (!pending || !user?.token) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const verify = async () => {
+      try {
+        const res = await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/subscription/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + user.token },
+          body: JSON.stringify({ paymentId: pending.paymentId }),
+          signal: AbortSignal.timeout(10000),
+        });
+        const result = await res.json();
+        if (stopped) return;
+        if (res.ok && result.status === 'PAID') {
+          sessionStorage.removeItem('pendingUpgradeQR');
+          setPending(null);
+          setPaid(true);
+          clearAdminCache();
+          window.dispatchEvent(new Event('storeUpdated'));
+          await fetchData();
+          return;
+        }
+        if (result.status === 'FAILED' || [403, 404].includes(res.status)) {
+          setPending(null);
+          sessionStorage.removeItem('pendingUpgradeQR');
+          return;
+        }
+      } catch {
+        // Retry transient network failures while the checkout is active.
+      }
+      if (stopped) return;
+      if (Date.now() - pending.timestamp < 300000) timer = setTimeout(verify, 3000);
+      else {
+        sessionStorage.removeItem('pendingUpgradeQR');
+        setPending(null);
+      }
+    };
+    void verify();
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [pending, user]);
 
   const fetchData = async () => {
     if (!user?.token || !user?._id) return;
@@ -129,6 +161,8 @@ export default function UpgradePlan() {
       return;
     }
 
+    setStartingCheckout(true);
+    setPaid(false);
     const paymentWindow = openPaymentPreparationWindow(locale);
     if (paymentWindow) paymentWindow.opener = null;
 
@@ -145,86 +179,18 @@ export default function UpgradePlan() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message);
 
-      setQrData(data);
-      setSelectedPlanId(planId);
-      setPaymentStatus('PENDING');
-      sessionStorage.setItem('pendingUpgradeQR', JSON.stringify({ ...data, timestamp: Date.now() }));
-      sessionStorage.setItem('pendingUpgradePlanId', planId);
-      
-      // Start polling
-      pollPaymentStatus(data.paymentId, data.md5);
-      if (data.paymentUrl && paymentWindow && !paymentWindow.closed) {
-        paymentWindow.location.href = data.paymentUrl;
-      } else if (paymentWindow && !paymentWindow.closed) {
-        paymentWindow.close();
-      }
+      if (!data.paymentId || !data.paymentUrl) throw new Error('Missing CutLuy checkout URL');
+      const checkout = { paymentId: data.paymentId, userId: user?._id, timestamp: Date.now() };
+      sessionStorage.setItem('pendingUpgradeQR', JSON.stringify(checkout));
+      setPending(checkout);
+      if (paymentWindow && !paymentWindow.closed) paymentWindow.location.replace(data.paymentUrl);
+      else window.location.assign(data.paymentUrl);
     } catch (err) {
       if (paymentWindow && !paymentWindow.closed) paymentWindow.close();
       console.error(err);
-      alert('Error generating QR code');
-    }
-  };
-
-  const pollIntervalRef = useRef<any>(null);
-
-  const clearPolling = () => {
-    if (pollIntervalRef.current) {
-      clearInterval(pollIntervalRef.current);
-      pollIntervalRef.current = null;
-    }
-  };
-
-  const pollPaymentStatus = (paymentId: string, md5: string) => {
-    clearPolling();
-    pollIntervalRef.current = setInterval(async () => {
-      try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/subscription/verify`, {
-          method: 'POST',
-          headers: { 
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${user?.token}`
-          },
-          body: JSON.stringify({ paymentId, md5 }),
-        });
-
-        const data = await res.json();
-        
-        if (data.status === 'PAID') {
-          setPaymentStatus('PAID');
-          sessionStorage.removeItem('pendingUpgradeQR');
-          sessionStorage.removeItem('pendingUpgradePlanId');
-          if (data.store) {
-            setCurrentPlanId(data.store.plan?.planId);
-          }
-          clearPolling();
-        }
-      } catch (error) {
-        console.error('Polling error', error);
-      }
-    }, 3000); // poll every 3 seconds
-
-    // Clear after 5 minutes to prevent infinite polling
-    setTimeout(() => {
-      clearPolling();
-      if (paymentStatus === 'PENDING') {
-        setPaymentStatus('FAILED'); // Or timeout
-        sessionStorage.removeItem('pendingUpgradeQR');
-        sessionStorage.removeItem('pendingUpgradePlanId');
-      }
-    }, 300000); 
-  };
-
-  const handleSimulatePay = async () => {
-    if (!qrData?.paymentId) return;
-    try {
-      await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/subscription/simulate-pay`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paymentId: qrData.paymentId }),
-      });
-      // The polling loop will automatically pick up the PAID status on its next tick!
-    } catch (err) {
-      console.error(err);
+      alert('Unable to open CutLuy checkout. Please try again.');
+    } finally {
+      setStartingCheckout(false);
     }
   };
 
@@ -283,6 +249,11 @@ export default function UpgradePlan() {
 
   return (
     <div className="space-y-6">
+      {paid && (
+        <p role="status" className="border border-emerald-300 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
+          {isKm ? 'ការទូទាត់បានជោគជ័យ។ គម្រោងរបស់អ្នកបានដំណើរការ។' : 'Payment successful. Your subscription is active.'}
+        </p>
+      )}
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-2">
         <div>
           <h2 className="text-xl font-bold text-gray-900 dark:text-white">{t('title')}</h2>
@@ -404,7 +375,7 @@ export default function UpgradePlan() {
                 </ul>
                 {(() => {
                   const isFreePlanButHasPaid = plan.price === 0 && currentStorePlan?.planId?.price > 0 && !isExpired();
-                  const isDisabled = (currentPlanId === plan._id && !isExpired()) || isFreePlanButHasPaid;
+                  const isDisabled = startingCheckout || (currentPlanId === plan._id && !isExpired()) || isFreePlanButHasPaid;
 
                   return (
                     <button
@@ -485,23 +456,6 @@ export default function UpgradePlan() {
         </div>
       )}
 
-      {/* QR Modal Overlay via BakongKHQRModal component */}
-      {qrData && selectedPlanId && (
-        <BakongKHQRModal
-          qrString={qrData.paymentUrl ? undefined : qrData.qrString}
-          paymentUrl={qrData.paymentUrl}
-          paymentProvider={qrData.paymentUrl ? 'CutLuy' : undefined}
-          amount={getDisplayPrice(plans.find(p => p._id === selectedPlanId))}
-          currency="USD"
-          merchantName="Amatak Subscriptions"
-          isPaid={paymentStatus === 'PAID'}
-          locale={locale}
-          mode="subscription"
-          onClose={() => { clearPolling(); setQrData(null); setSelectedPlanId(null); sessionStorage.removeItem('pendingUpgradeQR'); sessionStorage.removeItem('pendingUpgradePlanId'); }}
-          onSuccessClose={() => { clearPolling(); setQrData(null); setSelectedPlanId(null); sessionStorage.removeItem('pendingUpgradeQR'); sessionStorage.removeItem('pendingUpgradePlanId'); window.location.reload(); }}
-          onSimulatePay={handleSimulatePay}
-        />
-      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import SubscriptionPayment from '../models/SubscriptionPayment.js';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import Store from '../models/Store.js';
@@ -23,19 +24,18 @@ export const getNotifications = async (req, res) => {
       }
 
       // 2. Fetch recent orders (last 8)
-      const recentOrders = await Order.find({ storeId: store._id })
+      const recentOrders = await Order.find({ storeId: store._id, paymentStatus: 'PAID', orderStatus: { $ne: 'CANCELLED' } })
         .sort({ createdAt: -1 })
         .limit(8)
         .populate('customerId', 'name email');
 
       recentOrders.forEach((order) => {
         const customerName = order.isGuest ? (order.guestInfo?.name || 'Guest') : (order.customerId?.name || 'Customer');
-        const isPaid = order.paymentStatus === 'PAID';
 
         notifications.push({
           id: `order_${order._id}`,
           type: 'order',
-          title: isPaid ? 'New Paid Order' : 'New Order Received',
+          title: 'New Paid Order',
           message: `${customerName} placed order #${order._id.toString().substring(order._id.toString().length - 6).toUpperCase()} for $${order.totalAmount?.toFixed(2)}`,
           time: order.createdAt,
           status: order.orderStatus || 'PENDING',
@@ -43,6 +43,20 @@ export const getNotifications = async (req, res) => {
           link: '/admin/orders',
         });
       });
+
+      const purchases = await SubscriptionPayment.find({
+        storeId: store._id, status: 'PAID', paidAt: { $ne: null },
+      }).sort({ paidAt: -1 }).limit(5).populate('planId', 'name');
+      for (const purchase of purchases) {
+        notifications.push({
+          id: 'subscription_' + purchase._id,
+          type: 'plan',
+          title: 'Subscription payment successful',
+          message: (purchase.planId?.name || 'Subscription') + ' - $' + purchase.amount.toFixed(2),
+          time: purchase.paidAt,
+          link: '/admin/upgrade',
+        });
+      }
 
       // 3. Check for low stock products
       const lowStockProducts = await Product.find({

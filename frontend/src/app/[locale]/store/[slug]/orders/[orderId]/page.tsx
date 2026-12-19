@@ -115,6 +115,9 @@ export default function OrderTrackingPage() {
           <div className={`w-12 h-12 bg-stone-100 dark:bg-stone-900 flex items-center justify-center border border-gray-200 dark:border-white/10 mb-1 ${isSoftRounded ? 'rounded-full' : 'rounded-none'}`}>
             {getStatusIcon(order.orderStatus)}
           </div>
+          {order.paymentStatus === 'PAID' && order.orderStatus !== 'CANCELLED' && (
+            <p className="text-sm font-semibold text-green-700 dark:text-green-400">✅ {isKm ? 'ការទូទាត់បានជោគជ័យ។ ហាងបានទទួលការបញ្ជាទិញរបស់អ្នកហើយ។' : 'Payment successful. Your order is confirmed.'}</p>
+          )}
           <h1 className={`text-lg font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} text-gray-900 dark:text-white`}>
             {getStatusText(order.orderStatus)}
           </h1>

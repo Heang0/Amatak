@@ -2,6 +2,23 @@ import Product from '../models/Product.js';
 import Store from '../models/Store.js';
 import mongoose from 'mongoose';
 
+const placeholder = '/product-placeholder.svg';
+const legacyImage = 'https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=500&q=80';
+
+export function productPhotos(imageUrl, images) {
+  const usable = url => typeof url === 'string' && url.trim() && url !== legacyImage && url !== placeholder;
+  const gallery = Array.isArray(images) ? images.filter(usable) : [];
+  const cover = usable(imageUrl) ? imageUrl : gallery.shift();
+  return { imageUrl: cover || '', images: gallery.filter(url => url !== cover) };
+}
+
+function displayPhotos(product) {
+  const photos = productPhotos(product.imageUrl, product.images);
+  product.imageUrl = photos.imageUrl || placeholder;
+  product.images = photos.images;
+  return product;
+}
+
 const generateUniqueSlug = async (title, ProductModel) => {
   let baseSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
   if (!baseSlug) baseSlug = 'product';
@@ -86,10 +103,14 @@ const getProductsByStore = async (req, res) => {
       .sort({ createdAt: -1 });
     if (req.query.summary === '1') {
       productsQuery = productsQuery.select(
-        'category title titleKm slug price discountPercentage imageUrl stock sku barcode variants isBestSeller createdAt'
+        'category title titleKm slug price discountPercentage imageUrl images stock sku barcode variants isBestSeller createdAt'
       );
     }
     const products = await productsQuery.lean();
+    for (const product of products) {
+      displayPhotos(product);
+      if (req.query.summary === '1') delete product.images;
+    }
       
     const total = await Product.countDocuments(filter);
 
@@ -125,7 +146,7 @@ const getProductByIdOrSlug = async (req, res) => {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    res.json(product);
+    res.json(displayPhotos(product.toObject()));
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -163,7 +184,11 @@ const createProduct = async (req, res) => {
     const slug = await generateUniqueSlug(title, Product);
 
     const normalizedStock = stock !== undefined ? Math.max(0, Math.floor(Number(stock) || 0)) : 0;
-    const normalizedSku = req.body.sku?.trim() || undefined;
+    let normalizedSku;
+    do {
+      const counter = await Store.findByIdAndUpdate(storeId, { $inc: { skuSequence: 1 } }, { new: true }).select('+skuSequence');
+      normalizedSku = 'SKU-' + String(counter.skuSequence).padStart(5, '0');
+    } while (await Product.exists({ storeId, sku: normalizedSku }));
     const normalizedBarcode = req.body.barcode?.trim() || undefined;
 
     const product = new Product({
@@ -175,8 +200,7 @@ const createProduct = async (req, res) => {
       descriptionKm,
       price,
       discountPercentage: normalizedDiscountPercentage,
-      imageUrl: imageUrl || 'https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=500&q=80', // Default mock image
-      images: images || [],
+      ...productPhotos(imageUrl, images),
       stock: normalizedStock,
       barcode: normalizedBarcode,
       sku: normalizedSku,
@@ -233,13 +257,9 @@ const updateProduct = async (req, res) => {
       updates.discountPercentage = parsedDiscount;
     }
 
-    if (Object.prototype.hasOwnProperty.call(updates, 'sku')) {
-      const trimmedSku = typeof updates.sku === 'string' ? updates.sku.trim() : '';
-      if (trimmedSku) updates.sku = trimmedSku;
-      else {
-        delete updates.sku;
-        unsetUpdates.sku = '';
-      }
+    delete updates.sku;
+    if ('imageUrl' in updates || 'images' in updates) {
+      Object.assign(updates, productPhotos(updates.imageUrl ?? product.imageUrl, updates.images ?? product.images));
     }
 
     if (Object.prototype.hasOwnProperty.call(updates, 'barcode')) {

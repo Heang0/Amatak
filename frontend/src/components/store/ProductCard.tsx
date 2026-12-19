@@ -45,14 +45,5 @@ export default function ProductCard(props: any) {
     }
   })();
 
-  return (
-    <div className="relative">
-      {discountPercentage > 0 && (
-        <span className="absolute bottom-2 left-2 z-20 bg-red-600 px-2 py-1 text-[10px] font-bold text-white">
-          {params?.locale === 'km' ? `បញ្ចុះ ${discountPercentage}%` : `${discountPercentage}% OFF`}
-        </span>
-      )}
-      {card}
-    </div>
-  );
+  return <div className="relative min-w-0 [container-type:inline-size]">{card}</div>;
 }

@@ -3,6 +3,8 @@ import generateToken from '../utils/generateToken.js';
 import crypto from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
 
+const publicRole = role => role === undefined || role === 'store_admin' ? 'store_admin' : 'customer';
+
 // @desc    Auth user & get token
 // @route   POST /api/auth/login
 // @access  Public
@@ -10,7 +12,7 @@ const authUser = async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email, role: publicRole(req.body.role) });
 
     if (user && (await user.matchPassword(password))) {
       // SECURITY: Reject superadmin login on the standard auth endpoint
@@ -22,7 +24,7 @@ const authUser = async (req, res) => {
         try {
           const { sendTelegramNotification } = await import('../services/telegramBot.js');
           const loginTime = new Date().toLocaleString('en-US', { timeZone: 'Asia/Phnom_Penh', hour12: false });
-          await sendTelegramNotification(
+          void sendTelegramNotification(
             user.telegramId,
             `🔐 *Login Alert*\n\nHello *${user.name}*! Your account was just signed in.\n\n📅 Time: ${loginTime} (ICT)\n\n_If this wasn't you, please contact us immediately._`
           );
@@ -55,16 +57,19 @@ const authUser = async (req, res) => {
 // @access  Public (Store Admin registration) / Private (Superadmin creates others)
 const registerUser = async (req, res) => {
   const { name, email, password, role } = req.body;
+  if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
+    return res.status(400).json({ message: 'Email and password are required' });
+  }
 
   try {
-    const userExists = await User.findOne({ email });
+    const userExists = await User.findOne({ email, role: publicRole(role) });
 
     if (userExists) {
       return res.status(400).json({ message: 'User already exists' });
     }
 
     // Default to store_admin for public registration, superadmin needs manual DB entry or auth
-    const userRole = role === 'superadmin' ? 'customer' : (role || 'store_admin');
+    const userRole = publicRole(role);
 
     const user = await User.create({
       name,
@@ -142,10 +147,14 @@ const telegramLogin = async (req, res) => {
       });
     }
 
+    if (user.role !== 'customer') {
+      return res.status(403).json({ message: 'Telegram login is for customers only' });
+    }
+
     // 4. Send Telegram Notification
     try {
       const { sendTelegramNotification } = await import('../services/telegramBot.js');
-      await sendTelegramNotification(
+      void sendTelegramNotification(
         data.id.toString(),
         `✅ *Login Successful!*\n\nYou have successfully logged in to *Amatak*.\n\n_If this wasn't you, please secure your account immediately._`
       );
@@ -227,6 +236,15 @@ const linkTelegramAccount = async (req, res) => {
 
 const googleClient = new OAuth2Client();
 
+// Warm the library's expiring certificate cache without blocking API startup.
+export function warmGoogleCertificates() {
+  if (process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) {
+    void googleClient.getFederatedSignonCerts().catch(() => {
+      console.warn('Google signing keys will be fetched on first login.');
+    });
+  }
+}
+
 // @desc    Authenticate with Google
 // @route   POST /api/auth/google
 // @access  Public
@@ -238,58 +256,49 @@ const googleLogin = async (req, res) => {
   }
 
   try {
-    let email, name, picture, googleId;
-
-    if (accessToken) {
-      // Verify & fetch user info using access token
-      const googleRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      if (!googleRes.ok) {
-        return res.status(401).json({ message: 'Failed to verify Google access token' });
+    const clientId = process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+    if (!clientId) return res.status(503).json({ message: 'Google login is not configured' });
+    let profile;
+    try {
+      if (credential) {
+        const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: clientId });
+        profile = ticket.getPayload();
+      } else {
+        const [info, response] = await Promise.all([
+          googleClient.getTokenInfo(accessToken),
+          fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+            headers: { Authorization: 'Bearer ' + accessToken },
+            signal: AbortSignal.timeout(8000),
+          }),
+        ]);
+        if (!response.ok || info.aud !== clientId) throw new Error('Invalid access token');
+        profile = await response.json();
       }
-      const data = await googleRes.json();
-      email = data.email;
-      name = data.name;
-      picture = data.picture;
-      googleId = data.sub;
-    } else {
-      try {
-        const clientId = process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-        const verifyOptions = { idToken: credential };
-        if (clientId) {
-          verifyOptions.audience = clientId;
-        }
-        
-        const ticket = await googleClient.verifyIdToken(verifyOptions);
-        const payload = ticket.getPayload();
-        email = payload.email;
-        name = payload.name;
-        picture = payload.picture;
-        googleId = payload.sub;
-      } catch (verifyErr) {
-        console.error('Google token verification error:', verifyErr);
-        return res.status(401).json({ message: 'Invalid or expired Google token' });
-      }
+    } catch {
+      return res.status(401).json({ message: 'Could not verify Google login. Please try again.' });
     }
-
-    if (!email) {
-      return res.status(400).json({ message: 'Google account does not contain a valid email' });
+    const { email, name, picture, sub: googleId } = profile;
+    if (!email || !googleId || profile.email_verified !== true) {
+      return res.status(401).json({ message: 'A verified Google email is required' });
     }
-
-    // 1. Check if user exists by googleId OR email
+    if (!['customer', 'store_admin'].includes(role)) {
+      return res.status(400).json({ message: 'Invalid Google login role' });
+    }
     let user = await User.findOne({
-      $or: [{ googleId }, { email: email.toLowerCase() }]
+      role, $or: [{ googleId }, { email: email.toLowerCase() }]
     });
 
     if (user) {
+      if (user.googleId && user.googleId !== googleId) {
+        return res.status(409).json({ message: 'Email linked to a different Google account' });
+      }
       // Link googleId and sync profilePic if needed
       let changed = false;
       if (!user.googleId) {
         user.googleId = googleId;
         changed = true;
       }
-      if (picture && (!user.profilePic || user.profilePic.includes('googleusercontent.com'))) {
+      if (picture && picture !== user.profilePic && (!user.profilePic || user.profilePic.includes('googleusercontent.com'))) {
         user.profilePic = picture;
         changed = true;
       }
@@ -298,7 +307,7 @@ const googleLogin = async (req, res) => {
       }
     } else {
       // 2. Create new user
-      const userRole = role === 'superadmin' ? 'customer' : (role || 'store_admin');
+      const userRole = publicRole(role);
       user = await User.create({
         name: name || 'Google User',
         email: email.toLowerCase(),
@@ -322,7 +331,7 @@ const googleLogin = async (req, res) => {
     });
   } catch (error) {
     console.error('Error in googleLogin:', error);
-    res.status(500).json({ message: error.message || 'Server error during Google authentication' });
+    res.status(500).json({ message: 'Unable to complete Google login. Please retry.' });
   }
 };
 
@@ -360,6 +369,9 @@ const checkTelegramSession = async (req, res) => {
         return res.status(401).json({ status: 'expired', message: 'Telegram user no longer exists' });
       }
 
+      if (user.role !== 'customer') {
+        return res.status(403).json({ message: 'Telegram login is for customers only' });
+      }
       return res.json({
         status: 'authenticated',
         user: {
@@ -387,7 +399,11 @@ const checkTelegramSession = async (req, res) => {
 // @access  Public (Telegram servers only)
 const telegramWebhook = async (req, res) => {
   try {
-    const { processTelegramUpdate } = await import('../services/telegramBot.js');
+    const { processTelegramUpdate, webhookSecret: secret } = await import('../services/telegramBot.js');
+    if (!process.env.TELEGRAM_WEBHOOK_URL || !secret ||
+        req.get('X-Telegram-Bot-Api-Secret-Token') !== secret) {
+      return res.sendStatus(403);
+    }
     await processTelegramUpdate(req.body);
     res.sendStatus(200);
   } catch (error) {
@@ -404,7 +420,7 @@ const superAdminLogin = async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email, role: 'superadmin' });
 
     if (user && (await user.matchPassword(password))) {
       // SECURITY: Strictly require superadmin role
@@ -417,7 +433,7 @@ const superAdminLogin = async (req, res) => {
         try {
           const { sendTelegramNotification } = await import('../services/telegramBot.js');
           const loginTime = new Date().toLocaleString('en-US', { timeZone: 'Asia/Phnom_Penh', hour12: false });
-          await sendTelegramNotification(
+          void sendTelegramNotification(
             user.telegramId,
             `🚨 *SUPERADMIN Login Alert* 🚨\n\nHello *${user.name}*! Your SUPERADMIN account was just accessed.\n\n📅 Time: ${loginTime} (ICT)\n\n_If this wasn't you, SECURE YOUR ACCOUNT IMMEDIATELY._`
           );

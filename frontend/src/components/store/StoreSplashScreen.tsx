@@ -1,5 +1,7 @@
 'use client';
 
+import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
+
 import { useEffect, useState } from 'react';
 
 interface StoreSplashScreenProps {
@@ -15,10 +17,11 @@ export default function StoreSplashScreen({
   storeName,
   storeLogo,
   primaryColor,
-  themeStyle,
+  themeStyle: initialThemeStyle,
   slug,
   hasSeenSplash,
 }: StoreSplashScreenProps) {
+  const themeStyle = useResolvedThemeStyle(slug, initialThemeStyle);
   const [visible, setVisible] = useState(false);
   const [phase, setPhase] = useState<'in' | 'hold' | 'out'>('in');
 

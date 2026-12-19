@@ -1,11 +1,12 @@
 'use client';
 
+import TelegramGroup from './TelegramGroup';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useBaseDomain } from '@/lib/hooks/useBaseDomain';
 import { getMyStore } from '@/lib/cache/adminCache';
-import { User, Store as StoreIcon, Copy, Check, Save, X } from 'lucide-react';
+import { User, Store as StoreIcon, Palette, CreditCard, Send, Copy, Check, Save, X } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
@@ -68,7 +69,7 @@ export default function AdminSettings() {
  const locale = useLocale();
  const isKm = locale === 'km';
  
- const [activeTab, setActiveTab] = useState<'profile' | 'store' | 'theme' | 'payment'>('profile');
+ const [activeTab, setActiveTab] = useState<'profile' | 'store' | 'theme' | 'payment' | 'telegram'>('profile');
  
  // Profile Form
  const [profileData, setProfileData] = useState({
@@ -357,41 +358,46 @@ export default function AdminSettings() {
   </div>
   </div>
 
-  {/* Tabs */}
-  <div className="flex space-x-2 sm:space-x-4 border-b border-none border-none overflow-x-auto no-scrollbar mb-6 pb-px">
-  <button
-   onClick={() => { setActiveTab('profile'); setSuccessMsg(''); }}
-   className={`pb-4 px-2 sm:px-4 font-medium transition-colors border-b-2 whitespace-nowrap shrink-0 text-sm sm:text-base ${ activeTab === 'profile' ? 'border-[#E84C3D] text-[#E84C3D]' : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-100' }`}
-  >
-   {t('personal_profile')}
-  </button>
-  <button
-   onClick={() => { setActiveTab('store'); setSuccessMsg(''); }}
-   className={`pb-4 px-2 sm:px-4 font-medium transition-colors border-b-2 whitespace-nowrap shrink-0 text-sm sm:text-base ${ activeTab === 'store' ? 'border-[#E84C3D] text-[#E84C3D]' : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-100' }`}
-  >
-   {t('store_settings')}
-  </button>
-  <button
-   onClick={() => { setActiveTab('theme'); setSuccessMsg(''); }}
-   className={`pb-4 px-2 sm:px-4 font-medium transition-colors border-b-2 whitespace-nowrap shrink-0 text-sm sm:text-base ${ activeTab === 'theme' ? 'border-[#E84C3D] text-[#E84C3D]' : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-100' }`}
-  >
-   {isKm ? 'កែច្នៃការរចនា Theme' : 'Theme Settings'}
-  </button>
-  <button
-   onClick={() => { setActiveTab('payment'); setSuccessMsg(''); }}
-   className={`pb-4 px-2 sm:px-4 font-medium transition-colors border-b-2 whitespace-nowrap shrink-0 text-sm sm:text-base ${ activeTab === 'payment' ? 'border-[#E84C3D] text-[#E84C3D]' : 'border-transparent text-gray-600 dark:text-gray-400 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-100' }`}
-  >
-   {t('payment_settings')}
-  </button>
-  </div>
+  <nav aria-label={t('settings')} className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+   {([
+    ['profile', User, isKm ? 'គណនី' : 'Profile'],
+    ['store', StoreIcon, isKm ? 'ហាង' : 'Store'],
+    ['theme', Palette, isKm ? 'រចនាប័ទ្ម' : 'Theme'],
+    ['payment', CreditCard, isKm ? 'ការទូទាត់' : 'Payments'],
+    ['telegram', Send, 'Telegram'],
+   ] as const).map(([key, Icon, label]) => (
+    <button key={key} type="button" aria-pressed={activeTab === key}
+     onClick={() => { setActiveTab(key); setSuccessMsg(''); }}
+     className={`flex min-h-12 items-center justify-center gap-2 border px-2 py-3 text-sm font-semibold transition-colors sm:flex-col xl:flex-row ${key === 'telegram' ? 'col-span-2 sm:col-span-1' : ''} ${activeTab === key
+      ? 'border-[#E84C3D] bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-300'
+      : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400 dark:border-white/10 dark:bg-[#121212] dark:text-gray-300'}`}>
+     <Icon size={17} aria-hidden />{label}
+    </button>
+   ))}
+  </nav>
 
-  <div className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 rounded-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none dark:shadow-none border-none p-8">
+  <div className="min-w-0 bg-white dark:bg-[#121212] dark:border dark:border-white/10 p-4 sm:p-6 lg:p-8 shadow-sm">
+  {activeTab === 'telegram' && (
+   <section className="max-w-3xl space-y-5">
+    <header>
+     <h3 className="text-lg font-bold">{isKm ? 'ការជូនដំណឹងតាម Telegram' : 'Telegram order alerts'}</h3>
+     <p className="mt-1 text-sm leading-6 text-gray-600 dark:text-gray-400">
+      {isKm ? 'ទទួលដំណឹងនៅពេលអតិថិជនទូទាត់ប្រាក់រួច និងពេលស្ថានភាពការបញ្ជាទិញផ្លាស់ប្ដូរ។' : 'Get a message when a customer pays or an order changes status.'}
+     </p>
+    </header>
+    {storeData && user ? (
+     <TelegramGroup key={storeData._id} storeId={storeData._id} token={user.token} km={isKm} />
+    ) : (
+     <p>{isKm ? 'សូមរៀបចំហាងរបស់អ្នកជាមុនសិន។' : 'Set up your store first.'}</p>
+    )}
+   </section>
+  )}
   {/* Profile Tab */}
   {activeTab === 'profile' && (
    <form onSubmit={handleProfileSubmit} className="space-y-6">
-   <div className="flex items-center space-x-6">
+   <div className="flex items-center gap-3 sm:gap-6">
     <div className="shrink-0">
-    <div className="h-24 w-24 rounded-none bg-gray-200 dark:bg-gray-800 flex items-center justify-center overflow-hidden border-2 border-none dark:border-gray-700">
+    <div className="h-16 w-16 sm:h-24 sm:w-24 rounded-none bg-gray-200 dark:bg-gray-800 flex items-center justify-center overflow-hidden border-2 border-none dark:border-gray-700">
      {profileData.profilePic ? (
      <img src={getOptimizedImageUrl(profileData.profilePic, 150)} alt="Profile" className="h-full w-full object-cover" />
      ) : (
@@ -435,53 +441,6 @@ export default function AdminSettings() {
     onChange={(e) => setProfileData({ ...profileData, password: e.target.value })}
     className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#080808] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
     />
-   </div>
-
-   <div className="pt-6 border-t border-none border-none">
-    <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{t('order_notifications')}</h3>
-    
-    <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/50 p-4 sm:p-6 rounded-none space-y-4">
-    <div className="flex flex-col sm:flex-row items-start gap-4">
-     <div className="p-3 bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 rounded-none shrink-0">
-     <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.14.18-.357.295-.6.295-.002 0-.003 0-.005 0l.213-3.054 5.56-5.022c.24-.213-.054-.334-.373-.121l-6.869 4.326-2.96-.924c-.64-.203-.658-.64.135-.954l11.566-4.458c.538-.196 1.006.128.832.94z"/></svg>
-     </div>
-     <div className="min-w-0 flex-1 w-full">
-     <h4 className={`font-semibold text-gray-900 dark:text-white mb-1 ${isKm ? 'font-khmer' : ''}`}>
-      {isKm ? 'ការជូនដំណឹងតាម Telegram' : 'Telegram Group Notifications'}
-     </h4>
-     <p className={`text-sm text-gray-600 dark:text-gray-400 mb-4 ${isKm ? 'font-khmer leading-relaxed' : ''}`}>
-      {isKm 
-      ? 'ទទួលបានការជូនដំណឹងភ្លាមៗនៅពេលមានការបញ្ជាទិញថ្មី ដោយភ្ជាប់ទៅកាន់ Telegram Group របស់អ្នក។'
-      : 'Get real-time order alerts for your team by connecting a Telegram Group.'}
-     </p>
-     
-     {storeData ? (
-      <ol className="list-decimal list-inside space-y-3 text-sm text-gray-700 dark:text-gray-300">
-      <li className={isKm ? 'font-khmer' : ''}>
-       {isKm ? 'បង្កើត Telegram Group សម្រាប់ហាងរបស់អ្នក។' : 'Create a Telegram Group for your store.'}
-      </li>
-      <li className={isKm ? 'font-khmer' : ''}>
-       {isKm ? 'បញ្ចូល bot ឈ្មោះ ' : 'Add the bot '}
-       <span className="font-mono bg-white dark:bg-black px-2 py-1 rounded-none text-blue-600 dark:text-blue-400">@{process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || 'amatak_bot'}</span>
-       {isKm ? ' ទៅក្នុង Group។' : ' to the group.'}
-      </li>
-      <li className={isKm ? 'font-khmer' : ''}>
-       {isKm ? 'ផ្ញើសារខាងក្រោមនេះទៅក្នុង Group៖' : 'Send this exact message in the group chat:'}
-      </li>
-      <div className="flex items-center gap-2 mt-2 ml-0 sm:ml-4 overflow-hidden">
-       <code className="bg-white dark:bg-black px-3 py-2 rounded-none border-none font-mono text-gray-900 dark:text-white select-all break-all w-full text-xs sm:text-sm">
-       /link {storeData._id}
-       </code>
-      </div>
-      </ol>
-     ) : (
-      <p className={`text-sm text-yellow-600 dark:text-yellow-500 ${isKm ? 'font-khmer' : ''}`}>
-      {isKm ? 'សូមរៀបចំទម្រង់ហាងរបស់អ្នកខាងក្រោមជាមុនសិន ដើម្បីទទួលបានលេខកូដភ្ជាប់របស់អ្នក។' : 'Please set up your store below first to get your pairing code.'}
-      </p>
-     )}
-     </div>
-    </div>
-    </div>
    </div>
 
    <div className="pt-4 border-t border-none border-none flex items-center space-x-4">
@@ -809,7 +768,7 @@ export default function AdminSettings() {
   {activeTab === 'payment' && (
    storeData ? (
    <form onSubmit={handleStoreSubmit} className="space-y-6">
-    <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6">{t('payment_settings')}</h3>
+    <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6">{isKm ? 'ការទូទាត់' : 'Payments'}</h3>
     
     <div className="bg-[#F4F7FE] dark:bg-[#080808] p-6 rounded-none border-none space-y-6">
     {isFreePlan && (

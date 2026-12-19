@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { centerCategoryTab } from '../centerCategoryTab';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import ProductCard from '../ProductCard';
@@ -53,7 +54,9 @@ export default function StorefrontViewSoftRounded({
   const [bannerUrls, setBannerUrls] = useState<string[]>(getStoreBannerUrls(initialStore?.branding));
   const [storeName, setStoreName] = useState<string>(initialStore?.name || '');
   const [deliverySettings, setDeliverySettings] = useState<any>(initialStore?.deliverySettings || null);
+  const categoryRow = useRef<HTMLElement>(null);
   const [activeCategorySlug, setActiveCategorySlug] = useState<string>(categorySlug || 'All');
+  const [allBestSellers, setAllBestSellers] = useState(false);
   const [sortOption, setSortOption] = useState<'newest' | 'best-seller' | 'price-asc' | 'price-desc' | 'name-asc' | 'name-desc'>('newest');
   const [visibleProductCount, setVisibleProductCount] = useState(24);
   const [loading, setLoading] = useState(initialProducts === null);
@@ -62,6 +65,15 @@ export default function StorefrontViewSoftRounded({
   const items = useCartStore((state) => state.items);
   const getTotalPrice = useCartStore((state) => state.getTotalPrice);
   const setDrawerOpen = useCartStore((state) => state.setDrawerOpen);
+
+  useEffect(() => {
+    setActiveCategorySlug(categorySlug || 'All');
+  }, [categorySlug]);
+
+  useEffect(() => {
+    const active = categoryRow.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (active) centerCategoryTab(active);
+  }, [activeCategorySlug, categories, products, viewMode]);
 
   useEffect(() => {
     setMounted(true);
@@ -126,9 +138,9 @@ export default function StorefrontViewSoftRounded({
 
   const bestSellers = filteredByCategory.filter((p) => p.isBestSeller);
   const newArrivals = [...filteredByCategory].reverse().slice(0, 8);
-  const promoProducts = bestSellers.length > 0 ? bestSellers : filteredByCategory;
-
-  const catalogBase = viewMode === 'promotions' ? promoProducts : filteredByCategory;
+  const catalogBase = viewMode === 'promotions'
+    ? filteredByCategory.filter(p => Number(p.discountPercentage) > 0)
+    : filteredByCategory;
   const displayCatalog = [...catalogBase].sort((a, b) => {
       switch (sortOption) {
         case 'price-asc':
@@ -185,11 +197,15 @@ export default function StorefrontViewSoftRounded({
 
         {/* Horizontal Scrollable Row of Circular Category Avatars */}
         {parentCategories.length > 0 && (viewMode === 'home' || viewMode === 'catalog' || viewMode === 'categories') && (
-          <section className="overflow-x-auto scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
+          <section ref={categoryRow} className="overflow-x-auto scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
             <div className="flex items-start gap-4 sm:gap-5 md:gap-6 lg:gap-7 min-w-max py-1">
               <button
                 type="button"
-                onClick={() => setActiveCategorySlug('All')}
+                aria-pressed={activeCategorySlug === 'All'}
+                onClick={event => {
+                  setActiveCategorySlug('All');
+                  centerCategoryTab(event.currentTarget);
+                }}
                 className="flex flex-col items-center gap-2 w-16 md:w-20 shrink-0 group"
               >
                 <div
@@ -225,7 +241,11 @@ export default function StorefrontViewSoftRounded({
                   <button
                     key={cat._id}
                     type="button"
-                    onClick={() => setActiveCategorySlug(cat.slug)}
+                    aria-pressed={isActive}
+                    onClick={event => {
+                      setActiveCategorySlug(cat.slug);
+                      centerCategoryTab(event.currentTarget);
+                    }}
                     className="flex flex-col items-center gap-2 w-16 md:w-20 shrink-0 group"
                   >
                     <div
@@ -315,7 +335,7 @@ export default function StorefrontViewSoftRounded({
 
             {displayCatalog.length === 0 ? (
               <div className="py-16 text-center rounded-[20px] border border-gray-200/80 dark:border-white/10 bg-gray-50/50 dark:bg-white/[0.02]">
-                <p className="text-sm text-gray-500 dark:text-gray-400">{isKm ? 'មិនមានផលិតផលទេ។' : 'No products found.'}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{viewMode === 'promotions' ? (isKm ? 'មិនមានផលិតផលបញ្ចុះតម្លៃនៅពេលនេះទេ។' : 'No promotions right now.') : (isKm ? 'មិនមានផលិតផលទេ។' : 'No products found.')}</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
@@ -346,17 +366,16 @@ export default function StorefrontViewSoftRounded({
                   <h2 className={`text-xl lg:text-2xl font-bold tracking-tight ${brandText.className}`} style={brandText.style}>
                     {isKm ? 'លក់ដាច់បំផុត' : 'Best Sellers'}
                   </h2>
-                  <Link
-                    href={appendThemeParams(`/${params.locale}/store/${params.slug}/promotions`, searchParams)}
-                    className="text-sm font-semibold hover:opacity-75 transition-opacity"
-                    style={{ color: primaryColor }}
-                  >
-                    {isKm ? 'មើលទាំងអស់' : 'See all'}
-                  </Link>
+                  {bestSellers.length > 8 && (
+                    <button type="button" aria-expanded={allBestSellers} onClick={() => setAllBestSellers(!allBestSellers)}
+                      className="text-sm font-semibold hover:opacity-75 transition-opacity" style={{ color: primaryColor }}>
+                      {allBestSellers ? (isKm ? 'បង្ហាញតិច' : 'Show less') : (isKm ? 'មើលទាំងអស់' : 'See all')}
+                    </button>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5 lg:gap-6">
-                  {bestSellers.slice(0, 8).map((product) => (
+                  {(allBestSellers ? bestSellers : bestSellers.slice(0, 8)).map((product) => (
                     <ProductCard
                       key={product._id}
                       product={product}

@@ -5,7 +5,7 @@ async function getStoreData(slug: string) {
   
   try {
     // 1. Fetch store
-    const storeRes = await fetch(`${apiUrl}/api/stores/${slug}`, { next: { revalidate: 60 } });
+    const storeRes = await fetch(`${apiUrl}/api/stores/${slug}`, { cache: 'no-store' });
     if (!storeRes.ok) return null;
     const store = await storeRes.json();
     

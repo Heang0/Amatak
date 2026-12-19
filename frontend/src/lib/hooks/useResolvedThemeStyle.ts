@@ -1,65 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { createContext, useContext } from 'react';
 import { useSearchParams } from 'next/navigation';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-const storeThemeCache = new Map<string, string>();
-const inflightThemeRequests = new Map<string, Promise<string>>();
+export const StoreThemeContext = createContext<string | null>(null);
 
-export const fetchStoreTheme = async (slug: string): Promise<string> => {
-  if (!slug) return 'fashion-editorial';
-  const cached = storeThemeCache.get(slug);
-  if (cached) return cached;
-
-  const inflight = inflightThemeRequests.get(slug);
-  if (inflight) return inflight;
-
-  const promise = (async () => {
-    try {
-      const res = await fetch(`${API_URL}/api/stores/${slug}`);
-      if (!res.ok) return 'fashion-editorial';
-      const data = await res.json();
-      const resolved = data?.branding?.themeStyle || 'fashion-editorial';
-      storeThemeCache.set(slug, resolved);
-      return resolved;
-    } catch {
-      return 'fashion-editorial';
-    } finally {
-      inflightThemeRequests.delete(slug);
-    }
-  })();
-
-  inflightThemeRequests.set(slug, promise);
-  return promise;
-};
-
-export const useResolvedThemeStyle = (slug?: string, initialThemeStyle?: string | null): string => {
+// The layout owns the theme. Page data and product props can arrive later.
+export const useResolvedThemeStyle = (_slug?: string, initialThemeStyle?: string | null): string => {
+  const theme = useContext(StoreThemeContext);
   const searchParams = useSearchParams();
-  const previewTheme = searchParams?.get('theme');
-
-  const [fetchedTheme, setFetchedTheme] = useState<string>(() => {
-    if (initialThemeStyle) {
-      if (slug) storeThemeCache.set(slug, initialThemeStyle);
-      return initialThemeStyle;
-    }
-    if (slug && storeThemeCache.has(slug)) {
-      return storeThemeCache.get(slug)!;
-    }
-    return 'fashion-editorial';
-  });
-
-  useEffect(() => {
-    if (initialThemeStyle) {
-      if (slug) storeThemeCache.set(slug, initialThemeStyle);
-      setFetchedTheme(initialThemeStyle);
-      return;
-    }
-    if (!slug || previewTheme) return;
-    fetchStoreTheme(slug).then((resolved) => setFetchedTheme(resolved));
-  }, [slug, initialThemeStyle, previewTheme]);
-
-  return previewTheme || fetchedTheme || 'fashion-editorial';
+  return theme || searchParams?.get('theme') || initialThemeStyle || 'fashion-editorial';
 };
 
 export const appendThemeParams = (href: string, searchParams: ReturnType<typeof useSearchParams>) => {

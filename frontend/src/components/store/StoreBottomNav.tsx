@@ -18,14 +18,12 @@ export default function StoreBottomNav({ locale, primaryColor, slug, initialThem
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const resolvedThemeStyle = useResolvedThemeStyle(slug, initialThemeStyle);
-  const [themeStyle, setThemeStyle] = useState(resolvedThemeStyle);
+  const themeStyle = useResolvedThemeStyle(slug, initialThemeStyle);
   const lastTapRef = useRef<number>(0);
 
   useEffect(() => {
     setMounted(true);
-    setThemeStyle(resolvedThemeStyle);
-  }, [resolvedThemeStyle]);
+  }, []);
 
   const scrollToTop = () => {
     if (typeof window !== 'undefined') {

@@ -4,6 +4,55 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Store pages and their dialog host share one corner treatment. */
+[data-store-theme] {
+  --store-field-radius: 0px;
+  @apply bg-white dark:bg-[#0E1117];
+}
+[data-store-theme="default"] { @apply bg-gray-50 dark:bg-[#111318]; }
+[data-store-theme="neo-brutalism"] { @apply bg-[#f4f4f4] dark:bg-[#111111]; }
+[data-store-theme="skincare-clean"] { @apply bg-[#FAF9F6] dark:bg-[#0C0C0C]; }
+
+[data-store-theme="fashion-editorial"] :is([class*="rounded"], button, input, select, textarea, [role="button"]):not(.animate-spin) {
+  border-radius: 0;
+}
+
+[data-store-theme="soft-rounded"] {
+  --store-field-radius: 16px;
+  @apply dark:bg-[#0D0F14];
+}
+[data-store-theme="soft-rounded"] .rounded-none { border-radius: 16px; }
+[data-store-theme="soft-rounded"] :is(button, a, span).rounded-none,
+[data-store-theme="soft-rounded"] .animate-spin { border-radius: 9999px; }
+[data-store-theme="soft-rounded"] :is(.shadow-2xl, .shadow-xl).rounded-none { border-radius: 20px; }
+[data-store-theme] :is(.react-select__control, .react-select__menu) {
+  border-radius: var(--store-field-radius);
+}
+
+
+.cart-panel .overflow-y-auto {
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cart-backdrop {
+    animation: cart-fade-in 160ms ease-out;
+  }
+
+  .cart-panel {
+    animation: cart-slide-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@keyframes cart-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes cart-slide-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
 /* Overrides for KHQR Modal to bypass global .lang-km !important rules */
 #khqr-modal, #khqr-modal * {
   font-family: 'Nunito Sans', sans-serif !important;

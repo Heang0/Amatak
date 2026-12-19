@@ -23,7 +23,7 @@ export default function ProductSalePrice({
           <p className="text-sm font-medium text-gray-500 dark:text-gray-400 line-through">
             ${Number(originalPrice).toFixed(2)}
           </p>
-          <span className="text-xs font-bold text-red-600 dark:text-red-400">
+          <span className="whitespace-nowrap text-[11px] sm:text-xs leading-relaxed font-bold text-red-600 dark:text-red-400">
             {locale === 'km' ? `បញ្ចុះ ${discountPercentage}%` : `${discountPercentage}% OFF`}
           </span>
         </>

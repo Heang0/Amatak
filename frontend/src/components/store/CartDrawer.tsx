@@ -1,5 +1,7 @@
 'use client';
 
+import { useLayoutEffect } from 'react';
+import { useCartStore } from '@/lib/store/useCartStore';
 import { useParams } from 'next/navigation';
 import CartDrawerNeoBrutalism from './themes/cart-drawer/CartDrawerNeoBrutalism';
 import CartDrawerSkincareClean from './themes/cart-drawer/CartDrawerSkincareClean';
@@ -13,6 +15,29 @@ export default function CartDrawer(props: any) {
   const params = useParams();
   const slug = typeof params?.slug === 'string' ? params.slug : undefined;
   const themeStyle = useResolvedThemeStyle(slug, props.themeStyle || props.initialThemeStyle);
+
+  const open = useCartStore(state => state.isDrawerOpen);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+
+    // Keep the layout width unchanged before the drawer's first paint.
+    const root = document.documentElement;
+    const { overflow, scrollbarGutter, paddingRight } = root.style;
+    const gap = window.innerWidth - root.clientWidth;
+    if (gap > 0) {
+      if (CSS.supports('scrollbar-gutter: stable')) {
+        root.style.scrollbarGutter = 'stable';
+      } else {
+        root.style.paddingRight = (parseFloat(getComputedStyle(root).paddingRight) + gap) + 'px';
+      }
+    }
+    root.style.overflow = 'hidden';
+
+    return () => {
+      Object.assign(root.style, { overflow, scrollbarGutter, paddingRight });
+    };
+  }, [open]);
 
   switch (themeStyle) {
     case 'soft-rounded':

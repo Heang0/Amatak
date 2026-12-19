@@ -54,6 +54,7 @@ const productSchema = new mongoose.Schema(
       sparse: true,
     },
     sku: {
+      immutable: true,
       type: String,
     },
     variants: [

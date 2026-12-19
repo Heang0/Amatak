@@ -1,3 +1,4 @@
+import Store from '../models/Store.js';
 import Product from '../models/Product.js';
 import Category from '../models/Category.js';
 import Order from '../models/Order.js';
@@ -8,50 +9,58 @@ import Order from '../models/Order.js';
 const globalSearch = async (req, res) => {
   try {
     const { q } = req.query;
-    const storeId = req.user.storeId; // Assuming authenticate middleware attaches user with storeId
+    const store = await Store.findOne({ ownerId: req.user._id }).select('_id');
+    if (!store) return res.json({ success: true, data: { products: [], categories: [], orders: [] } });
+    const storeId = store._id;
 
-    if (!q || q.trim() === '') {
+    if (typeof q !== 'string' || !q.trim()) {
       return res.status(200).json({ products: [], categories: [], orders: [] });
     }
 
-    const regex = { $regex: q, $options: 'i' }
+    const regex = new RegExp(q.trim().slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
     
     // Search Products
     const products = await Product.find({
-      store: storeId,
+      storeId,
       $or: [
-        { 'name.en': regex },
-        { 'name.km': regex },
-        { sku: regex },
-        { 'description.en': regex }
+        { title: regex },
+        { titleKm: regex },
+        { sku: regex }
       ]
-    }).limit(5).select('_id name sku price images');
+    }).limit(5).select('_id title sku price');
 
     // Search Categories
     const categories = await Category.find({
-      store: storeId,
+      storeId,
       $or: [
-        { 'name.en': regex },
-        { 'name.km': regex },
+        { name: regex },
+        { nameKm: regex },
         { slug: regex }
       ]
     }).limit(5).select('_id name slug');
 
     // Search Orders
     // We can search by orderId (which might be a short ID) or customer name/phone
-    const orders = await Order.find({
-      store: storeId,
+    const results = await Order.find({
+      storeId,
+      paymentStatus: 'PAID',
+      orderStatus: { $ne: 'CANCELLED' },
       $or: [
-        { orderId: regex },
-        { 'customerInfo.name': regex },
-        { 'customerInfo.phone': regex }
-      ]
-    }).limit(5).select('_id orderId customerInfo totalAmount status createdAt');
+        { $expr: { $regexMatch: { input: { $toString: '$_id' }, regex } } },
+        { 'guestInfo.name': regex },
+        { 'guestInfo.phone': regex },
+      ],
+    }).limit(5).select('_id guestInfo.name customerId totalAmount').populate('customerId', 'name');
+    const orders = results.map(order => ({
+      _id: order._id,
+      totalAmount: order.totalAmount,
+      customerInfo: { name: order.customerId?.name || order.guestInfo?.name },
+    }));
 
     res.status(200).json({
       success: true,
       data: {
-        products,
+        products: products.map(p => ({ _id: p._id, name: p.title, sku: p.sku, price: p.price })),
         categories,
         orders
       }

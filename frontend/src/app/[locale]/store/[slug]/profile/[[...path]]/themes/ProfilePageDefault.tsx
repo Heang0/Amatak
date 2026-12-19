@@ -126,7 +126,7 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
         selectedVariants: item.selectedVariants || {}
       });
     });
-    router.push(`${basePath}/checkout`);
+    router.push(appendThemeParams(`${basePath}/checkout`, searchParams));
   };
 
   const [loading, setLoading] = useState(true);
@@ -134,8 +134,7 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
   const [storeName, setStoreName] = useState<string>('');
   const [primaryColor, setPrimaryColor] = useState('#000000');
   const searchParams = useSearchParams();
-  const resolvedTheme = useResolvedThemeStyle(params.slug);
-  const [themeStyle, setThemeStyle] = useState(resolvedTheme);
+  const themeStyle = useResolvedThemeStyle(params.slug);
   const t = getThemeClasses(themeStyle, primaryColor);
   const [orders, setOrders] = useState<any[]>([]);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -177,7 +176,6 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
         setStoreId(storeData._id);
         setStoreName(storeData.name || '');
         setPrimaryColor(searchParams?.get('color') || storeData.branding?.primaryColor || '#000000');
-        setThemeStyle(searchParams?.get('theme') || storeData.branding?.themeStyle || 'fashion-editorial');
 
         // 2. Fetch Customer Orders if Logged In
         if (user) {
@@ -219,11 +217,11 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
   }, [params.path, orders]);
 
   const handleSelectOrder = (order: any) => {
-    router.push(`${basePath}/profile/order-history/${order._id}`);
+    router.push(appendThemeParams(`${basePath}/profile/order-history/${order._id}`, searchParams));
   };
 
   const handleBackToOrders = () => {
-    router.push(`${basePath}/profile`);
+    router.push(appendThemeParams(`${basePath}/profile`, searchParams));
   };
 
   const handleLogout = () => {
@@ -432,7 +430,7 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
   }
 
 
-  const avatarClass = `w-20 h-20 bg-stone-100 dark:bg-stone-900 rounded-none flex items-center justify-center text-2xl font-bold text-gray-900 dark:text-white shrink-0 overflow-hidden ${t.card.includes('border-[4px]') ? 'border-[4px] border-black dark:border-white' : 'border border-gray-200 dark:border-white/[0.08]'} relative group cursor-pointer`;
+  const avatarClass = `w-20 h-20 bg-stone-100 dark:bg-stone-900 rounded-full flex items-center justify-center text-2xl font-bold text-gray-900 dark:text-white shrink-0 overflow-hidden ${t.card.includes('border-[4px]') ? 'border-[4px] border-black dark:border-white' : 'border border-gray-200 dark:border-white/[0.08]'} relative group cursor-pointer`;
 
   return (
     <div className={`w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-32 ${t.bg}`}>
@@ -517,7 +515,7 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-1">{params.locale === 'km' ? 'មិនមានការបញ្ជាទិញនៅឡើយទេ' : 'No Orders Yet'}</h3>
               <p className="text-gray-500 dark:text-gray-400 mb-6 text-sm">{params.locale === 'km' ? 'អ្នកមិនទាន់បានបញ្ជាទិញអ្វីនៅហាងនេះទេ' : "You haven't placed any orders at this store."}</p>
               <Link
-                href={`/${params.locale}`}
+                href={appendThemeParams(basePath, searchParams)}
                 className={`inline-block font-bold px-8 py-3 transition-all text-white ${t.buttonPrimary}`}
                 style={{ backgroundColor: primaryColor || '#000' }}
               >
@@ -1079,7 +1077,7 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
             </div>
           </div>
         </div>,
-        document.getElementById('app-root') || document.body
+        document.getElementById('store-dialogs') || document.body
       )}
     
       {showPayModal && selectedOrder && selectedOrder.qrString && (

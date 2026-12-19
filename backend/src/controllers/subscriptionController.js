@@ -1,10 +1,10 @@
+import { confirmSubscription } from '../services/subscriptionPayment.js';
 import SubscriptionPayment from '../models/SubscriptionPayment.js';
 import SubscriptionPlan from '../models/SubscriptionPlan.js';
 import Store from '../models/Store.js';
 import { generateCutLuyPayment, checkCutLuyPaymentStatus } from '../services/cutluyService.js';
 
-// @desc    Generate QR for Plan Upgrade
-// @route   POST /api/subscription/generate-qr
+// @desc    Create a hosted CutLuy subscription checkout
 // @route   POST /api/subscription/generate-qr
 // @access  Private (Store Admin)
 const generateSubscriptionQR = async (req, res) => {
@@ -22,7 +22,7 @@ const generateSubscriptionQR = async (req, res) => {
       return res.status(403).json({ message: 'Not authorized' });
     }
 
-    const superAdminBakongId = process.env.SUPERADMIN_BAKONG_ID;
+    if (plan.price <= 0) return res.status(400).json({ message: 'Choose a paid plan' });
     
     // Calculate price
     let amount = plan.price;
@@ -40,9 +40,7 @@ const generateSubscriptionQR = async (req, res) => {
       amount,
       currency: 'USD',
       billingCycle,
-      md5Hash: 'pending', // Will update below
     });
-    await payment.save();
 
     // Generate Cut Luy Payment
     const paymentData = await generateCutLuyPayment(
@@ -50,13 +48,14 @@ const generateSubscriptionQR = async (req, res) => {
       payment._id.toString()
     );
 
+    if (!paymentData.id || !paymentData.checkout_url) {
+      return res.status(502).json({ message: 'CutLuy checkout unavailable' });
+    }
     payment.md5Hash = paymentData.id;
     await payment.save();
 
     res.json({
-      qrString: paymentData.qr_string,
       paymentUrl: paymentData.checkout_url,
-      md5: paymentData.id,
       paymentId: payment._id,
     });
   } catch (error) {
@@ -64,88 +63,27 @@ const generateSubscriptionQR = async (req, res) => {
   }
 };
 
-// @desc    Verify KHQR Transaction
-// @route   POST /api/subscription/verify
-// @access  Private (Store Admin)
+// Verify the provider ID stored at checkout, never a client-supplied receipt.
 const verifySubscriptionPayment = async (req, res) => {
-  const { paymentId, md5 } = req.body;
-
   try {
-    const payment = await SubscriptionPayment.findById(paymentId);
+    const payment = await SubscriptionPayment.findById(req.body.paymentId);
+    if (!payment) return res.status(404).json({ message: 'Payment not found' });
+    const owned = await Store.exists({ _id: payment.storeId, ownerId: req.user._id });
+    if (!owned) return res.status(403).json({ message: 'Not authorized' });
+    if (payment.status !== 'PENDING') return res.json({ status: payment.status });
 
-    if (!payment) {
-      return res.status(404).json({ message: 'Payment not found' });
-    }
-
-    if (payment.status === 'PAID') {
+    const receipt = await checkCutLuyPaymentStatus(payment.md5Hash);
+    if (['paid', 'approved'].includes(receipt.status)) {
+      if (!await confirmSubscription(payment, receipt)) {
+        return res.status(409).json({ message: 'CutLuy receipt mismatch' });
+      }
       return res.json({ status: 'PAID' });
     }
-
-    const verification = await checkCutLuyPaymentStatus(md5);
-
-    if (verification.status === 'paid' || verification.status === 'approved') {
-      payment.status = 'PAID';
-      payment.paidAt = Date.now();
-      await payment.save();
-
-      // Upgrade the store plan
-      const store = await Store.findById(payment.storeId);
-      const plan = await SubscriptionPlan.findById(payment.planId);
-      
-      const expiryDate = new Date();
-      if (payment.billingCycle === 'annually') {
-        expiryDate.setDate(expiryDate.getDate() + 365);
-      } else {
-        expiryDate.setDate(expiryDate.getDate() + plan.durationDays);
-      }
-
-      store.plan = {
-        planId: plan._id,
-        expiresAt: expiryDate,
-        isActive: true,
-      };
-      await store.save();
-
-      return res.json({ status: 'PAID', store });
+    if (['expired', 'failed', 'cancelled'].includes(receipt.status)) {
+      await SubscriptionPayment.updateOne({ _id: payment._id, status: 'PENDING' }, { status: 'FAILED' });
+      return res.json({ status: 'FAILED' });
     }
-
     res.json({ status: 'PENDING' });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-// @desc    Simulate Webhook Payment (DEV ONLY)
-// @route   POST /api/subscription/simulate-pay
-// @access  Public
-const simulateSubscriptionPayment = async (req, res) => {
-  const { paymentId } = req.body;
-  try {
-    const payment = await SubscriptionPayment.findById(paymentId);
-    if (!payment) return res.status(404).json({ message: 'Payment not found' });
-    
-    payment.status = 'PAID';
-    payment.paidAt = Date.now();
-    await payment.save();
-
-    const store = await Store.findById(payment.storeId);
-    const plan = await SubscriptionPlan.findById(payment.planId);
-    
-    const expiryDate = new Date();
-    if (payment.billingCycle === 'annually') {
-      expiryDate.setDate(expiryDate.getDate() + 365);
-    } else {
-      expiryDate.setDate(expiryDate.getDate() + plan.durationDays);
-    }
-
-    store.plan = {
-      planId: plan._id,
-      expiresAt: expiryDate,
-      isActive: true,
-    };
-    await store.save();
-
-    res.json({ message: 'Simulated payment success' });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -185,4 +123,4 @@ const activateFreePlan = async (req, res) => {
   }
 };
 
-export { generateSubscriptionQR, verifySubscriptionPayment, simulateSubscriptionPayment, activateFreePlan };
+export { generateSubscriptionQR, verifySubscriptionPayment, activateFreePlan };

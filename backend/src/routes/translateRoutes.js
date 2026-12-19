@@ -6,4 +6,6 @@ const router = express.Router();
 
 router.get('/', protect, translateText);
 
+router.post('/', protect, translateText);
+
 export default router;

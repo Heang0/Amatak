@@ -1,5 +1,7 @@
 'use client';
 
+import { appendThemeParams, useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
+
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { useState, useEffect } from 'react';
@@ -16,11 +18,11 @@ export default function CartPageFashionEditorial({ params }: { params: { slug: s
 
   const isKm = params.locale === 'km';
   const isPathRouting = pathname?.includes('/store/');
-  const storeHomeHref = isPathRouting ? `/${params.locale}/store/${params.slug}` : `/${params.locale}`;
-  const checkoutHref = isPathRouting ? `/${params.locale}/store/${params.slug}/checkout` : `/${params.locale}/checkout`;
+  const storeHomeHref = appendThemeParams(isPathRouting ? `/${params.locale}/store/${params.slug}` : `/${params.locale}`, searchParams);
+  const checkoutHref = appendThemeParams(isPathRouting ? `/${params.locale}/store/${params.slug}/checkout` : `/${params.locale}/checkout`, searchParams);
   
   const [mounted, setMounted] = useState(false);
-  const [themeStyle, setThemeStyle] = useState('fashion-editorial');
+  const themeStyle = useResolvedThemeStyle(params.slug);
   const [primaryColor, setPrimaryColor] = useState('#000000');
   
   const text = {
@@ -38,7 +40,6 @@ export default function CartPageFashionEditorial({ params }: { params: { slug: s
     fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`)
       .then(res => res.json())
       .then(data => {
-        setThemeStyle(data.branding?.themeStyle || 'fashion-editorial');
         setPrimaryColor(data.branding?.primaryColor || '#000000');
       })
       .catch(console.error);

@@ -1,5 +1,6 @@
 'use client';
 
+import DiscountBadge from '../../DiscountBadge';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
@@ -144,12 +145,14 @@ export default function ProductCardNeoBrutalism({
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
             loading="lazy"
           />
-
-          {badge && (
-            <span className="absolute top-2 left-2 text-[9px] font-bold px-2 py-0.5 rounded-none uppercase tracking-wider bg-black text-white dark:bg-white dark:text-black shadow-2xs">
-              {badge.text}
-            </span>
-          )}
+          <div className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1">
+            <DiscountBadge value={product.discountPercentage} km={isKm} />
+            {badge && (
+              <span className="text-[9px] font-bold px-2 py-0.5 rounded-none uppercase tracking-wider bg-black text-white dark:bg-white dark:text-black shadow-2xs">
+                {badge.text}
+              </span>
+            )}
+          </div>
         </Link>
 
         {/* Product Details - Aurum Reference Style */}
@@ -201,12 +204,14 @@ export default function ProductCardNeoBrutalism({
             className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 rounded-none" 
             loading="lazy"
           />
-
-          {badge && (
-            <span className="absolute top-2 left-2 text-[8px] font-bold tracking-widest px-2 py-0.5 rounded-none bg-stone-900 text-white dark:bg-white dark:text-black uppercase shadow-2xs">
-              {badge.text}
-            </span>
-          )}
+          <div className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1">
+            <DiscountBadge value={product.discountPercentage} km={isKm} />
+            {badge && (
+              <span className="text-[8px] font-bold tracking-widest px-2 py-0.5 rounded-none bg-stone-900 text-white dark:bg-white dark:text-black uppercase shadow-2xs">
+                {badge.text}
+              </span>
+            )}
+          </div>
 
           <button
             onClick={handleWishlist}
@@ -260,11 +265,14 @@ export default function ProductCardNeoBrutalism({
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 rounded-none"
             loading="lazy"
           />
-          {badge && (
-            <span className="absolute top-1.5 left-1.5 bg-black text-white dark:bg-white dark:text-black text-[8px] font-black uppercase px-1.5 py-0.5 rounded-none tracking-wider">
-              {badge.text}
-            </span>
-          )}
+          <div className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1">
+            <DiscountBadge value={product.discountPercentage} km={isKm} />
+            {badge && (
+              <span className="bg-black text-white dark:bg-white dark:text-black text-[8px] font-black uppercase px-1.5 py-0.5 rounded-none tracking-wider">
+                {badge.text}
+              </span>
+            )}
+          </div>
 
           <button
             onClick={handleWishlist}
@@ -308,15 +316,17 @@ export default function ProductCardNeoBrutalism({
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
           loading="lazy"
         />
-
-        {badge && (
-          <span 
-            className="absolute top-2 left-2 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm tracking-wide"
-            style={{ backgroundColor: primaryColor || '#10B981' }}
-          >
-            {badge.text}
-          </span>
-        )}
+        <div className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1">
+          <DiscountBadge value={product.discountPercentage} km={isKm} />
+          {badge && (
+            <span
+              className="text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm tracking-wide"
+              style={{ backgroundColor: primaryColor || '#10B981' }}
+            >
+              {badge.text}
+            </span>
+          )}
+        </div>
 
         <button
           onClick={handleWishlist}

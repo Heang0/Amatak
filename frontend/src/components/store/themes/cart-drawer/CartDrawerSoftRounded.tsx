@@ -33,13 +33,6 @@ export default function CartDrawerSoftRounded({
   const brandText = getBrandTextProps(accentColor);
 
   useEffect(() => {
-    document.body.style.overflow = isDrawerOpen ? 'hidden' : 'unset';
-    return () => {
-      document.body.style.overflow = 'unset';
-    };
-  }, [isDrawerOpen]);
-
-  useEffect(() => {
     if (isCheckoutLoading) {
       setIsCheckoutLoading(false);
       setDrawerOpen(false);
@@ -51,8 +44,8 @@ export default function CartDrawerSoftRounded({
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/40 z-[100]" onClick={() => setDrawerOpen(false)} />
-      <div className="fixed inset-y-0 right-0 w-full sm:w-[420px] bg-white dark:bg-[#0D0F14] z-[101] border-l border-gray-200 dark:border-white/10 rounded-l-[20px] flex flex-col overflow-hidden">
+      <div className="cart-backdrop fixed inset-0 bg-black/40 z-[100]" onClick={() => setDrawerOpen(false)} />
+      <div className="cart-panel fixed inset-y-0 right-0 w-full sm:w-[420px] bg-white dark:bg-[#0D0F14] z-[101] border-l border-gray-200 dark:border-white/10 rounded-l-[20px] flex flex-col overflow-hidden">
         <div className="h-16 flex items-center justify-between px-6 border-b border-gray-200/80 dark:border-white/10 shrink-0">
           <span className={`text-base font-bold ${brandText.className}`} style={brandText.style}>
             {isKm ? 'កន្ត្រករបស់អ្នក' : 'Your Bag'}

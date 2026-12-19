@@ -1,0 +1,119 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import Order from '../src/models/Order.js';
+import Store from '../src/models/Store.js';
+import User from '../src/models/User.js';
+import Product from '../src/models/Product.js';
+import { savePresets, pairTelegram } from '../src/controllers/storeController.js';
+import { confirmPaidOrder, sendOrderAlerts } from '../src/services/orderNotifications.js';
+
+test('concurrent verified callbacks trigger one alert and stock deduction', async t => {
+  const order = { _id: 'a', orderStatus: 'PENDING', paymentStatus: 'PENDING' };
+  t.mock.method(Order, 'findOneAndUpdate', async (filter, update) => {
+    assert.equal(filter.paymentStatus.$ne, 'PAID');
+    if (order.paymentStatus === 'PAID') return null;
+    return Object.assign(order, update.$set);
+  });
+  const stock = t.mock.fn();
+  const notify = t.mock.fn();
+  await Promise.all([1,2].map(() => confirmPaidOrder(order, stock, notify)));
+  assert.equal(order.orderStatus, 'PROCESSING');
+  assert.equal(stock.mock.callCount(), 1);
+  assert.equal(notify.mock.callCount(), 1);
+});
+
+test('paid alerts and shipping updates go to customer and group, guest details stay in group', async t => {
+  t.mock.method(Store, 'findById', () => ({ select: () => ({ name: 'Shop', telegramGroupId: 'group' }) }));
+  t.mock.method(User, 'findOne', () => ({ select: () => ({ telegramId: 'customer' }) }));
+  const messages = new Map();
+  const send = (id, message) => messages.set(id, message);
+  const order = { _id: 'abc', customerId: 'me', paymentStatus: 'PENDING', guestInfo: { phone: 'secret' },
+    items: [], populate() {}, totalAmount: 10, paymentCurrency: 'USD' };
+  await sendOrderAlerts(order, true, send);
+  assert.equal(messages.size, 0);
+  order.paymentStatus = 'PAID';
+  await sendOrderAlerts(order, true, send);
+  assert.match(messages.get('group'), /secret/);
+  assert.match(messages.get('customer'), /Payment confirmed/);
+  assert.doesNotMatch(messages.get('customer'), /secret/);
+  order.orderStatus = 'SHIPPED';
+  await sendOrderAlerts(order, false, send);
+  assert.match(messages.get('customer'), /Shipped/);
+  assert.match(messages.get('group'), /Shipped/);
+  messages.clear();
+  await sendOrderAlerts({ ...order, isGuest: true }, true, send);
+  assert.deepEqual([...messages.keys()], ['group']);
+});
+
+test('preset writes require store ownership and normalize saved choices', async t => {
+  t.mock.method(Store, 'findOneAndUpdate', (filter, update) => {
+    assert.deepEqual(filter, { _id: 'shop', ownerId: 'owner' });
+    return { select: () => update.$set };
+  });
+  const presets = [{name:'Watch', variants:[{name:'Band Color', options:[' Black ', 'Black', 'Blue']}]}];
+  await savePresets({params:{id:'shop'},user:{_id:'owner'},body:{presets}}, {
+    json: saved => assert.deepEqual(saved[0].variants[0].options, ['Black','Blue'])
+  });
+});
+
+test('existing SKU is immutable', () => {
+  const product = Product.hydrate({ sku: 'OLD-12' });
+  product.sku = 'changed';
+  assert.equal(product.sku, 'OLD-12');
+});
+
+test('product creation ignores submitted SKU and skips existing store codes', async t => {
+  const { createProduct } = await import('../src/controllers/productController.js');
+  const storeId = '123456789012345678901234';
+  t.mock.method(Store, 'findById', () => ({ populate: () => ({ ownerId: 'owner', plan: { planId: { maxProducts: 10 } } }) }));
+  let sequence = 0;
+  t.mock.method(Store, 'findByIdAndUpdate', (id, update) => {
+    assert.equal(id, storeId);
+    assert.equal(update.$inc.skuSequence, 1);
+    return { select: () => ({ skuSequence: ++sequence }) };
+  });
+  t.mock.method(Product, 'exists', ({sku}) => sku === 'SKU-00001');
+  t.mock.method(Product, 'countDocuments', () => 1);
+  t.mock.method(Product, 'findOne', () => null);
+  t.mock.method(Product.prototype, 'save', function () { return this; });
+  let result;
+  await createProduct({ body: { storeId, title: 'Watch', sku: 'manual' }, user: { _id: 'owner' } },
+    { status: () => ({ json: product => { result = product; } }) });
+  assert.equal(result.sku, 'SKU-00002');
+});
+
+test('only a group with a valid one-time code can claim alerts', async t => {
+  process.env.TELEGRAM_BOT_TOKEN = '';
+  const { processTelegramUpdate } = await import('../src/services/telegramBot.js');
+  let code;
+  const generate = t.mock.method(Store, 'findOneAndUpdate', (filter, update) => {
+    assert.equal(filter.ownerId, 'owner');
+    code = update.$set.telegramLinkCode;
+    return {};
+  });
+  await pairTelegram({ params: { id: 'shop' }, user: { _id: 'owner' } }, {
+    set: () => ({ json: body => assert.equal(body.code, code) })
+  });
+  assert.match(code, /^[A-Za-z0-9_-]{12}$/);
+  generate.mock.restore();
+  const claim = t.mock.method(Store, 'findOneAndUpdate', (query, update) => {
+    assert.equal(query.telegramLinkCode, code);
+    assert.ok(query.telegramLinkExpiresAt.$gt instanceof Date);
+    assert.equal(update.$set.telegramPending.groupId, '-123');
+    assert.ok(update.$set.telegramPending.requestId);
+    assert.equal(update.$set.telegramGroupId, undefined);
+    assert.equal(update.$unset.telegramLinkCode, 1);
+    return { name: 'Demo' };
+  });
+  const message = (type, value) => processTelegramUpdate({message: {
+    chat: { id: -123, type }, text: '/link@amatakshop_bot ' + value,
+  }});
+  await message('private', code);
+  await message('group', 'a'.repeat(24));
+  assert.equal(claim.mock.callCount(), 0);
+  await message('supergroup', code);
+  assert.equal(claim.mock.callCount(), 1);
+  code = 'a'.repeat(32);
+  await message('group', code);
+  assert.equal(claim.mock.callCount(), 2);
+});

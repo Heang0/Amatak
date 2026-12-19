@@ -101,6 +101,17 @@ const storeSchema = new mongoose.Schema(
       freeDeliveryThreshold: { type: Number, default: 0 },
       isFreeDeliveryEnabled: { type: Boolean, default: false },
     },
+    skuSequence: { type: Number, select: false },
+    telegramLinkCode: { type: String, select: false },
+    telegramLinkExpiresAt: { type: Date, select: false },
+    variantPresets: { type: [{ name: String, variants: [{ name: String, options: [String] }] }], select: false },
+    telegramGroupName: { type: String, select: false },
+    telegramPending: {
+      type: new mongoose.Schema({
+        requestId: String, groupId: String, name: String, expiresAt: Date,
+      }, { _id: false }),
+      select: false,
+    },
     telegramGroupId: {
       type: String,
     },

@@ -1,6 +1,8 @@
+import SubscriptionPayment from '../models/SubscriptionPayment.js';
+import { confirmSubscription } from '../services/subscriptionPayment.js';
 import Order from '../models/Order.js';
 import { generateCutLuyPayment, checkCutLuyPaymentStatus } from '../services/cutluyService.js';
-import { deductPaidOrderStock } from '../utils/inventoryUtils.js';
+import { confirmPaidOrder } from '../services/orderNotifications.js';
 import { isValidCutLuyWebhookSignature } from '../utils/cutluyWebhookSignature.js';
 
 // @desc    Generate a CutLuy Payment QR Code
@@ -40,11 +42,11 @@ export const checkPaymentStatus = async (req, res) => {
     // If status equals "paid", update order and deduct stock idempotently
     if ((statusData.status === 'paid' || statusData.status === 'approved') && statusData.reference_id) {
       const order = await Order.findById(statusData.reference_id);
-      if (order && order.paymentStatus !== 'PAID') {
-        order.paymentStatus = 'PAID';
-        if (order.orderStatus === 'PENDING') order.orderStatus = 'PROCESSING';
-        await order.save();
-        await deductPaidOrderStock(order._id);
+      if (order && order.bakongMd5 === paymentId &&
+          statusData.currency?.toUpperCase() === order.paymentCurrency &&
+          Math.round(Number(statusData.amount) * 100) === Math.round(order.totalAmount * 100) &&
+          order.paymentStatus !== 'PAID') {
+        await confirmPaidOrder(order);
       }
     }
 
@@ -101,7 +103,10 @@ export const cutluyWebhook = async (req, res) => {
 
     const order = await Order.findById(referenceId);
     if (!order) {
-      console.warn(`CutLuy webhook order ${referenceId} was not found.`);
+      const subscription = await SubscriptionPayment.findById(referenceId);
+      if (subscription && await confirmSubscription(subscription, payment)) {
+        return res.sendStatus(200);
+      }
       return res.status(200).send('Event ignored');
     }
 
@@ -120,10 +125,7 @@ export const cutluyWebhook = async (req, res) => {
     }
 
     if (order.paymentStatus !== 'PAID') {
-      order.paymentStatus = 'PAID';
-      if (order.orderStatus === 'PENDING') order.orderStatus = 'PROCESSING';
-      await order.save();
-      await deductPaidOrderStock(order._id);
+      await confirmPaidOrder(order);
       console.log(`Order ${referenceId} marked as PAID via CutLuy webhook`);
     }
 

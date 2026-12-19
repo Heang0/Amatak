@@ -26,7 +26,7 @@ export default function StoreCustomerAuthDefault({ primaryColor, themeStyle, isK
 
     try {
       const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
-      const body = isLogin ? { email, password } : { name, email, password, role: 'customer' };
+      const body = isLogin ? { email, password, role: 'customer' } : { name, email, password, role: 'customer' };
 
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}${endpoint}`, {
         method: 'POST',
@@ -46,19 +46,17 @@ export default function StoreCustomerAuthDefault({ primaryColor, themeStyle, isK
       }
 
       setSuccess(true);
-      setTimeout(() => {
-        setCustomerInfo({
-          _id: data._id,
-          name: data.name,
-          email: data.email,
-          role: data.role,
-          token: data.token,
-          profilePic: data.profilePic,
-          phone: data.phone,
-          address: data.address,
-          addresses: data.addresses,
-        });
-      }, 1000);
+      setCustomerInfo({
+        _id: data._id,
+        name: data.name,
+        email: data.email,
+        role: data.role,
+        token: data.token,
+        profilePic: data.profilePic,
+        phone: data.phone,
+        address: data.address,
+        addresses: data.addresses,
+      });
       
     } catch (err: any) {
       setError(err.message);
@@ -74,19 +72,17 @@ export default function StoreCustomerAuthDefault({ primaryColor, themeStyle, isK
       // NEW: Session-based flow - widget already returns authenticated user with token
       if (response.token && response._id) {
         setSuccess(true);
-        setTimeout(() => {
-          setCustomerInfo({
-            _id: response._id,
-            name: response.name,
-            email: response.email,
-            role: response.role,
-            token: response.token,
-            profilePic: response.profilePic,
-            phone: response.phone,
-            address: response.address,
-            addresses: response.addresses,
-          });
-        }, 1000);
+        setCustomerInfo({
+          _id: response._id,
+          name: response.name,
+          email: response.email,
+          role: response.role,
+          token: response.token,
+          profilePic: response.profilePic,
+          phone: response.phone,
+          address: response.address,
+          addresses: response.addresses,
+        });
         setLoading(false);
         return;
       }
@@ -105,19 +101,17 @@ export default function StoreCustomerAuthDefault({ primaryColor, themeStyle, isK
       }
 
       setSuccess(true);
-      setTimeout(() => {
-        setCustomerInfo({
-          _id: data._id,
-          name: data.name,
-          email: data.email,
-          role: data.role,
-          token: data.token,
-          profilePic: data.profilePic,
-          phone: data.phone,
-          address: data.address,
-          addresses: data.addresses,
-        });
-      }, 1000);
+      setCustomerInfo({
+        _id: data._id,
+        name: data.name,
+        email: data.email,
+        role: data.role,
+        token: data.token,
+        profilePic: data.profilePic,
+        phone: data.phone,
+        address: data.address,
+        addresses: data.addresses,
+      });
       
     } catch (err: any) {
       setError(err.message);
@@ -196,19 +190,17 @@ export default function StoreCustomerAuthDefault({ primaryColor, themeStyle, isK
             onError={(err) => setError(err)}
             onSuccess={(data) => {
               setSuccess(true);
-              setTimeout(() => {
-                setCustomerInfo({
-                  _id: data._id,
-                  name: data.name,
-                  email: data.email,
-                  role: data.role,
-                  token: data.token,
-                  profilePic: data.profilePic,
-                  phone: data.phone,
-                  address: data.address,
-                  addresses: data.addresses,
-                });
-              }, 1000);
+              setCustomerInfo({
+                _id: data._id,
+                name: data.name,
+                email: data.email,
+                role: data.role,
+                token: data.token,
+                profilePic: data.profilePic,
+                phone: data.phone,
+                address: data.address,
+                addresses: data.addresses,
+              });
             }}
           />
         </div>
@@ -269,7 +261,7 @@ export default function StoreCustomerAuthDefault({ primaryColor, themeStyle, isK
             type="submit" 
             disabled={loading}
             className={buttonClass}
-            style={'default' !== 'neo-brutalism' ? { backgroundColor: primaryColor || '#000' } : undefined}
+            style={themeStyle !== 'neo-brutalism' ? { backgroundColor: primaryColor || '#000' } : undefined}
           >
             {loading ? '...' : isLogin ? (isKm ? 'ចូលគណនី' : 'Sign In') : (isKm ? 'បង្កើតគណនី' : 'Create Account')}
           </button>

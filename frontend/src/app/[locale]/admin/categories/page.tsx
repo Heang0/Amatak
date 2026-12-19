@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslationPair } from '@/lib/hooks/useTranslationPair';
+
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { useState, useEffect } from 'react';
@@ -37,7 +39,8 @@ export default function AdminCategories() {
   const [editCategoryName, setEditCategoryName] = useState('');
   const [editCategoryNameKm, setEditCategoryNameKm] = useState('');
   const [editCategoryParent, setEditCategoryParent] = useState('');
-  const [translating, setTranslating] = useState<string | null>(null);
+  const createNames = useTranslationPair(isAddModalOpen ? 'new' : undefined, newCategoryName, newCategoryNameKm, setNewCategoryName, setNewCategoryNameKm);
+  const editNames = useTranslationPair(editingCategory?._id, editCategoryName, editCategoryNameKm, setEditCategoryName, setEditCategoryNameKm);
 
   const [deleteModal, setDeleteModal] = useState<{
     isOpen: boolean;
@@ -52,50 +55,6 @@ export default function AdminCategories() {
     hasProductsError: null,
     loading: false
   });
-
-  const handleTranslate = async (text: string, from: string, to: string, setter: (val: string) => void, fieldId: string) => {
-    if (!text.trim()) return;
-    setTranslating(fieldId);
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/translate?text=${encodeURIComponent(text)}&from=${from}&to=${to}`, {
-        headers: { Authorization: `Bearer ${user?.token}` }
-      });
-      const data = await res.json();
-      if (res.ok && data.translatedText) {
-        setter(data.translatedText);
-      } else {
-        console.error('Translation failed', data.message);
-      }
-    } catch (err) {
-      console.error('Translation error', err);
-    } finally {
-      setTranslating(null);
-    }
-  };
-
-  const handleNewCategoryNameBlur = () => {
-    if (newCategoryName.trim() && !newCategoryNameKm.trim()) {
-      handleTranslate(newCategoryName, 'en', 'km', setNewCategoryNameKm, 'create-km');
-    }
-  };
-
-  const handleNewCategoryNameKmBlur = () => {
-    if (newCategoryNameKm.trim() && !newCategoryName.trim()) {
-      handleTranslate(newCategoryNameKm, 'km', 'en', setNewCategoryName, 'create-en');
-    }
-  };
-
-  const handleEditCategoryNameBlur = (catId: string) => {
-    if (editCategoryName.trim() && !editCategoryNameKm.trim()) {
-      handleTranslate(editCategoryName, 'en', 'km', setEditCategoryNameKm, `edit-km-${catId}`);
-    }
-  };
-
-  const handleEditCategoryNameKmBlur = (catId: string) => {
-    if (editCategoryNameKm.trim() && !editCategoryName.trim()) {
-      handleTranslate(editCategoryNameKm, 'km', 'en', setEditCategoryName, `edit-en-${catId}`);
-    }
-  };
 
   const getCategoryName = (category: Category) =>
     locale === 'km' && category.nameKm ? category.nameKm : category.name;
@@ -251,17 +210,13 @@ export default function AdminCategories() {
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    value={editCategoryName}
-                    onChange={(e) => setEditCategoryName(e.target.value)}
-                    onBlur={() => handleEditCategoryNameBlur(category._id)}
+                    {...editNames.en.input}
                     className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-none bg-white dark:bg-gray-900 text-gray-900 dark:text-[#fafafa] focus:ring-2 focus:ring-[#E84C3D] outline-none"
                     autoFocus
                   />
                   <input
                     type="text"
-                    value={editCategoryNameKm}
-                    onChange={(e) => setEditCategoryNameKm(e.target.value)}
-                    onBlur={() => handleEditCategoryNameKmBlur(category._id)}
+                    {...editNames.km.input}
                     className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-none bg-white dark:bg-gray-900 text-gray-900 dark:text-[#fafafa] focus:ring-2 focus:ring-[#E84C3D] outline-none"
                   />
                 </div>
@@ -278,7 +233,8 @@ export default function AdminCategories() {
                   </select>
                 )}
                 <div className="flex gap-2">
-                  <button onClick={() => handleUpdateCategory(category._id)} className="text-xs bg-green-100 text-green-700 px-3 py-1.5 rounded-none font-bold hover:bg-green-200 transition-colors">{t('save')}</button>
+                  {editNames.error && <span role="alert" className="text-red-500">{editNames.error}</span>}
+                  <button disabled={!!editNames.busy} onClick={() => handleUpdateCategory(category._id)} className="text-xs bg-green-100 text-green-700 px-3 py-1.5 rounded-none font-bold hover:bg-green-200 transition-colors">{t('save')}</button>
                   <button onClick={() => setEditingCategory(null)} className="text-xs bg-gray-200 text-gray-700 px-3 py-1.5 rounded-none font-bold hover:bg-gray-300 transition-colors">{t('cancel')}</button>
                 </div>
               </div>
@@ -427,14 +383,13 @@ export default function AdminCategories() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  {createNames.error && <span role="alert" className="block text-red-500">{createNames.error}</span>}
                   Name (EN) <span className="text-[#E84C3D]">*</span>
                 </label>
                 <input
                   type="text"
                   required
-                  value={newCategoryName}
-                  onChange={(e) => setNewCategoryName(e.target.value)}
-                  onBlur={handleNewCategoryNameBlur}
+                  {...createNames.en.input}
                   placeholder="e.g. Clothing & Fashion"
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-none focus:outline-none focus:ring-2 focus:ring-[#E84C3D] dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
                 />
@@ -446,9 +401,7 @@ export default function AdminCategories() {
                 </label>
                 <input
                   type="text"
-                  value={newCategoryNameKm}
-                  onChange={(e) => setNewCategoryNameKm(e.target.value)}
-                  onBlur={handleNewCategoryNameKmBlur}
+                  {...createNames.km.input}
                   placeholder="ឧ. សម្លៀកបំពាក់ & ម៉ូដ"
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-none focus:outline-none focus:ring-2 focus:ring-[#E84C3D] dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
                 />
@@ -476,7 +429,7 @@ export default function AdminCategories() {
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={submitting || !newCategoryName.trim() || (categoryType === 'sub' && !newCategoryParent)}
+                  disabled={!!createNames.busy || submitting || !newCategoryName.trim() || (categoryType === 'sub' && !newCategoryParent)}
                   className="w-full py-2.5 bg-[#E84C3D] hover:bg-red-600 text-white rounded-none font-bold transition-all shadow-md shadow-red-500/20 disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
                 >
                   {submitting ? (

@@ -1,3 +1,4 @@
+import { confirmPaidOrder, notifyOrder } from '../services/orderNotifications.js';
 import Order from '../models/Order.js';
 import Store from '../models/Store.js';
 import Product from '../models/Product.js';
@@ -37,6 +38,8 @@ const createOrderAndGenerateQR = async (req, res) => {
       const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
       const currentMonthOrderCount = await Order.countDocuments({
         storeId,
+        paymentStatus: 'PAID',
+        orderStatus: { $ne: 'CANCELLED' },
         createdAt: { $gte: monthStart, $lt: nextMonthStart },
       });
 
@@ -60,6 +63,9 @@ const createOrderAndGenerateQR = async (req, res) => {
     const isGuest = !customerId;
 
     const isPOS = orderSource === 'POS';
+    if ((isPOS || isInstantCash) && (!isPOS || !req.user || String(store.ownerId) !== String(req.user._id))) {
+      return res.status(403).json({ message: 'Only the store owner can record POS sales' });
+    }
 
     // SERVER-SIDE PRICE & STOCK VERIFICATION:
     // Do not trust prices sent by the client, and block orders that exceed available stock.
@@ -151,6 +157,7 @@ const createOrderAndGenerateQR = async (req, res) => {
     }
 
     if (order.paymentMethod === 'CASH') {
+      notifyOrder(order, true);
       return res.status(201).json({
         orderId: order._id,
         totalAmount: finalTotalAmount,
@@ -196,6 +203,11 @@ const createOrderAndGenerateQR = async (req, res) => {
 // @desc    Verify Order Payment
 // @route   POST /api/orders/:id/verify
 // @access  Public / Private (Customer)
+const failPendingPayment = async id => Order.findOneAndUpdate(
+  { _id: id, paymentStatus: 'PENDING' },
+  { $set: { paymentStatus: 'FAILED', orderStatus: 'CANCELLED' } },
+);
+
 const cancelOrderPayment = async (req, res) => {
   const { md5 } = req.body;
 
@@ -235,9 +247,7 @@ const cancelOrderPayment = async (req, res) => {
       return res.status(400).json({ message: 'This order does not have a KHQR payment to cancel.' });
     }
 
-    order.paymentStatus = 'FAILED';
-    order.orderStatus = 'CANCELLED';
-    await order.save();
+    if (!await failPendingPayment(order._id)) return res.json({ status: (await Order.findById(order._id)).paymentStatus });
 
     res.json({ status: 'FAILED' });
   } catch (error) {
@@ -285,9 +295,7 @@ const verifyOrderPayment = async (req, res) => {
           return res.status(409).json({ status: 'PENDING', message: 'KHPay payment amount or currency does not match this order.' });
         }
       } else if (['expired', 'failed'].includes(verificationResult.status)) {
-        order.paymentStatus = 'FAILED';
-        order.orderStatus = 'CANCELLED';
-        await order.save();
+        if (!await failPendingPayment(order._id)) return res.json({ status: (await Order.findById(order._id)).paymentStatus });
         return res.json({ status: 'FAILED' });
       }
     } else if (md5 || order.bakongMd5) {
@@ -304,74 +312,13 @@ const verifyOrderPayment = async (req, res) => {
           return res.status(409).json({ status: 'PENDING', message: 'CutLuy payment amount does not match this order.' });
         }
       } else if (['expired', 'failed'].includes(verificationResult.status)) {
-        order.paymentStatus = 'FAILED';
-        order.orderStatus = 'CANCELLED';
-        await order.save();
+        if (!await failPendingPayment(order._id)) return res.json({ status: (await Order.findById(order._id)).paymentStatus });
         return res.json({ status: 'FAILED' });
       }
     }
 
     if (isPaid) {
-      order.paymentStatus = 'PAID';
-      order.orderStatus = 'PROCESSING';
-      await order.save();
-
-      // Idempotently deduct stock & send Telegram low-stock alerts
-      await deductPaidOrderStock(order._id);
-
-      // [PHASE 3] Dispatch Telegram Notification to Merchant Group
-      try {
-        const populatedOrder = await Order.findById(order._id).populate('items.productId', 'title');
-        const store = await Store.findById(order.storeId);
-        const telegramChatId = store?.telegramGroupId;
-        if (telegramChatId && process.env.TELEGRAM_BOT_TOKEN) {
-          let itemsList = '';
-          populatedOrder.items.forEach(item => {
-            const productName = item.productId?.title || 'Product';
-            itemsList += `- ${item.quantity}x ${productName}\n`;
-          });
-
-          // guestInfo is always populated (even for logged-in users) from the checkout form
-          const customerName = order.guestInfo?.name || 'Unknown';
-          const customerPhone = order.guestInfo?.phone || 'No Phone';
-          const address = order.guestInfo?.address || 'No Address';
-
-          // Short ID to match what admin dashboard displays
-          const shortId = order._id.toString().substring(0, 10).toUpperCase();
-
-          // Payment method label
-          const paymentLabel = order.paymentMethod === 'bakong_app'
-            ? 'Bakong App ✅'
-            : order.paymentMethod === 'CASH'
-              ? 'Cash ✅'
-              : order.khpayTransactionId
-                ? 'KHPay KHQR ✅'
-                : 'Bakong KHQR ✅';
-
-          const message = `🛍️ *New Order Paid! (ការបញ្ជាទិញថ្មីត្រូវបានទូទាត់!)*
-
-*Order ID:* \`${shortId}\`
-*Customer:* ${customerName}
-*Phone:* ${customerPhone}
-*Address:* ${address}
-*Delivery:* ${order.deliveryPartner || 'Standard'}
-*Payment:* ${paymentLabel}
-
-*Items:*
-${itemsList}
-*Total:* *$${order.totalAmount.toFixed(2)}*`;
-          // Import dynamically or we could import it at the top
-          const { sendTelegramNotification } = await import('../services/telegramBot.js');
-          await sendTelegramNotification(telegramChatId, message);
-          
-          console.log(`Telegram notification sent to merchant group (${telegramChatId})`);
-        } else {
-          console.log(`[MOCK TELEGRAM] 🛍️ New Order Paid! (No telegramGroupId linked or no token) for store ${store?.name}`);
-        }
-      } catch (err) {
-        console.error('Failed to send Telegram notification', err);
-      }
-
+      await confirmPaidOrder(order);
       return res.json({ status: 'PAID' });
     }
 
@@ -395,7 +342,7 @@ const getOrdersForStore = async (req, res) => {
     const limit = parseInt(req.query.limit) || 10;
     const skip = (page - 1) * limit;
 
-    const filter = { storeId: store._id, paymentStatus: 'PAID' };
+    const filter = { storeId: store._id, paymentStatus: 'PAID', orderStatus: { $ne: 'CANCELLED' } };
 
     const orders = await Order.find(filter)
       .populate('customerId', 'name email phone address')
@@ -519,35 +466,20 @@ const updateOrderStatus = async (req, res) => {
     }
 
     const oldStatus = order.orderStatus;
-    order.orderStatus = orderStatus;
-    const updatedOrder = await order.save();
+    if (!Order.schema.path('orderStatus').enumValues.includes(orderStatus)) return res.sendStatus(400);
+    if (oldStatus === orderStatus) return res.json(order);
+    const updatedOrder = await Order.findOneAndUpdate(
+      { _id: order._id, orderStatus: oldStatus, paymentStatus: 'PAID' },
+      { $set: { orderStatus } }, { new: true, runValidators: true }
+    );
+    if (!updatedOrder) return res.status(409).json({ message: 'Refresh the order before updating.' });
 
     // Restore stock if a deducted order is cancelled
     if (oldStatus !== 'CANCELLED' && orderStatus === 'CANCELLED') {
       await restoreOrderStock(order._id);
     }
 
-    // Send Telegram Notification to Merchant Group if status changed
-    if (oldStatus !== orderStatus && store.telegramGroupId && process.env.TELEGRAM_BOT_TOKEN) {
-      try {
-        const shortId = order._id.toString().substring(0, 10).toUpperCase();
-        const customerName = order.guestInfo?.name || 'Unknown';
-        
-        let statusEmoji = 'ℹ️';
-        if (orderStatus === 'PROCESSING') statusEmoji = '⏳';
-        else if (orderStatus === 'SHIPPED') statusEmoji = '🚚';
-        else if (orderStatus === 'DELIVERED') statusEmoji = '✅';
-        else if (orderStatus === 'CANCELLED') statusEmoji = '❌';
-
-        const message = `📦 *Order Status Updated!*\n\n*Order ID:* \`${shortId}\`\n*Customer:* ${customerName}\n*Status:* ${oldStatus} ➡️ *${orderStatus}* ${statusEmoji}`;
-        
-        const { sendTelegramNotification } = await import('../services/telegramBot.js');
-        await sendTelegramNotification(store.telegramGroupId, message);
-      } catch (err) {
-        console.error('Failed to send Telegram status update', err);
-      }
-    }
-
+    notifyOrder(updatedOrder, false);
     res.json(updatedOrder);
   } catch (error) {
     res.status(error.statusCode || 500).json({ message: error.message });
@@ -618,10 +550,10 @@ const getStoreAnalytics = async (req, res) => {
       return res.status(404).json({ message: 'Store not found' });
     }
 
-    const totalOrders = await Order.countDocuments({ storeId: store._id, paymentStatus: 'PAID' });
+    const totalOrders = await Order.countDocuments({ storeId: store._id, paymentStatus: 'PAID', orderStatus: { $ne: 'CANCELLED' } });
     
     const revenueResult = await Order.aggregate([
-      { $match: { storeId: store._id, paymentStatus: 'PAID' } },
+      { $match: { storeId: store._id, paymentStatus: 'PAID', orderStatus: { $ne: 'CANCELLED' } } },
       { $group: { _id: null, totalRevenue: { $sum: '$totalAmount' } } }
     ]);
     const totalRevenue = revenueResult.length > 0 ? revenueResult[0].totalRevenue : 0;
@@ -635,6 +567,7 @@ const getStoreAnalytics = async (req, res) => {
         $match: { 
           storeId: store._id, 
           paymentStatus: 'PAID',
+          orderStatus: { $ne: 'CANCELLED' },
           createdAt: { $gte: sevenDaysAgo }
         } 
       },

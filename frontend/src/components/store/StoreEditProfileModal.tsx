@@ -131,6 +131,6 @@ export default function StoreEditProfileModal({ isOpen, onClose, isKm }: StoreEd
         </form>
       </div>
     </div>,
-    document.getElementById('app-root') || document.body
+    document.getElementById('store-dialogs') || document.getElementById('app-root') || document.body
   );
 }

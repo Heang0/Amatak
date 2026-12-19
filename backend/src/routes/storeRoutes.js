@@ -1,5 +1,7 @@
+import { groupStatus, manageGroup } from '../controllers/telegramGroupController.js';
 import express from 'express';
 import {
+  pairTelegram, savePresets,
   getStores,
   createStore,
   updateStore,
@@ -18,6 +20,11 @@ router.route('/')
 
 router.route('/domain/:domain')
   .get(getStoreSlugByDomain);
+
+router.post('/:id/telegram-link', protect, pairTelegram);
+router.get('/:id/telegram-link', protect, groupStatus);
+router.post('/:id/telegram-link/:action', protect, manageGroup);
+router.put('/:id/variant-presets', protect, savePresets);
 
 router.route('/:id')
   .put(protect, updateStore);

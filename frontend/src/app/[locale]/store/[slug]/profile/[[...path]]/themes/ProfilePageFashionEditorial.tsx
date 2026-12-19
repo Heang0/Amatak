@@ -9,7 +9,8 @@ import StoreCustomerAuth from '@/components/store/StoreCustomerAuth';
 import StoreEditProfileModal from '@/components/store/StoreEditProfileModal';
 import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
 import Link from 'next/link';
-import { useRouter, usePathname } from 'next/navigation';
+import { appendThemeParams, useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { LogOut, Package, Clock, CheckCircle2, Truck, XCircle, AlertCircle, Camera, Edit2, Hash, Link2, Activity, CreditCard, Tag, Percent, MapPin, Calendar, FileText, RefreshCcw, X, Plus, Star, Heart, Bookmark } from 'lucide-react';
 import Select from 'react-select';
 import ProductCard from '@/components/store/ProductCard';
@@ -109,14 +110,15 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
         selectedVariants: item.selectedVariants || {}
       });
     });
-    router.push(`${basePath}/checkout`);
+    router.push(appendThemeParams(`${basePath}/checkout`, searchParams));
   };
 
   const [loading, setLoading] = useState(true);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [storeName, setStoreName] = useState<string>('');
   const [primaryColor, setPrimaryColor] = useState('#000000');
-  const [themeStyle, setThemeStyle] = useState('fashion-editorial');
+  const searchParams = useSearchParams();
+  const themeStyle = useResolvedThemeStyle(params.slug);
   const t = getThemeClasses(themeStyle, primaryColor);
   const [orders, setOrders] = useState<any[]>([]);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -158,7 +160,6 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
         setStoreId(storeData._id);
         setStoreName(storeData.name || '');
         setPrimaryColor(storeData.branding?.primaryColor || '#000000');
-        setThemeStyle('fashion-editorial');
 
         // 2. Fetch Customer Orders if Logged In
         if (user) {
@@ -200,11 +201,11 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
   }, [params.path, orders]);
 
   const handleSelectOrder = (order: any) => {
-    router.push(`${basePath}/profile/order-history/${order._id}`);
+    router.push(appendThemeParams(`${basePath}/profile/order-history/${order._id}`, searchParams));
   };
 
   const handleBackToOrders = () => {
-    router.push(`${basePath}/profile`);
+    router.push(appendThemeParams(`${basePath}/profile`, searchParams));
   };
 
   const handleLogout = () => {
@@ -413,7 +414,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
   }
 
 
-  const avatarClass = `w-20 h-20 bg-stone-100 dark:bg-stone-900 rounded-none flex items-center justify-center text-2xl font-bold text-gray-900 dark:text-white shrink-0 overflow-hidden ${t.card.includes('border-[4px]') ? 'border-[4px] border-black dark:border-white' : 'border border-gray-200 dark:border-white/[0.08]'} relative group cursor-pointer`;
+  const avatarClass = `w-20 h-20 bg-stone-100 dark:bg-stone-900 rounded-full flex items-center justify-center text-2xl font-bold text-gray-900 dark:text-white shrink-0 overflow-hidden ${t.card.includes('border-[4px]') ? 'border-[4px] border-black dark:border-white' : 'border border-gray-200 dark:border-white/[0.08]'} relative group cursor-pointer`;
 
   return (
     <div className={`w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-32 ${t.bg}`}>
@@ -498,7 +499,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-1">{params.locale === 'km' ? 'មិនមានការបញ្ជាទិញនៅឡើយទេ' : 'No Orders Yet'}</h3>
               <p className="text-gray-500 dark:text-gray-400 mb-6 text-sm">{params.locale === 'km' ? 'អ្នកមិនទាន់បានបញ្ជាទិញអ្វីនៅហាងនេះទេ' : "You haven't placed any orders at this store."}</p>
               <Link
-                href={`/${params.locale}`}
+                href={appendThemeParams(basePath, searchParams)}
                 className={`inline-block font-bold px-8 py-3 transition-all text-white ${t.buttonPrimary}`}
                 style={{ backgroundColor: primaryColor || '#000' }}
               >
@@ -1055,7 +1056,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
             </div>
           </div>
         </div>,
-        document.getElementById('app-root') || document.body
+        document.getElementById('store-dialogs') || document.body
       )}
     
       {showPayModal && selectedOrder && selectedOrder.qrString && (

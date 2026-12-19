@@ -26,7 +26,7 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
 
     try {
       const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
-      const body = isLogin ? { email, password } : { name, email, password, role: 'customer' };
+      const body = isLogin ? { email, password, role: 'customer' } : { name, email, password, role: 'customer' };
 
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}${endpoint}`, {
         method: 'POST',
@@ -46,19 +46,17 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
       }
 
       setSuccess(true);
-      setTimeout(() => {
-        setCustomerInfo({
-          _id: data._id,
-          name: data.name,
-          email: data.email,
-          role: data.role,
-          token: data.token,
-          profilePic: data.profilePic,
-          phone: data.phone,
-          address: data.address,
-          addresses: data.addresses,
-        });
-      }, 1000);
+      setCustomerInfo({
+        _id: data._id,
+        name: data.name,
+        email: data.email,
+        role: data.role,
+        token: data.token,
+        profilePic: data.profilePic,
+        phone: data.phone,
+        address: data.address,
+        addresses: data.addresses,
+      });
       
     } catch (err: any) {
       setError(err.message);
@@ -74,19 +72,17 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
       // NEW: Session-based flow - widget already returns authenticated user with token
       if (response.token && response._id) {
         setSuccess(true);
-        setTimeout(() => {
-          setCustomerInfo({
-            _id: response._id,
-            name: response.name,
-            email: response.email,
-            role: response.role,
-            token: response.token,
-            profilePic: response.profilePic,
-            phone: response.phone,
-            address: response.address,
-            addresses: response.addresses,
-          });
-        }, 1000);
+        setCustomerInfo({
+          _id: response._id,
+          name: response.name,
+          email: response.email,
+          role: response.role,
+          token: response.token,
+          profilePic: response.profilePic,
+          phone: response.phone,
+          address: response.address,
+          addresses: response.addresses,
+        });
         setLoading(false);
         return;
       }
@@ -105,19 +101,17 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
       }
 
       setSuccess(true);
-      setTimeout(() => {
-        setCustomerInfo({
-          _id: data._id,
-          name: data.name,
-          email: data.email,
-          role: data.role,
-          token: data.token,
-          profilePic: data.profilePic,
-          phone: data.phone,
-          address: data.address,
-          addresses: data.addresses,
-        });
-      }, 1000);
+      setCustomerInfo({
+        _id: data._id,
+        name: data.name,
+        email: data.email,
+        role: data.role,
+        token: data.token,
+        profilePic: data.profilePic,
+        phone: data.phone,
+        address: data.address,
+        addresses: data.addresses,
+      });
       
     } catch (err: any) {
       setError(err.message);
@@ -126,19 +120,19 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
   };
 
   const inputClass = `w-full px-4 py-3 rounded-none bg-white dark:bg-[#111318] border text-xs sm:text-sm font-medium focus:outline-none transition-colors ${
-    'fashion-editorial' === 'neo-brutalism' 
+    themeStyle === 'neo-brutalism'
       ? 'border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] focus:shadow-none focus:translate-x-[4px] focus:translate-y-[4px]' 
       : 'border-gray-200 dark:border-white/10 focus:border-black dark:focus:border-white'
   }`;
 
   const buttonClass = `w-full py-3.5 px-4 text-xs font-bold uppercase tracking-widest text-center transition-all rounded-none ${
-    'fashion-editorial' === 'neo-brutalism'
+    themeStyle === 'neo-brutalism'
       ? 'border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] active:shadow-none active:translate-x-[4px] active:translate-y-[4px] text-black bg-[#f0f0f0]'
       : 'bg-black text-white dark:bg-white dark:text-black hover:opacity-90 active:scale-[0.98]'
   }`;
 
   const googleButtonClass = `w-full py-3.5 px-4 text-xs font-bold uppercase tracking-widest text-center transition-all flex items-center justify-center gap-3 bg-white dark:bg-black text-gray-900 dark:text-white rounded-none ${
-    'fashion-editorial' === 'neo-brutalism'
+    themeStyle === 'neo-brutalism'
       ? 'border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] active:shadow-none active:translate-x-[4px] active:translate-y-[4px]'
       : 'border border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5 active:scale-[0.98]'
   }`;
@@ -198,19 +192,17 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
             onError={(err) => setError(err)}
             onSuccess={(data) => {
               setSuccess(true);
-              setTimeout(() => {
-                setCustomerInfo({
-                  _id: data._id,
-                  name: data.name,
-                  email: data.email,
-                  role: data.role,
-                  token: data.token,
-                  profilePic: data.profilePic,
-                  phone: data.phone,
-                  address: data.address,
-                  addresses: data.addresses,
-                });
-              }, 1000);
+              setCustomerInfo({
+                _id: data._id,
+                name: data.name,
+                email: data.email,
+                role: data.role,
+                token: data.token,
+                profilePic: data.profilePic,
+                phone: data.phone,
+                address: data.address,
+                addresses: data.addresses,
+              });
             }}
           />
         </div>
@@ -271,7 +263,7 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
             type="submit" 
             disabled={loading}
             className={buttonClass}
-            style={'fashion-editorial' !== 'neo-brutalism' ? { backgroundColor: primaryColor || '#000' } : undefined}
+            style={themeStyle !== 'neo-brutalism' ? { backgroundColor: primaryColor || '#000' } : undefined}
           >
             {loading ? '...' : isLogin ? (isKm ? 'ចូលគណនី' : 'Sign In') : (isKm ? 'បង្កើតគណនី' : 'Create Account')}
           </button>

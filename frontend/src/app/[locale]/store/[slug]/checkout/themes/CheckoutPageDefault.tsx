@@ -6,11 +6,11 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
 import { ChevronLeft, ShieldCheck } from 'lucide-react';
 import Select from 'react-select';
-import { getBrandTextProps } from '@/lib/hooks/useResolvedThemeStyle';
+import { getBrandTextProps, useResolvedThemeStyle, appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
 import { openPaymentPreparationWindow } from '@/lib/openPaymentPreparationWindow';
 
 export default function CheckoutPageDefault({ params }: { params: { slug: string, locale: string } }) {
@@ -18,6 +18,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
   const user = useCustomerAuthStore((state) => state.customerInfo);
   const setCustomerInfo = useCustomerAuthStore((state) => state.setCustomerInfo);
   const router = useRouter();
+  const basePath = usePathname()?.includes('/store/') ? `/${params.locale}/store/${params.slug}` : `/${params.locale}`;
 
   const [loading, setLoading] = useState(false);
   const [storeId, setStoreId] = useState<string | null>(null);
@@ -51,7 +52,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
   const [promoError, setPromoError] = useState('');
   const [applyingPromo, setApplyingPromo] = useState(false);
 
-  const [themeStyle, setThemeStyle] = useState('default');
+  const themeStyle = useResolvedThemeStyle(params.slug);
   const [primaryColor, setPrimaryColor] = useState('#000000');
   const grandTotalText = getBrandTextProps(primaryColor);
   const searchParams = useSearchParams();
@@ -160,9 +161,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
       .then(data => {
         setStoreId(data._id);
         setStore(data);
-        const previewTheme = searchParams.get('theme');
         const previewColor = searchParams.get('color');
-        setThemeStyle(previewTheme || data.branding?.themeStyle || 'default');
         setPrimaryColor(previewColor || data.branding?.primaryColor || '#000000');
       })
       .catch(console.error);
@@ -428,7 +427,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">{isKm ? 'កន្ត្រករបស់អ្នកទទេ' : 'Your cart is empty'}</h2>
         <p className="text-gray-500 dark:text-gray-400 mb-8">{isKm ? 'អ្នកមិនទាន់មានទំនិញក្នុងកន្ត្រកនៅឡើយទេដើម្បីធ្វើការទូទាត់។' : 'You have no items in your cart to checkout.'}</p>
         <Link
-          href={`/${params.locale}`}
+          href={appendThemeParams(basePath, searchParams)}
           className="text-white font-semibold px-8 py-3 rounded-full hover:scale-105 transition-transform bg-black dark:bg-white dark:text-black"
         >
           {isKm ? 'ត្រលប់ទៅទិញទំនិញវិញ' : 'Return to Shopping'}
@@ -512,9 +511,9 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
                     }}
                     placeholder={isKm ? "ជ្រើសរើសខេត្ត" : "Select Province"}
                     styles={{
-                      control: (base) => ({ ...base, minHeight: '40px', borderRadius: '0', borderColor: '#d1d5db', backgroundColor: 'transparent', boxShadow: 'none', '&:hover': { borderColor: '#000' } }),
+                      control: (base) => ({ ...base, minHeight: '40px', borderRadius: 'var(--store-field-radius)', borderColor: '#d1d5db', backgroundColor: 'transparent', boxShadow: 'none', '&:hover': { borderColor: '#000' } }),
                       option: (base, { isFocused }) => ({ ...base, backgroundColor: isFocused ? '#f3f4f6' : 'transparent', color: '#111827' }),
-                      menu: (base) => ({ ...base, zIndex: 9999, borderRadius: '0' })
+                      menu: (base) => ({ ...base, zIndex: 9999, borderRadius: 'var(--store-field-radius)' })
                     }}
                   />
                 </div>
@@ -530,9 +529,9 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
                       }}
                       placeholder={isKm ? "ជ្រើសរើសស្រុក" : "Select District"}
                       styles={{
-                        control: (base) => ({ ...base, minHeight: '40px', borderRadius: '0', borderColor: '#d1d5db', backgroundColor: 'transparent', boxShadow: 'none', '&:hover': { borderColor: '#000' } }),
+                        control: (base) => ({ ...base, minHeight: '40px', borderRadius: 'var(--store-field-radius)', borderColor: '#d1d5db', backgroundColor: 'transparent', boxShadow: 'none', '&:hover': { borderColor: '#000' } }),
                         option: (base, { isFocused }) => ({ ...base, backgroundColor: isFocused ? '#f3f4f6' : 'transparent', color: '#111827' }),
-                        menu: (base) => ({ ...base, zIndex: 9999, borderRadius: '0' })
+                        menu: (base) => ({ ...base, zIndex: 9999, borderRadius: 'var(--store-field-radius)' })
                       }}
                     />
                   </div>
@@ -548,9 +547,9 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
                       }}
                       placeholder={isKm ? "ជ្រើសរើសឃុំ" : "Select Commune"}
                       styles={{
-                        control: (base) => ({ ...base, minHeight: '40px', borderRadius: '0', borderColor: '#d1d5db', backgroundColor: 'transparent', boxShadow: 'none', '&:hover': { borderColor: '#000' } }),
+                        control: (base) => ({ ...base, minHeight: '40px', borderRadius: 'var(--store-field-radius)', borderColor: '#d1d5db', backgroundColor: 'transparent', boxShadow: 'none', '&:hover': { borderColor: '#000' } }),
                         option: (base, { isFocused }) => ({ ...base, backgroundColor: isFocused ? '#f3f4f6' : 'transparent', color: '#111827' }),
-                        menu: (base) => ({ ...base, zIndex: 9999, borderRadius: '0' })
+                        menu: (base) => ({ ...base, zIndex: 9999, borderRadius: 'var(--store-field-radius)' })
                       }}
                     />
                   </div>

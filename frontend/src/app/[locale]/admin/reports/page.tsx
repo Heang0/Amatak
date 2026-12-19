@@ -1,253 +1,200 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { useLocale } from 'next-intl';
+import { ArrowDownRight, ArrowUpRight, Download, Package, Printer, RefreshCw } from 'lucide-react';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { StoreLogo } from '@/components/dashboard/StoreLogo';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
-import { useState, useEffect } from 'react';
-import { useTranslations } from 'next-intl';
-import { useParams } from 'next/navigation';
 import { useAuthStore } from '@/lib/store/useAuthStore';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { DollarSign, ShoppingCart, TrendingUp, Download, Package } from 'lucide-react';
-import { getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
+
+interface Totals { revenue: number; orders: number; units: number }
+interface Day extends Totals { date: string; pos: number; fees: number; discounts: number }
+interface Product { _id: string; title?: string; titleKm?: string; imageUrl?: string; sku?: string; sales: number; units: number }
+interface Report {
+  store: { name: string; branding?: { logoUrl?: string } };
+  daily: Day[];
+  previous: Totals;
+  products: Product[];
+  generatedAt: string;
+}
+
+const card = 'bg-white dark:bg-[#131822] border border-gray-200 dark:border-white/10 break-inside-avoid print:bg-white print:text-black';
+const control = 'h-10 inline-flex items-center justify-center gap-2 px-3 border border-gray-200 dark:border-white/15 bg-white dark:bg-[#131822] text-sm font-semibold hover:border-gray-400 disabled:opacity-50';
+const avg = (row: Totals) => row.orders ? row.revenue / row.orders : 0;
+
+function csvCell(value: string | number) {
+  if (typeof value === 'number') return String(value);
+  const safe = /^\s*[=+@-]/.test(value) ? "'" + value : value;
+  return '"' + safe.replaceAll('"', '""') + '"';
+}
 
 export default function ReportsPage() {
-  const t = useTranslations('Dashboard');
-  const user = useAuthStore((state) => state.user);
-  const params = useParams();
-  const isKm = params?.locale === 'km';
-  
-  const [days, setDays] = useState(7);
-  const [data, setData] = useState<any>(() => (user?._id ? getCachedAdminData(`reports:${user._id}:7`) : null));
-  const [loading, setLoading] = useState(() => !(user?._id && getCachedAdminData(`reports:${user._id}:7`)));
+  const user = useAuthStore(state => state.user);
+  const km = useLocale() === 'km';
+  const tr = (en: string, kh: string) => km ? kh : en;
+  const [days, setDays] = useState(30);
+  const [currency, setCurrency] = useState('USD');
+  const [metric, setMetric] = useState<'revenue' | 'orders'>('revenue');
+  const [version, refresh] = useState(0);
+  const [result, setResult] = useState<{ key: string; report?: Report }>();
+  const key = [user?._id, days, currency, version].join('/');
+  const loading = result?.key !== key;
+  const data = loading ? undefined : result?.report;
 
   useEffect(() => {
-    const cacheKey = user?._id ? `reports:${user._id}:${days}` : '';
-    const cached = cacheKey ? getCachedAdminData(cacheKey) : null;
-    if (cached) {
-      setData(cached);
-      setLoading(false);
-    } else {
-      setLoading(true);
-    }
+    if (!user?.token) return;
+    const controller = new AbortController();
+    const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+    fetch(api + '/api/analytics/sales?days=' + days + '&currency=' + currency, {
+      headers: { Authorization: 'Bearer ' + user.token }, signal: controller.signal, cache: 'no-store',
+    }).then(async res => {
+      if (!res.ok) throw new Error();
+      const report = await res.json();
+      if (!controller.signal.aborted) setResult({ key, report });
+    }).catch(() => { if (!controller.signal.aborted) setResult({ key }); });
+    return () => controller.abort();
+  }, [key, user?.token, currency, days]);
 
-    const fetchReportsData = async () => {
-      try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/analytics?days=${days}`, {
-          headers: { Authorization: `Bearer ${user?.token}` }
-        });
-        if (res.ok) {
-          const json = await res.json();
-          setData(json);
-          if (cacheKey) setCachedAdminData(cacheKey, json);
-        }
-      } catch (err) {
-        console.error('Failed to fetch reports data', err);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const daily = data?.daily || [];
+  const total = daily.reduce((sum, d) => ({
+    revenue: sum.revenue + d.revenue, orders: sum.orders + d.orders, units: sum.units + d.units,
+    pos: sum.pos + d.pos, fees: sum.fees + d.fees, discounts: sum.discounts + d.discounts,
+  }), { revenue: 0, orders: 0, units: 0, pos: 0, fees: 0, discounts: 0 });
+  const previous = data?.previous || { revenue: 0, orders: 0, units: 0 };
+  const moneyFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: currency === 'USD' ? 2 : 0 });
+  const money = (value: number) => moneyFormat.format(value);
+  const date = (value: string, year = false) => new Date(value).toLocaleDateString(km ? 'km-KH' : 'en-GB', {
+    timeZone: 'Asia/Phnom_Penh', day: 'numeric', month: 'short', year: year ? 'numeric' : undefined,
+  });
+  const name = (p: Product) => (km && p.titleKm) || p.title || p.titleKm || tr('Removed product', 'ទំនិញដែលបានលុប');
+  const online = total.revenue - total.pos;
+  const share = total.revenue ? Math.round(100 * online / total.revenue) : 0;
+  const stats = [
+    { label: tr('Total collected', 'ប្រាក់ទទួលបានសរុប'), value: total.revenue, prev: previous.revenue, cash: true },
+    { label: tr('Paid orders', 'ការបញ្ជាទិញបានបង់ប្រាក់'), value: total.orders, prev: previous.orders },
+    { label: tr('Average order', 'តម្លៃមធ្យមក្នុងមួយការបញ្ជាទិញ'), value: avg(total), prev: avg(previous), cash: true },
+    { label: tr('Units sold', 'ចំនួនទំនិញលក់បាន'), value: total.units, prev: previous.units },
+  ];
+  const labels = { revenue: tr('Sales', 'ការលក់'), orders: tr('Orders', 'ការបញ្ជាទិញ') };
 
-    if (user?.token) {
-      fetchReportsData();
-    }
-  }, [user, days]);
-
-  const handleExport = () => {
-    if (!data?.topProducts) return;
-    
-    // Create CSV content
-    const headers = ['Product ID', 'Product Title', 'SKU', 'Quantity Sold', 'Revenue Generated'];
-    const rows = data.topProducts.map((p: any) => {
-      const productTitle = p._id?.title ? `"${p._id.title.replace(/"/g, '""')}"` : 'Unknown';
-      const sku = p._id?.sku || 'N/A';
-      return [
-        p._id?._id || '',
-        productTitle,
-        sku,
-        p.totalQuantitySold,
-        p.totalRevenueGenerated
-      ].join(',');
-    });
-    
-    const csvContent = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
+  function exportCsv() {
+    if (!data) return;
+    const rows = [
+      [data.store.name, currency, 'Asia/Phnom_Penh', daily[0].date, daily[daily.length - 1].date],
+      ...stats.map(s => [s.label, Number(s.value.toFixed(2))]), [],
+      ['Date', 'Collected', 'Orders', 'Units', 'Online', 'POS', 'Delivery fees', 'Discounts'],
+      ...daily.map(d => [d.date, d.revenue, d.orders, d.units, d.revenue - d.pos, d.pos, d.fees, d.discounts]
+        .map(v => typeof v === 'number' ? Number(v.toFixed(2)) : v)),
+      [], ['Top products', 'SKU', 'Units', 'Item sales before order discounts'],
+      ...data.products.map(p => [name(p), p.sku || '', p.units, Number(p.sales.toFixed(2))]),
+    ];
+    const url = URL.createObjectURL(new Blob(['\uFEFF', rows.map(row => row.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `store_report_${days}_days.csv`);
-    document.body.appendChild(link);
+    link.download = 'sales-' + daily[0].date + '-' + daily[daily.length - 1].date + '-' + currency + '.csv';
     link.click();
-    document.body.removeChild(link);
-  };
-
-  const statCards = [
-    {
-      title: isKm ? 'ប្រាក់ចំណូលសរុប' : 'Total Revenue',
-      value: `$${(data?.totalRevenue || 0).toFixed(2)}`,
-      icon: <DollarSign size={24} className="text-[#E84C3D]" />,
-      bg: 'bg-red-50 dark:bg-[#E84C3D]/10'
-    },
-    {
-      title: isKm ? 'ការបញ្ជាទិញសរុប' : 'Total Orders',
-      value: data?.totalOrders || 0,
-      icon: <ShoppingCart size={24} className="text-blue-600 dark:text-blue-400" />,
-      bg: 'bg-blue-50 dark:bg-blue-500/10'
-    },
-    {
-      title: isKm ? 'តម្លៃមធ្យម' : 'Average Order Value',
-      value: `$${(data?.averageOrderValue || 0).toFixed(2)}`,
-      icon: <TrendingUp size={24} className="text-emerald-600 dark:text-emerald-400" />,
-      bg: 'bg-emerald-50 dark:bg-emerald-500/10'
-    }
-  ];
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
-            {isKm ? 'របាយការណ៍ និងស្ថិតិ' : 'Reports & Analytics'}
-          </h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            {isKm ? 'ពិនិត្យមើលដំណើរការលក់ និងប្រាក់ចំណូលរបស់អ្នក។' : 'Analyze your sales performance and revenue.'}
-          </p>
+    <div className="sales-report space-y-5 text-gray-900 dark:text-gray-100 tabular-nums print:text-black">
+      <style>{'@media print { @page { size: A4 portrait; margin: 10mm } .sales-report * { color: #111827 !important; } .sales-report { zoom: 0.82 } }'}</style>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          {data && <StoreLogo src={data.store.branding?.logoUrl} name={data.store.name} size={48} />}
+          <div className="min-w-0">
+            <h1 className="text-2xl font-extrabold">{tr('Sales report', 'របាយការណ៍លក់')}</h1>
+            {data && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 break-words">{data.store.name} · {date(daily[0].date, true)} – {date(daily[daily.length - 1].date, true)} · {currency}</p>}
+          </div>
         </div>
-        
-        <div className="flex flex-wrap gap-3">
-          <select 
-            value={days}
-            onChange={(e) => setDays(parseInt(e.target.value))}
-            className="px-4 py-2 bg-white dark:bg-[#111111] border border-gray-200 dark:border-white/10 rounded-none text-sm font-medium text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-[#E84C3D] shadow-sm cursor-pointer"
-          >
-            <option value={7}>{isKm ? '៧ ថ្ងៃចុងក្រោយ' : 'Last 7 Days'}</option>
-            <option value={30}>{isKm ? '៣០ ថ្ងៃចុងក្រោយ' : 'Last 30 Days'}</option>
-            <option value={90}>{isKm ? '៩០ ថ្ងៃចុងក្រោយ' : 'Last 90 Days'}</option>
-            <option value={365}>{isKm ? '១ ឆ្នាំចុងក្រោយ' : 'Last 365 Days'}</option>
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <select className={control} aria-label={tr('Period', 'រយៈពេល')} value={days} onChange={e => setDays(Number(e.target.value))}>
+            {[7, 30, 90, 365].map(n => <option key={n} value={n}>{km ? n + ' ថ្ងៃចុងក្រោយ' : 'Last ' + n + ' days'}</option>)}
           </select>
-          
-          <button 
-            onClick={handleExport}
-            className="flex items-center gap-2 px-4 py-2 bg-[#E84C3D] text-white rounded-none text-sm font-bold shadow-sm hover:bg-red-600 transition-colors"
-          >
-            <Download size={16} />
-            {isKm ? 'ទាញយក CSV' : 'Export CSV'}
-          </button>
+          <select className={control} aria-label={tr('Currency', 'រូបិយប័ណ្ណ')} value={currency} onChange={e => setCurrency(e.target.value)}>
+            <option>USD</option><option>KHR</option>
+          </select>
+          <button className={control} title={tr('Refresh', 'ផ្ទុកឡើងវិញ')} onClick={() => refresh(v => v + 1)}><RefreshCw size={16} className={loading ? 'animate-spin' : ''} /></button>
+          <button className={control} disabled={!data} title={tr('Print or save PDF', 'បោះពុម្ព ឬរក្សាទុក PDF')} onClick={() => window.print()}><Printer size={17} /> PDF</button>
+          <button disabled={!data} onClick={exportCsv} className="inline-flex h-10 items-center justify-center gap-2 bg-[#d93d30] px-4 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"><Download size={16} /> CSV</button>
         </div>
       </div>
-
-      {loading ? (
-        <div className="flex justify-center items-center py-20">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#E84C3D]"></div>
+      {!data ? (
+        <div role="status" className={card + ' p-10 text-center text-sm'}>
+          {loading ? tr('Loading report…', 'កំពុងផ្ទុករបាយការណ៍…') : <button onClick={() => refresh(v => v + 1)}>{tr('Could not load report. Try again', 'មិនអាចផ្ទុករបាយការណ៍បានទេ។ សាកល្បងម្ដងទៀត')}</button>}
         </div>
-      ) : (
-        <>
-          {/* KPI Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-            {statCards.map((stat, idx) => (
-              <div key={idx} className="bg-white dark:bg-[#111111] rounded-none p-6 border border-gray-100 dark:border-white/10 shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none hover:shadow-lg transition-shadow">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">{stat.title}</p>
-                    <h3 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">{stat.value}</h3>
-                  </div>
-                  <div className={`p-3 rounded-none ${stat.bg}`}>
-                    {stat.icon}
-                  </div>
-                </div>
+      ) : <>
+        <section className={card + ' grid grid-cols-2 lg:grid-cols-4 print:grid-cols-4'}>
+          {stats.map((s, i) => {
+            const change = s.prev ? (s.value - s.prev) / s.prev * 100 : null;
+            return <div key={s.label} className={'min-w-0 p-4 sm:p-5 border-gray-100 dark:border-white/10 ' + (i % 2 ? 'border-l ' : '') + (i >= 2 ? 'border-t lg:border-t-0 print:border-t-0 ' : '') + (i === 2 ? 'lg:border-l print:border-l' : '')}>
+              <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">{s.label}</p>
+              <p className="my-2 text-xl xl:text-2xl font-extrabold break-words">{s.cash ? money(s.value) : s.value.toLocaleString()}</p>
+              <div className="flex flex-wrap items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                {change !== null && <span className={'inline-flex items-center font-bold ' + (change < 0 ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400')}>
+                  {change < 0 ? <ArrowDownRight size={14} /> : change > 0 ? <ArrowUpRight size={14} /> : null}{Math.abs(change).toFixed(1)}%
+                </span>}
+                {tr('Prior', 'គ្រាមុន')} {s.cash ? money(s.prev) : s.prev.toLocaleString()}
               </div>
-            ))}
-          </div>
-
-          {/* Revenue Chart */}
-          <div className="bg-white dark:bg-[#111111] p-6 rounded-none border border-gray-100 dark:border-white/10 shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none">
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-6">
-              {isKm ? 'ដំណើរការប្រាក់ចំណូល' : 'Revenue Performance'}
-            </h3>
-            <div className="h-80 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data?.chartData || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#E84C3D" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="#E84C3D" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(255,255,255,0.05)" />
-                  <XAxis dataKey="shortDate" axisLine={false} tickLine={false} tick={{ fill: '#888', fontSize: 12 }} dy={10} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fill: '#888', fontSize: 12 }} tickFormatter={(val) => `$${val}`} />
-                  <Tooltip 
-                    contentStyle={{ borderRadius: '12px', border: 'none', backgroundColor: 'rgba(0,0,0,0.8)', color: '#fff', boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)' }}
-                    itemStyle={{ color: '#fff' }}
-                    formatter={(value: number) => [`$${value.toFixed(2)}`, 'Revenue']}
-                  />
-                  <Area type="monotone" dataKey="revenue" stroke="#E84C3D" strokeWidth={3} fillOpacity={1} fill="url(#colorRevenue)" />
+            </div>;
+          })}
+        </section>
+        <div className="grid gap-5 xl:grid-cols-3">
+          <section className={card + ' min-w-0 p-4 sm:p-6 xl:col-span-2'}>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-bold">{metric === 'revenue' ? tr('Daily sales', 'ការលក់ប្រចាំថ្ងៃ') : tr('Daily orders', 'ការបញ្ជាទិញប្រចាំថ្ងៃ')}</h2>
+              <div className="flex bg-gray-100 p-1 dark:bg-white/10 print:hidden">
+                {(['revenue', 'orders'] as const).map(m => <button key={m} aria-pressed={metric === m} onClick={() => setMetric(m)} className={'px-3 py-1.5 text-xs font-semibold ' + (metric === m ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 dark:text-gray-300')}>{labels[m]}</button>)}
+              </div>
+            </div>
+            <div className="h-64 print:h-48">
+              {total.orders ? <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={daily} margin={{ top: 10, right: 10, left: -4, bottom: 0 }}>
+                  <defs><linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#E84C3D" stopOpacity={0.24}/><stop offset="100%" stopColor="#E84C3D" stopOpacity={0.01}/></linearGradient></defs>
+                  <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="#94a3b8" strokeOpacity={0.24} />
+                  <XAxis dataKey="date" tickFormatter={v => date(String(v))} axisLine={false} tickLine={false} minTickGap={28} tick={{ fontSize: 11, fill: '#8792a3' }} />
+                  <YAxis allowDecimals={metric === 'revenue'} tickFormatter={v => Number(v).toLocaleString('en', { notation: 'compact' })} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#8792a3' }} />
+                  <Tooltip labelFormatter={v => date(String(v), true)} formatter={v => [metric === 'revenue' ? money(Number(v)) : String(v), labels[metric]]} contentStyle={{ background: '#111827', border: 0, color: '#fff', fontSize: 13 }} itemStyle={{ color: '#fff' }} />
+                  <Area type="linear" dataKey={metric} stroke="#E84C3D" strokeWidth={2.5} fill="url(#salesFill)" isAnimationActive={false} />
                 </AreaChart>
-              </ResponsiveContainer>
+              </ResponsiveContainer> : <div className="grid h-full place-items-center text-center text-sm text-gray-500">{tr('No paid orders in this period and currency.', 'មិនមានការបញ្ជាទិញបានបង់ប្រាក់ក្នុងរយៈពេល និងរូបិយប័ណ្ណនេះទេ។')}</div>}
             </div>
-          </div>
-
-          {/* Top Products Table */}
-          <div className="bg-white dark:bg-[#111111] rounded-none border border-gray-100 dark:border-white/10 shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none overflow-hidden">
-            <div className="p-6 border-b border-gray-100 dark:border-white/10 flex justify-between items-center">
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white">
-                {isKm ? 'ផលិតផលលក់ដាច់បំផុត' : 'Top Selling Products'}
-              </h3>
+          </section>
+          <section className={card + ' p-5 sm:p-6'}>
+            <h2 className="font-bold">{tr('Sales by channel', 'ការលក់តាមបណ្តាញ')}</h2>
+            <div className="flex h-3 my-5 bg-gray-100 dark:bg-white/10">
+              <div className="bg-[#E84C3D]" style={{ width: share + '%' }} />
+              <div className="bg-blue-500" style={{ width: (total.revenue ? 100 - share : 0) + '%' }} />
             </div>
-            
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200 dark:divide-white/10">
-                <thead className="bg-gray-50 dark:bg-[#0a0a0a]">
-                  <tr>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">{isKm ? 'ផលិតផល' : 'Product'}</th>
-                    <th className="px-6 py-4 text-center text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">{isKm ? 'ចំនួនដែលបានលក់' : 'Quantity Sold'}</th>
-                    <th className="px-6 py-4 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">{isKm ? 'ប្រាក់ចំណូលសរុប' : 'Total Revenue'}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-white/10">
-                  {(!data?.topProducts || data.topProducts.length === 0) ? (
-                    <tr>
-                      <td colSpan={3} className="px-6 py-12 text-center">
-                        <div className="flex flex-col items-center justify-center text-gray-400">
-                          <Package size={48} className="mb-4 opacity-20" />
-                          <p className="text-sm">{isKm ? 'មិនមានទិន្នន័យលក់សម្រាប់រយៈពេលនេះទេ។' : 'No sales data for this period.'}</p>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : (
-                    data.topProducts.map((item: any, idx: number) => (
-                      <tr key={item._id?._id || idx} className="hover:bg-gray-50 dark:hover:bg-white/[0.02] transition-colors">
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center">
-                            <div className="h-10 w-10 flex-shrink-0 rounded-md bg-gray-100 dark:bg-gray-800 overflow-hidden border border-gray-200 dark:border-white/10">
-                              {item._id?.imageUrl ? (
-                                <img className="h-10 w-10 object-cover" src={getOptimizedImageUrl(item._id.imageUrl, 150)} alt="" loading="lazy" />
-                              ) : (
-                                <div className="h-full w-full flex items-center justify-center text-gray-400">
-                                  <Package size={16} />
-                                </div>
-                              )}
-                            </div>
-                            <div className="ml-4">
-                              <div className="text-sm font-bold text-gray-900 dark:text-white truncate max-w-[200px]">{item._id?.title || 'Unknown Product'}</div>
-                              <div className="text-xs text-gray-500 dark:text-gray-400">{item._id?.sku || 'No SKU'}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-bold text-gray-900 dark:text-white">
-                          {item.totalQuantitySold}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                          ${(item.totalRevenueGenerated || 0).toFixed(2)}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </>
-      )}
+            {[[tr('Online', 'អនឡាញ'), online, share], ['POS', total.pos, total.revenue ? 100 - share : 0]].map(([label, value, pct], i) =>
+              <div key={label} className="flex items-center gap-2 text-sm mb-4"><span className={'h-2 w-2 ' + (i ? 'bg-blue-500' : 'bg-[#E84C3D]')} />{label} <span className="text-xs text-gray-500">{pct}%</span><strong className="ml-auto">{money(Number(value))}</strong></div>)}
+            <dl className="mt-6 border-t dark:border-white/10 pt-4 space-y-3 text-sm">
+              {[[tr('Item sales', 'ការលក់ទំនិញ'), total.revenue - total.fees + total.discounts], [tr('Discounts', 'បញ្ចុះតម្លៃ'), -total.discounts], [tr('Delivery fees', 'ថ្លៃដឹកជញ្ជូន'), total.fees], [tr('Collected', 'ប្រាក់ទទួលបាន'), total.revenue]].map(([label, value]) =>
+                <div key={label} className="flex justify-between gap-2 last:font-bold"><dt>{label}</dt><dd>{money(Number(value) || 0)}</dd></div>)}
+            </dl>
+          </section>
+        </div>
+        <section className={card}>
+          <h2 className="font-bold px-5 py-4">{tr('Top 10 products by units sold', 'ទំនិញលក់ដាច់បំផុត ១០ មុខតាមចំនួន')}</h2>
+          <table className="w-full table-fixed text-sm">
+            <thead className="bg-gray-50 dark:bg-white/5 text-xs text-gray-500 dark:text-gray-400">
+              <tr><th className="text-left pl-4 py-3 w-1/2">{tr('Product', 'ទំនិញ')}</th><th className="w-1/6">{tr('Units', 'ចំនួន')}</th><th className="text-right pr-4">{tr('Item sales', 'ការលក់ទំនិញ')}</th></tr>
+            </thead>
+            <tbody>{data.products.map((p, i) => <tr key={p._id} className="border-t border-gray-100 dark:border-white/10 break-inside-avoid">
+              <td className="py-3 pl-4"><div className="flex gap-3 items-center">
+                <span className="text-xs text-gray-400">{i + 1}</span>
+                {p.imageUrl ? <img className="hidden sm:block h-10 w-10 object-cover" alt="" src={getOptimizedImageUrl(p.imageUrl, 150)} /> : <Package size={18} className="hidden sm:block text-gray-400" />}
+                <div className="min-w-0"><p className="font-semibold break-words">{name(p)}</p><p className="text-xs text-gray-500 truncate">{p.sku}</p></div>
+              </div></td>
+              <td className="text-center">{p.units.toLocaleString()}</td><td className="text-right font-semibold pr-4 break-words">{money(p.sales)}</td>
+            </tr>)}
+            {!data.products.length && <tr><td className="p-6 text-center text-gray-500" colSpan={3}>{tr('No products sold', 'មិនមានទំនិញលក់ចេញ')}</td></tr>}
+            </tbody>
+          </table>
+        </section>
+        <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">{tr('Paid orders excluding cancellations, by order date in Cambodia (UTC+7). Compared with the previous ' + days + ' days. Item sales exclude delivery and are shown before order discounts.', 'គិតតែការបញ្ជាទិញដែលបានបង់ប្រាក់ និងមិនបានលុបចោល តាមថ្ងៃបញ្ជាទិញនៅកម្ពុជា (UTC+7)។ ប្រៀបធៀបនឹង ' + days + ' ថ្ងៃមុន។ ការលក់ទំនិញមិនរាប់ថ្លៃដឹក និងមុនបញ្ចុះតម្លៃលើការបញ្ជាទិញ។')}</p>
+      </>}
     </div>
   );
 }

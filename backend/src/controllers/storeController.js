@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import Store from '../models/Store.js';
 import Order from '../models/Order.js';
 import { aggregateStoreCustomers } from '../utils/customerUtils.js';
@@ -26,12 +27,12 @@ const getStores = async (req, res) => {
     let stores;
     if (req.user.role === 'superadmin') {
       stores = await Store.find({})
-        .select('+paymentSettings.cutluyApiKey')
+        .select('+paymentSettings.cutluyApiKey +variantPresets')
         .populate('ownerId', 'name email')
         .populate('plan.planId', 'name price');
     } else {
       stores = await Store.find({ ownerId: req.user._id })
-        .select('+paymentSettings.cutluyApiKey')
+        .select('+paymentSettings.cutluyApiKey +variantPresets')
         .populate('ownerId', 'name email')
         .populate('plan.planId', 'name price');
     }
@@ -94,7 +95,7 @@ const updatePaymentSettings = async (req, res) => {
 
   try {
     const store = await Store.findById(req.params.id)
-      .select('+paymentSettings.cutluyApiKey')
+      .select('+paymentSettings.cutluyApiKey +variantPresets')
       .populate('plan.planId');
 
     if (store) {
@@ -292,7 +293,7 @@ const updateStore = async (req, res) => {
 const getStoreBySlug = async (req, res) => {
   try {
     const store = await Store.findOne({ slug: req.params.slug })
-      .select('-paymentSettings')
+      .select('-paymentSettings -telegramGroupId')
       .populate('plan.planId');
     if (store) {
       res.json(store);
@@ -338,3 +339,36 @@ const getStoreSlugByDomain = async (req, res) => {
 };
 
 export { getStores, createStore, updateStore, updatePaymentSettings, getStoreBySlug, getStoreCustomers, getStoreSlugByDomain };
+
+export async function pairTelegram(req, res) {
+  const code = randomBytes(9).toString('base64url');
+  const expiresAt = new Date(Date.now() + 600000);
+  const store = await Store.findOneAndUpdate(
+    { _id: req.params.id, ownerId: req.user._id },
+    { $set: { telegramLinkCode: code, telegramLinkExpiresAt: expiresAt }, $unset: { telegramPending: 1 } }
+  );
+  if (!store) return res.sendStatus(404);
+  res.set('Cache-Control', 'no-store').json({ code, expiresAt });
+}
+
+export async function savePresets(req, res) {
+  const presets = req.body.presets;
+  const valid = value => typeof value === 'string' && value.trim() && value.length <= 100;
+  const unique = rows => Array.isArray(rows) && rows.length <= 50 &&
+    rows.every(row => valid(row?.name)) &&
+    new Set(rows.map(row => row.name.trim().toLowerCase())).size === rows.length;
+  if (!unique(presets) || !presets.every(p => unique(p.variants) && p.variants.length &&
+      p.variants.every(v => Array.isArray(v.options) && v.options.length && v.options.length <= 100 &&
+        v.options.every(o => valid(o) && !o.includes(','))))) {
+    return res.status(400).json({ message: 'Check preset names and options.' });
+  }
+  const variantPresets = presets.map(p => ({
+    name: p.name.trim(),
+    variants: p.variants.map(v => ({ name: v.name.trim(), options: [...new Set(v.options.map(o => o.trim()))] }))
+  }));
+  const store = await Store.findOneAndUpdate(
+    { _id: req.params.id, ownerId: req.user._id }, { $set: { variantPresets } }, { new: true }
+  ).select('+variantPresets');
+  if (!store) return res.sendStatus(404);
+  res.json(store.variantPresets);
+}

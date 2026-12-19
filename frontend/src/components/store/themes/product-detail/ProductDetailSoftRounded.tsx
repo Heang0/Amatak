@@ -400,12 +400,6 @@ export default function ProductDetailSoftRounded({
               </div>
             </div>
 
-            <FreeDeliveryBanner
-              deliverySettings={store?.deliverySettings}
-              locale={locale}
-              primaryColor={primaryColor}
-              themeStyle="soft-rounded"
-            />
           </div>
         </div>
 
@@ -430,6 +424,13 @@ export default function ProductDetailSoftRounded({
             </div>
           </section>
         )}
+
+        <FreeDeliveryBanner
+          deliverySettings={store?.deliverySettings}
+          locale={locale}
+          primaryColor={primaryColor}
+          themeStyle="soft-rounded"
+        />
       </div>
     </div>
   );

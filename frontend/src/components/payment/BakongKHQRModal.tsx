@@ -297,6 +297,6 @@ export default function BakongKHQRModal({
         </p>
       </div>
     </div>,
-    document.getElementById('app-root') || document.body
+    document.getElementById('store-dialogs') || document.getElementById('app-root') || document.body
   );
 }

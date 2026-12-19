@@ -19,6 +19,7 @@ connectDB();
 // Init telegram bot AFTER env vars are loaded (dynamic import ensures this)
 await import('./services/telegramBot.js');
 
+import { warmGoogleCertificates } from './controllers/authController.js';
 import authRoutes from './routes/authRoutes.js';
 import planRoutes from './routes/planRoutes.js';
 import storeRoutes from './routes/storeRoutes.js';
@@ -121,5 +122,6 @@ app.get('/', (req, res) => {
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
+  warmGoogleCertificates();
   console.log(`Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
 });

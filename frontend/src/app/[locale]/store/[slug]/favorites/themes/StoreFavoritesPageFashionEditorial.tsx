@@ -1,10 +1,12 @@
 'use client';
 
+import { appendThemeParams, useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
+
 import { useState, useEffect } from 'react';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { Bookmark, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import ProductCard from '@/components/store/ProductCard';
 
 function AddToCartToast({ message, visible, themeStyle, primaryColor }: { message: string; visible: boolean; themeStyle: string; primaryColor: string }) {
@@ -45,16 +47,17 @@ function AddToCartToast({ message, visible, themeStyle, primaryColor }: { messag
 
 export default function FavoritesPage({ params }: { params: { locale: string; slug: string } }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { favorites } = useFavoritesStore();
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<any[]>([]);
   const [primaryColor, setPrimaryColor] = useState('#000000');
-  const [themeStyle, setThemeStyle] = useState('fashion-editorial');
+  const themeStyle = useResolvedThemeStyle(params.slug);
   const [toast, setToast] = useState<{ message: string; visible: boolean }>({ message: '', visible: false });
   const isKm = params.locale === 'km';
 
   const isPathRouting = pathname?.includes('/store/');
-  const storeHomeHref = isPathRouting ? `/${params.locale}/store/${params.slug}` : `/${params.locale}`;
+  const storeHomeHref = appendThemeParams(isPathRouting ? `/${params.locale}/store/${params.slug}` : `/${params.locale}`, searchParams);
 
   useEffect(() => {
     const loadStoreAndProducts = async () => {
@@ -64,7 +67,6 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
         const store = await storeRes.json();
         
         setPrimaryColor(store.branding?.primaryColor || '#000000');
-        setThemeStyle(store.branding?.themeStyle || 'fashion-editorial');
 
         const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000&summary=1`);
         const prods = await prodRes.json();

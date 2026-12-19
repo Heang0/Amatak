@@ -1,0 +1,172 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+type Group = { groupId: string; name?: string };
+type Status = {
+  current: Group | null;
+  pending: (Group & { requestId: string; expiresAt: string }) | null;
+  waitingUntil: string | null;
+};
+type Action = 'generate' | 'approve' | 'reject' | 'disconnect' | 'test';
+const bot = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || 'amatakshop_bot';
+
+export default function TelegramGroup({ storeId, token, km }: { storeId: string; token: string; km: boolean }) {
+  const url = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeId}/telegram-link`;
+  const [status, setStatus] = useState<Status>();
+  const [code, setCode] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+  const sequence = useRef(0);
+  const current = status?.current;
+  const pending = status?.pending;
+  const command = '/link@' + bot + ' ' + code;
+  const failed = km ? 'មិនអាចផ្ទុកស្ថានភាពបានទេ។' : 'Could not load group status.';
+
+  const refresh = useCallback(async () => {
+    const id = ++sequence.current;
+    try {
+      const response = await fetch(url, { cache: 'no-store', headers: { Authorization: 'Bearer ' + token } });
+      if (!response.ok) throw new Error();
+      const next: Status = await response.json();
+      if (sequence.current !== id) return;
+      setStatus(next);
+      if (!next.waitingUntil) setCode('');
+      setError(previous => previous === failed ? '' : previous);
+    } catch {
+      if (sequence.current === id) setError(failed);
+    }
+  }, [url, token, failed]);
+
+  useEffect(() => {
+    refresh();
+    return () => { sequence.current++; };
+  }, [refresh]);
+
+  useEffect(() => {
+    if (busy || !(status?.waitingUntil || pending)) return;
+    const interval = window.setInterval(() => { if (!document.hidden) refresh(); }, 4000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [busy, status?.waitingUntil, pending, refresh]);
+
+  async function act(action: Action) {
+    if (action === 'disconnect' && !confirm(km ? 'ផ្ដាច់ក្រុម និងបញ្ឈប់ការជូនដំណឹង?' : 'Disconnect this group and stop its alerts?')) return;
+    setBusy(true);
+    sequence.current++;
+    setMessage('');
+    setError('');
+    try {
+      const response = await fetch(action === 'generate' ? url : url + '/' + action, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId: pending?.requestId, groupId: current?.groupId }),
+      });
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      if (action === 'generate') {
+        setCopied(false);
+        setCode(result.code);
+      } else if (result.sent === true) {
+        setMessage(km ? 'បានផ្ញើសារសាកល្បង។' : 'Test message sent.');
+      } else if (result.sent === false) {
+        setError(km ? 'មិនអាចផ្ញើសារបានទេ។ សូមពិនិត្យសិទ្ធិផ្ញើសាររបស់ bot។' : 'Test failed. Check that the bot can send messages in this group.');
+      } else {
+        setMessage(action === 'reject' ? (km ? 'បានបដិសេធសំណើ។' : 'Request rejected.') : (km ? 'បានផ្ដាច់ក្រុម។' : 'Group disconnected.'));
+      }
+      window.dispatchEvent(new Event('storeUpdated'));
+    } catch {
+      setError(km ? 'សូមពិនិត្យស្ថានភាពក្រុម ហើយព្យាយាមម្ដងទៀត។' : 'Check the latest group status and try again. The request may have expired.');
+    } finally {
+      await refresh();
+      setBusy(false);
+    }
+  }
+
+  function button(action: Action, label: string, style = 'bg-blue-600 text-white') {
+    return <button type="button" disabled={busy} onClick={() => act(action)}
+      className={'px-3 py-2 font-semibold disabled:opacity-50 ' + style}>{label}</button>;
+  }
+
+  const numberClass = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 font-bold';
+  const hint = 'text-gray-600 dark:text-gray-400 leading-6 mt-1';
+  return <div className="space-y-4 text-sm leading-relaxed">
+    {!status && !error && <p role="status">{km ? 'កំពុងផ្ទុក…' : 'Checking connection…'}</p>}
+    {current && <>
+      <p className="font-semibold text-green-700 dark:text-green-400">✓ {km ? 'បានភ្ជាប់ក្រុម Telegram' : 'Telegram connected'}</p>
+      <p className="break-words"><bdi>{current.name}</bdi> <span className="font-mono text-xs">ID {current.groupId}</span></p>
+      <div className="flex flex-wrap gap-2">
+        {button('test', km ? 'ផ្ញើសារសាកល្បង' : 'Send test')}
+        {!pending && !status?.waitingUntil && button('generate', km ? 'ប្ដូរក្រុម' : 'Change group', 'text-blue-700 dark:text-blue-300')}
+        {button('disconnect', km ? 'ផ្ដាច់ក្រុម' : 'Disconnect', 'text-red-700 dark:text-red-400')}
+      </div>
+    </>}
+    {pending ? <div className="space-y-3 border border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/30 p-4">
+      <strong>{km ? 'ជំហានទី ៤ · ផ្ទៀងផ្ទាត់ក្រុម' : 'Step 4 · Verify your group'}</strong>
+      <p className="break-words"><bdi>{pending.name}</bdi> <span className="font-mono text-xs">ID {pending.groupId}</span></p>
+      <p>{km ? 'ផ្ទៀងផ្ទាត់លេខ ID ជាមួយសាររបស់ bot ក្នុងក្រុម មុនពេលយល់ព្រម។ Bot នឹងផ្ញើសារសាកល្បង។' : 'Match this ID with the bot’s reply. Approving sends a test message to this group.'}</p>
+      <p>{km ? 'ផុតកំណត់នៅម៉ោង ' : 'Expires at '}{new Date(pending.expiresAt).toLocaleTimeString()}</p>
+      <div className="flex flex-wrap gap-2">
+        {button('approve', current ? (km ? 'យល់ព្រមប្ដូរក្រុម' : 'Approve replacement') : (km ? 'យល់ព្រម' : 'Approve'))}
+        {button('reject', km ? 'បដិសេធ' : 'Reject', 'text-red-700 dark:text-red-400')}
+      </div>
+    </div> : status && (!current || status.waitingUntil) && <>
+      <ol className="space-y-5 border-t border-gray-200 pt-5 dark:border-white/10">
+        <li className="flex gap-3">
+          <span className={numberClass}>1</span>
+          <div>
+            <h4 className="font-semibold">{km ? 'បង្កើតក្រុមឯកជន' : 'Create a private group'}</h4>
+            <p className={hint}>{km
+              ? 'បើក Telegram ជ្រើសរើស New Group បន្ថែមបុគ្គលិកដែលទុកចិត្ត រួចដាក់ឈ្មោះក្រុម។ ប្រើក្រុមឯកជន ព្រោះសារមានព័ត៌មានអតិថិជន។'
+              : 'In Telegram, choose New Group, add trusted staff and name the group. Keep it private because alerts include customer details.'}</p>
+          </div>
+        </li>
+        <li className="flex gap-3">
+          <span className={numberClass}>2</span>
+          <div className="min-w-0">
+            <h4 className="font-semibold">{km ? 'បន្ថែម Bot ទៅក្នុងក្រុម' : 'Add the bot to your group'}</h4>
+            <p className={hint}>{km ? 'ចុចឈ្មោះក្រុម ជ្រើសរើស Add Members រួចស្វែងរក ' : 'Tap the group name, choose Add Members and search for '}
+              <strong className="select-all break-all text-blue-700 dark:text-blue-300">@{bot}</strong>.
+              {km ? ' អនុញ្ញាតឱ្យ Bot ផ្ញើសារជាសមាជិកធម្មតា។' : ' Allow it to send messages as a regular member.'}</p>
+          </div>
+        </li>
+        <li className="flex gap-3">
+          <span className={numberClass}>3</span>
+          <div className="min-w-0 space-y-2">
+            <h4 className="font-semibold">{km ? 'ផ្ញើពាក្យបញ្ជាទៅក្នុងក្រុម' : 'Send the command in the group'}</h4>
+            <p className={hint}>{km
+              ? 'បង្កើតកូដ ចម្លងពាក្យបញ្ជាទាំងមូល រួចផ្ញើទៅក្នុងក្រុមក្នុងរយៈពេល ១០ នាទី។'
+              : 'Generate a code, copy the entire command and send it in your group within 10 minutes.'}</p>
+            {code && <div className="flex flex-wrap items-center gap-3 bg-blue-50 dark:bg-blue-950/40 p-3">
+              <code className="min-w-0 select-all break-all text-xs sm:text-sm">{command}</code>
+              <button type="button" className="bg-blue-600 px-3 py-2 text-white font-semibold" onClick={async () => {
+                try { await navigator.clipboard.writeText(command); setCopied(true); }
+                catch { window.prompt(km ? 'ចម្លងពាក្យបញ្ជា' : 'Copy command', command); }
+              }}>{copied ? (km ? '✓ បានចម្លង' : '✓ Copied') : (km ? 'ចម្លងពាក្យបញ្ជា' : 'Copy command')}</button>
+            </div>}
+            {status.waitingUntil && <p role="status" className="text-blue-700 dark:text-blue-300">
+              {km ? 'រង់ចាំសារពីក្រុមរហូតដល់ម៉ោង ' : 'Waiting for the group until '}{new Date(status.waitingUntil).toLocaleTimeString()}
+            </p>}
+            {button('generate', status.waitingUntil ? (km ? 'បង្កើតកូដថ្មី' : 'Replace code') : (km ? 'បង្កើតកូដភ្ជាប់' : 'Generate code'),
+              code ? 'text-blue-700 dark:text-blue-300 underline' : 'bg-blue-600 text-white')}
+          </div>
+        </li>
+        <li className="flex gap-3">
+          <span className={numberClass}>4</span>
+          <div>
+            <h4 className="font-semibold">{km ? 'ត្រឡប់មកទីនេះដើម្បីយល់ព្រម' : 'Return here to approve'}</h4>
+            <p className={hint}>{km
+              ? 'ផ្ទៀងផ្ទាត់ឈ្មោះក្រុម និងលេខ ID ជាមួយសាររបស់ Bot រួចចុច «យល់ព្រម»។ បន្ទាប់មកពិនិត្យសារសាកល្បងក្នុងក្រុម។'
+              : 'Check the group name and match its ID with the bot’s reply. Click Approve, then look for a test message in your group.'}</p>
+          </div>
+        </li>
+      </ol>
+    </>}
+    {busy && <p role="status">{km ? 'កំពុងដំណើរការ…' : 'Working…'}</p>}
+    {message && <p role="status">{message}</p>}
+    {error && <p role="alert" className="text-red-700 dark:text-red-400">{error} <button type="button" className="underline" onClick={refresh}>{km ? 'ផ្ទុកឡើងវិញ' : 'Refresh'}</button></p>}
+  </div>;
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import { isStorePath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -72,8 +73,8 @@ export default function StoreTopNavSoftRounded({
     loadStoreMeta();
   }, [slug]);
 
-  const isPathRouting = pathname?.includes('/store/');
-  const basePath = isPathRouting ? `/${locale}/store/${slug}` : `/${locale}`;
+  const isPathRouting = isStorePath(pathname, slug);
+  const basePath = isPathRouting ? `/${locale}${storePath(slug)}` : `/${locale}`;
   const isKm = locale === 'km';
   const homeHref = appendThemeParams(basePath, searchParams);
   const productsHref = appendThemeParams(`${basePath}/products`, searchParams);

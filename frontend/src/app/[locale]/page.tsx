@@ -92,7 +92,7 @@ const DashboardPreview = ({ isKm }: { isKm: boolean }) => (
 );
 
 const StorefrontPhoneDemo = ({ isKm }: { isKm: boolean }) => (
-  <div className="relative mx-auto w-[230px] max-w-[78vw] rounded-[42px] border-[8px] border-slate-950 bg-slate-950 p-[3px] shadow-[0_38px_90px_-28px_rgba(15,23,42,0.72)] sm:w-[270px]">
+  <div className="relative mx-auto w-[350px] max-w-[78vw] rounded-[42px] border-[8px] border-slate-950 bg-slate-950 p-[3px] shadow-[0_38px_90px_-28px_rgba(15,23,42,0.72)]">
     <div className="pointer-events-none absolute inset-y-16 -left-[10px] h-16 w-[3px] rounded-l-full bg-slate-800" />
     <div className="pointer-events-none absolute inset-y-28 -right-[10px] h-20 w-[3px] rounded-r-full bg-slate-800" />
     <div className="absolute left-1/2 top-[9px] z-20 flex h-[22px] w-[94px] -translate-x-1/2 items-center justify-end rounded-full bg-slate-950 px-2.5">
@@ -106,51 +106,16 @@ const StorefrontPhoneDemo = ({ isKm }: { isKm: boolean }) => (
           <div className="h-2 w-2 rounded-full border border-slate-950" />
         </div>
       </div>
-      <div className="px-3 pb-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-[8px] font-semibold text-slate-400">{isKm ? 'សូមស្វាគមន៍មកកាន់' : 'Welcome to'}</div>
-            <div className="mt-0.5 text-xs font-bold text-slate-900">Amatak Store</div>
-          </div>
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100">
-            <ShoppingBag className="h-3.5 w-3.5 text-slate-700" />
-          </div>
-        </div>
-        <div className="mt-3 overflow-hidden rounded-xl bg-gradient-to-br from-slate-900 to-slate-700 p-3 text-white">
-          <div className="text-[8px] font-semibold text-white/70">{isKm ? 'ថ្មី' : 'New collection'}</div>
-          <div className="mt-1 text-sm font-bold leading-4">{isKm ? 'រចនាប័ទ្មសម្រាប់ថ្ងៃនេះ' : 'Style for every day'}</div>
-          <div className="mt-3 h-5 w-16 rounded-md bg-white text-center text-[8px] font-bold leading-5 text-slate-900">
-            {isKm ? 'ទិញឥឡូវ' : 'Shop now'}
-          </div>
-        </div>
-        <div className="mt-3 flex gap-2">
-          {['All', 'New', 'Sale'].map((tab, index) => (
-            <div key={tab} className={`rounded-full px-2.5 py-1 text-[8px] font-bold ${index === 0 ? 'bg-[#e84c3d] text-white' : 'bg-slate-100 text-slate-500'}`}>
-              {tab}
-            </div>
-          ))}
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {[
-            ['bg-[#ddd7ce]', '$48'],
-            ['bg-[#b9c4ca]', '$36'],
-          ].map(([color, price], index) => (
-            <div key={price} className="overflow-hidden rounded-lg border border-slate-100">
-              <div className={`h-[92px] sm:h-[108px] ${color}`} />
-              <div className="p-2">
-                <div className="h-2 w-16 rounded bg-slate-200" />
-                <div className="mt-1.5 text-[9px] font-bold text-slate-900">{price}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="mt-3 flex items-center justify-around border-t border-slate-100 pt-2 text-slate-400">
-          <Store className="h-3.5 w-3.5 text-[#e84c3d]" />
-          <Box className="h-3.5 w-3.5" />
-          <ShoppingBag className="h-3.5 w-3.5" />
-          <Users className="h-3.5 w-3.5" />
-        </div>
-      </div>
+      <iframe
+        title={isKm ? 'JebJob - ហាង' : 'JebJob live storefront'}
+        src={isKm ? '/jebjob' : '/en/jebjob'}
+        loading="lazy"
+        className="block aspect-[9/17] w-full border-0"
+      />
+      <a href="https://amatak-kh.site/jebjob" target="_blank" rel="noopener noreferrer"
+        className="flex items-center justify-center gap-1 py-2 text-xs font-semibold text-slate-700 hover:underline">
+        amatak-kh.site/jebjob <ArrowRight size={13} />
+      </a>
       <div className="mx-auto mb-1.5 h-1 w-24 rounded-full bg-slate-950/80" />
     </div>
   </div>

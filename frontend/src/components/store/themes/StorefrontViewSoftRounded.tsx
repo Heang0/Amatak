@@ -1,5 +1,6 @@
 'use client';
 
+import { storePath } from '@/lib/storePath';
 import { centerCategoryTab } from '../centerCategoryTab';
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -395,7 +396,7 @@ export default function StorefrontViewSoftRounded({
                     {isKm ? 'ទំនិញថ្មី' : 'Popular Items'}
                   </h2>
                   <Link
-                    href={appendThemeParams(`/${params.locale}/store/${params.slug}/products`, searchParams)}
+                    href={appendThemeParams(`/${params.locale}${storePath(params.slug)}/products`, searchParams)}
                     className="text-sm font-semibold hover:opacity-75 transition-opacity"
                     style={{ color: primaryColor }}
                   >

@@ -1,5 +1,6 @@
 'use client';
 
+import { isStorePath, storePath } from '@/lib/storePath';
 import { appendThemeParams, useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
@@ -17,9 +18,9 @@ export default function CartPageFashionEditorial({ params }: { params: { slug: s
   const searchParams = useSearchParams();
 
   const isKm = params.locale === 'km';
-  const isPathRouting = pathname?.includes('/store/');
-  const storeHomeHref = appendThemeParams(isPathRouting ? `/${params.locale}/store/${params.slug}` : `/${params.locale}`, searchParams);
-  const checkoutHref = appendThemeParams(isPathRouting ? `/${params.locale}/store/${params.slug}/checkout` : `/${params.locale}/checkout`, searchParams);
+  const isPathRouting = isStorePath(pathname, params.slug);
+  const storeHomeHref = appendThemeParams(isPathRouting ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`, searchParams);
+  const checkoutHref = appendThemeParams(isPathRouting ? `/${params.locale}${storePath(params.slug)}/checkout` : `/${params.locale}/checkout`, searchParams);
   
   const [mounted, setMounted] = useState(false);
   const themeStyle = useResolvedThemeStyle(params.slug);

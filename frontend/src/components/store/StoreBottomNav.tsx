@@ -1,5 +1,6 @@
 'use client';
 
+import { isStorePath, storePath } from '@/lib/storePath';
 import Link from 'next/link';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import { Home, User, Search, ShoppingBag, Tag } from 'lucide-react';
@@ -75,11 +76,11 @@ export default function StoreBottomNav({ locale, primaryColor, slug, initialThem
     return `${url.pathname}${url.search}`;
   };
 
-  const isPathRouting = pathname?.includes('/store/');
-  const basePath = isPathRouting ? `/${locale}/store/${slug}` : `/${locale}`;
+  const isPathRouting = isStorePath(pathname, slug);
+  const basePath = isPathRouting ? `/${locale}${storePath(slug)}` : `/${locale}`;
 
   // Also support paths that don't include the locale in the pathname (dev hosts, rewrites)
-  const storePathNoLocale = `/store/${slug}`;
+  const storePathNoLocale = `${storePath(slug)}`;
 
   const homeHref = appendParams(basePath);
   const productsHref = appendParams(`${basePath}/products`);

@@ -14,6 +14,7 @@ export default function LoginPage() {
   const isKm = params?.locale === 'km';
   const setUser = useAuthStore((state) => state.setUser);
   
+  const [needsOtp, setNeedsOtp] = useState(false);
   const [otp, setOtp] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -29,10 +30,17 @@ export default function LoginPage() {
       const res = await fetch(`/api/auth/login`, {
         method: 'POST', credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, otp }),
+        body: JSON.stringify({ email, password, otp: needsOtp ? otp : undefined }),
       });
 
       const data = await res.json();
+
+      if (res.status === 401 && data?.message === 'Authenticator code required or invalid') {
+        setNeedsOtp(true);
+        setOtp('');
+        if (needsOtp) setError(isKm ? '???????????????????' : 'Invalid authenticator code');
+        return;
+      }
 
       if (!res.ok) {
         throw new Error(data.message || 'Login failed');
@@ -107,9 +115,11 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <input className="w-full border bg-transparent p-3" name="otp" inputMode="numeric"
-                autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value)}
-                placeholder={isKm ? 'លេខកូដបញ្ជាក់ (ប្រសិនបើបានបើក)' : 'Authenticator code (if enabled)'} />
+              {needsOtp && (
+                <input className="w-full border bg-transparent p-3" name="otp" inputMode="numeric"
+                  autoComplete="one-time-code" required autoFocus maxLength={6} value={otp} onChange={e => setOtp(e.target.value)}
+                  placeholder={isKm ? '?????????????' : 'Authenticator code'} />
+              )}
               <button
                 type="submit"
                 disabled={loading}

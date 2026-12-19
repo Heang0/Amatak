@@ -1,5 +1,6 @@
 'use client';
 
+import { isStorePath, storePath } from '@/lib/storePath';
 import { useState, useEffect } from 'react';
 import { X, Search, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
@@ -42,8 +43,8 @@ export default function StoreSearchModal({
   const resolvedTheme = useResolvedThemeStyle(slug, themeStyle);
   const isSoftRounded = resolvedTheme === 'soft-rounded';
 
-  const isPathRouting = pathname?.includes('/store/');
-  const basePath = isPathRouting && params?.slug ? `/${locale}/store/${params.slug}` : `/${locale}`;
+  const isPathRouting = isStorePath(pathname, String(params?.slug || ''));
+  const basePath = isPathRouting && params?.slug ? `/${locale}${storePath(params.slug)}` : `/${locale}`;
 
   useEffect(() => {
     if (isOpen) {

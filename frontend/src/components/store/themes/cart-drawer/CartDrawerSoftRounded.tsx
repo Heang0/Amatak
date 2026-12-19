@@ -1,5 +1,6 @@
 'use client';
 
+import { isStorePath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { useCartStore } from '@/lib/store/useCartStore';
@@ -25,8 +26,8 @@ export default function CartDrawerSoftRounded({
   const [activeTab, setActiveTab] = useState<'bag' | 'fav'>('bag');
   const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
 
-  const isPathRouting = pathname?.includes('/store/');
-  const basePath = isPathRouting ? `/${params.locale}/store/${params.slug}` : `/${params.locale}`;
+  const isPathRouting = isStorePath(pathname, params.slug);
+  const basePath = isPathRouting ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`;
   const checkoutHref = appendThemeParams(`${basePath}/checkout`, searchParams);
   const favoritesHref = appendThemeParams(`${basePath}/favorites`, searchParams);
   const accentColor = searchParams?.get('color') || primaryColor || '#111111';

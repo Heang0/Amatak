@@ -1,5 +1,6 @@
 'use client';
 
+import { storePath } from '@/lib/storePath';
 import { centerCategoryTab } from '../centerCategoryTab';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useCartStore } from '@/lib/store/useCartStore';
@@ -302,7 +303,7 @@ export default function StorefrontViewFashionEditorial({
             <div className="overflow-x-auto pb-1 scrollbar-hide scroll-smooth -mx-4 px-4 sm:-mx-0 sm:px-0">
               <div className="flex gap-2.5 min-w-max py-1">
                 <Link
-                  href={getAppendParams(`/${params.locale}/store/${params.slug}/products`)}
+                  href={getAppendParams(`/${params.locale}${storePath(params.slug)}/products`)}
                   className={getCategoryPillClass(activeCategorySlug === 'All')}
                   data-category-active={activeCategorySlug === 'All' ? 'true' : 'false'}
                   onClick={(e) => {
@@ -330,7 +331,7 @@ export default function StorefrontViewFashionEditorial({
                     const isActive = activeCategorySlug === cat.slug || subCatIds.includes(activeCategorySlug);
                     
                     if (viewMode === 'categories') {
-                      const href = getAppendParams(`/${params.locale}/store/${params.slug}/category/${cat.slug}`);
+                      const href = getAppendParams(`/${params.locale}${storePath(params.slug)}/category/${cat.slug}`);
                       return (
                         <Link
                           key={cat._id}
@@ -381,7 +382,7 @@ export default function StorefrontViewFashionEditorial({
                    <div className="flex gap-2 min-w-max">
                      <Link
                         data-category-active={activeCategorySlug === activeMainCat.slug ? 'true' : 'false'}
-                        href={getAppendParams(`/${params.locale}/store/${params.slug}/category/${activeMainCat.slug}`)}
+                        href={getAppendParams(`/${params.locale}${storePath(params.slug)}/category/${activeMainCat.slug}`)}
                         className={`text-xs px-3 py-1.5 rounded-none border transition-all ${activeCategorySlug === activeMainCat.slug ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white font-bold' : 'bg-transparent text-gray-600 border-gray-200 dark:border-gray-800 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900'}`}
                         onClick={(e) => {
                           if (viewMode !== 'categories') {
@@ -397,7 +398,7 @@ export default function StorefrontViewFashionEditorial({
                         <Link
                           key={subCat._id}
                           data-category-active={activeCategorySlug === subCat.slug ? 'true' : 'false'}
-                          href={getAppendParams(`/${params.locale}/store/${params.slug}/category/${subCat.slug}`)}
+                          href={getAppendParams(`/${params.locale}${storePath(params.slug)}/category/${subCat.slug}`)}
                           className={`text-xs px-3 py-1.5 rounded-none border transition-all ${activeCategorySlug === subCat.slug ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white font-bold' : 'bg-transparent text-gray-600 border-gray-200 dark:border-gray-800 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900'}`}
                           onClick={(e) => {
                             if (viewMode !== 'categories') {
@@ -439,7 +440,7 @@ export default function StorefrontViewFashionEditorial({
                 return (
                   <Link 
                     key={cat._id}
-                    href={getAppendParams(`/${params.locale}/store/${params.slug}/category/${cat.slug}`)}
+                    href={getAppendParams(`/${params.locale}${storePath(params.slug)}/category/${cat.slug}`)}
                     className="group relative overflow-hidden p-6 transition-all duration-300 flex flex-col justify-between min-h-[160px] bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] shadow-2xs hover:border-black dark:hover:border-white rounded-none"
                   >
                     <div className="flex items-start justify-between gap-3 mb-4">
@@ -508,7 +509,7 @@ export default function StorefrontViewFashionEditorial({
               <div className="mb-6">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{isKm ? 'ប្រភេទពិព័រណ៍' : 'Browse Categories'}</h3>
-                  <Link href={getAppendParams(`/${params.locale}/store/${params.slug}/categories`)} className="text-sm font-medium text-gray-600 dark:text-gray-400 hover:underline">
+                  <Link href={getAppendParams(`/${params.locale}${storePath(params.slug)}/categories`)} className="text-sm font-medium text-gray-600 dark:text-gray-400 hover:underline">
                     {isKm ? 'មើល​ទាំងអស់' : 'View all'}
                   </Link>
                 </div>
@@ -555,7 +556,7 @@ export default function StorefrontViewFashionEditorial({
                 </div>
                 <div className="mt-6 flex justify-center">
                   <Link
-                    href={getAppendParams(`/${params.locale}/store/${params.slug}/categories`)}
+                    href={getAppendParams(`/${params.locale}${storePath(params.slug)}/categories`)}
                     className="px-4 py-2 text-sm font-semibold text-gray-900 bg-white border border-gray-200 rounded-md shadow-sm hover:bg-gray-50 dark:bg-[#111111] dark:text-white dark:border-gray-700"
                   >
                     {isKm ? 'មើល​ទាំងអស់' : 'View all'}
@@ -639,7 +640,7 @@ export default function StorefrontViewFashionEditorial({
               <section>
                 <div className="flex items-center justify-between mb-4">
                   <h3 className={`text-2xl font-bold tracking-tight ${getBrandTextProps(primaryColor).className}`} style={getBrandTextProps(primaryColor).style}>{isKm ? 'ទំនិញថ្មី' : 'New Arrivals'}</h3>
-                  <Link href={getAppendParams(`/${params.locale}/store/${params.slug}/products`)} className="group flex items-center text-sm font-semibold text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors">
+                  <Link href={getAppendParams(`/${params.locale}${storePath(params.slug)}/products`)} className="group flex items-center text-sm font-semibold text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors">
                     {isKm ? 'មើលទាំងអស់' : 'View all'} 
                     <span className="ml-1 inline-block transition-transform group-hover:translate-x-1">→</span>
                   </Link>

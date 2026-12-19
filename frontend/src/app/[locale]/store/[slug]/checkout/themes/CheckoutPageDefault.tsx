@@ -1,5 +1,6 @@
 'use client';
 
+import { storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -18,7 +19,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
   const user = useCustomerAuthStore((state) => state.customerInfo);
   const setCustomerInfo = useCustomerAuthStore((state) => state.setCustomerInfo);
   const router = useRouter();
-  const basePath = usePathname()?.includes('/store/') ? `/${params.locale}/store/${params.slug}` : `/${params.locale}`;
+  const basePath = usePathname()?.includes('/store/') ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`;
 
   const [loading, setLoading] = useState(false);
   const [storeId, setStoreId] = useState<string | null>(null);
@@ -337,7 +338,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
           if (directCheckout) {
             sessionStorage.removeItem('pendingCartQR');
             clearCart();
-            window.location.href = `/store/${params.slug}/orders/${orderId}`;
+            window.location.href = `${storePath(params.slug)}/orders/${orderId}`;
           }
         } else if (data.status === 'FAILED') {
           setPaymentStatus('FAILED');
@@ -470,7 +471,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
           isFailed={paymentStatus === 'FAILED'}
           locale={params.locale}
           onClose={handleClosePayment}
-          onSuccessClose={() => { clearPolling(); setQrData(null); sessionStorage.removeItem('pendingCartQR'); clearCart(); window.location.href = `/store/${params.slug}/orders/${qrData.orderId}`; }}
+          onSuccessClose={() => { clearPolling(); setQrData(null); sessionStorage.removeItem('pendingCartQR'); clearCart(); window.location.href = `${storePath(params.slug)}/orders/${qrData.orderId}`; }}
         />
       )}
       {isAddressModalOpen && (

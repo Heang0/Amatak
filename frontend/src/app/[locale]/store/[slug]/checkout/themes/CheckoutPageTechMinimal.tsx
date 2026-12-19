@@ -1,5 +1,6 @@
 'use client';
 
+import { storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -338,7 +339,7 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
           if (directCheckout) {
             sessionStorage.removeItem('pendingCartQR');
             clearCart();
-            window.location.href = `/store/${params.slug}/orders/${orderId}`;
+            window.location.href = `${storePath(params.slug)}/orders/${orderId}`;
           }
         } else if (data.status === 'FAILED') {
           setPaymentStatus('FAILED');
@@ -471,7 +472,7 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
           isFailed={paymentStatus === 'FAILED'}
           locale={params.locale}
           onClose={handleClosePayment}
-          onSuccessClose={() => { clearPolling(); setQrData(null); sessionStorage.removeItem('pendingCartQR'); clearCart(); window.location.href = `/store/${params.slug}/orders/${qrData.orderId}`; }}
+          onSuccessClose={() => { clearPolling(); setQrData(null); sessionStorage.removeItem('pendingCartQR'); clearCart(); window.location.href = `${storePath(params.slug)}/orders/${qrData.orderId}`; }}
         />
       )}
       {isAddressModalOpen && (

@@ -1,5 +1,6 @@
 'use client';
 
+import { isStorePath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { useState, useEffect } from 'react';
@@ -16,8 +17,8 @@ export default function CartPageSoftRounded({ params }: { params: { slug: string
   const searchParams = useSearchParams();
 
   const isKm = params.locale === 'km';
-  const isPathRouting = pathname?.includes('/store/');
-  const basePath = isPathRouting ? `/${params.locale}/store/${params.slug}` : `/${params.locale}`;
+  const isPathRouting = isStorePath(pathname, params.slug);
+  const basePath = isPathRouting ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`;
   const storeHomeHref = appendThemeParams(basePath, searchParams);
   const checkoutHref = appendThemeParams(`${basePath}/checkout`, searchParams);
 

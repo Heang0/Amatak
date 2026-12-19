@@ -1,5 +1,6 @@
 'use client';
 
+import { isStorePath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { useState, useEffect } from 'react';
@@ -15,9 +16,9 @@ export default function CartPageDefault({ params }: { params: { slug: string, lo
   const searchParams = useSearchParams();
 
   const isKm = params.locale === 'km';
-  const isPathRouting = pathname?.includes('/store/');
-  const storeHomeHref = isPathRouting ? `/${params.locale}/store/${params.slug}` : `/${params.locale}`;
-  const checkoutHref = isPathRouting ? `/${params.locale}/store/${params.slug}/checkout` : `/${params.locale}/checkout`;
+  const isPathRouting = isStorePath(pathname, params.slug);
+  const storeHomeHref = isPathRouting ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`;
+  const checkoutHref = isPathRouting ? `/${params.locale}${storePath(params.slug)}/checkout` : `/${params.locale}/checkout`;
   
   const [mounted, setMounted] = useState(false);
   const [themeStyle, setThemeStyle] = useState('default');

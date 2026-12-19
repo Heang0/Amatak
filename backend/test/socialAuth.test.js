@@ -95,3 +95,42 @@ test('Telegram confirmations distinguish registration and returning login and es
     ]);
   }
 });
+
+test('Telegram ignores confirmed and consumed links and warns only for expired pending links', async t => {
+  const { processTelegramUpdate } = await import('../src/services/telegramBot.js');
+  const sendMessage = t.mock.fn(async () => {});
+  const update = { message: { chat: { id: 42 }, from: { id: 42 }, text: '/start login_test' } };
+  let session;
+  t.mock.method(TelegramSession, 'findOne', async () => session);
+  for (session of [{ status: 'authenticated' }, null]) {
+    await processTelegramUpdate(update, { sendMessage });
+  }
+  assert.equal(sendMessage.mock.callCount(), 0);
+  session = { status: 'pending', expiresAt: new Date(0) };
+  await processTelegramUpdate(update, { sendMessage });
+  assert.equal(sendMessage.mock.callCount(), 1);
+  assert.match(sendMessage.mock.calls[0].arguments[1], /Link expired/);
+});
+
+test('plain Start identifies the linked store privately without creating customers', async t => {
+  const { processTelegramUpdate } = await import('../src/services/telegramBot.js');
+  const { default: Store } = await import('../src/models/Store.js');
+  let user = { _id: 'owner', role: 'store_admin', name: 'Hak' };
+  t.mock.method(User, 'findOne', async () => user);
+  const create = t.mock.method(User, 'findOneAndUpdate', async () => {});
+  t.mock.method(Store, 'find', async filter => {
+    assert.deepEqual(filter, { ownerId: 'owner' });
+    return [{ name: 'jebJob' }];
+  });
+  const sendMessage = t.mock.fn(async () => {});
+  const message = { chat: { id: 42, type: 'private' }, from: { id: 42 }, text: '/start' };
+  await processTelegramUpdate({ message }, { sendMessage });
+  assert.deepEqual(sendMessage.mock.calls[0].arguments, [42, 'Your Telegram is now connected to <b>jebJob</b>.', { parse_mode: 'HTML' }]);
+  user = null;
+  await processTelegramUpdate({ message }, { sendMessage });
+  assert.match(sendMessage.mock.calls[1].arguments[1], /To link your store admin account/);
+  assert.equal(create.mock.callCount(), 0);
+  message.chat.type = 'group';
+  await processTelegramUpdate({ message }, { sendMessage });
+  assert.equal(sendMessage.mock.callCount(), 2);
+});

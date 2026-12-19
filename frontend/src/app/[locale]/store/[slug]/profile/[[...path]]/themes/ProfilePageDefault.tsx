@@ -1,5 +1,6 @@
 'use client';
 
+import { isStorePath, storePath } from '@/lib/storePath';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
@@ -111,8 +112,8 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
   const pathname = usePathname();
   const addItem = useCartStore((state) => state.addItem);
 
-  const isPathRouting = pathname?.includes('/store/');
-  const basePath = isPathRouting ? `/${params.locale}/store/${params.slug}` : `/${params.locale}`;
+  const isPathRouting = isStorePath(pathname, params.slug);
+  const basePath = isPathRouting ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`;
 
   const handleReorder = (order: any) => {
     order.items.forEach((item: any) => {
@@ -920,7 +921,7 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-1">{params.locale === 'km' ? 'មិនមានសំណព្វនៅឡើយទេ' : 'No Favorites Yet'}</h3>
               <p className="text-gray-500 dark:text-gray-400 mb-6 text-sm">{params.locale === 'km' ? 'អ្នកមិនទាន់បានរក្សាទុកផលិតផលណាមួយជាសំណព្វទេ' : "You haven't saved any products to your favorites yet."}</p>
               <Link
-                href={appendThemeParams(`/${params.locale}/store/${params.slug}`, searchParams)}
+                href={appendThemeParams(`/${params.locale}${storePath(params.slug)}`, searchParams)}
                 className={`inline-block font-bold px-6 py-2.5 text-xs uppercase tracking-widest transition-all hover:opacity-80 ${themeStyle === 'soft-rounded' ? 'rounded-full' : 'rounded-none'}`}
                 style={{ backgroundColor: primaryColor || '#000', color: getContrastTextColor(primaryColor || '#000') }}
               >

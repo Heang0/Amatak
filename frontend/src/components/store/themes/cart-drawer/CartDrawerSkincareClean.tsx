@@ -1,5 +1,6 @@
 'use client';
 
+import { isStorePath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { useCartStore } from '@/lib/store/useCartStore';
@@ -22,8 +23,8 @@ export default function CartDrawerSkincareClean({}: {
   const [activeTab, setActiveTab] = useState<'bag' | 'fav'>('bag');
   const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
 
-  const isPathRouting = pathname?.includes('/store/');
-  const checkoutHref = isPathRouting ? `/${params.locale}/store/${params.slug}/checkout` : `/${params.locale}/checkout`;
+  const isPathRouting = isStorePath(pathname, params.slug);
+  const checkoutHref = isPathRouting ? `/${params.locale}${storePath(params.slug)}/checkout` : `/${params.locale}/checkout`;
 
   useEffect(() => {
     if (isCheckoutLoading) {
@@ -111,7 +112,7 @@ export default function CartDrawerSkincareClean({}: {
                 <p className="text-sm font-bold text-gray-900 dark:text-white mb-4">
                   {isKm ? `អ្នកមាន ${favorites.length} ចំណូលចិត្ត` : `You have ${favorites.length} saved items`}
                 </p>
-                <button onClick={() => { setDrawerOpen(false); router.push(isPathRouting ? `/${params.locale}/store/${params.slug}/favorites` : `/${params.locale}/favorites`); }} className="px-6 py-2.5 bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-sm font-bold rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
+                <button onClick={() => { setDrawerOpen(false); router.push(isPathRouting ? `/${params.locale}${storePath(params.slug)}/favorites` : `/${params.locale}/favorites`); }} className="px-6 py-2.5 bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-sm font-bold rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
                   {isKm ? 'មើលចំណូលចិត្ត' : 'View Favorites'}
                 </button>
               </div>
@@ -208,7 +209,7 @@ export default function CartDrawerSkincareClean({}: {
                 <p className="text-xs font-medium text-[#333] dark:text-[#E5E5E5] uppercase tracking-widest mb-4">
                   {isKm ? `អ្នកមាន ${favorites.length} ចំណូលចិត្ត` : `${favorites.length} SAVED ITEMS`}
                 </p>
-                <button onClick={() => { setDrawerOpen(false); router.push(isPathRouting ? `/${params.locale}/store/${params.slug}/favorites` : `/${params.locale}/favorites`); }} className="px-8 py-3 bg-[#333] text-[#FAF9F6] dark:bg-[#E5E5E5] dark:text-[#0C0C0C] text-xs uppercase tracking-widest hover:opacity-80 transition-opacity">
+                <button onClick={() => { setDrawerOpen(false); router.push(isPathRouting ? `/${params.locale}${storePath(params.slug)}/favorites` : `/${params.locale}/favorites`); }} className="px-8 py-3 bg-[#333] text-[#FAF9F6] dark:bg-[#E5E5E5] dark:text-[#0C0C0C] text-xs uppercase tracking-widest hover:opacity-80 transition-opacity">
                   {isKm ? 'មើលចំណូលចិត្ត' : 'VIEW SAVED'}
                 </button>
               </div>
@@ -304,7 +305,7 @@ export default function CartDrawerSkincareClean({}: {
                 <p className="text-base font-black text-black dark:text-white uppercase mb-4">
                   {isKm ? `អ្នកមាន ${favorites.length} ចំណូលចិត្ត` : `${favorites.length} SAVED`}
                 </p>
-                <button onClick={() => { setDrawerOpen(false); router.push(isPathRouting ? `/${params.locale}/store/${params.slug}/favorites` : `/${params.locale}/favorites`); }} className="px-6 py-3 bg-black text-white dark:bg-white dark:text-black text-sm font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all">
+                <button onClick={() => { setDrawerOpen(false); router.push(isPathRouting ? `/${params.locale}${storePath(params.slug)}/favorites` : `/${params.locale}/favorites`); }} className="px-6 py-3 bg-black text-white dark:bg-white dark:text-black text-sm font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all">
                   {isKm ? 'មើលចំណូលចិត្ត' : 'VIEW SAVED'}
                 </button>
               </div>
@@ -403,7 +404,7 @@ export default function CartDrawerSkincareClean({}: {
               <p className={`text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} text-gray-900 dark:text-white mb-2`}>
                 {isKm ? `អ្នកមាន ${favorites.length} ចំណូលចិត្ត` : `You have ${favorites.length} saved items`}
               </p>
-              <button onClick={() => { setDrawerOpen(false); router.push(isPathRouting ? `/${params.locale}/store/${params.slug}/favorites` : `/${params.locale}/favorites`); }} className={`mt-4 px-6 py-2.5 bg-black dark:bg-white text-white dark:text-black text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} rounded-none transition-all`}>
+              <button onClick={() => { setDrawerOpen(false); router.push(isPathRouting ? `/${params.locale}${storePath(params.slug)}/favorites` : `/${params.locale}/favorites`); }} className={`mt-4 px-6 py-2.5 bg-black dark:bg-white text-white dark:text-black text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} rounded-none transition-all`}>
                 {isKm ? 'មើលចំណូលចិត្ត' : 'View Favorites'}
               </button>
             </div>

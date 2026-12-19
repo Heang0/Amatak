@@ -1,3 +1,4 @@
+import { storePath } from './lib/storePath';
 import createMiddleware from 'next-intl/middleware';
 import { locales } from './i18n/request';
 import { NextRequest, NextResponse } from 'next/server';
@@ -42,6 +43,26 @@ export default async function middleware(req: NextRequest) {
       }
     } catch (err) {
       console.error('Failed to resolve custom domain:', err);
+    }
+  }
+
+  // Resolve short store URLs only on the platform, never on merchant domains.
+  if (isMainDomain && (!subdomain || ['www', 'app', 'admin', 'api', 'amatak'].includes(subdomain))
+      && response.status === 200) {
+    const rewrite = response.headers.get('x-middleware-rewrite');
+    const url = new URL(rewrite || req.url);
+    if (locales.some(locale => url.pathname.startsWith('/' + locale + '/'))) {
+      const [, locale, first, ...rest] = url.pathname.split('/');
+      if (first === 'store' && rest[0] && storePath(rest[0]) === '/' + rest[0]) {
+        const target = req.nextUrl.clone();
+        target.pathname = (locale === 'km' ? '' : '/' + locale) + '/' + rest.join('/');
+        return NextResponse.redirect(target, 308);
+      }
+      if (first && storePath(first) === '/' + first) {
+        url.pathname = '/' + locale + '/store/' + [first, ...rest].join('/');
+        response.headers.delete('x-middleware-next');
+        response.headers.set('x-middleware-rewrite', url.toString());
+      }
     }
   }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { isStorePath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { X, Moon, Sun, Heart, ChevronDown, ShoppingBag, User, Home, Grid, Tag } from 'lucide-react';
@@ -58,8 +59,8 @@ export default function StoreSidebarMenuSoftRounded({
     };
   }, [isOpen]);
 
-  const isPathRouting = pathname?.includes('/store/');
-  const basePath = isPathRouting ? `/${locale}/store/${slug}` : `/${locale}`;
+  const isPathRouting = isStorePath(pathname, slug);
+  const basePath = isPathRouting ? `/${locale}${storePath(slug)}` : `/${locale}`;
 
   const homeHref = appendThemeParams(basePath, searchParams);
   const productsHref = appendThemeParams(`${basePath}/products`, searchParams);

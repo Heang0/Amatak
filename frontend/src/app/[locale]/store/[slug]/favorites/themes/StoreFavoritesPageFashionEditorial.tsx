@@ -1,5 +1,6 @@
 'use client';
 
+import { isStorePath, storePath } from '@/lib/storePath';
 import { appendThemeParams, useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 
 import { useState, useEffect } from 'react';
@@ -56,8 +57,8 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
   const [toast, setToast] = useState<{ message: string; visible: boolean }>({ message: '', visible: false });
   const isKm = params.locale === 'km';
 
-  const isPathRouting = pathname?.includes('/store/');
-  const storeHomeHref = appendThemeParams(isPathRouting ? `/${params.locale}/store/${params.slug}` : `/${params.locale}`, searchParams);
+  const isPathRouting = isStorePath(pathname, params.slug);
+  const storeHomeHref = appendThemeParams(isPathRouting ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`, searchParams);
 
   useEffect(() => {
     const loadStoreAndProducts = async () => {

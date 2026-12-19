@@ -1,5 +1,6 @@
 'use client';
 
+import { isStorePath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -79,8 +80,8 @@ export default function StoreTopNavSkincareClean({ storeName, storeLogo, primary
     return `${url.pathname}${url.search}`;
   };
 
-  const isPathRouting = pathname?.includes('/store/');
-  const basePath = isPathRouting ? `/${locale}/store/${slug}` : `/${locale}`;
+  const isPathRouting = isStorePath(pathname, slug);
+  const basePath = isPathRouting ? `/${locale}${storePath(slug)}` : `/${locale}`;
 
   const homeHref = appendParams(basePath);
   const profileHref = appendParams(`${basePath}/profile`);

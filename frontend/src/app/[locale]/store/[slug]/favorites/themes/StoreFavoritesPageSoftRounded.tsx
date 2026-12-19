@@ -1,5 +1,6 @@
 'use client';
 
+import { isStorePath, storePath } from '@/lib/storePath';
 import { useState, useEffect } from 'react';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { Heart, CheckCircle } from 'lucide-react';
@@ -20,8 +21,8 @@ export default function StoreFavoritesPageSoftRounded({ params }: { params: { lo
   const [toastVisible, setToastVisible] = useState(false);
   const isKm = params.locale === 'km';
 
-  const isPathRouting = pathname?.includes('/store/');
-  const basePath = isPathRouting ? `/${params.locale}/store/${params.slug}` : `/${params.locale}`;
+  const isPathRouting = isStorePath(pathname, params.slug);
+  const basePath = isPathRouting ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`;
   const storeHomeHref = appendThemeParams(basePath, searchParams);
 
   useEffect(() => {

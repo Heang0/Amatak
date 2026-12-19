@@ -1,5 +1,6 @@
 'use client';
 
+import { storePath } from '@/lib/storePath';
 import { useState, useEffect } from 'react';
 import { Package, Truck, CheckCircle2, XCircle, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
@@ -81,7 +82,7 @@ export default function OrderTrackingPage() {
             {isKm ? 'សូមពិនិត្យមើលលេខកូដបញ្ជាទិញរបស់អ្នកម្ដងទៀត។' : 'Please check your order ID and try again.'}
           </p>
           <Link
-            href={appendThemeParams(`/${params.locale}/store/${params.slug}`, searchParams)}
+            href={appendThemeParams(`/${params.locale}${storePath(params.slug)}`, searchParams)}
             className={`inline-block bg-black dark:bg-white text-white dark:text-black text-xs font-bold uppercase tracking-widest px-6 py-2.5 hover:opacity-85 transition-opacity ${isSoftRounded ? 'rounded-full' : 'rounded-none shadow-xs'}`}
           >
             {isKm ? 'ត្រឡប់ទៅហាងវិញ' : 'RETURN TO STORE'}
@@ -98,7 +99,7 @@ export default function OrderTrackingPage() {
       {/* Top Sub-Bar */}
       <div className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-white/[0.08] mb-4">
         <Link 
-          href={appendThemeParams(`/${params.locale}/store/${params.slug}`, searchParams)}
+          href={appendThemeParams(`/${params.locale}${storePath(params.slug)}`, searchParams)}
           className={`inline-flex items-center gap-1.5 text-[11px] font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} text-gray-400 hover:text-black dark:hover:text-white transition-colors`}
         >
           <ArrowLeft size={14} />

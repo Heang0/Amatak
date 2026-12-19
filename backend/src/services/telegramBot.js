@@ -50,8 +50,10 @@ const resolveUserByTelegram = async (from) => {
 };
 
 // ─── Central message processor (used by both polling and webhook) ─────────────
+const escapeTelegramHtml = name => name.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
 export function telegramLoginMessage(name, isNew) {
-  const safeName = name.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  const safeName = escapeTelegramHtml(name);
   const title = isNew ? "Account created!" : "Logged in!";
   const greeting = isNew ? "Welcome" : "Welcome back";
   return [
@@ -61,7 +63,7 @@ export function telegramLoginMessage(name, isNew) {
   ].join("\n\n");
 }
 
-export const processTelegramUpdate = async (update) => {
+export const processTelegramUpdate = async (update, botClient = bot) => {
   const msg = update.message;
   if (!msg || !msg.text) return;
 
@@ -72,12 +74,13 @@ export const processTelegramUpdate = async (update) => {
   const loginMatch = text.match(/^\/start\s+login_([a-zA-Z0-9_-]+)/);
   if (loginMatch) {
     const sessionId = loginMatch[1];
-    const session = await TelegramSession.findOne({ sessionId, expiresAt: { $gt: new Date() } });
-
-    if (!session || session.status !== "pending") {
-      return bot?.sendMessage(
+    const session = await TelegramSession.findOne({ sessionId });
+    // The website deletes a claimed session. Ignore repeated Telegram deliveries.
+    if (session?.status !== "pending") return;
+    if (session.expiresAt <= new Date()) {
+      return botClient?.sendMessage(
         chatId,
-        `⚠️ *Link expired*\n\nThis login link has already been used or expired.\n\nPlease go back to the website and tap *"Continue with Telegram"* again.`,
+        `⚠️ *Link expired*\n\nThis login link has expired.\n\nPlease go back to the website and tap *"Continue with Telegram"* again.`,
         { parse_mode: "Markdown" },
       );
     }
@@ -85,7 +88,7 @@ export const processTelegramUpdate = async (update) => {
     try {
       const { user, isNew } = await resolveUserByTelegram(msg.from);
       if (user.role !== "customer") {
-        return bot?.sendMessage(chatId, "Telegram sign-in is for customer accounts only.");
+        return botClient?.sendMessage(chatId, "Telegram sign-in is for customer accounts only.");
       }
 
       // Update session to authenticated in DB
@@ -98,31 +101,37 @@ export const processTelegramUpdate = async (update) => {
       );
 
       if (!confirmed) return;
-      await bot?.sendMessage(chatId, telegramLoginMessage(user.name, isNew), {
+      await botClient?.sendMessage(chatId, telegramLoginMessage(user.name, isNew), {
         parse_mode: "HTML",
       }).catch(err => console.error("Telegram confirmation failed:", err.message));
     } catch (err) {
       console.error("Telegram login error:", err);
-      bot?.sendMessage(chatId, `❌ Something went wrong. Please try again.`);
+      botClient?.sendMessage(chatId, `❌ Something went wrong. Please try again.`);
     }
     return;
   }
 
-  // /start (plain) — auto-create/link account
+  // A plain Start has no login session or proof of store ownership.
   if (text === "/start") {
+    if (msg.chat.type !== "private") return;
     try {
-      const { user } = await resolveUserByTelegram(msg.from);
-      bot?.sendMessage(
-        chatId,
-        `👋 Hello *${user.name}*!\n\n` +
-          `Your Telegram is now connected to *Amatak*.\n\n` +
-          `✅ To log in to any Amatak store:\n` +
-          `1. Visit the store website\n` +
-          `2. Tap *"Continue with Telegram"*\n` +
-          `3. Tap *"Start"* here — done!\n\n` +
-          `_You'll receive order updates and login alerts here._`,
-        { parse_mode: "Markdown" },
-      );
+      const user = await User.findOne({ telegramId: String(msg.from.id) });
+      let message;
+      if (user?.role === "store_admin") {
+        const stores = await Store.find({ ownerId: user._id });
+        if (stores.length === 1) {
+          return await botClient?.sendMessage(chatId,
+            "Your Telegram is now connected to <b>" + escapeTelegramHtml(stores[0].name) + "</b>.",
+            { parse_mode: "HTML" },
+          );
+        }
+        message = "Telegram is linked to your store admin account.";
+      } else if (user) {
+        message = "Telegram is linked to your account.";
+      } else {
+        message = "To link your store admin account, open Telegram settings in your dashboard. To sign in as a customer, choose Continue with Telegram on the store website.";
+      }
+      await botClient?.sendMessage(chatId, "Hello " + (user?.name || msg.from.first_name || "there") + "!\n\n" + message);
     } catch (err) {
       console.error("Error in /start:", err);
     }
@@ -142,7 +151,7 @@ export const processTelegramUpdate = async (update) => {
           $unset: { telegramLinkCode: 1, telegramLinkExpiresAt: 1 },
         },
       );
-      await bot?.sendMessage(chatId, store ? '⏳ Waiting for store owner approval in Settings. Group ID: ' + chatId : 'Invalid or expired code. Generate a new code in store settings.');
+      await botClient?.sendMessage(chatId, store ? '⏳ Waiting for store owner approval in Settings. Group ID: ' + chatId : 'Invalid or expired code. Generate a new code in store settings.');
     } catch (err) { console.error('Group connection failed', err.message); }
   }
 
@@ -165,6 +174,9 @@ if (token) {
       .catch((err) =>
         console.error("Failed to set Telegram webhook:", err.message),
       );
+  } else if (process.env.TELEGRAM_POLLING === "false") {
+    bot = new TelegramBot(token, { polling: false });
+    console.log("Telegram polling disabled");
   } else {
     // POLLING MODE: works on Render, Railway, local dev — any always-on process
     bot = new TelegramBot(token, { polling: true });

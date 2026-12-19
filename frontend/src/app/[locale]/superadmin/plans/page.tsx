@@ -8,6 +8,9 @@ interface Plan {
  name: string;
  price: number;
  durationDays: number;
+ hasAnalytics: boolean;
+ hasCustomDomain: boolean;
+ hasPrioritySupport: boolean;
  maxCategories?: number;
  maxProducts: number;
  maxOrders?: number;
@@ -28,12 +31,14 @@ const getPlanLimits = (plan: Plan) => ({
 export default function PlansManagement() {
  const user = useAuthStore((state) => state.user);
  const [plans, setPlans] = useState<Plan[]>([]);
+ const [loadFailed, setLoadFailed] = useState(false);
  const [loading, setLoading] = useState(true);
 
  // Modal State
  const [isModalOpen, setIsModalOpen] = useState(false);
  const [editingPlan, setEditingPlan] = useState<Plan | null>(null);
  const [formData, setFormData] = useState({
+  hasAnalytics: false, hasCustomDomain: false, hasPrioritySupport: false,
   name: '',
   price: 0,
   durationDays: 30,
@@ -44,7 +49,7 @@ export default function PlansManagement() {
 
  useEffect(() => {
   fetchPlans();
- }, []);
+ }, [user?.token]);
 
  const fetchPlans = async () => {
   try {
@@ -52,8 +57,11 @@ export default function PlansManagement() {
     headers: { Authorization: `Bearer ${user?.token}` }
    });
    const data = await res.json();
-   if (res.ok) setPlans(data);
+   if (!res.ok) throw new Error("Could not load plans");
+   setLoadFailed(false);
+   setPlans(data.sort((a: Plan, b: Plan) => a.price - b.price));
   } catch (err) {
+   setLoadFailed(true);
    console.error(err);
   } finally {
    setLoading(false);
@@ -65,6 +73,7 @@ export default function PlansManagement() {
    setEditingPlan(plan);
    const limits = getPlanLimits(plan);
    setFormData({
+    hasAnalytics: plan.hasAnalytics, hasCustomDomain: plan.hasCustomDomain, hasPrioritySupport: plan.hasPrioritySupport,
     name: plan.name,
     price: plan.price,
     durationDays: plan.durationDays,
@@ -72,7 +81,7 @@ export default function PlansManagement() {
    });
   } else {
    setEditingPlan(null);
-   setFormData({ name: '', price: 0, durationDays: 30, maxCategories: 5, maxProducts: 20, maxOrders: 50 });
+   setFormData({ hasAnalytics: false, hasCustomDomain: false, hasPrioritySupport: false, name: '', price: 0, durationDays: 30, maxCategories: 5, maxProducts: 20, maxOrders: 50 });
   }
   setIsModalOpen(true);
  };
@@ -133,6 +142,8 @@ export default function PlansManagement() {
 
    {loading ? (
     <p className="text-gray-600 dark:text-gray-400">Loading plans...</p>
+   ) : loadFailed ? (
+    <p role="alert">Could not load plans. <button className="underline" onClick={fetchPlans}>Retry</button></p>
    ) : (
     <div className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 rounded-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none border border-none border-none overflow-x-auto">
      <table className="min-w-full divide-y divide-[#F4F7FE] dark:divide-white/10">
@@ -149,10 +160,10 @@ export default function PlansManagement() {
        {plans.map((plan) => (
         <tr key={plan._id} className="hover:bg-[#F4F7FE] dark:hover:bg-gray-800/50 transition-colors">
          <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900 dark:text-white">{plan.name}</td>
-         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-[#a1a1aa] dark:text-gray-300 font-medium">${plan.price}</td>
+         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-[#a1a1aa] dark:text-gray-300 font-medium">${plan.price.toFixed(2)}</td>
          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-[#a1a1aa] dark:text-gray-300">{plan.durationDays} Days</td>
          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-[#a1a1aa] dark:text-gray-300">
-          {getPlanLimits(plan).maxCategories} Categories · {getPlanLimits(plan).maxProducts} Products · {getPlanLimits(plan).maxOrders} Orders/month
+          {getPlanLimits(plan).maxCategories} Categories · {getPlanLimits(plan).maxProducts} Products · {getPlanLimits(plan).maxOrders} paid orders/month
          </td>
          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
           <button onClick={() => handleOpenModal(plan)} className="text-gray-600 dark:text-gray-400 hover:text-[#E84C3D] mr-4 transition-colors">Edit Plan</button>
@@ -174,7 +185,7 @@ export default function PlansManagement() {
    {/* Modal */}
    {isModalOpen && (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-     <div className="bg-white dark:bg-gray-900 rounded-none shadow-2xl p-8 max-w-md w-full border border-none border-none">
+     <div className="bg-white dark:bg-gray-900 rounded-none shadow-2xl p-8 max-w-xl max-h-[90vh] overflow-y-auto w-full border border-none border-none">
       <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
        Edit Plan
       </h3>
@@ -194,7 +205,7 @@ export default function PlansManagement() {
          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Price (USD)</label>
          <input
           type="number"
-          step="0.01"
+          min={formData.name === "Free" ? 0 : 0.01} step="0.01"
           required
           value={formData.price}
           onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
@@ -207,7 +218,7 @@ export default function PlansManagement() {
          <input
           type="number"
           required
-          value={formData.durationDays}
+          min="1" value={formData.durationDays}
           onChange={(e) => setFormData({ ...formData, durationDays: parseInt(e.target.value) || 0 })}
           className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
          />
@@ -239,7 +250,7 @@ export default function PlansManagement() {
         />
         </div>
         <div>
-         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Max Orders / Month</label>
+         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Transactions / Month</label>
          <input
           type="number"
           min="0"
@@ -252,6 +263,16 @@ export default function PlansManagement() {
         </div>
        </div>
        
+       <p className="text-xs text-gray-500 dark:text-gray-400">Transactions count paid orders created this calendar month (UTC), excluding cancellations.</p>
+       <fieldset className="space-y-2">
+        <legend className="text-sm font-semibold mb-2">Included features</legend>
+        {([['hasAnalytics', 'Advanced analytics'], ['hasCustomDomain', 'Custom domain'], ['hasPrioritySupport', 'Priority support']] as const).map(([key, label]) => (
+         <label key={key} className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={formData[key]} onChange={e => setFormData({ ...formData, [key]: e.target.checked })} />
+          {label}
+         </label>
+        ))}
+       </fieldset>
        <div className="mt-8 flex justify-end space-x-3">
         <button
          type="button"

@@ -1,3 +1,4 @@
+import { planUsage } from '../services/storePlan.js';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import Store from '../models/Store.js';
@@ -19,7 +20,9 @@ export const getStoreAnalytics = async (req, res) => {
     }
 
     // Determine the date range from query, default to 7 days
-    const days = parseInt(req.query.days) || 7;
+    const totalProducts = await Product.countDocuments({ storeId: store._id });
+    const usage = await planUsage(store, totalProducts);
+    const days = Math.min(usage.hasAnalytics ? 365 : 7, Math.max(1, parseInt(req.query.days) || 7));
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
 
@@ -52,10 +55,7 @@ export const getStoreAnalytics = async (req, res) => {
     // Average Order Value (AOV)
     const averageOrderValue = totalOrders > 0 ? (totalRevenue / totalOrders) : 0;
 
-    // 3. Total Products Count (Lifetime, not filtered by date)
-    const totalProducts = await Product.countDocuments({ storeId: store._id });
-
-    // 3b. Total Unique Customers (Lifetime, matching /admin/customers)
+    // 3. Total Unique Customers (Lifetime, matching /admin/customers)
     const customers = await aggregateStoreCustomers(store._id);
     const totalCustomers = customers.length;
 
@@ -102,7 +102,7 @@ export const getStoreAnalytics = async (req, res) => {
     }
 
     // 6. Top Selling Products (Aggregation pipeline using items.quantity)
-    const topProductsRaw = await Order.aggregate([
+    const topProductsRaw = usage.hasAnalytics ? await Order.aggregate([
       {
         $match: {
           storeId: store._id,
@@ -121,7 +121,7 @@ export const getStoreAnalytics = async (req, res) => {
       },
       { $sort: { totalQuantitySold: -1 } },
       { $limit: 10 }
-    ]);
+    ]) : [];
 
     // Populate top products details
     const topProducts = await Product.populate(topProductsRaw, { path: '_id', select: 'title imageUrl sku price' });
@@ -137,6 +137,7 @@ export const getStoreAnalytics = async (req, res) => {
       recentOrders,
       chartData,
       topProducts,
+      usage,
       plan: store.plan,
       isActive: store.isActive
     });

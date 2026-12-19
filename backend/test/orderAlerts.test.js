@@ -65,7 +65,7 @@ test('existing SKU is immutable', () => {
 test('product creation ignores submitted SKU and skips existing store codes', async t => {
   const { createProduct } = await import('../src/controllers/productController.js');
   const storeId = '123456789012345678901234';
-  t.mock.method(Store, 'findById', () => ({ populate: () => ({ ownerId: 'owner', plan: { planId: { maxProducts: 10 } } }) }));
+  t.mock.method(Store, 'findById', () => ({ populate: () => ({ ownerId: 'owner', plan: { planId: { price: 0, maxProducts: 10 } } }) }));
   let sequence = 0;
   t.mock.method(Store, 'findByIdAndUpdate', (id, update) => {
     assert.equal(id, storeId);

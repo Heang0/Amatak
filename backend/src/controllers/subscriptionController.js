@@ -1,3 +1,4 @@
+import { activePaidPlan } from '../services/storePlan.js';
 import { confirmSubscription } from '../services/subscriptionPayment.js';
 import SubscriptionPayment from '../models/SubscriptionPayment.js';
 import SubscriptionPlan from '../models/SubscriptionPlan.js';
@@ -99,7 +100,7 @@ const activateFreePlan = async (req, res) => {
     if (!store) return res.status(404).json({ message: 'Store not found' });
 
     // Prevent overwriting an active paid plan
-    if (store.plan && store.plan.planId && store.plan.planId.price > 0 && store.plan.expiresAt > new Date()) {
+    if (activePaidPlan(store.plan, store.plan?.planId)) {
       return res.status(400).json({ message: 'You already have an active paid plan. It will revert to the free plan upon expiration.' });
     }
 

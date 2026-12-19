@@ -1,10 +1,10 @@
 'use client';
 
+import { Link } from '@/navigation';
 import { useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { ArrowDownRight, ArrowUpRight, Download, Package, Printer, RefreshCw } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { StoreLogo } from '@/components/dashboard/StoreLogo';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 
@@ -37,7 +37,7 @@ export default function ReportsPage() {
   const [currency, setCurrency] = useState('USD');
   const [metric, setMetric] = useState<'revenue' | 'orders'>('revenue');
   const [version, refresh] = useState(0);
-  const [result, setResult] = useState<{ key: string; report?: Report }>();
+  const [result, setResult] = useState<{ key: string; locked?: boolean; report?: Report }>();
   const key = [user?._id, days, currency, version].join('/');
   const loading = result?.key !== key;
   const data = loading ? undefined : result?.report;
@@ -49,6 +49,10 @@ export default function ReportsPage() {
     fetch(api + '/api/analytics/sales?days=' + days + '&currency=' + currency, {
       headers: { Authorization: 'Bearer ' + user.token }, signal: controller.signal, cache: 'no-store',
     }).then(async res => {
+      if (res.status === 403 && (await res.json()).code === 'PLAN_ANALYTICS') {
+        if (!controller.signal.aborted) setResult({ key, locked: true });
+        return;
+      }
       if (!res.ok) throw new Error();
       const report = await res.json();
       if (!controller.signal.aborted) setResult({ key, report });
@@ -100,13 +104,10 @@ export default function ReportsPage() {
   return (
     <div className="sales-report space-y-5 text-gray-900 dark:text-gray-100 tabular-nums print:text-black">
       <style>{'@media print { @page { size: A4 portrait; margin: 10mm } .sales-report * { color: #111827 !important; } .sales-report { zoom: 0.82 } }'}</style>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0">
-          {data && <StoreLogo src={data.store.branding?.logoUrl} name={data.store.name} size={48} />}
-          <div className="min-w-0">
-            <h1 className="text-2xl font-extrabold">{tr('Sales report', 'របាយការណ៍លក់')}</h1>
-            {data && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 break-words">{data.store.name} · {date(daily[0].date, true)} – {date(daily[daily.length - 1].date, true)} · {currency}</p>}
-          </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:flex-wrap">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">{tr('Sales report', 'របាយការណ៍លក់')}</h1>
+          {data && <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 break-words">{data.store.name} · {date(daily[0].date, true)} – {date(daily[daily.length - 1].date, true)} · {currency}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2 print:hidden">
           <select className={control} aria-label={tr('Period', 'រយៈពេល')} value={days} onChange={e => setDays(Number(e.target.value))}>
@@ -120,7 +121,12 @@ export default function ReportsPage() {
           <button disabled={!data} onClick={exportCsv} className="inline-flex h-10 items-center justify-center gap-2 bg-[#d93d30] px-4 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"><Download size={16} /> CSV</button>
         </div>
       </div>
-      {!data ? (
+      {!loading && result?.locked ? (
+        <section className={card + ' p-8 text-center'}>
+          <p>{tr('Choose a plan with advanced analytics to view sales reports.', 'សូមជ្រើសរើសគម្រោងដែលមានការវិភាគកម្រិតខ្ពស់ ដើម្បីមើលរបាយការណ៍លក់។')}</p>
+          <Link className="mt-4 inline-block font-bold text-[#d93d30]" href="/admin/upgrade">{tr('View plans', 'មើលគម្រោង')}</Link>
+        </section>
+      ) : !data ? (
         <div role="status" className={card + ' p-10 text-center text-sm'}>
           {loading ? tr('Loading report…', 'កំពុងផ្ទុករបាយការណ៍…') : <button onClick={() => refresh(v => v + 1)}>{tr('Could not load report. Try again', 'មិនអាចផ្ទុករបាយការណ៍បានទេ។ សាកល្បងម្ដងទៀត')}</button>}
         </div>

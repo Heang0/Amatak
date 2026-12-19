@@ -1,3 +1,4 @@
+import { storePlan, monthlyTransactions } from '../services/storePlan.js';
 import {orderStatusEnum} from '../db/schema.ts';
 import { authenticate } from '../utils/generateToken.js';
 import { confirmPaidOrder, notifyOrder } from '../services/orderNotifications.js';
@@ -33,21 +34,9 @@ const createOrderAndGenerateQR = async (req, res) => {
       return res.status(404).json({ message: 'Store not found or inactive' });
     }
 
-    const maxOrders = store.plan?.planId?.maxOrders;
-    if (Number.isFinite(maxOrders)) {
-      const now = new Date();
-      const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-      const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
-      const currentMonthOrderCount = await Order.countDocuments({
-        storeId,
-        paymentStatus: 'PAID',
-        orderStatus: { $ne: 'CANCELLED' },
-        createdAt: { $gte: monthStart, $lt: nextMonthStart },
-      });
-
-      if (currentMonthOrderCount >= maxOrders) {
-        return res.status(403).json({ message: `Monthly order limit reached. Your plan allows up to ${maxOrders} orders per month.` });
-      }
+    const { maxOrders } = (await storePlan(store)).plan;
+    if (await monthlyTransactions(storeId) >= maxOrders) {
+      return res.status(403).json({ message: 'Monthly paid order limit reached (' + maxOrders + ').' });
     }
 
     const storeCutluyKey = openKey(store.paymentSettings?.cutluyApiKey,storeId)?.trim();

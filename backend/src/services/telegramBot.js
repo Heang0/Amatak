@@ -1,3 +1,4 @@
+import { pairPurchaseChat } from './purchaseAlerts.js';
 import TelegramBot from "node-telegram-bot-api";
 import Store from "../models/Store.js";
 import User from "../models/User.js";
@@ -69,6 +70,8 @@ export const processTelegramUpdate = async (update, botClient = bot) => {
 
   const chatId = msg.chat.id;
   const text = msg.text.trim();
+  const alertMatch = text.match(/^\/start\s+alerts_([a-f0-9]{48})$/);
+  if (alertMatch) return pairPurchaseChat(alertMatch[1], msg, botClient);
 
   // /start login_xxx — 1-click login from deep link
   const loginMatch = text.match(/^\/start\s+login_([a-zA-Z0-9_-]+)/);

@@ -1,3 +1,4 @@
+import { storePlan } from '../services/storePlan.js';
 import { sealKey } from '../utils/merchantKeys.js';
 import { randomBytes } from 'node:crypto';
 import Store from '../models/Store.js';
@@ -30,13 +31,17 @@ const getStores = async (req, res) => {
       stores = await Store.find({})
         .select('+paymentSettings.cutluyApiKey +variantPresets')
         .populate('ownerId', 'name email')
-        .populate('plan.planId', 'name price');
+        .populate('plan.planId');
     } else {
       stores = await Store.find({ ownerId: req.user._id })
         .select('+paymentSettings.cutluyApiKey +variantPresets')
         .populate('ownerId', 'name email')
-        .populate('plan.planId', 'name price');
+        .populate('plan.planId');
     }
+    await Promise.all(stores.map(async store => {
+      const { plan, expiresAt } = await storePlan(store);
+      store.plan = { planId: plan, expiresAt, isActive: true };
+    }));
     res.json(stores.map(sanitizeStorePaymentSettings));
   } catch (error) {
     res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
@@ -226,6 +231,9 @@ const updateStore = async (req, res) => {
       }
 
       if (customDomain !== undefined && customDomain !== store.customDomain) {
+        if (customDomain && !(await storePlan(store)).plan.hasCustomDomain) {
+          return res.status(403).json({ code: 'PLAN_DOMAIN', message: 'Your plan does not include custom domains.' });
+        }
         if (customDomain !== '') {
           const domainExists = await Store.findOne({ customDomain });
           if (domainExists) return res.status(400).json({ message: 'Custom domain already taken' });
@@ -297,6 +305,8 @@ const getStoreBySlug = async (req, res) => {
       .select('-paymentSettings -telegramGroupId')
       .populate('plan.planId');
     if (store) {
+      const { plan, expiresAt } = await storePlan(store);
+      store.plan = { planId: plan, expiresAt, isActive: true };
       res.json(store);
     } else {
       res.status(404).json({ message: 'Store not found' });
@@ -328,8 +338,8 @@ const getStoreCustomers = async (req, res) => {
 // @access  Public
 const getStoreSlugByDomain = async (req, res) => {
   try {
-    const store = await Store.findOne({ customDomain: req.params.domain }).select('slug');
-    if (store) {
+    const store = await Store.findOne({ customDomain: req.params.domain }).select('slug plan');
+    if (store && (await storePlan(store)).plan.hasCustomDomain) {
       res.json({ slug: store.slug });
     } else {
       res.status(404).json({ message: 'Store domain not found' });

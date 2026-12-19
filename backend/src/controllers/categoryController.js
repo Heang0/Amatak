@@ -1,3 +1,4 @@
+import { storePlan } from '../services/storePlan.js';
 import Category from '../models/Category.js';
 import Store from '../models/Store.js';
 import Product from '../models/Product.js';
@@ -53,7 +54,7 @@ export const createCategory = async (req, res) => {
       return res.status(400).json({ message: 'Category with this name already exists' });
     }
 
-    const maxCategories = store.plan?.planId?.maxCategories;
+    const maxCategories = (await storePlan(store)).plan.maxCategories;
     if (Number.isFinite(maxCategories)) {
       const currentCategoryCount = await Category.countDocuments({ storeId: store._id });
       if (currentCategoryCount >= maxCategories) {

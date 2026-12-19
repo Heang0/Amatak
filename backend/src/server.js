@@ -1,3 +1,4 @@
+import { schedulePurchaseAlerts } from './services/purchaseAlerts.js';
 import 'dotenv/config';
 import { monitorSecurity } from './middleware/securityAlerts.js';
 import dotenv from 'dotenv';
@@ -134,5 +135,8 @@ const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
   warmGoogleCertificates();
+  if (process.env.TELEGRAM_BOT_TOKEN) {
+    setInterval(() => schedulePurchaseAlerts(null), 60000).unref();
+  }
   console.log(`Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
 });

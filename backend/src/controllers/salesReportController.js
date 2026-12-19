@@ -1,3 +1,4 @@
+import { storePlan } from '../services/storePlan.js';
 import Store from '../models/Store.js';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
@@ -23,8 +24,12 @@ export async function getSalesReport(req, res) {
   const currency = req.query.currency || 'USD';
   if (!['USD', 'KHR'].includes(currency)) return res.status(400).json({ message: 'Invalid currency' });
   try {
-    const store = await Store.findOne({ ownerId: req.user._id }).select('name branding.logoUrl').lean();
+    const store = await Store.findOne({ ownerId: req.user._id }).select('name branding.logoUrl plan').lean();
     if (!store) return res.status(404).json({ message: 'Store not found' });
+    if (!(await storePlan(store)).plan.hasAnalytics) {
+      return res.status(403).json({ code: 'PLAN_ANALYTICS', message: 'Advanced analytics requires a plan upgrade.' });
+    }
+    delete store.plan;
     const { start, previous, end, dates } = reportPeriod(days);
     const current = { $match: { createdAt: { $gte: start } } };
     const [result] = await Order.aggregate([

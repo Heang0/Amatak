@@ -1,5 +1,6 @@
 'use client';
 
+import { planBenefits } from '@/lib/planBenefits';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
@@ -12,6 +13,7 @@ interface Plan {
   name: string;
   nameKm?: string;
   price: number;
+  durationDays: number;
   maxCategories?: number;
   maxProducts?: number;
   maxOrders?: number;
@@ -214,38 +216,7 @@ export default function UpgradePlan() {
     return new Date(currentStorePlan.expiresAt) < new Date();
   };
 
-  const getPresetBenefits = (plan: any) => {
-    const benefits = [isKm ? 'ចូលប្រើមុខងារមូលដ្ឋានទាំងអស់' : 'Access to all basic features'];
-    if (!plan) return benefits;
-    
-    const categoryLimits: Record<string, number> = { Free: 5, Pro: 20, Premium: 99 };
-    const maxCategories = plan.maxCategories ?? categoryLimits[plan.name];
-    if (Number.isFinite(maxCategories)) {
-      benefits.push(isKm ? `ប្រភេទទំនិញរហូតដល់ ${maxCategories}` : `Up to ${maxCategories} Categories`);
-    }
 
-    if (plan.price === 0 || plan.name === 'Free') {
-      benefits.push(isKm ? 'ទំនិញរហូតដល់ ២០' : 'Up to 20 Products');
-    } else {
-      if (Number.isFinite(plan.maxProducts)) {
-        benefits.push(isKm ? `ទំនិញរហូតដល់ ${plan.maxProducts}` : `Up to ${plan.maxProducts} Products`);
-      }
-    }
-    if (Number.isFinite(plan.maxOrders)) {
-      benefits.push(isKm ? `ការបញ្ជាទិញរហូតដល់ ${plan.maxOrders}/ខែ` : `Up to ${plan.maxOrders} Orders/month`);
-    }
-    
-    if (plan.hasAnalytics) {
-      benefits.push(isKm ? 'របាយការណ៍វិភាគកម្រិតខ្ពស់' : 'Advanced Analytics');
-    }
-    if (plan.hasPrioritySupport) {
-      benefits.push(isKm ? 'ការគាំទ្រអាទិភាព ២៤/៧' : '24/7 Priority Support');
-    }
-    if (plan.price > 0) {
-      benefits.push(isKm ? 'អតិថិជនអាចទូទាត់តាម KHQR' : 'Accept Customer KHQR Payments');
-    }
-    return benefits;
-  };
 
   return (
     <div className="space-y-6">
@@ -366,7 +337,7 @@ export default function UpgradePlan() {
                   )}
                 </div>
                 <ul className="mt-6 space-y-4 flex-1 text-gray-600 dark:text-gray-300">
-                  {getPresetBenefits(plan).map((benefit, idx) => (
+                  {planBenefits(plan, isKm).map((benefit, idx) => (
                     <li key={idx} className="flex items-center text-sm font-medium">
                       <span className="text-green-500 dark:text-green-400 mr-3 font-bold">✓</span>
                       {benefit}
@@ -375,7 +346,7 @@ export default function UpgradePlan() {
                 </ul>
                 {(() => {
                   const isFreePlanButHasPaid = plan.price === 0 && currentStorePlan?.planId?.price > 0 && !isExpired();
-                  const isDisabled = startingCheckout || (currentPlanId === plan._id && !isExpired()) || isFreePlanButHasPaid;
+                  const isDisabled = startingCheckout || (currentPlanId === plan._id && plan.price === 0) || isFreePlanButHasPaid;
 
                   return (
                     <button
@@ -388,7 +359,7 @@ export default function UpgradePlan() {
                       }`}
                     >
                       {currentPlanId === plan._id 
-                        ? (isExpired() ? (isKm ? 'បន្តគម្រោង' : 'Renew Plan') : (isKm ? 'បានដំណើរការ' : 'Active')) 
+                        ? (plan.price > 0 ? (isKm ? 'បន្តគម្រោង' : 'Renew Plan') : (isKm ? 'បានដំណើរការ' : 'Active'))
                         : (isFreePlanButHasPaid 
                           ? (isKm ? 'បានរួមបញ្ចូល' : 'Included') 
                           : (plan.price === 0 ? (isKm ? 'ដំណើរការគម្រោងមិនគិតថ្លៃ' : 'Activate Free Plan') : t('upgrade_button')))}

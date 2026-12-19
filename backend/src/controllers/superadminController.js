@@ -1,3 +1,4 @@
+import { storePlan, activePaidPlan } from '../services/storePlan.js';
 import Store from '../models/Store.js';
 import Order from '../models/Order.js'; 
 import User from '../models/User.js';
@@ -20,12 +21,9 @@ export const getDashboardStats = async (req, res) => {
   try {
     const totalStores = await Store.countDocuments();
     
-    // Active subscriptions are stores with plan.isActive = true
-    const activeSubscriptions = await Store.countDocuments({ 'plan.isActive': true });
-
-    // Mock monthly revenue for now, or calculate based on active subscriptions if plans are populated.
-    // Let's populate the plan to calculate revenue
-    const storesWithPlans = await Store.find({ 'plan.isActive': true }).populate('plan.planId');
+    const storesWithPlans = (await Store.find({ 'plan.isActive': true }).populate('plan.planId'))
+      .filter(store => activePaidPlan(store.plan, store.plan?.planId));
+    const activeSubscriptions = storesWithPlans.length;
     const monthlyRevenue = storesWithPlans.reduce((acc, store) => {
       return acc + (store.plan?.planId?.price || 0);
     }, 0);
@@ -69,6 +67,9 @@ export const updateStoreDomain = async (req, res) => {
     if (!store) return res.status(404).json({ message: 'Store not found' });
     
     if (customDomain !== undefined && customDomain !== store.customDomain) {
+      if (customDomain && !(await storePlan(store)).plan.hasCustomDomain) {
+        return res.status(403).json({ code: 'PLAN_DOMAIN', message: 'Your plan does not include custom domains.' });
+      }
       const vercelToken = process.env.VERCEL_API_TOKEN;
       const vercelProjectId = process.env.VERCEL_PROJECT_ID;
       const vercelTeamId = process.env.VERCEL_TEAM_ID; // Optional, only if project is inside a Vercel Team

@@ -47,7 +47,8 @@ export default function SuperadminLoginPage() {
       }
 
       setUser(data);
-      router.push('/superadmin');
+      const id = new URLSearchParams(window.location.search).get('paymentStore');
+      router.push(id && /^[a-f0-9]{24}$/i.test(id) ? '/superadmin/stores?paymentStore=' + id : '/superadmin');
       
     } catch (err: any) {
       setError(err.message);

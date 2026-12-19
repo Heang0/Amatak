@@ -1,3 +1,4 @@
+import { storePlan } from '../services/storePlan.js';
 import StoreCategory from '../models/Category.js';
 import Product from '../models/Product.js';
 import Store from '../models/Store.js';
@@ -175,7 +176,7 @@ const createProduct = async (req, res) => {
     }
 
     // Check plan limits
-    const maxProducts = store.plan?.planId?.maxProducts || 0;
+    const maxProducts = (await storePlan(store)).plan.maxProducts;
     const currentProductCount = await Product.countDocuments({ storeId });
     if (currentProductCount >= maxProducts) {
       return res.status(400).json({ message: `Product limit reached. Your plan allows up to ${maxProducts} products.` });

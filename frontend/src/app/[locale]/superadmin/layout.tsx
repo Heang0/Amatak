@@ -28,7 +28,8 @@ export default function SuperadminLayout({
  useEffect(() => {
   if (isHydrated && !isLoginPage) {
    if (!user || user.role !== 'superadmin') {
-    router.push('/superadmin/login');
+    const id = new URLSearchParams(window.location.search).get('paymentStore');
+    router.push(id && /^[a-f0-9]{24}$/i.test(id) ? '/superadmin/login?paymentStore=' + id : '/superadmin/login');
    }
   }
  }, [user, router, isHydrated, isLoginPage]);

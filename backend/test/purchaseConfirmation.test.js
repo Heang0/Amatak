@@ -13,6 +13,7 @@ test('only a matching subscription receipt activates the plan and duplicate call
   const receipt = { id: 'receipt', reference_id: 'sub', amount: '29.99', currency: 'USD' };
   t.mock.method(SubscriptionPlan, 'findById', async () => ({ _id: 'pro', durationDays: 30 }));
   t.mock.method(SubscriptionPayment.db, 'transaction', async fn => fn({}));
+  const notifyPurchase = t.mock.fn();
   let claimed = false;
   t.mock.method(SubscriptionPayment, 'findOneAndUpdate', async (query, changes) => {
     assert.equal(query.status.$ne, 'PAID');
@@ -21,14 +22,18 @@ test('only a matching subscription receipt activates the plan and duplicate call
     claimed = true;
     return payment;
   });
+  const end = new Date(Date.now() + 3 * 86400000);
+  t.mock.method(Store, 'lockPlan', async () => ({ planId: 'pro', isActive: true, expiresAt: end.toISOString() }));
   const apply = t.mock.method(Store, 'updateOne', async () => ({ matchedCount: 1 }));
   for (const bad of [{ id: 'other' }, { reference_id: 'other' }, { amount: 1 }, { currency: 'KHR' }]) {
     assert.equal(await confirmSubscription(payment, { ...receipt, ...bad }), false);
   }
   assert.equal(apply.mock.callCount(), 0);
-  assert.equal(await confirmSubscription(payment, receipt), true);
-  assert.equal(await confirmSubscription(payment, receipt), true);
+  assert.equal(await confirmSubscription(payment, receipt, notifyPurchase), true);
+  assert.equal(await confirmSubscription(payment, receipt, notifyPurchase), true);
   assert.equal(apply.mock.callCount(), 1);
+  assert.deepEqual(notifyPurchase.mock.calls.map(c=>c.arguments), [[payment._id]]);
+  assert.equal(apply.mock.calls[0].arguments[1].$set.plan.expiresAt.getTime(), end.getTime() + 30 * 86400000);
 });
 
 test('admin purchase alerts filter out unpaid and cancelled transactions before limiting results', async t => {

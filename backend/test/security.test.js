@@ -100,6 +100,8 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   const {getStores,updateStore,getStoreCustomers,updatePaymentSettings}=await import('../src/controllers/storeController.js');
   const {deleteProduct,updateProduct}=await import('../src/controllers/productController.js');
   const {updateOrderStatus}=await import('../src/controllers/orderController.js');
+  const {default:SubscriptionPlan}=await import('../src/models/SubscriptionPlan.js');
+  const freePlan = await SubscriptionPlan.create({ name:'Free', nameKm:'Free', price:0, durationDays:30, maxProducts:20, maxCategories:5, maxOrders:50 });
   const listing=response();
   await getStores({user:merchant},listing);
   assert.deepEqual(listing.data.map(s=>s._id),[second.id]);
@@ -114,8 +116,95 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   const notify=t.mock.fn();
   await Promise.all([1,2].map(()=>confirmPaidOrder(order,undefined,notify)));
   assert.equal(notify.mock.callCount(),1);
-  assert.equal((await Product.findById(product.id)).stock,18);
+  const { getStoreAnalytics } = await import('../src/controllers/analyticsController.js');
+  const { getSalesReport } = await import('../src/controllers/salesReportController.js');
+  const { getStoreSlugByDomain } = await import('../src/controllers/storeController.js');
+  const dashboard = response();
+  await getStoreAnalytics({ user: owner, query: { days: '90' } }, dashboard);
+  assert.equal(dashboard.data.usage?.name, 'Free');
+  assert.equal(dashboard.data.chartData.length, 7);
+  assert.deepEqual(dashboard.data.usage.transactions, { used: 1, limit: 50 });
+  assert.deepEqual(dashboard.data.usage.products, { used: 1, limit: 20 });
+  const blocked = response();
+  await getSalesReport({ user: owner, query: {} }, blocked);
+  assert.equal(blocked.data.code, 'PLAN_ANALYTICS');
+  await SubscriptionPlan.updateOne({ _id: freePlan._id }, { $set: { hasAnalytics: true } });
+  const freeReport = response();
+  await getSalesReport({ user: owner, query: {} }, freeReport);
+  assert.ok(freeReport.data.daily, 'Unassigned stores inherit Free report access');
+  const domain = 'example.invalid';
+  const denied = response();
+  await updateStore({ user: owner, params: { id: store.id }, body: { customDomain: domain } }, denied);
+  assert.equal(denied.data.code, 'PLAN_DOMAIN');
+  const premium = await SubscriptionPlan.create({ name:'Premium', nameKm:'Premium', price:29.99,
+    durationDays:30, maxProducts:999, maxCategories:99, maxOrders:999, hasAnalytics:true, hasCustomDomain:true });
+  const active = { planId: premium.id, expiresAt: new Date(Date.now()+86400000).toISOString(), isActive:true };
+  await Store.updateOne({ _id: store.id }, { $set:{ plan:active, customDomain:domain } });
+  const unlocked = response();
+  await getSalesReport({ user: owner, query: {} }, unlocked);
+  assert.ok(unlocked.data.daily, JSON.stringify(unlocked.data));
+  const resolved = response();
+  await getStoreSlugByDomain({ params: { domain } }, resolved);
+  assert.equal(resolved.data.slug, 'first');
+  await Store.updateOne({ _id:store.id }, { $set:{ plan:{ ...active, expiresAt:'2025-01-01T00:00:00Z' } } });
+  const expired = response();
+  await getStoreSlugByDomain({ params:{ domain } }, expired);
+  assert.equal(expired.code, 404);
+  const afterExpiry = response();
+  await getStoreAnalytics({ user:owner, query:{} }, afterExpiry);
+  assert.equal(afterExpiry.data.usage.name,'Free');
+  assert.equal(afterExpiry.data.usage.expired,true);
+  assert.equal(afterExpiry.data.usage.products.used,1);
+
   assert.equal((await client.query('SELECT * FROM private.payment_events')).rows.length,2);
+  const { purchaseChat, pairPurchaseChat, deliverPurchaseAlerts } = await import('../src/services/purchaseAlerts.js');
+  const query = async (parts,...values) => (await client.query(
+    parts.reduce((sql,part,index)=>sql+'$'+index+part),values
+  )).rows;
+  const admin = await User.create({name:'Platform admin',role:'superadmin'});
+  const chat = { ...response(), set() {} };
+  const oldToken = process.env.TELEGRAM_BOT_TOKEN;
+  process.env.TELEGRAM_BOT_TOKEN='fake';
+  try {
+    await purchaseChat({user:admin,method:'POST',body:{action:'connect'}},chat,query);
+  } finally { process.env.TELEGRAM_BOT_TOKEN=oldToken; }
+  const key = chat.data.url.split('alerts_')[1];
+  const bot = { sendMessage:t.mock.fn(async()=>{}) };
+  const msg = {chat:{type:'private',id:123456},from:{id:123456}};
+  await pairPurchaseChat(key,{ ...msg, chat:{type:'group',id:-123} },bot,query);
+  assert.equal(bot.sendMessage.mock.callCount(),0);
+  await pairPurchaseChat(key,msg,bot,query);
+  await pairPurchaseChat(key,msg,bot,query);
+  assert.equal(bot.sendMessage.mock.callCount(),1);
+  const code = bot.sendMessage.mock.calls[0].arguments[1].match(/\d{6}/)[0];
+  await purchaseChat({user:admin,method:'POST',body:{code:'000000'}},chat,query);
+  assert.equal(chat.code,400);
+  await purchaseChat({user:admin,method:'POST',body:{code}},chat,query);
+  assert.equal(chat.data.ending,'3456');
+  const send = t.mock.fn(async()=>{});
+  await client.query("insert into subscription_payments(id,store_id,plan_id,amount,currency,billing_cycle,md5_hash,status) values ('bill',$1,$2,29.99,'USD','monthly','test','PENDING')",[store.id,premium.id]);
+  await deliverPurchaseAlerts('bill',query,send);
+  assert.equal(send.mock.callCount(),0);
+  await client.exec("update subscription_payments set status='PAID',paid_at=now() where id='bill'");
+  await deliverPurchaseAlerts('bill',query,send);
+  await deliverPurchaseAlerts(null,query,send);
+  assert.equal(send.mock.callCount(),1);
+  const [destination, text, opts] = send.mock.calls[0].arguments;
+  assert.equal(destination,'123456');
+  assert.match(text,/29.99 USD/);
+  assert.equal(new URL(opts.reply_markup.inline_keyboard.at(-1)[0].url).searchParams.get('paymentStore'),store.id);
+  await client.exec("update private.purchase_alerts set sent_at=null,retry_at=now()");
+  await deliverPurchaseAlerts(null,query,async()=>{ throw new Error('offline'); });
+  await deliverPurchaseAlerts(null,query,send);
+  assert.equal(send.mock.callCount(),1);
+  await client.exec("update private.purchase_alerts set retry_at=now()");
+  await deliverPurchaseAlerts(null,query,send);
+  assert.equal(send.mock.callCount(),2);
+  await purchaseChat({user:admin,method:'DELETE'},chat,query);
+  await deliverPurchaseAlerts(null,query,send);
+  assert.equal(send.mock.callCount(),2);
+  assert.equal((await Product.findById(product.id)).stock,18);
+  assert.equal((await client.query('SELECT * FROM private.payment_events')).rows.length,4);
 });
 
 test('uploads require matching image data and are resized',async()=>{

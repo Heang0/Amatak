@@ -1,6 +1,6 @@
 'use client';
 
-import { StoreLogo, useMerchantBrand } from '@/components/dashboard/StoreLogo';
+import { PlanUsage } from '@/components/dashboard/PlanUsage';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { Package, ShoppingCart, DollarSign, TrendingUp, Users, ArrowUpRight, ChevronRight, ShieldAlert } from 'lucide-react';
@@ -11,7 +11,6 @@ import { getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 
 export default function AdminDashboard() {
   const router = useRouter();
-  const brand = useMerchantBrand();
   const user = useAuthStore((state) => state.user);
   const t = useTranslations('AdminDashboard');
   const locale = useLocale();
@@ -62,13 +61,12 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <StoreLogo src={brand?.logo} name={brand?.name} size={56} />
-        <div className="min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
             {isKm ? 'ផ្ទាំងគ្រប់គ្រងទូទៅ' : 'Dashboard'}
           </h1>
-          <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
             {t('welcome_back', { name: user?.name || (isKm ? 'អ្នកគ្រប់គ្រង' : 'Merchant') })}
           </p>
         </div>
@@ -103,6 +101,8 @@ export default function AdminDashboard() {
               </Link>
             </div>
           )}
+
+          {analytics.usage && <PlanUsage usage={analytics.usage} km={isKm} />}
 
           {/* Metric KPI Cards (Modern Clean Style with Pastel Accents) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

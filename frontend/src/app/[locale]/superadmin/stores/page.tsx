@@ -1,5 +1,6 @@
 'use client';
 
+import { PurchaseAlerts } from '@/components/dashboard/PurchaseAlerts';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useBaseDomain, storeUrl as buildStoreUrl } from '@/lib/hooks/useBaseDomain';
@@ -44,8 +45,29 @@ export default function StoresManagement() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    fetchStores();
-  }, []);
+    if (user?.token) fetchStores();
+  }, [user?.token]);
+
+  function openPayment(store: StoreItem) {
+    setPaymentStore(store);
+    setPaymentLinkInput(store.paymentSettings?.cutluyPaymentLink || '');
+    setCutluyKeyInput('');
+    setClearCutluyKey(false);
+    setCopiedLink(false);
+    setIsPaymentModalOpen(true);
+  }
+
+  useEffect(() => {
+    if (loading || !stores.length) return;
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get('paymentStore');
+    if (!id) return;
+    const store = stores.find(item => item._id === id);
+    url.searchParams.delete('paymentStore');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    if (store) openPayment(store);
+    else alert('Store no longer available.');
+  }, [loading, stores]);
 
   const fetchStores = async () => {
     try {
@@ -152,6 +174,8 @@ export default function StoresManagement() {
         </span>
       </div>
 
+      <PurchaseAlerts token={user?.token} />
+
       {loading ? (
         <div className="p-16 flex flex-col items-center justify-center gap-3 bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none ">
           <div className="w-8 h-8 border-3 border-red-500/20 border-t-[#E84C3D] rounded-none animate-spin" />
@@ -247,14 +271,7 @@ export default function StoresManagement() {
                       <td className="py-4 pr-6 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-2">
                           <button
-                            onClick={() => {
-                              setPaymentStore(store);
-                              setPaymentLinkInput(store.paymentSettings?.cutluyPaymentLink || '');
-                              setCutluyKeyInput('');
-                              setClearCutluyKey(false);
-                              setCopiedLink(false);
-                              setIsPaymentModalOpen(true);
-                            }}
+                            onClick={() => openPayment(store)}
                             className="px-3 py-1.5 rounded-none text-xs font-bold bg-blue-50 dark:bg-blue-950/30 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-blue-600 dark:text-blue-400 transition-colors"
                           >
                             CutLuy

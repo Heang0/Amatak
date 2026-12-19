@@ -1,3 +1,4 @@
+import { storePlan } from '../services/storePlan.js';
 import SubscriptionPayment from '../models/SubscriptionPayment.js';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
@@ -79,17 +80,15 @@ export const getNotifications = async (req, res) => {
       });
 
       // 4. Check subscription expiry
-      if (store.plan?.expiresAt) {
-        const expiresAt = new Date(store.plan.expiresAt);
-        const now = new Date();
-        const diffDays = Math.ceil((expiresAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-
-        if (diffDays <= 0) {
+      const status = store.plan?.expiresAt ? await storePlan(store) : null;
+      if (status?.expired || status?.expiresAt) {
+        const diffDays = status.daysLeft;
+        if (status.expired) {
           notifications.push({
             id: `plan_expired_${store._id}`,
             type: 'plan',
             title: 'Subscription Expired',
-            message: 'Your store subscription has expired. Renew now to prevent interruption.',
+            message: 'Your paid plan expired. Free limits now apply. Your existing data is preserved.',
             time: store.plan.expiresAt,
             link: '/admin/upgrade',
           });

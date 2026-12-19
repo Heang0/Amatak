@@ -33,7 +33,29 @@ const updatePlan = async (req, res) => {
     const plan = await SubscriptionPlan.findById(req.params.id);
 
     if (plan) {
-      Object.assign(plan, req.body);
+      const changes = {};
+      for (const key of ['maxCategories', 'maxProducts', 'maxOrders', 'durationDays']) {
+        if (!(key in req.body)) continue;
+        const value = req.body[key];
+        if (!Number.isInteger(value) || value < (key === 'durationDays' ? 1 : 0) || value > 2147483647) {
+          return res.status(400).json({ message: 'Invalid value for ' + key });
+        }
+        changes[key] = value;
+      }
+      if ('price' in req.body) {
+        const price = req.body.price;
+        if (!Number.isFinite(price) || Number(price.toFixed(2)) !== price ||
+            (plan.name === 'Free' ? price !== 0 : price <= 0)) {
+          return res.status(400).json({ message: 'Use a positive USD price with up to two decimals. Free must remain $0.' });
+        }
+        changes.price = price;
+      }
+      for (const key of ['hasAnalytics', 'hasCustomDomain', 'hasPrioritySupport']) {
+        if (!(key in req.body)) continue;
+        if (typeof req.body[key] !== 'boolean') return res.status(400).json({ message: 'Invalid feature setting' });
+        changes[key] = req.body[key];
+      }
+      Object.assign(plan, changes);
       const updatedPlan = await plan.save();
       res.json(updatedPlan);
     } else {

@@ -181,7 +181,7 @@ export default function UpgradePlan() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message);
 
-      if (!data.paymentId || !data.paymentUrl) throw new Error('Missing CutLuy checkout URL');
+      if (!data.paymentId || !data.paymentUrl) throw new Error('Missing checkout URL');
       const checkout = { paymentId: data.paymentId, userId: user?._id, timestamp: Date.now() };
       sessionStorage.setItem('pendingUpgradeQR', JSON.stringify(checkout));
       setPending(checkout);
@@ -190,7 +190,7 @@ export default function UpgradePlan() {
     } catch (err) {
       if (paymentWindow && !paymentWindow.closed) paymentWindow.close();
       console.error(err);
-      alert('Unable to open CutLuy checkout. Please try again.');
+      alert(isKm ? 'មិនអាចបើកទំព័រទូទាត់បានទេ។ សូមសាកល្បងម្ដងទៀត។' : 'Unable to open the payment page. Please try again.');
     } finally {
       setStartingCheckout(false);
     }
@@ -394,13 +394,13 @@ export default function UpgradePlan() {
               {/* Logo Box */}
               <div className="w-[80px] h-[51px] rounded-none flex items-center justify-center shrink-0 overflow-hidden">
                 <img 
-                  src="/logo/aba-khqr.png"
-                  alt="ABA KHQR"
+                  src="/logo/khqr.png"
+                  alt="KHQR"
                   className="w-full h-full object-contain"
                   onError={(e) => {
                     // Fallback if image not found
                     e.currentTarget.style.display = 'none';
-                    e.currentTarget.parentElement!.innerHTML = '<span class="text-[#E1232E] font-bold text-xs">ABA KHQR</span>';
+                    e.currentTarget.parentElement!.innerHTML = '<span class="text-[#E1232E] font-bold text-xs">KHQR</span>';
                   }}
                 />
               </div>

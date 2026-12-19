@@ -127,52 +127,52 @@ const updatePaymentSettings = async (req, res) => {
       let normalizedKhpayMerchantId = existingPaymentSettings.khpayMerchantId;
       if (cutluyPaymentLink !== undefined) {
         if (typeof cutluyPaymentLink !== 'string') {
-          return res.status(400).json({ message: 'CutLuy payment link must be a URL.' });
+          return res.status(400).json({ message: 'Payment link must be a URL.' });
         }
         normalizedCutluyPaymentLink = cutluyPaymentLink.trim();
         if (normalizedCutluyPaymentLink.length > 2048) {
-          return res.status(400).json({ message: 'CutLuy payment link must be 2048 characters or fewer.' });
+          return res.status(400).json({ message: 'Payment link must be 2048 characters or fewer.' });
         }
         if (normalizedCutluyPaymentLink) {
           try {
             const paymentLink = new URL(normalizedCutluyPaymentLink);
             if (paymentLink.protocol !== 'https:' || paymentLink.username || paymentLink.password) {
-              return res.status(400).json({ message: 'CutLuy payment link must be a valid HTTPS URL.' });
+              return res.status(400).json({ message: 'Payment link must be a valid HTTPS URL.' });
             }
           } catch {
-            return res.status(400).json({ message: 'CutLuy payment link must be a valid HTTPS URL.' });
+            return res.status(400).json({ message: 'Payment link must be a valid HTTPS URL.' });
           }
         }
       }
       if (khpayPaywayLink !== undefined) {
         if (typeof khpayPaywayLink !== 'string') {
-          return res.status(400).json({ message: 'ABA PayWay merchant link must be a URL.' });
+          return res.status(400).json({ message: 'Merchant payment link must be a URL.' });
         }
         normalizedKhpayPaywayLink = khpayPaywayLink.trim();
         if (normalizedKhpayPaywayLink.length > 2048) {
-          return res.status(400).json({ message: 'ABA PayWay merchant link must be 2048 characters or fewer.' });
+          return res.status(400).json({ message: 'Merchant payment link must be 2048 characters or fewer.' });
         }
         if (normalizedKhpayPaywayLink) {
           try {
             const paywayLink = new URL(normalizedKhpayPaywayLink);
             if (paywayLink.protocol !== 'https:' || paywayLink.username || paywayLink.password) {
-              return res.status(400).json({ message: 'ABA PayWay merchant link must be a valid HTTPS URL.' });
+              return res.status(400).json({ message: 'Merchant payment link must be a valid HTTPS URL.' });
             }
           } catch {
-            return res.status(400).json({ message: 'ABA PayWay merchant link must be a valid HTTPS URL.' });
+            return res.status(400).json({ message: 'Merchant payment link must be a valid HTTPS URL.' });
           }
         }
       }
       if (khpayMerchantId !== undefined) {
         if (typeof khpayMerchantId !== 'string') {
-          return res.status(400).json({ message: 'KHPay Merchant ID must be a string.' });
+          return res.status(400).json({ message: 'Merchant ID must be a string.' });
         }
         normalizedKhpayMerchantId = khpayMerchantId.trim();
         if (normalizedKhpayMerchantId.length > 128) {
-          return res.status(400).json({ message: 'KHPay Merchant ID must be 128 characters or fewer.' });
+          return res.status(400).json({ message: 'Merchant ID must be 128 characters or fewer.' });
         }
         if (normalizedKhpayMerchantId && !/^[a-zA-Z0-9_-]+$/.test(normalizedKhpayMerchantId)) {
-          return res.status(400).json({ message: 'KHPay Merchant ID format is invalid (e.g. mch_3cb927431d7d1b62).' });
+          return res.status(400).json({ message: 'Merchant ID format is invalid (e.g. mch_3cb927431d7d1b62).' });
         }
       }
 
@@ -180,14 +180,14 @@ const updatePaymentSettings = async (req, res) => {
         normalizedCutluyApiKey = '';
       } else if (cutluyApiKey !== undefined && cutluyApiKey !== '') {
         if (typeof cutluyApiKey !== 'string') {
-          return res.status(400).json({ message: 'CutLuy API key must be a string.' });
+          return res.status(400).json({ message: 'Payment API key must be a string.' });
         }
         normalizedCutluyApiKey = cutluyApiKey.trim();
         if (normalizedCutluyApiKey.length > 256) {
-          return res.status(400).json({ message: 'CutLuy API key must be 256 characters or fewer.' });
+          return res.status(400).json({ message: 'Payment API key must be 256 characters or fewer.' });
         }
         if (!/^ck_[a-zA-Z0-9_-]+$/.test(normalizedCutluyApiKey)) {
-          return res.status(400).json({ message: 'CutLuy API key must start with ck_ (e.g. ck_live_...).' });
+          return res.status(400).json({ message: 'Payment API key must start with ck_ (e.g. ck_live_...).' });
         }
       }
 

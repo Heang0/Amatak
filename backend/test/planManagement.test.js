@@ -55,7 +55,7 @@ test('purchase alerts link to contact and setup without transmitting bank creden
   const url = new URL(payload[1].reply_markup.inline_keyboard[0][0].url);
   assert.equal(url.hostname,'t.me');
   assert.equal(url.pathname,'/test_owner');
-  assert.match(url.searchParams.get('text'),/ABA PayWay/);
+  assert.match(url.searchParams.get('text'),/bank payment link/);
   assert.doesNotMatch(purchaseMessage({...row,connected:true})[0],/Ask the admin/);
   assert.equal(purchaseMessage({...row,username:'https://example.com'})[1].reply_markup.inline_keyboard.length,1);
 });

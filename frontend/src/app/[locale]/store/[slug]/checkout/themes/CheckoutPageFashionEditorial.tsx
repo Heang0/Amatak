@@ -85,8 +85,8 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
     grandTotal: isKm ? 'តម្លៃសរុបទាំងអស់' : 'GRAND TOTAL',
     onlinePaymentsUnavailable: isKm ? 'មិនអាចទូទាត់តាមអនឡាញបានទេ' : 'Online Payments Unavailable',
     freePlanMessage: isKm
-      ? 'ហាងនេះកំពុងប្រើគម្រោងឥតគិតថ្លៃ ហើយមិនអាចទទួលការទូទាត់តាម KHPay បានទេ។'
-      : 'This store is on a Free Plan and cannot accept KHPay payments.',
+      ? 'ហាងនេះកំពុងប្រើគម្រោងឥតគិតថ្លៃ ហើយមិនអាចទទួលការទូទាត់តាមអនឡាញ បានទេ។'
+      : 'This store is on a Free Plan and cannot accept online payments.',
     processing: isKm ? 'កំពុងដំណើរការ...' : 'PROCESSING...',
     cancelPaymentError: isKm ? 'មិនអាចបោះបង់ការទូទាត់បានទេ។ សូមព្យាយាមម្តងទៀត។' : 'Could not cancel this payment. Please try again.',
     checkoutBtn: isKm ? 'បញ្ជាទិញ' : 'PLACE ORDER',
@@ -227,9 +227,9 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
 
     if (!storeId || items.length === 0) return;
 
-    const paymentWindow = openPaymentPreparationWindow(params.locale);
+    const paymentWindow = openPaymentPreparationWindow(params.locale, 'store');
     if (!paymentWindow) {
-      alert(isKm ? 'សូមអនុញ្ញាតការបើកបង្អួចថ្មី ដើម្បីបន្តការទូទាត់។' : 'Please allow pop-ups so CutLuy can open in a new tab.');
+      alert(isKm ? 'សូមអនុញ្ញាតការបើកបង្អួចថ្មី ដើម្បីបន្តការទូទាត់។' : 'Please allow pop-ups so the payment page can open in a new tab.');
       return;
     }
     paymentWindow.opener = null;
@@ -800,7 +800,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
                   {paymentMethod === 'KHQR' && <div className="w-2.5 h-2.5 bg-black" />}
                 </div>
                 <div className="w-[96px] h-[63px] bg-white border-[3px] border-black flex items-center justify-center">
-                  <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="w-[80px] h-[51px] object-contain" />
+                  <img src="/logo/khqr.png" alt="KHQR" className="w-[80px] h-[51px] object-contain" />
                 </div>
                 <div>
                   <h4 className="font-black text-lg uppercase">ABA KHQR</h4>
@@ -999,7 +999,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
                   <h4 className="font-medium text-sm uppercase tracking-widest text-[#333] dark:text-[#E5E5E5]">ABA KHQR</h4>
                   <p className="text-xs text-[#888] mt-1">{text.bakongPayment}</p>
                 </div>
-                <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="w-[80px] h-[51px] object-contain shrink-0" />
+                <img src="/logo/khqr.png" alt="KHQR" className="w-[80px] h-[51px] object-contain shrink-0" />
               </label>
             </div>
 
@@ -1185,7 +1185,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
                   {paymentMethod === 'KHQR' && <div className="w-2.5 h-2.5 bg-gray-900 dark:bg-white rounded-full" />}
                 </div>
                 <div className="w-[88px] h-[59px] bg-white rounded-xl flex items-center justify-center shadow-sm">
-                  <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="w-[80px] h-[51px] object-contain" />
+                  <img src="/logo/khqr.png" alt="KHQR" className="w-[80px] h-[51px] object-contain" />
                 </div>
                 <div>
                   <h4 className="font-bold text-gray-900 dark:text-white text-sm">ABA KHQR</h4>
@@ -1385,7 +1385,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
                 {paymentMethod === 'KHQR' && <div className="w-1.5 h-1.5 bg-white dark:bg-black" />}
               </div>
               <div className="w-[90px] h-[57px] bg-white flex items-center justify-center shrink-0">
-                <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="w-[80px] h-[51px] object-contain" />
+                <img src="/logo/khqr.png" alt="KHQR" className="w-[80px] h-[51px] object-contain" />
               </div>
               <div>
                 <h4 className="font-bold text-gray-900 dark:text-white text-xs uppercase tracking-wider">ABA KHQR</h4>

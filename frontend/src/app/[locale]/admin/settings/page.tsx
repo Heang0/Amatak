@@ -784,7 +784,7 @@ export default function AdminSettings() {
     <div>
      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
       <label htmlFor="cutluy-payment-link" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-       {isKm ? 'តំណទូទាត់ធនាគារ (ABA PayWay Link)' : 'Bank / ABA PayWay Link'}
+       {isKm ? 'តំណទូទាត់ ABA PayWay' : 'ABA PayWay payment link'}
       </label>
       {storeData.paymentSettings?.hasCutluyApiKey ? (
        <span className="px-2.5 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
@@ -802,7 +802,7 @@ export default function AdminSettings() {
       value={storeData.paymentSettings?.cutluyPaymentLink || ''}
       onChange={(e) => setStoreData({ ...storeData, paymentSettings: { ...storeData.paymentSettings, cutluyPaymentLink: e.target.value } })}
       className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-      placeholder="https://link.payway.com.kh/ABAPAY..."
+      placeholder="https://link.payway.com.kh/…"
       maxLength={2048}
       disabled={isFreePlan}
      />
@@ -825,7 +825,7 @@ export default function AdminSettings() {
      <option value="KHR">{t('khr_label')}</option>
      </select>
      <p className="mt-2 text-xs text-gray-600 dark:text-gray-400">
-      {isKm ? 'CutLuy គាំទ្រការទូទាត់ KHQR ជាប្រាក់ដុល្លារ (USD)។' : 'CutLuy processes KHQR checkout payments in USD.'}
+      {isKm ? 'អតិថិជនអាចបង់ប្រាក់តាម ABA ឬស្កេន KHQR។ ការទូទាត់ប្រើប្រាក់ដុល្លារអាមេរិក (USD)។' : 'Customers can pay with ABA or scan KHQR. Payments are processed in USD.'}
      </p>
     </div>
     </div>

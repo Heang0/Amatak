@@ -479,7 +479,7 @@ export default function POSPage() {
      <QRCodeSVG value={qrData.qrString} size={240} level="H" className="mx-auto mb-4" />
      {qrData.deepLink && (
       <a href={qrData.deepLink} className="block w-full bg-[#E84C3D] px-4 py-3 mb-4 font-bold text-white">
-       {locale === 'km' ? 'បើកកម្មវិធី ABA Mobile' : 'Open ABA Mobile'}
+       {locale === 'km' ? 'បើកកម្មវិធីធនាគារ' : 'Open bank app'}
       </a>
      )}
     </>
@@ -490,7 +490,7 @@ export default function POSPage() {
      rel="noopener noreferrer"
      className="block w-full bg-[#E84C3D] px-4 py-3 mb-4 font-bold text-white"
     >
-     {locale === 'km' ? 'បើកការទូទាត់ KHPay' : 'Open KHPay Checkout'}
+     {locale === 'km' ? 'បើកទំព័រទូទាត់' : 'Open checkout'}
     </a>
    ) : null}
    <p className="text-xl font-bold text-[#E84C3D] mb-4">${qrData.totalAmount.toFixed(2)}</p>

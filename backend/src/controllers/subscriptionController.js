@@ -50,7 +50,7 @@ const generateSubscriptionQR = async (req, res) => {
     );
 
     if (!paymentData.id || !paymentData.checkout_url) {
-      return res.status(502).json({ message: 'CutLuy checkout unavailable' });
+      return res.status(502).json({ message: 'Checkout is temporarily unavailable.' });
     }
     payment.md5Hash = paymentData.id;
     await payment.save();
@@ -76,7 +76,7 @@ const verifySubscriptionPayment = async (req, res) => {
     const receipt = await checkCutLuyPaymentStatus(payment.md5Hash);
     if (['paid', 'approved'].includes(receipt.status)) {
       if (!await confirmSubscription(payment, receipt)) {
-        return res.status(409).json({ message: 'CutLuy receipt mismatch' });
+        return res.status(409).json({ message: 'The payment receipt does not match this subscription.' });
       }
       return res.json({ status: 'PAID' });
     }

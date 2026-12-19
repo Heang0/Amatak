@@ -561,7 +561,7 @@ export default function ProfilePageNeoBrutalism({ params }: { params: { slug: st
                     <p className="font-semibold text-gray-900 dark:text-white font-mono text-right break-all max-w-[60%]">{selectedOrder._id.substring(0, 10).toUpperCase()}</p>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <p className="text-sm text-gray-500 flex items-center gap-1.5 shrink-0"><Link2 size={14} />{params.locale === 'km' ? 'លេខសម្គាល់ប្រតិបត្តិការ ABA/Bakong' : 'Bakong Transaction ID'}</p>
+                    <p className="text-sm text-gray-500 flex items-center gap-1.5 shrink-0"><Link2 size={14} />{params.locale === 'km' ? 'លេខសម្គាល់ប្រតិបត្តិការ' : 'Transaction ID'}</p>
                     <p className="font-semibold text-gray-900 dark:text-white font-mono text-right break-all max-w-[60%]">{selectedOrder.bakongMd5 ? selectedOrder.bakongMd5.substring(0, 10).toUpperCase() : 'N/A'}</p>
                   </div>
                   <div className="flex items-center justify-between gap-4">

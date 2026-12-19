@@ -31,7 +31,6 @@ export default function BakongKHQRModal({
   amount,
   currency,
   merchantName = 'Amatak Merchant',
-  paymentProvider,
   isPaid,
   isFailed = false,
   locale = 'en',
@@ -72,9 +71,7 @@ export default function BakongKHQRModal({
     expired: isKm ? 'បានផុតកំណត់' : 'Expired',
     awaitingPayment: isKm ? 'កំពុងរង់ចាំការទូទាត់...' : 'Awaiting payment...',
     securePayment: isKm ? 'ការទូទាត់មានសុវត្ថិភាព' : 'Secure Payment',
-    openHostedCheckout: paymentProvider
-      ? (isKm ? `បន្តទៅការទូទាត់ ${paymentProvider}` : `Continue to ${paymentProvider} Checkout`)
-      : (isKm ? 'បន្តទៅការទូទាត់ KHQR' : 'Continue to KHQR Checkout'),
+    openHostedCheckout: isKm ? 'បង់ប្រាក់តាម ABA ឬស្កេន KHQR' : 'Pay with ABA or scan KHQR',
     openAbaMobile: isKm ? 'បើកទំព័រទូទាត់ / ធនាគារ' : 'Open Payment Page / Bank App',
     hostedCheckoutHelp: isKm ? 'ទំព័រទូទាត់ដែលមានសុវត្ថិភាពនឹងបើកនៅផ្ទាំងថ្មី។' : 'Secure hosted checkout opens in a new tab.',
     paymentUnavailable: isKm ? 'មិនអាចបង្ហាញកូដ QR បានទេ។ សូមព្យាយាមម្តងទៀត។' : 'Payment QR is unavailable. Please try again.',
@@ -286,15 +283,6 @@ export default function BakongKHQRModal({
             </div>
           )}
         </div>
-
-        {/* Powered by tag */}
-        <p className="text-white/30 text-xs mt-4 font-medium" style={numFont}>
-          {paymentProvider
-            ? `Powered by ${paymentProvider}`
-            : paymentUrl
-              ? 'Powered by KHPay'
-              : 'Powered by Bakong KHQR · NBC Cambodia'}
-        </p>
       </div>
     </div>,
     document.getElementById('store-dialogs') || document.getElementById('app-root') || document.body

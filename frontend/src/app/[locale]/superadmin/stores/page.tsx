@@ -191,7 +191,7 @@ export default function StoresManagement() {
                   <th className="py-4 px-4">Owner</th>
                   <th className="py-4 px-4">Domain</th>
                   <th className="py-4 px-4">Plan</th>
-                  <th className="py-4 px-4">CutLuy</th>
+                  <th className="py-4 px-4">Payments</th>
                   <th className="py-4 px-4">Expiry</th>
                   <th className="py-4 px-4">Status</th>
                   <th className="py-4 pr-6 text-right">Actions</th>
@@ -274,7 +274,7 @@ export default function StoresManagement() {
                             onClick={() => openPayment(store)}
                             className="px-3 py-1.5 rounded-none text-xs font-bold bg-blue-50 dark:bg-blue-950/30 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-blue-600 dark:text-blue-400 transition-colors"
                           >
-                            CutLuy
+                            Payment setup
                           </button>
                           <button
                             onClick={() => {
@@ -307,13 +307,13 @@ export default function StoresManagement() {
         </div>
       )}
 
-      {/* CutLuy Store Setup Modal */}
+      {/* Store payment setup */}
       {isPaymentModalOpen && paymentStore && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <div className="w-full max-w-md bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex justify-between items-center pb-2 border-b border-gray-100 dark:border-white/[0.06]">
               <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <KeyRound size={18} className="text-[#E84C3D]" /> Connect CutLuy Store
+                <KeyRound size={18} className="text-[#E84C3D]" /> Set up store payments
               </h3>
               <button onClick={() => setIsPaymentModalOpen(false)} className="p-1 rounded-none text-gray-400 hover:text-gray-700 dark:hover:text-white">
                 <X size={18} />
@@ -326,7 +326,7 @@ export default function StoresManagement() {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider">Merchant Bank / PayWay Link</label>
+                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider">ABA PayWay payment link</label>
                 {paymentLinkInput && (
                   <button
                     type="button"
@@ -343,19 +343,19 @@ export default function StoresManagement() {
               </div>
               <input
                 type="url"
-                placeholder="https://link.payway.com.kh/ABAPAY..."
+                placeholder="https://link.payway.com.kh/…"
                 value={paymentLinkInput}
                 onChange={(e) => setPaymentLinkInput(e.target.value)}
                 className="w-full px-4 py-3 border border-gray-200 dark:border-white/10 rounded-none bg-gray-50 dark:bg-[#171B26] text-gray-900 dark:text-white text-sm font-medium focus:outline-none focus:border-[#E84C3D]"
               />
               <p className="text-[11px] text-gray-400">
-                1. Create a store in your CutLuy Dashboard with this link. 2. Paste its <code className="font-mono">ck_live_...</code> key below.
+                Use this link to register the store with the payment provider. Then paste the store’s <code className="font-mono">ck_live_...</code> key below.
               </p>
             </div>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider">CutLuy API Key (ck_live_...)</label>
+                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider">Payment API key (ck_live_...)</label>
                 {paymentStore.paymentSettings?.hasCutluyApiKey && !clearCutluyKey && (
                   <span className="text-[11px] font-mono text-emerald-500 font-bold">
                     {paymentStore.paymentSettings.cutluyApiKeyPreview}

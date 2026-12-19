@@ -91,12 +91,12 @@
     "cat_supplements": "Supplements",
     "cat_general": "General Retail",
     "cat_other": "Other",
-    "payment_settings": "Payment Settings (KHPay)",
-    "khpay_payway_link": "ABA PayWay Merchant Link",
-    "eg_khpay_payway_link": "https://link.payway.com.kh/...",
-    "khpay_payway_link_help": "Paste this store's ABA PayWay merchant link. It must first be added and connected under Merchants in your KHPay account.",
+    "payment_settings": "Payment Settings",
+    "khpay_payway_link": "ABA PayWay link",
+    "eg_khpay_payway_link": "https://…",
+    "khpay_payway_link_help": "Paste this store's ABA PayWay link.",
     "currency": "Currency",
-    "currency_desc": "Choose the currency to charge through KHPay.",
+    "currency_desc": "Choose the currency for payments.",
     "usd_label": "USD (US Dollar)",
     "khr_label": "KHR (Khmer Riel)",
     "store_branding": "Store Branding",
@@ -121,7 +121,7 @@
     "eg_50": "e.g. 50",
     "save_changes": "Save Changes",
     "upgrade_required": "Upgrade Required",
-    "upgrade_desc": "KHPay payments are only available on Pro and Premium plans. Please upgrade to unlock."
+    "upgrade_desc": "Online payments are only available on Pro and Premium plans. Please upgrade to unlock."
   },
   "AdminCategories": {
     "title": "Product Categories",

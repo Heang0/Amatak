@@ -347,7 +347,7 @@ export default function StoreSetup() {
               </div>
 
               <p className="text-xs text-gray-500 dark:text-gray-400">
-                {isKm ? 'អ្នកអាចកំណត់តំណ ABA PayWay របស់ KHPay នៅក្នុង Store Settings បន្ទាប់ពីដំឡើងគម្រោងដែលមានសិទ្ធិ។' : 'You can configure the KHPay ABA PayWay merchant link in Store Settings after upgrading to an eligible plan.'}
+                {isKm ? 'អ្នកអាចកំណត់តំណ ABA PayWay នៅក្នុង Store Settings បន្ទាប់ពីដំឡើងគម្រោងដែលមានសិទ្ធិ។' : 'You can configure your ABA PayWay link in Store Settings after upgrading to an eligible plan.'}
               </p>
             </div>
           )}

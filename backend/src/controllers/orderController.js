@@ -47,7 +47,7 @@ const createOrderAndGenerateQR = async (req, res) => {
 
     const cutluyApiKey = storeCutluyKey || process.env.CUTLUY_API_KEY;
     if (!isInstantCash && !cutluyApiKey) {
-      return res.status(400).json({ message: 'Store has not configured CutLuy payments yet.' });
+      return res.status(400).json({ message: 'This store has not set up online payments yet.' });
     }
     
     const customerId = req.user ? req.user._id : null;
@@ -298,7 +298,7 @@ const verifyOrderPayment = async (req, res) => {
           && Math.round(paidAmount * 100) === Math.round(order.totalAmount * 100);
         const currencyMatches = verificationResult.currency?.toUpperCase() === order.paymentCurrency;
         if (!amountMatches || !currencyMatches) {
-          return res.status(409).json({ status: 'PENDING', message: 'KHPay payment amount or currency does not match this order.' });
+          return res.status(409).json({ status: 'PENDING', message: 'Payment amount or currency does not match this order.' });
         }
       } else if (['expired', 'failed'].includes(verificationResult.status)) {
         if (!await failPendingPayment(order._id)) return res.json({ status: (await Order.findById(order._id)).paymentStatus });
@@ -316,7 +316,7 @@ const verifyOrderPayment = async (req, res) => {
           && Math.round(paidAmount * 100) === Math.round(order.totalAmount * 100);
         if (!amountMatches || verificationResult.currency?.toUpperCase() !== order.paymentCurrency ||
             String(verificationResult.id) !== order.bakongMd5 || String(verificationResult.reference_id) !== order._id) {
-          return res.status(409).json({ status: 'PENDING', message: 'CutLuy payment amount does not match this order.' });
+          return res.status(409).json({ status: 'PENDING', message: 'The payment amount does not match this order.' });
         }
       } else if (['expired', 'failed'].includes(verificationResult.status)) {
         if (!await failPendingPayment(order._id)) return res.json({ status: (await Order.findById(order._id)).paymentStatus });

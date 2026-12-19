@@ -1,4 +1,4 @@
-export default function PaymentRedirectPage({ params }: { params: { locale: string } }) {
+export default function PaymentRedirectPage({ params, searchParams }: { params: { locale: string }; searchParams: { source?: string } }) {
   const isKm = params.locale === 'km';
 
   return (
@@ -17,7 +17,9 @@ export default function PaymentRedirectPage({ params }: { params: { locale: stri
             {isKm ? 'កំពុងបើកទំព័រទូទាត់...' : 'Preparing your payment...'}
           </h1>
           <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-            {isKm ? 'សូមរង់ចាំ ខណៈពេលយើងភ្ជាប់ទៅ CutLuy។' : 'Please wait while we connect you to CutLuy.'}
+            {searchParams.source === 'store'
+              ? (isKm ? 'អ្នកអាចបង់ប្រាក់តាម ABA ឬស្កេន KHQR។' : 'You can pay with ABA or scan KHQR.')
+              : isKm ? 'សូមរង់ចាំ ខណៈពេលយើងបើកទំព័រទូទាត់។' : 'Please wait while we open the payment page.'}
           </p>
         </div>
       </section>

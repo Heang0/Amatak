@@ -52,7 +52,7 @@ export function purchaseMessage(row) {
   const username = clean(row.username).replace(/^@/, '');
   const contact = /^[a-zA-Z][a-zA-Z0-9_]{3,31}$/.test(username) ? username : null;
   const ownerId = /^[1-9]\d{0,18}$/.test(row.telegram_id) ? row.telegram_id : null;
-  const request = 'Hello! Your ' + clean(row.plan) + ' plan is active. Please send your public ABA PayWay payment link for ' + clean(row.store) + '. Please do not send passwords, OTPs or API keys.';
+  const request = 'Hello! Your ' + clean(row.plan) + ' plan is active. Please send your public bank payment link for ' + clean(row.store) + '. Please do not send passwords, OTPs or API keys.';
   const buttons = [];
   if (ownerId) buttons.push([{ text: 'Contact store admin', url: 'tg://user?id=' + ownerId }]);
   if (contact) buttons.push([{ text: 'Message @' + contact, url: 'https://t.me/' + contact + (row.has_link || row.connected ? '' : '?text=' + encodeURIComponent(request)) }]);
@@ -64,7 +64,7 @@ export function purchaseMessage(row) {
     'Admin: ' + clean(row.owner),
     row.phone && 'Phone: ' + clean(row.phone),
     row.email && 'Email: ' + clean(row.email),
-    row.connected ? 'Payment setup already connected.' : row.has_link ? 'ABA link submitted. Open payment setup to review it.' : 'Ask the admin for their public ABA PayWay link.',
+    row.connected ? 'Payment setup already connected.' : row.has_link ? 'Payment link submitted. Open payment setup to review it.' : 'Ask the admin for their public bank payment link.',
     'Reference: ' + row.payment_id,
   ].filter(Boolean).join('\n');
   return [message, { disable_web_page_preview: true, reply_markup: { inline_keyboard: buttons } }];

@@ -109,7 +109,7 @@ export default function LoginPage() {
             <div>
               <input className="w-full border bg-transparent p-3" name="otp" inputMode="numeric"
                 autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value)}
-                placeholder={isKm ? '????????????????? (??????????)' : 'Authenticator code (if enabled)'} />
+                placeholder={isKm ? 'លេខកូដបញ្ជាក់ (ប្រសិនបើបានបើក)' : 'Authenticator code (if enabled)'} />
               <button
                 type="submit"
                 disabled={loading}

@@ -428,7 +428,7 @@ export default function AdminSettings() {
 
    <div>
     <label className="block text-sm mb-3">
-      {isKm ? '???????????????????????' : 'Current password (for password changes)'}
+      {isKm ? 'ពាក្យសម្ងាត់បច្ចុប្បន្ន (សម្រាប់ការផ្លាស់ប្តូរពាក្យសម្ងាត់)' : 'Current password (for password changes)'}
       <input type="password" autoComplete="current-password" required={!!profileData.password}
         className="block w-full mt-2 p-3 border bg-transparent" value={profileData.currentPassword}
         onChange={e=>setProfileData({...profileData,currentPassword:e.target.value})} />

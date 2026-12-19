@@ -44,7 +44,7 @@ export async function issueSession(req,res,user) {
   const expires = new Date(Date.now()+ttl);
   if (persistent) {
     const inserted = await sql`insert into private.amatak_sessions
-      (sid,user_id,refresh_hash,expires_at,otp_step) values (${sid},${id},${hash},${expires},${step})
+      (sid,user_id,refresh_hash,expires_at,otp_step) values (${sid},${id},${hash},${expires.toISOString()}::timestamptz,${step})
       on conflict do nothing returning sid`;
     if (!inserted.length) return res.status(401).json({message:'Wait for a new authenticator code'});
   } else {
@@ -89,7 +89,8 @@ export async function rotateSession(req,res) {
     const hash = digest(raw);
     if (persistent) {
       [session] = await sql`update private.amatak_sessions set refresh_hash=${digest(next)},
-        revoked_at=${logout ? new Date() : null} where refresh_hash=${hash} and revoked_at is null
+        revoked_at=${logout ? new Date().toISOString() : null}::timestamptz
+        where refresh_hash=${hash} and revoked_at is null
         and expires_at>now() returning sid,user_id as id,expires_at as expires`;
     } else {
       for (const [sid,row] of cache) if (row.hash === hash && !row.revoked && row.expires > new Date()) {

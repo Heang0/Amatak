@@ -45,6 +45,7 @@ interface Store {
  contact?: {
  phone?: string;
  address?: string;
+ telegramUsername?: string;
  };
 }
 
@@ -592,6 +593,18 @@ export default function AdminSettings() {
      className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
      placeholder={t('eg_phone')}
      />
+    </div>
+
+    <div>
+     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('telegram_username')}</label>
+     <input
+     type="text"
+     value={storeData.contact?.telegramUsername || ''}
+     onChange={(e) => setStoreData({ ...storeData, contact: { ...storeData.contact, telegramUsername: e.target.value } })}
+     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
+     placeholder={t('eg_telegram_username')}
+     />
+     <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('telegram_username_help')}</p>
     </div>
 
     <div>

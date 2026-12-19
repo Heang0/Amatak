@@ -94,6 +94,7 @@ const storeSchema = new mongoose.Schema(
     contact: {
       phone: { type: String },
       address: { type: String },
+      telegramUsername: { type: String, trim: true, maxlength: 64 },
     },
     deliverySettings: {
       standardDeliveryFee: { type: Number, default: 0 },

@@ -8,6 +8,7 @@ import ProductDetailTech from './themes/product-detail/ProductDetailTech';
 import ProductDetailSoftRounded from './themes/product-detail/ProductDetailSoftRounded';
 import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 import { getDiscountedPrice } from '@/lib/productPricing';
+import AskAdminButton from './AskAdminButton';
 
 interface ProductDetailClientProps {
   product: any;
@@ -30,19 +31,33 @@ export default function ProductDetailClient(props: ProductDetailClientProps) {
     : props.product;
   const detailProps = { ...props, product };
 
+  let detail;
   switch (themeStyle) {
     case 'soft-rounded':
-      return <ProductDetailSoftRounded {...detailProps} />;
+      detail = <ProductDetailSoftRounded {...detailProps} />;
+      break;
     case 'neo-brutalism':
-      return <ProductDetailNeoBrutalism {...detailProps} />;
+      detail = <ProductDetailNeoBrutalism {...detailProps} />;
+      break;
     case 'skincare-clean':
-      return <ProductDetailSkincare {...detailProps} />;
+      detail = <ProductDetailSkincare {...detailProps} />;
+      break;
     case 'default':
-      return <ProductDetailDefault {...detailProps} />;
+      detail = <ProductDetailDefault {...detailProps} />;
+      break;
     case 'tech-minimal':
-      return <ProductDetailTech {...detailProps} />;
+      detail = <ProductDetailTech {...detailProps} />;
+      break;
     case 'fashion-editorial':
     default:
-      return <ProductDetailFashion {...detailProps} />;
+      detail = <ProductDetailFashion {...detailProps} />;
+      break;
   }
+
+  return (
+    <>
+      {detail}
+      <AskAdminButton product={product} store={props.store} locale={props.locale} />
+    </>
+  );
 }

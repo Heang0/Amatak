@@ -37,22 +37,6 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
     setLocalPendingHref(null);
   }, [pathname]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      items.forEach((item) => {
-        if (item.href && item.href !== pathname) {
-          try {
-            router.prefetch(item.href);
-          } catch {
-            // silent
-          }
-        }
-      });
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [items, pathname, router]);
-
-
   const handleLogout = () => {
     const isSuperadmin = user?.role === 'superadmin';
     logout();
@@ -115,7 +99,8 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
                 <Link
                   key={item.href}
                   href={item.href}
-                  prefetch={true}
+                  prefetch={false}
+                  onFocus={() => router.prefetch(item.href)}
                   onMouseEnter={() => {
                     try { router.prefetch(item.href); } catch {}
                   }}
@@ -159,7 +144,8 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
                   <Link
                     key={item.href}
                     href={item.href}
-                    prefetch={true}
+                    prefetch={false}
+                    onFocus={() => router.prefetch(item.href)}
                     onMouseEnter={() => {
                       try { router.prefetch(item.href); } catch {}
                     }}

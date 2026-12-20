@@ -43,11 +43,11 @@ export default function ProductCardSoftRounded({
     setMounted(true);
   }, []);
 
-  if (!product || !product._id) return null;
-
   const addFavorite = useFavoritesStore((state) => state.addFavorite);
   const removeFavorite = useFavoritesStore((state) => state.removeFavorite);
-  const isLocalFavorite = useFavoritesStore((state) => state.isFavorite(product._id));
+  const isLocalFavorite = useFavoritesStore((state) => Boolean(product?._id && state.isFavorite(product._id)));
+
+  if (!product?._id) return null;
 
   const isFavorite =
     user?.favorites?.some((f) => (typeof f === 'string' ? f === product._id : f?._id === product._id)) ||
@@ -229,7 +229,7 @@ export default function ProductCardSoftRounded({
       </Link>
 
       {/* Clean Left-Aligned Title & Price Below Card */}
-      <Link href={productHref} className="px-0.5 space-y-0.5">
+      <Link prefetch={false} href={productHref} className="px-0.5 space-y-0.5">
         <h3 className="text-sm font-semibold text-gray-900 dark:text-white line-clamp-1">
           {productTitle}
         </h3>

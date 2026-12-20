@@ -1,7 +1,7 @@
 'use client';
 
 import { planBenefits } from '@/lib/planBenefits';
-import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
+import { Check } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useTranslations, useLocale } from 'next-intl';
@@ -216,217 +216,105 @@ export default function UpgradePlan() {
     return new Date(currentStorePlan.expiresAt) < new Date();
   };
 
-
+  const current = plans.find(plan => plan._id === currentPlanId) || currentStorePlan?.planId;
+  const expired = isExpired();
+  const name = (plan: Plan) => (isKm && plan?.nameKm) || plan?.name || 'Free';
+  const annual = billingCycle === 'annually';
+  const muted = 'text-gray-500 dark:text-gray-400';
+  const panel = 'rounded-2xl border border-gray-200 bg-white dark:border-white/10 dark:bg-[#13161F]';
 
   return (
-    <div className="space-y-6">
-      {paid && (
-        <p role="status" className="border border-emerald-300 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
-          {isKm ? 'ការទូទាត់បានជោគជ័យ។ គម្រោងរបស់អ្នកបានដំណើរការ។' : 'Payment successful. Your subscription is active.'}
+    <div className="space-y-5 text-gray-900 dark:text-white">
+      <header>
+        <h2 className="text-xl font-bold">{t('title')}</h2>
+        <p className={muted + ' mt-1 text-sm leading-6'}>
+          {isKm ? 'ជ្រើសរើសគម្រោងដែលសមស្របសម្រាប់ហាងរបស់អ្នក។' : 'Compare limits and choose a plan for your store.'}
         </p>
-      )}
-      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-2">
-        <div>
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white">{t('title')}</h2>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Manage your subscription plan</p>
+      </header>
+      {paid && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
+        {isKm ? 'ការទូទាត់បានជោគជ័យ។ គម្រោងរបស់អ្នកបានដំណើរការ។' : 'Payment successful. Your subscription is active.'}
+      </p>}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 text-sm leading-6">
+          {storeData && <>
+            <div className="flex flex-wrap items-center gap-2">
+              <strong className="break-all">{storeData.name}</strong>
+              <span className={muted}>· {name(current)}</span>
+              <span className={expired ? 'text-rose-600' : 'text-emerald-700 dark:text-emerald-400'}>
+                {expired ? (isKm ? 'ផុតកំណត់' : 'Expired') : (isKm ? 'កំពុងប្រើ' : 'Active')}
+              </span>
+            </div>
+            {currentStorePlan?.expiresAt && <p className={muted + ' text-xs'}>
+              {expired ? (isKm ? 'បានផុតកំណត់នៅ ' : 'Expired on ') : (isKm ? 'ផុតកំណត់នៅ ' : 'Expires on ')}
+              {new Date(currentStorePlan.expiresAt).toLocaleDateString(isKm ? 'km-KH' : 'en-US', {dateStyle:'medium'})}
+            </p>}
+          </>}
         </div>
-        
-        {/* Toggle Switch */}
-        <div className="flex items-center bg-gray-100 dark:bg-[#1E1E1E] p-1 rounded-none shrink-0 border border-gray-200/50 dark:border-white/10">
-          <button 
-            onClick={() => setBillingCycle('monthly')}
-            className={`px-5 py-2 rounded-none text-sm font-bold transition-all ${
-              billingCycle === 'monthly' 
-                ? 'bg-white dark:bg-[#2C2C2C] text-gray-900 dark:text-white shadow-sm' 
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
-            }`}
-          >
-            {isKm ? 'ប្រចាំខែ' : 'Monthly'}
-          </button>
-          <button 
-            onClick={() => setBillingCycle('annually')}
-            className={`px-5 py-2 rounded-none text-sm font-bold transition-all flex items-center gap-2 ${
-              billingCycle === 'annually' 
-                ? 'bg-white dark:bg-[#2C2C2C] text-gray-900 dark:text-white shadow-sm' 
-                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
-            }`}
-          >
-            {isKm ? 'ប្រចាំឆ្នាំ' : 'Annually'}
-            <span className="bg-[#E84C3D]/10 dark:bg-[#E84C3D]/25 text-[#E84C3D] dark:text-[#ff6b5d] text-[10px] uppercase px-2 py-0.5 rounded-none font-bold tracking-wider">
-              Save 30%
-            </span>
-          </button>
+        <div className="grid w-full grid-cols-2 rounded-xl bg-gray-100 p-1 sm:w-auto dark:bg-white/10">
+          {(['monthly','annually'] as const).map(cycle => (
+            <button key={cycle} aria-pressed={billingCycle === cycle} onClick={() => setBillingCycle(cycle)}
+              className={'min-h-10 rounded-lg px-5 text-sm font-semibold ' + (billingCycle === cycle ? 'bg-white shadow-sm dark:bg-gray-700' : muted)}>
+              {cycle === 'monthly' ? (isKm ? 'ប្រចាំខែ' : 'Monthly') : (isKm ? 'ប្រចាំឆ្នាំ' : 'Yearly')}
+            </button>
+          ))}
         </div>
       </div>
-
-      {loading ? (
-        <p className="text-gray-500 dark:text-gray-400">{t('loading')}</p>
-      ) : (
-        <>
-          {/* Current Subscription Overview */}
-          {storeData && currentStorePlan && (
-            <div className="bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none p-6 sm:p-7 shadow-sm mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-              <div>
-                <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1.5">
-                  {isKm ? 'គម្រោងបច្ចុប្បន្នរបស់អ្នក' : 'Your Current Plan'}
-                </h3>
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
-                    {currentStorePlan?.planId?.name || 'Free'}
-                  </span>
-                  <span className={`px-3 py-1 rounded-none text-xs font-bold ${ isExpired() ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' }`}>
-                    {isExpired() ? (isKm ? 'ហួសកំណត់' : 'Expired') : (isKm ? 'សកម្ម' : 'Active')}
-                  </span>
+      {loading ? <p role="status">{t('loading')}</p> : !plans.length ? (
+        <p role="status" className={panel + ' p-5 text-sm'}>
+          {isKm ? 'មិនមានគម្រោងនៅពេលនេះទេ។' : 'No plans available right now.'}
+          <button className="ml-3 font-semibold underline" onClick={fetchData}>{isKm ? 'សាកល្បងម្ដងទៀត' : 'Retry'}</button>
+        </p>
+      ) : <>
+        <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))]">
+          {plans.map(plan => {
+            const selected = currentPlanId === plan._id;
+            const free = plan.price === 0;
+            const included = free && current?.price > 0 && !expired;
+            const amount = getDisplayPrice(plan);
+            const original = getOriginalPrice(plan);
+            const savings = original && original > amount ? Math.round((1 - amount / original) * 100) : 0;
+            return (
+              <article key={plan._id} className={panel + ' flex min-w-0 flex-col p-5 ' + (selected && !expired ? 'ring-1 ring-[#E84C3D]' : '')}>
+                <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
+                  <h3 className="break-words text-lg font-bold">{name(plan)}</h3>
+                  {selected && <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-300">
+                    {expired ? (isKm ? 'ផុតកំណត់' : 'Expired') : (isKm ? 'គម្រោងបច្ចុប្បន្ន' : 'Current plan')}
+                  </span>}
                 </div>
-                <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mt-2">
-                  {currentStorePlan?.expiresAt 
-                    ? `${isKm ? 'ផុតកំណត់: ' : 'Expires on: '} ${new Date(currentStorePlan.expiresAt).toLocaleDateString(isKm ? 'km-KH' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`
-                    : (isKm ? 'គម្រោងឥតគិតថ្លៃ (មិនមានថ្ងៃផុតកំណត់)' : 'Free Plan (Never expires)')}
-                </p>
-              </div>
-              
-              <div className="flex items-center gap-4 bg-gray-50 dark:bg-[#171B26] p-3.5 sm:p-4 rounded-none border border-gray-100 dark:border-white/[0.04] shadow-xs">
-                {storeData.branding?.logoUrl ? (
-                  <div className="w-14 h-14 rounded-none overflow-hidden bg-white dark:bg-gray-800 flex items-center justify-center shrink-0 ring-2 ring-gray-200 dark:ring-white/10 shadow-xs">
-                    <img src={getOptimizedImageUrl(storeData.branding.logoUrl, 150)} alt="Store Logo" className="w-full h-full object-cover rounded-none aspect-square" />
-                  </div>
-                ) : (
-                  <div className="w-14 h-14 bg-gradient-to-tr from-[#E84C3D] to-red-400 text-white rounded-none flex items-center justify-center font-extrabold text-xl shrink-0 shadow-md shadow-red-500/20 ring-2 ring-white/20">
-                    {storeData.name.charAt(0).toUpperCase()}
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <p className="font-bold text-gray-900 dark:text-white truncate max-w-[160px] text-sm">{storeData.name}</p>
-                  <p className="text-xs text-gray-400 truncate max-w-[160px]">{storeData.slug}</p>
+                <div className="mt-3 flex flex-wrap items-baseline gap-1.5">
+                  <strong className="text-3xl font-bold tabular-nums">${amount}</strong>
+                  <span className={muted + ' text-sm'}>/ {annual ? (isKm ? 'ឆ្នាំ' : 'year') : (isKm ? 'ខែ' : 'month')}</span>
                 </div>
-              </div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {plans.map((plan) => (
-              <div 
-                key={plan._id} 
-                className={`bg-white dark:bg-[#121212] p-8 rounded-none shadow-sm border flex flex-col transition-all relative ${ 
-                  currentPlanId === plan._id 
-                    ? (isExpired() ? 'border-orange-500 ring-2 ring-orange-500/20' : 'border-[#E84C3D] ring-2 ring-[#E84C3D]/20 shadow-md scale-[1.02]') 
-                    : 'border-gray-100 dark:border-white/10 hover:border-red-200 dark:hover:border-red-900/50 hover:scale-[1.01]' 
-                }`}
-              >
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center justify-between">
-                  {isKm && plan.nameKm ? plan.nameKm : plan.name}
-                  {currentPlanId === plan._id && (
-                    <span className={`text-xs px-2 py-1 rounded-none font-bold uppercase tracking-wider ${isExpired() ? 'bg-orange-100 text-orange-600 dark:bg-orange-950/30 dark:text-orange-400' : 'bg-[#E84C3D]/10 text-[#E84C3D] dark:bg-red-950/30 dark:text-red-400'}`}>
-                      {isKm ? (isExpired() ? 'ហួសកំណត់' : 'គម្រោងបច្ចុប្បន្ន') : (isExpired() ? 'Expired' : 'Current Plan')}
-                    </span>
-                  )}
-                </h3>
-                <div className="mt-4 flex flex-col">
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-4xl font-extrabold text-gray-900 dark:text-white">
-                      ${getDisplayPrice(plan)}
-                    </span>
-                    <span className="text-sm font-medium text-gray-500 dark:text-gray-400">
-                      /{billingCycle === 'annually' ? (isKm ? 'ឆ្នាំ' : 'yr') : (isKm ? 'ខែ' : 'mo')}
-                    </span>
-                  </div>
-                  {getOriginalPrice(plan) && (
-                    <div className="text-sm font-medium text-gray-400 dark:text-gray-500 line-through mt-1">
-                      ${getOriginalPrice(plan)}/{isKm ? 'ឆ្នាំ' : 'yr'}
-                    </div>
-                  )}
-                </div>
-                <ul className="mt-6 space-y-4 flex-1 text-gray-600 dark:text-gray-300">
-                  {planBenefits(plan, isKm).map((benefit, idx) => (
-                    <li key={idx} className="flex items-center text-sm font-medium">
-                      <span className="text-green-500 dark:text-green-400 mr-3 font-bold">✓</span>
-                      {benefit}
-                    </li>
+                {annual && <div className="mt-1 min-h-5 text-xs leading-5">
+                  {savings > 0 && <><s className={muted}>${original}</s>
+                    <span className="ml-2 font-semibold text-emerald-700 dark:text-emerald-400">{isKm ? 'សន្សំ' : 'Save'} {savings}%</span></>}
+                </div>}
+                <ul className="my-5 flex-1 space-y-2.5 border-t border-gray-100 pt-4 text-sm leading-6 text-gray-600 dark:border-white/10 dark:text-gray-300">
+                  {planBenefits(plan, isKm).map(benefit => (
+                    <li key={benefit} className="flex gap-2"><Check aria-hidden className="mt-1 shrink-0 text-emerald-600" size={16}/>{benefit}</li>
                   ))}
                 </ul>
-                {(() => {
-                  const isFreePlanButHasPaid = plan.price === 0 && currentStorePlan?.planId?.price > 0 && !isExpired();
-                  const isDisabled = startingCheckout || (currentPlanId === plan._id && plan.price === 0) || isFreePlanButHasPaid;
-
-                  return (
-                    <button
-                      onClick={() => handleUpgrade(plan._id)}
-                      disabled={isDisabled}
-                      className={`mt-8 block w-full font-bold py-3.5 px-4 rounded-none text-center text-sm transition-all shadow-sm ${
-                        isDisabled 
-                          ? 'bg-gray-100 dark:bg-white/[0.06] text-gray-400 dark:text-gray-500 cursor-not-allowed' 
-                          : 'bg-[#E84C3D] hover:bg-red-600 text-white shadow-md shadow-red-500/20 active:scale-[0.98]' 
-                      }`}
-                    >
-                      {currentPlanId === plan._id 
-                        ? (plan.price > 0 ? (isKm ? 'បន្តគម្រោង' : 'Renew Plan') : (isKm ? 'បានដំណើរការ' : 'Active'))
-                        : (isFreePlanButHasPaid 
-                          ? (isKm ? 'បានរួមបញ្ចូល' : 'Included') 
-                          : (plan.price === 0 ? (isKm ? 'ដំណើរការគម្រោងមិនគិតថ្លៃ' : 'Activate Free Plan') : t('upgrade_button')))}
-                    </button>
-                  );
-                })()}
-                
-                {/* Expiration Notice */}
-                {currentPlanId === plan._id && currentStorePlan?.expiresAt && (
-                  <div className={`mt-3 text-xs text-center font-medium ${isExpired() ? 'text-red-500 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'}`}>
-                    {isKm ? 'ផុតកំណត់: ' : 'Expires: '} 
-                    {new Date(currentStorePlan.expiresAt).toLocaleDateString(isKm ? 'km-KH' : 'en-US')}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-
-      {/* Payment Method Section */}
-      {!loading && (
-        <div className="mt-12 max-w-2xl mx-auto border-t border-gray-100 dark:border-white/10 pt-10">
-          <div className="mb-6">
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white">{isKm ? 'វិធីសាស្ត្រទូទាត់' : 'Payment Method'}</h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{isKm ? 'វិធីសាស្ត្រដែលត្រូវបានទទួលយក' : 'Accepted payment methods'}</p>
-          </div>
-
-          <div className="bg-white dark:bg-[#121212] border border-gray-100 dark:border-white/10 rounded-none p-4 md:p-5 shadow-sm transition-all cursor-pointer relative overflow-hidden flex items-center justify-between group hover:border-[#E84C3D]/30 hover:shadow-md">
-            
-            <div className="flex items-center gap-5">
-              {/* Logo Box */}
-              <div className="w-[80px] h-[51px] rounded-none flex items-center justify-center shrink-0 overflow-hidden">
-                <img 
-                  src="/logo/khqr.png"
-                  alt="KHQR"
-                  className="w-full h-full object-contain"
-                  onError={(e) => {
-                    // Fallback if image not found
-                    e.currentTarget.style.display = 'none';
-                    e.currentTarget.parentElement!.innerHTML = '<span class="text-[#E1232E] font-bold text-xs">KHQR</span>';
-                  }}
-                />
-              </div>
-
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-xs font-bold text-[#E1232E] uppercase tracking-wider bg-[#E1232E]/10 dark:bg-[#E1232E]/20 px-2 py-0.5 rounded-none ">KHQR</span>
-                </div>
-                <h4 className="text-base font-bold text-gray-900 dark:text-white uppercase">ABA KHQR</h4>
-                <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">{isKm ? 'ស្កេនដើម្បីទូទាត់តាមកម្មវិធីធនាគារណាមួយ' : 'Scan to pay with any banking app'}</p>
-              </div>
-            </div>
-
-            {/* Selected Indicator */}
-            <div className="w-6 h-6 rounded-none bg-[#E1232E] flex items-center justify-center shrink-0 shadow-sm mr-2">
-              <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            
-            {/* Subtle border effect on selected */}
-            <div className="absolute inset-0 border-2 border-[#E1232E] rounded-none pointer-events-none opacity-100"></div>
-          </div>
+                <button disabled={startingCheckout || (free && selected) || included} onClick={() => handleUpgrade(plan._id)}
+                  className={'min-h-11 w-full rounded-xl px-3 py-2 text-sm font-semibold disabled:cursor-default ' +
+                    (free ? 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300' : 'bg-[#cf392e] text-white hover:bg-[#b83228] disabled:opacity-60')}>
+                  {selected ? (free ? (isKm ? 'កំពុងប្រើ' : 'Active') : (isKm ? 'បន្តគម្រោង' : 'Renew plan'))
+                    : included ? (isKm ? 'បានរួមបញ្ចូល' : 'Included')
+                    : free ? (isKm ? 'ប្រើគម្រោងឥតគិតថ្លៃ' : 'Activate free plan') : t('upgrade_button')}
+                </button>
+              </article>
+            );
+          })}
         </div>
-      )}
-
+        <section className={panel + ' flex items-center gap-4 p-4 sm:px-5'}>
+          <img src="/logo/aba-khqr.png" width={56} height={56} alt="ABA KHQR" className="shrink-0 rounded-md"/>
+          <div>
+            <h3 className="text-sm font-bold">ABA KHQR</h3>
+            <p className={muted + ' mt-1 text-sm leading-6'}>
+              {isKm ? 'ស្កេន KHQR ជាមួយ ABA Mobile ឬកម្មវិធីធនាគារដែលគាំទ្រ KHQR។' : 'Scan the KHQR code with ABA Mobile or another KHQR-compatible banking app.'}
+            </p>
+          </div>
+        </section>
+      </>}
     </div>
   );
 }

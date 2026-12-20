@@ -1,3 +1,4 @@
+import { availableSlug, createWithSlug, slugBase, slugConflict } from '../services/storeSlug.js';
 import { storePlan } from '../services/storePlan.js';
 import { sealKey } from '../utils/merchantKeys.js';
 import { randomBytes } from 'node:crypto';
@@ -50,6 +51,17 @@ const getStores = async (req, res) => {
 
 import SubscriptionPlan from '../models/SubscriptionPlan.js';
 
+export async function checkStoreSlug(req, res) {
+  const base = slugBase(req.query.slug);
+  if (!base) return res.status(400).json({message: 'Enter a store URL'});
+  try {
+    const slug = await availableSlug(base);
+    res.set('Cache-Control', 'no-store').json({ slug, available: slug === base });
+  } catch {
+    res.status(503).json({message: 'Unable to check store URL'});
+  }
+}
+
 // @desc    Create a store (Store Admin setup)
 // @route   POST /api/stores
 // @access  Private
@@ -57,11 +69,8 @@ const createStore = async (req, res) => {
   const { name, slug, branding, category } = req.body;
 
   try {
-    const storeExists = await Store.findOne({ slug });
-
-    if (storeExists) {
-      return res.status(400).json({ message: 'Store slug already exists' });
-    }
+    if (typeof name !== 'string' || !name.trim()) return res.status(400).json({message: 'Enter a store name'});
+    const base = slugBase(slug) || slugBase(name) || 'shop';
 
     // Automatically assign the Free Plan if it exists
     const freePlan = await SubscriptionPlan.findOne({ price: 0 });
@@ -77,16 +86,15 @@ const createStore = async (req, res) => {
       };
     }
 
-    const store = new Store({
+    const createdStore = await createWithSlug(base, candidate => Store.create({
       name,
-      slug,
+      slug: candidate,
+      paymentSettings: { currency: req.body.currency === 'KHR' ? 'KHR' : 'USD' },
       category: category || 'General Retail',
       ownerId: req.user._id,
       branding,
       plan: planData,
-    });
-
-    const createdStore = await store.save();
+    }));
     res.status(201).json(createdStore);
   } catch (error) {
     res.status(400).json({ message: 'Request could not be completed', requestId: req.requestId });
@@ -225,9 +233,12 @@ const updateStore = async (req, res) => {
         return res.status(403).json({ message: 'Not authorized to update this store' });
       }
 
-      if (slug && slug !== store.slug) {
-        const slugExists = await Store.findOne({ slug });
-        if (slugExists) return res.status(400).json({ message: 'Store slug already exists' });
+      if (slug !== undefined && slug !== store.slug) {
+        if (!slug || slugBase(slug) !== slug) {
+          return res.status(400).json({message: 'Use lowercase letters, numbers and hyphens for the URL'});
+        }
+        const suggestion = await availableSlug(slug);
+        if (suggestion !== slug) return res.status(409).json({message: 'Store URL unavailable', suggestion});
       }
 
       if (customDomain !== undefined && customDomain !== store.customDomain) {
@@ -292,6 +303,7 @@ const updateStore = async (req, res) => {
       res.status(404).json({ message: 'Store not found' });
     }
   } catch (error) {
+    if (slugConflict(error)) return res.status(409).json({message: 'Store URL unavailable'});
     res.status(400).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };

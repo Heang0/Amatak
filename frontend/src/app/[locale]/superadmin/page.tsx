@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
-import { Store, CreditCard, DollarSign, Users, ArrowUpRight, TrendingUp, ShieldCheck } from 'lucide-react';
-import { Link } from '@/navigation';
+import { Store, CreditCard, DollarSign, TrendingUp, ShieldCheck } from 'lucide-react';
 
 export default function SuperadminDashboard() {
   const user = useAuthStore((state) => state.user);

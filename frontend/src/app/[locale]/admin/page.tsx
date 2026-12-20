@@ -6,8 +6,11 @@ import { useAuthStore } from '@/lib/store/useAuthStore';
 import { Package, ShoppingCart, DollarSign, TrendingUp, Users, ArrowUpRight, ChevronRight, ShieldAlert } from 'lucide-react';
 import { Link, useRouter } from '@/navigation';
 import { useTranslations, useLocale } from 'next-intl';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import dynamic from 'next/dynamic';
+import NearViewport from '@/components/ui/NearViewport';
 import { getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
+
+const RevenueChart = dynamic(() => import('@/components/dashboard/RevenueChart'), { ssr: false });
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -18,10 +21,8 @@ export default function AdminDashboard() {
   const [analytics, setAnalytics] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [needsStore, setNeedsStore] = useState(false);
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
     let cancelled = false;
     setNeedsStore(false);
     const cacheKey = user?._id ? `analytics:${user._id}` : 'analytics:default';
@@ -192,46 +193,9 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            <div className="h-[280px] w-full">
-              {mounted && (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={analytics.chartData || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#E84C3D" stopOpacity={0.25}/>
-                        <stop offset="95%" stopColor="#E84C3D" stopOpacity={0}/>
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(150, 150, 150, 0.1)" />
-                    <XAxis 
-                      dataKey="shortDate" 
-                      axisLine={false} 
-                      tickLine={false} 
-                      tick={{ fontSize: 12, fill: '#9CA3AF' }} 
-                      dy={10} 
-                    />
-                    <YAxis 
-                      axisLine={false} 
-                      tickLine={false} 
-                      tick={{ fontSize: 12, fill: '#9CA3AF' }}
-                      tickFormatter={(val: number) => `$${val}`}
-                    />
-                    <Tooltip 
-                      contentStyle={{ 
-                        borderRadius: '16px', 
-                        border: '1px solid rgba(255,255,255,0.1)', 
-                        backgroundColor: '#111622', 
-                        color: '#fff',
-                        boxShadow: '0 10px 25px -5px rgba(0,0,0,0.3)' 
-                      }}
-                      itemStyle={{ color: '#E84C3D', fontWeight: 'bold' }}
-                      formatter={(value: any) => [`$${(Number(value) || 0).toFixed(2)}`, 'Revenue']}
-                    />
-                    <Area type="monotone" dataKey="revenue" stroke="#E84C3D" strokeWidth={3} fillOpacity={1} fill="url(#colorRev)" />
-                  </AreaChart>
-                </ResponsiveContainer>
-              )}
-            </div>
+            <NearViewport className="h-[280px] w-full">
+              <RevenueChart data={analytics.chartData || []} />
+            </NearViewport>
           </div>
 
           {/* Recent Orders Section */}

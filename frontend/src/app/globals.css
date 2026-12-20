@@ -205,3 +205,10 @@ select:focus {
   }
 }
 
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes home-drawer-in { from { transform: translateX(100%); } }
+  @keyframes home-answer-in { from { opacity: 0; transform: translateY(-4px); } }
+  .home-drawer { animation: home-drawer-in .24s ease-out; }
+  .home-answer { animation: home-answer-in .18s ease-out; }
+}

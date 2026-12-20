@@ -464,7 +464,7 @@ export default function AdminCategories() {
                   <Trash2 size={28} />
                 </div>
                 <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">Delete Category</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">Are you sure you want to delete "{deleteModal.categoryName}"?</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">Are you sure you want to delete &quot;{deleteModal.categoryName}&quot;?</p>
                 <div className="flex gap-3">
                   <button onClick={() => setDeleteModal(prev => ({ ...prev, isOpen: false }))} className="flex-1 py-2.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-none font-bold text-sm hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">Cancel</button>
                   <button onClick={confirmDeleteCategory} className="flex-1 py-2.5 bg-[#E84C3D] hover:bg-red-600 text-white rounded-none font-bold text-sm flex justify-center items-center shadow-md shadow-red-500/20 transition-all">

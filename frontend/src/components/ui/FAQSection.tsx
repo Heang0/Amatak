@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { FadeIn } from './FadeIn';
 
 interface FAQItemProps {
@@ -15,6 +14,7 @@ function FAQItem({ question, answer, isOpen, onClick }: FAQItemProps) {
   return (
     <div className="border-b border-gray-100 dark:border-gray-800 last:border-0">
       <button
+        aria-expanded={isOpen}
         onClick={onClick}
         className="flex w-full items-center justify-between py-6 text-left transition-colors hover:text-[#E84C3D]"
       >
@@ -27,21 +27,15 @@ function FAQItem({ question, answer, isOpen, onClick }: FAQItemProps) {
           </svg>
         </span>
       </button>
-      <AnimatePresence>
         {isOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: 'easeInOut' }}
-            className="overflow-hidden"
+          <div
+            className="home-answer overflow-hidden"
           >
             <p className="pb-6 text-gray-600 dark:text-gray-400 leading-relaxed">
               {answer}
             </p>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
     </div>
   );
 }

@@ -1,12 +1,10 @@
 'use client';
 
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useTranslations, useLocale } from 'next-intl';
-import { Search, Filter, ChevronDown, Check, X, Phone, Mail, Send, 
-  Package, ShoppingBag, Truck, Calendar, Clock, MoreHorizontal,
-  ChevronLeft, ChevronRight, ExternalLink, Printer, CheckCircle2, MapPin, Settings, XCircle } from 'lucide-react';
+import { Search, ChevronDown, Check, X, Phone, Mail, Package, Truck, MoreHorizontal, ChevronLeft, ChevronRight, Printer, CheckCircle2, MapPin } from 'lucide-react';
 import { getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 import { ReceiptDocument, ReceiptPreviewModal, type ReceiptData } from '@/components/receipt/ReceiptDocument';
 
@@ -31,11 +29,16 @@ export default function OrderTracking() {
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
 
+  const ordersRequest = useRef<AbortController | null>(null);
   useEffect(() => {
     if (user?.token) fetchOrders(currentPage);
+    return () => ordersRequest.current?.abort();
   }, [user, currentPage]);
 
   const fetchOrders = async (page: number) => {
+    ordersRequest.current?.abort();
+    const request = new AbortController();
+    ordersRequest.current = request;
     const cacheKey = user?._id ? `orders:${user._id}:page:${page}` : '';
     const cached = cacheKey ? getCachedAdminData<any>(cacheKey) : null;
     if (cached) {
@@ -49,9 +52,11 @@ export default function OrderTracking() {
 
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/store?page=${page}&limit=12`, {
+        signal: request.signal,
         headers: { Authorization: `Bearer ${user?.token}` }
       });
       const data = await res.json();
+      if (request.signal.aborted) return;
       if (res.ok) {
         setOrders(data.orders || []);
         setTotalPages(data.totalPages || 1);
@@ -62,9 +67,9 @@ export default function OrderTracking() {
         }
       }
     } catch (err) {
-      console.error('Error fetching orders:', err);
+      if (!request.signal.aborted) console.error('Error fetching orders:', err);
     } finally {
-      setLoading(false);
+      if (!request.signal.aborted) setLoading(false);
     }
   };
 

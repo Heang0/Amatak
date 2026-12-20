@@ -131,9 +131,6 @@ export default function StoreCustomerAuthDefault({ primaryColor, themeStyle, isK
     isSoftRounded ? 'rounded-full' : 'rounded-none'
   }`;
 
-  const googleButtonClass = `w-full py-3.5 px-4 text-xs font-bold uppercase tracking-widest text-center transition-all flex items-center justify-center gap-3 bg-white dark:bg-black text-gray-900 dark:text-white border border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5 active:scale-[0.98] ${
-    isSoftRounded ? 'rounded-full' : 'rounded-none'
-  }`;
 
   if (success) {
     return (

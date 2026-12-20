@@ -24,12 +24,14 @@ interface Category {
 }
 
 export default function StoreTopNavSoftRounded({
+  categories,
   storeName,
   storeLogo,
   primaryColor,
   slug,
   locale,
 }: {
+  categories: Category[];
   storeName: string;
   storeLogo?: string;
   primaryColor: string;
@@ -43,8 +45,7 @@ export default function StoreTopNavSoftRounded({
   const [mounted, setMounted] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [logoUrl, setLogoUrl] = useState(storeLogo || '');
+  const logoUrl = storeLogo || '';
 
   const items = useCartStore((state) => state.items);
   const totalItems = items.reduce((acc, item) => acc + item.quantity, 0);
@@ -54,24 +55,7 @@ export default function StoreTopNavSoftRounded({
 
   useEffect(() => {
     setMounted(true);
-    const loadStoreMeta = async () => {
-      try {
-        const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${slug}`);
-        if (!storeRes.ok) return;
-        const store = await storeRes.json();
-        if (store.branding?.logoUrl) setLogoUrl(store.branding.logoUrl);
-
-        const catRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/categories/store/${store._id}`);
-        if (catRes.ok) {
-          const cats = await catRes.json();
-          setCategories(cats || []);
-        }
-      } catch {
-        // silent
-      }
-    };
-    loadStoreMeta();
-  }, [slug]);
+  }, []);
 
   const isPathRouting = isStorePath(pathname, slug);
   const basePath = isPathRouting ? `/${locale}${storePath(slug)}` : `/${locale}`;

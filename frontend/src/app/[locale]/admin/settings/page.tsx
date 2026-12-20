@@ -1,17 +1,17 @@
 'use client';
 
+import StoreUrlField from '@/components/dashboard/StoreUrlField';
+import TelegramIcon from '@/components/ui/TelegramIcon';
 import TelegramGroup from './TelegramGroup';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useBaseDomain, storeUrl as buildStoreUrl } from '@/lib/hooks/useBaseDomain';
 import { getMyStore } from '@/lib/cache/adminCache';
-import { User, Store as StoreIcon, Palette, CreditCard, Send, Copy, Check, Save, X } from 'lucide-react';
+import { User, Store as StoreIcon, Palette, CreditCard, Copy, Check, Save, X } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
-// @ts-ignore
-import TelegramLoginButton from 'react-telegram-login';
 
 interface Store {
  _id: string;
@@ -91,6 +91,7 @@ export default function AdminSettings() {
  }, [user]);
 
  // Store Form
+ const [draftSlug, setDraftSlug] = useState('');
  const [storeData, setStoreData] = useState<Store | null>(null);
  
  const [loading, setLoading] = useState(false);
@@ -101,31 +102,6 @@ export default function AdminSettings() {
  const [profileUploaded, setProfileUploaded] = useState(false);
  const [logoUploaded, setLogoUploaded] = useState(false);
 
- const handleTelegramResponse = async (response: any) => {
- try {
-  setLoading(true);
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/auth/telegram/link`, {
-  method: 'PUT',
-  headers: {
-   'Content-Type': 'application/json',
-   Authorization: `Bearer ${user?.token}`
-  },
-  body: JSON.stringify(response)
-  });
-  const data = await res.json();
-  if (res.ok) {
-  setSuccessMsg('Telegram Account Linked Successfully! You will now receive order notifications.');
-  } else {
-  alert(data.message || 'Failed to link Telegram');
-  }
- } catch (err) {
-  console.error(err);
-  alert('Error linking Telegram account');
- } finally {
-  setLoading(false);
-  setTimeout(() => setSuccessMsg(''), 3000);
- }
- };
 
   const getStoreUrl = () => storeData ? buildStoreUrl(baseDomain, storeData.slug) : '';
 
@@ -144,6 +120,7 @@ export default function AdminSettings() {
    const myStore = await getMyStore(user.token, user._id);
    if (myStore) {
     setStoreData(myStore);
+    setDraftSlug(myStore.slug);
    }
   } catch (err) {
    console.error('Error fetching store', err);
@@ -191,52 +168,36 @@ export default function AdminSettings() {
  setLoading(true);
  setSuccessMsg('');
  try {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeData._id}`, {
-  method: 'PUT',
-  headers: {
-   'Content-Type': 'application/json',
-   Authorization: `Bearer ${user?.token}`
-  },
-  body: JSON.stringify({
-   name: storeData.name,
-   slug: storeData.slug,
-   category: storeData.category || 'General Retail',
-   branding: storeData.branding,
-   contact: storeData.contact,
-   deliverySettings: storeData.deliverySettings,
-  })
+  const payment = activeTab === 'payment';
+  const body = payment ? {
+    cutluyPaymentLink: storeData.paymentSettings?.cutluyPaymentLink || '',
+    currency: storeData.paymentSettings?.currency || 'USD',
+  } : activeTab === 'theme' ? { branding: storeData.branding } : {
+    name: storeData.name,
+    slug: draftSlug.replace(/-$/, ''),
+    category: storeData.category || 'General Retail',
+    contact: storeData.contact,
+    deliverySettings: storeData.deliverySettings,
+  };
+  const base = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+  const res = await fetch(base + '/api/stores/' + storeData._id + (payment ? '/payment-settings' : ''), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + user?.token },
+    body: JSON.stringify(body),
   });
-  if (res.ok) {
-  // Also update payment settings
-  const paymentRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeData._id}/payment-settings`, {
-   method: 'PUT',
-   headers: {
-   'Content-Type': 'application/json',
-   Authorization: `Bearer ${user?.token}`
-   },
-   body: JSON.stringify({
-   cutluyPaymentLink: storeData.paymentSettings?.cutluyPaymentLink || '',
-   khpayPaywayLink: storeData.paymentSettings?.khpayPaywayLink || '',
-   khpayMerchantId: storeData.paymentSettings?.khpayMerchantId || '',
-   currency: storeData.paymentSettings?.currency || 'USD'
-   })
-  });
-  if (!paymentRes.ok) {
-   const data = await paymentRes.json();
-   throw new Error(data.message || 'Failed to update payment settings');
+  const updated = await res.json();
+  if (!res.ok) throw new Error(updated.message || 'Failed to update settings');
+  if (activeTab === 'store') {
+    setStoreData(prev => prev ? { ...prev, slug: updated.slug } : prev);
+    setDraftSlug(updated.slug);
   }
-  const updatedStoreWithPayment = await paymentRes.json();
-  setStoreData((prev) => (prev ? { ...prev, paymentSettings: updatedStoreWithPayment.paymentSettings } : prev));
-
+  if (payment) {
+    setStoreData(prev => prev ? { ...prev, paymentSettings: updated.paymentSettings } : prev);
+  }
   setSuccessMsg(t('store_success'));
   setLogoUploaded(false);
-  // Dispatch custom event to update Sidebar instantly
   window.dispatchEvent(new CustomEvent('storeUpdated'));
   setTimeout(() => setSuccessMsg(''), 3000);
-  } else {
-  const data = await res.json();
-  alert(data.message || 'Failed to update store');
-  }
  } catch (err) {
   console.error(err);
   alert(err instanceof Error ? err.message : 'Failed to update store settings');
@@ -273,7 +234,7 @@ export default function AdminSettings() {
    await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeData._id}`, {
    method: 'PUT',
    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user?.token}` },
-   body: JSON.stringify({ name: storeData.name, slug: storeData.slug, category: storeData.category, branding: newBranding })
+   body: JSON.stringify({ branding: newBranding })
    });
    setSuccessMsg('Logo saved successfully!');
    setTimeout(() => setSuccessMsg(''), 3000);
@@ -287,7 +248,7 @@ export default function AdminSettings() {
    const saveRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeData._id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user?.token}` },
-    body: JSON.stringify({ name: storeData.name, slug: storeData.slug, category: storeData.category, branding: newBranding })
+    body: JSON.stringify({ branding: newBranding })
    });
    if (!saveRes.ok) {
     const saveData = await saveRes.json();
@@ -319,7 +280,7 @@ export default function AdminSettings() {
    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeData._id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user?.token}` },
-    body: JSON.stringify({ name: storeData.name, slug: storeData.slug, category: storeData.category, branding: newBranding })
+    body: JSON.stringify({ branding: newBranding })
    });
    if (!res.ok) {
     const data = await res.json();
@@ -358,7 +319,7 @@ export default function AdminSettings() {
     ['store', StoreIcon, isKm ? 'ហាង' : 'Store'],
     ['theme', Palette, isKm ? 'រចនាប័ទ្ម' : 'Theme'],
     ['payment', CreditCard, isKm ? 'ការទូទាត់' : 'Payments'],
-    ['telegram', Send, 'Telegram'],
+    ['telegram', TelegramIcon, 'Telegram'],
    ] as const).map(([key, Icon, label]) => (
     <button key={key} type="button" aria-pressed={activeTab === key}
      onClick={() => { setActiveTab(key); setSuccessMsg(''); }}
@@ -465,28 +426,19 @@ export default function AdminSettings() {
      type="text"
      required
      value={storeData.name}
-     onChange={(e) => {
-     const newName = e.target.value;
-     const newSlug = newName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
-     setStoreData({ ...storeData, name: newName, slug: newSlug });
-     }}
+     onChange={e => setStoreData({...storeData, name: e.target.value})}
      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#080808] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
     />
     </div>
 
     <div>
-    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('store_full_url')}</label>
-    <div className="flex">
-     <input
-     type="text"
-     readOnly
-     value={getStoreUrl()}
-     className="flex-1 px-4 py-3 border border-r-0 rounded-none "
-     />
-     <button 
+    <label htmlFor="store-slug" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('store_full_url')}</label>
+    <div className="flex items-start gap-2">
+     <StoreUrlField value={draftSlug} saved={storeData.slug} onChange={setDraftSlug} />
+     <button aria-label={isKm ? 'ចម្លងតំណបច្ចុប្បន្ន' : 'Copy current URL'} disabled={draftSlug !== storeData.slug}
      type="button" 
      onClick={handleCopyUrl}
-     className="inline-flex items-center px-4 rounded-none "
+     className="inline-flex h-12 items-center px-4 disabled:opacity-40"
      >
      {copied ? <Check size={18} className="text-green-500" /> : <Copy size={18} />}
      </button>

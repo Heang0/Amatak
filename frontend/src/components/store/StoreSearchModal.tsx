@@ -19,14 +19,7 @@ interface Product {
   discountPercentage?: number;
 }
 
-export default function StoreSearchModal({ 
-  isOpen, 
-  onClose, 
-  slug, 
-  locale, 
-  primaryColor,
-  themeStyle,
-}: { 
+export default function StoreSearchModal({ isOpen, onClose, slug, locale, themeStyle }: { 
   isOpen: boolean; 
   onClose: () => void; 
   slug: string; 

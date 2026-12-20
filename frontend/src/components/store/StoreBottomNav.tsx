@@ -130,7 +130,7 @@ export default function StoreBottomNav({ locale, primaryColor, slug, initialThem
     },
   ];
 
-  let navClass = "fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-[#111318]/95 backdrop-blur-lg md:hidden border-t border-gray-200/80 dark:border-white/[0.08] select-none touch-manipulation shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.4)]";
+  const navClass = "fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-[#111318]/95 backdrop-blur-lg md:hidden border-t border-gray-200/80 dark:border-white/[0.08] select-none touch-manipulation shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.4)]";
 
   return (
     <>

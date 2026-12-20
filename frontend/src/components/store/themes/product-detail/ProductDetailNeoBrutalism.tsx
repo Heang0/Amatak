@@ -5,41 +5,15 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
-import { 
-  Minus, Plus, CheckCircle, ChevronLeft, ChevronRight, 
-  Heart, Share2, ShoppingBag, Truck, ShieldCheck, 
-  RotateCcw, Sparkles, Bookmark, ChevronDown, ArrowLeft
-} from 'lucide-react';
-import ProductCard from '@/components/store/ProductCard';
+import { Minus, Plus, CheckCircle, ChevronLeft, ChevronRight, Share2, ShoppingBag, Bookmark, ChevronDown, ArrowLeft } from 'lucide-react';
 import ProductSalePrice from '@/components/store/ProductSalePrice';
 import { useRouter } from 'next/navigation';
 
 // --- Toast Component ---
-function AddToCartToast({ message, visible, themeStyle, primaryColor }: { message: string; visible: boolean; themeStyle: string; primaryColor: string }) {
-  if ('neo-brutalism' === 'neo-brutalism') {
-    return (
-      <div className={`fixed top-4 left-4 right-4 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-max md:max-w-sm z-[200] flex items-center gap-3 bg-white dark:bg-black border-[3px] border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] px-4 py-3 rounded-none text-black dark:text-white text-sm font-black uppercase tracking-wider transition-all duration-300 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-3 pointer-events-none'}`}>
-        <CheckCircle size={20} strokeWidth={2.5} style={{ color: primaryColor || '#4ade80' }} />
-        <span className="truncate">{message}</span>
-      </div>
-    );
-  }
-  
-
-
-  if ('neo-brutalism' === 'default') {
-    return (
-      <div className={`fixed top-6 left-1/2 -translate-x-1/2 w-max max-w-sm z-[200] flex items-center gap-2 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md px-5 py-3 rounded-full shadow-lg border border-gray-100 dark:border-white/10 text-gray-900 dark:text-white text-sm font-bold transition-all duration-400 ease-out ${visible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 -translate-y-8 scale-90 pointer-events-none'}`}>
-        <CheckCircle size={18} strokeWidth={2.5} style={{ color: primaryColor || '#10b981' }} />
-        <span>{message}</span>
-      </div>
-    );
-  }
-
-  // Fashion Editorial
+function AddToCartToast({ message, visible, primaryColor }: { message: string; visible: boolean; themeStyle: string; primaryColor: string }) {
   return (
-    <div className={`fixed top-4 left-4 right-4 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-max md:max-w-sm z-[200] flex items-center gap-2 bg-black dark:bg-white text-white dark:text-black px-4 py-2.5 rounded-none shadow-2xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${visible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 -translate-y-3 scale-95 pointer-events-none'}`}>
-      <CheckCircle size={16} strokeWidth={2.5} className="shrink-0 text-emerald-400 dark:text-emerald-600" />
+    <div className={`fixed top-4 left-4 right-4 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-max md:max-w-sm z-[200] flex items-center gap-3 bg-white dark:bg-black border-[3px] border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] px-4 py-3 rounded-none text-black dark:text-white text-sm font-black uppercase tracking-wider transition-all duration-300 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-3 pointer-events-none'}`}>
+      <CheckCircle size={20} strokeWidth={2.5} style={{ color: primaryColor || '#4ade80' }} />
       <span className="truncate">{message}</span>
     </div>
   );
@@ -53,13 +27,7 @@ interface ProductDetailClientProps {
   slug: string;
 }
 
-export default function ProductDetailNeoBrutalism({
-  product,
-  store,
-  relatedProducts,
-  locale,
-  slug
-}: ProductDetailClientProps) {
+export default function ProductDetailNeoBrutalism({ product, store, locale }: ProductDetailClientProps) {
   const router = useRouter();
   const themeStyle = store?.branding?.themeStyle || 'fashion-editorial';
   const primaryColor = store?.branding?.primaryColor || '#111111';
@@ -69,7 +37,7 @@ export default function ProductDetailNeoBrutalism({
   const [toast, setToast] = useState<{ message: string; visible: boolean }>({ message: '', visible: false });
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [activeAccordion, setActiveAccordion] = useState<string | null>('desc');
-  
+
   const addItem = useCartStore((state) => state.addItem);
   const setDrawerOpen = useCartStore((state) => state.setDrawerOpen);
   const totalCartItems = useCartStore((state) => state.items.reduce((acc, i) => acc + i.quantity, 0));
@@ -84,7 +52,7 @@ export default function ProductDetailNeoBrutalism({
   );
 
   const isKm = locale === 'km';
-  
+
   const text = {
     options: isKm ? 'ជម្រើស' : 'Options',
     quantity: isKm ? 'ចំនួន' : 'Quantity',
@@ -129,12 +97,12 @@ export default function ProductDetailNeoBrutalism({
 
   const handleShare = async () => {
     if (typeof navigator !== 'undefined' && navigator.share) {
-      try { await navigator.share({ title: product.title, url: window.location.href }); } catch (err) {}
+      try { await navigator.share({ title: product.title, url: window.location.href }); } catch {}
     } else {
       try {
         await navigator.clipboard.writeText(window.location.href);
         alert(isKm ? 'បានចម្លងតំណភ្ជាប់!' : 'Link copied to clipboard!');
-      } catch (e) {}
+      } catch {}
     }
   };
 
@@ -181,7 +149,7 @@ export default function ProductDetailNeoBrutalism({
   return (
       <div className="flex flex-col min-h-full bg-[#f4f4f4] dark:bg-[#111111] text-black dark:text-white pb-24 md:pb-16 font-sans">
         <AddToCartToast message={toast.message} visible={toast.visible} themeStyle={themeStyle} primaryColor={primaryColor} />
-        
+
         {/* Top Mobile Bar */}
         <div className="w-full px-4 py-4 flex items-center justify-between border-b-[4px] border-black dark:border-white bg-white dark:bg-[#222]">
           <button onClick={() => router.back()} className="w-10 h-10 flex items-center justify-center bg-white dark:bg-black border-[3px] border-black dark:border-white shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-[3px_3px_0px_0px_rgba(255,255,255,1)] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none transition-all">
@@ -207,7 +175,7 @@ export default function ProductDetailNeoBrutalism({
 
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-start">
-            
+
             {/* Gallery */}
             <div className="lg:col-span-6 flex flex-col gap-4">
               <div className="w-full aspect-square bg-white dark:bg-[#222] border-[4px] border-black dark:border-white shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,1)] relative">

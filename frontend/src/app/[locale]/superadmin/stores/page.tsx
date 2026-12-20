@@ -4,7 +4,7 @@ import { PurchaseAlerts } from '@/components/dashboard/PurchaseAlerts';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useBaseDomain, storeUrl as buildStoreUrl } from '@/lib/hooks/useBaseDomain';
-import { Store, Globe, ExternalLink, ShieldCheck, ShieldAlert, Edit2, Check, X, KeyRound, Copy } from 'lucide-react';
+import { Globe, ExternalLink, Check, X, KeyRound, Copy } from 'lucide-react';
 
 interface StoreItem {
   _id: string;

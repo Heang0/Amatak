@@ -1,8 +1,9 @@
 'use client';
 
+import TelegramIcon from '@/components/ui/TelegramIcon';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
-import { Users, Shield, Send, CheckCircle2, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 
 interface UserItem {
   _id: string;
@@ -119,7 +120,7 @@ export default function SuperadminUsersPage() {
                     <td className="py-4 px-4">
                       {u.telegramId ? (
                         <span className="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 dark:text-sky-400">
-                          <Send size={12} /> ID: {u.telegramId}
+                          <TelegramIcon size={16} /> ID: {u.telegramId}
                         </span>
                       ) : (
                         <span className="text-xs text-gray-400">-</span>

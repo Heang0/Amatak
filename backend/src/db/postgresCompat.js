@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm';
 import { isDeepStrictEqual } from 'node:util';
 import { db } from './index.ts';
 import * as schema from './schema.ts';
@@ -82,7 +82,7 @@ function mapInput(name, input) {
   return out;
 }
 
-async function attachOrderItems(rows, connection = db) {
+export async function attachOrderItems(rows, connection = db) {
   if (!rows.length) return rows;
   const all = await connection.select().from(schema.orderItems).where(inArray(schema.orderItems.orderId, rows.map(r => r.id)));
   const byOrder = new Map();
@@ -200,7 +200,27 @@ export function makeModel(name) {
     return doc;
   };
   Model.create = (input,session) => session ? insert(input,session) : db.transaction(tx=>insert(input,tx));
-  Model.countDocuments = async filter => (await rows(filter)).filter(d => matches(d, filter)).length;
+  Model.countDocuments = async (filter = {}) => {
+    // Count common store and subscription filters without hydrating orders or items.
+    const conditions = [];
+    for (const [key, value] of Object.entries(filter)) {
+      if (key === 'storeId' && table.storeId && typeof value === 'string') {
+        conditions.push(eq(table.storeId, value));
+      } else if (name === 'Order' && key === 'paymentStatus' && value === 'PAID') {
+        conditions.push(eq(table.paymentStatus, value));
+      } else if (name === 'Order' && key === 'orderStatus' && value?.$ne === 'CANCELLED' && Object.keys(value).length === 1) {
+        conditions.push(ne(table.orderStatus, value.$ne));
+      } else if (name === 'Order' && key === 'createdAt' && value?.$gte instanceof Date &&
+                 value.$lt instanceof Date && Object.keys(value).length === 2) {
+        conditions.push(gte(table.createdAt, value.$gte), lt(table.createdAt, value.$lt));
+      } else {
+        // Keep the compatibility matcher for complex search and category filters.
+        return (await rows(filter)).filter(d => matches(d, filter)).length;
+      }
+    }
+    const [result] = await db.select({ total: count() }).from(table).where(and(...conditions));
+    return result.total;
+  };
   Model.deleteMany = async filter => {
     const ds = (await rows(filter)).filter(d => matches(d, filter));
     for (const d of ds) await db.delete(table).where(sql`${table.id} = ${d.id}`);
@@ -351,15 +371,33 @@ async function populateDocs(docs,path,fields,name) {
   })[rest.at(-1) || root];
   const Model = registries.get(ref);
   if (!Model) return;
+  // Flatten line items across all orders before resolving their products.
+  if (rest.length && docs.some(doc => Array.isArray(doc[root]))) {
+    const items = docs.flatMap(doc => Array.isArray(doc[root]) ? doc[root] : []);
+    await populateDocs(items, rest.join('.'), fields, name);
+    docs = docs.filter(doc => !Array.isArray(doc[root]));
+  }
+
+  const targets = new Map();
   for (const doc of docs) {
-    if (rest.length && Array.isArray(doc[root])) {
-      await populateDocs(doc[root],rest.join('.'),fields,name);
-      continue;
-    }
     const raw = get(doc,path);
     if (!raw) continue;
-    const found = await Model.findById(raw._id || raw.id || raw).select(fields || '-password -paymentSettings.cutluyApiKey').lean();
-    if (found) set(doc,path,found);
+    const id = String(raw._id || raw.id || raw);
+    if (!targets.has(id)) targets.set(id, []);
+    targets.get(id).push(doc);
+  }
+
+  // Bound the SQL parameter count and preserve independent, projected results.
+  const ids = [...targets.keys()];
+  const projection = fields || '-password -paymentSettings.cutluyApiKey';
+  for (let i = 0; i < ids.length; i += 250) {
+    const batch = ids.slice(i, i + 250);
+    const rows = await Model.find({ _id: { $in: batch } }).select(projection).lean();
+    for (const row of rows) {
+      for (const doc of targets.get(String(row._id)) || []) {
+        set(doc, path, structuredClone(row));
+      }
+    }
   }
 }
 

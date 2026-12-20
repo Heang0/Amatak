@@ -1,0 +1,132 @@
+
+> frontend@0.1.0 dev
+> next dev
+
+  ▲ Next.js 14.2.35
+  - Local:        http://localhost:3000
+
+ ✓ Starting...
+ ✓ Ready in 2.1s
+ ○ Compiling /src/middleware ...
+ ✓ Compiled /src/middleware in 728ms (96 modules)
+ ○ Compiling /[locale] ...
+ ✓ Compiled /[locale] in 6s (1518 modules)
+ ✓ Compiled in 698ms (719 modules)
+ GET / 200 in 7368ms
+ GET / 200 in 108ms
+ GET / 200 in 50ms
+ GET / 200 in 79ms
+ ✓ Compiled in 755ms (719 modules)
+ ○ Compiling /[locale]/login ...
+ ✓ Compiled /[locale]/login in 843ms (1065 modules)
+ GET /login 200 in 1457ms
+ ○ Compiling /[locale]/superadmin/login ...
+ ✓ Compiled /[locale]/superadmin/login in 1047ms (1141 modules)
+ GET /superadmin/login 200 in 1805ms
+ GET /en/login 200 in 77ms
+ GET /en/superadmin/login 200 in 54ms
+ ✓ Compiled in 974ms (858 modules)
+ ○ Compiling /[locale]/store/[slug]/products ...
+ ✓ Compiled /[locale]/store/[slug]/products in 5.9s (1767 modules)
+ GET /en/jebjob 404 in 6723ms
+ GET /login 200 in 6722ms
+ GET / 200 in 6731ms
+ GET /jebjob/cart 500 in 8596ms
+ GET /jebjob 500 in 8847ms
+ GET /en/store/jebjob/products 500 in 8895ms
+ GET /en/jebjob 404 in 474ms
+ ○ Compiling /[locale]/admin/settings ...
+ ✓ Compiled /[locale]/admin/settings in 4.6s (1942 modules)
+ GET /login 200 in 4830ms
+ GET /admin/settings 200 in 4837ms
+ GET /jebjob/cart 200 in 4839ms
+ GET / 200 in 4845ms
+ GET /en/store/jebjob/products 200 in 5327ms
+ GET /jebjob/products 200 in 5421ms
+ GET /jebjob 200 in 5428ms
+ HEAD /en/jebjob 200 in 57ms
+ GET /login 200 in 352ms
+ GET /jebjob 200 in 362ms
+ GET /en/jebjob 200 in 364ms
+ GET /admin/settings 200 in 366ms
+ GET /jebjob/cart 200 in 369ms
+ GET /jebjob/products 200 in 372ms
+ GET / 200 in 376ms
+ ✓ Compiled in 918ms (1926 modules)
+ ✓ Compiled in 899ms (877 modules)
+ ○ Compiling /[locale]/admin ...
+ ✓ Compiled /[locale]/admin in 6.7s (2204 modules)
+ GET /admin 200 in 7882ms
+ ○ Compiling /[locale]/admin/reports ...
+ ✓ Compiled /[locale]/admin/reports in 667ms (2220 modules)
+ GET /admin/reports 200 in 1502ms
+ ○ Compiling /[locale]/admin/customers ...
+ ✓ Compiled /[locale]/admin/customers in 1549ms (2238 modules)
+ GET /admin/customers 200 in 2229ms
+ ✓ Compiled in 443ms (1366 modules)
+ ✓ Compiled in 557ms (1367 modules)
+ ✓ Compiled in 258ms (1367 modules)
+ ✓ Compiled in 238ms (1367 modules)
+ ✓ Compiled /[locale]/superadmin/plans in 481ms (1741 modules)
+ GET /superadmin/plans 200 in 1029ms
+ ✓ Compiled /[locale]/admin/upgrade in 388ms (1762 modules)
+ GET /admin/upgrade 200 in 894ms
+ ○ Compiling /[locale] ...
+ ✓ Compiled /[locale] in 627ms (838 modules)
+ GET / 200 in 822ms
+ ✓ Compiled in 852ms (1373 modules)
+ ✓ Compiled in 244ms (1373 modules)
+ ✓ Compiled in 839ms (1373 modules)
+ ✓ Compiled in 719ms (1373 modules)
+ ○ Compiling /[locale]/admin ...
+ ✓ Compiled /[locale]/admin in 1297ms (867 modules)
+ ✓ Compiled (891 modules)
+ GET /admin/upgrade 200 in 2477ms
+ GET /superadmin/plans 200 in 2477ms
+ GET /en/admin 200 in 2479ms
+ GET /admin 200 in 2481ms
+ GET /admin/reports 200 in 2484ms
+ GET /en/admin/reports 200 in 2481ms
+ ✓ Compiled in 355ms (1373 modules)
+ ✓ Compiled in 208ms (1373 modules)
+ ✓ Compiled in 503ms (1373 modules)
+ ○ Compiling /[locale]/superadmin/stores ...
+ ✓ Compiled /[locale]/superadmin/stores in 1053ms (1778 modules)
+ GET /superadmin/stores?paymentStore=123456789012345678901234 200 in 1582ms
+ ✓ Compiled in 992ms (1381 modules)
+ ○ Compiling /[locale]/admin/settings ...
+ ✓ Compiled /[locale]/admin/settings in 796ms (405 modules)
+ GET /admin/settings 200 in 1218ms
+ ✓ Compiled /[locale]/admin/upgrade in 409ms (411 modules)
+ GET /admin/upgrade 200 in 608ms
+ ○ Compiling /[locale]/payment/redirect ...
+ ✓ Compiled /[locale]/payment/redirect in 1030ms (1780 modules)
+ GET /payment/redirect 200 in 1555ms
+ ✓ Compiled /[locale]/superadmin/stores in 415ms (427 modules)
+ GET /superadmin/stores 200 in 586ms
+ ✓ Compiled in 1553ms (1478 modules)
+ ✓ Compiled in 264ms (1381 modules)
+ ✓ Compiled in 375ms (1381 modules)
+ ✓ Compiled /[locale]/payment/redirect in 261ms (319 modules)
+ GET /payment/redirect?source=store 200 in 422ms
+ GET /en/payment/redirect?source=store 200 in 42ms
+ GET /payment/redirect 200 in 34ms
+ GET /en/payment/redirect 200 in 34ms
+ ✓ Compiled in 715ms (1478 modules)
+ ✓ Compiled /[locale]/payment/redirect in 173ms (319 modules)
+ GET /payment/redirect?source=store 200 in 305ms
+ GET /en/payment/redirect?source=store 200 in 47ms
+ ✓ Compiled /[locale]/admin/settings in 441ms (407 modules)
+ GET /admin/settings 200 in 579ms
+ ○ Compiling /[locale]/store/[slug]/checkout ...
+ ✓ Compiled /[locale]/store/[slug]/checkout in 1786ms (2025 modules)
+ GET /jebjob/checkout 200 in 3971ms
+ ✓ Compiled in 490ms (1455 modules)
+ ✓ Compiled in 647ms (1455 modules)
+ ✓ Compiled in 1219ms (1056 modules)
+ ✓ Compiled in 453ms (1056 modules)
+ ○ Compiling /[locale] ...
+ ✓ Compiled /[locale] in 2.1s (1440 modules)
+ GET / 200 in 3129ms
+ ✓ Compiled in 973ms (1057 modules)
+ ✓ Compiled in 348ms (1057 modules)

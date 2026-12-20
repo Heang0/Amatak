@@ -43,7 +43,7 @@ export default function VariantPresets({ km, storeId, token, presets, setPresets
     persist([...rest, { name: name.trim(), variants }]);
   }
 
-  function usePreset(p: Preset) {
+  function applyPreset(p: Preset) {
     const names = new Set(p.variants.map(v => key(v.name)));
     const keep = rows.filter(r => (r.name || r.options) && !names.has(key(r.name)));
     apply([...keep, ...p.variants.map(v => ({ name: v.name, options: v.options.join(', ') }))]);
@@ -56,7 +56,7 @@ export default function VariantPresets({ km, storeId, token, presets, setPresets
       <div className="flex-1 min-w-32 break-words"><strong>{p.name}</strong>
         {p.variants.map(v => <p key={v.name} className="text-xs text-gray-500 dark:text-gray-400">{v.name} · {v.options.join(', ')}</p>)}
       </div>
-      <button type="button" className="font-semibold text-[#E84C3D]" onClick={() => usePreset(p)}>{km ? 'ប្រើគំរូ' : 'Apply'}</button>
+      <button type="button" className="font-semibold text-[#E84C3D]" onClick={() => applyPreset(p)}>{km ? 'ប្រើគំរូ' : 'Apply'}</button>
       <button type="button" disabled={busy} className="text-gray-500" onClick={() => {
         if (confirm((km ? 'លុបគំរូ ' : 'Delete preset ') + p.name + '?')) persist(presets.filter(item => item !== p));
       }}>{km ? 'លុប' : 'Delete'}</button>

@@ -5,36 +5,13 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
-import { 
-  Minus, Plus, CheckCircle, ChevronLeft, ChevronRight, 
-  Heart, Share2, ShoppingBag, Truck, ShieldCheck, 
-  RotateCcw, Sparkles, Bookmark, ChevronDown, ArrowLeft
-} from 'lucide-react';
+import { Minus, Plus, CheckCircle, ChevronLeft, ChevronRight, Share2, ShoppingBag, Bookmark, ChevronDown, ArrowLeft } from 'lucide-react';
 import ProductCard from '@/components/store/ProductCard';
 import ProductSalePrice from '@/components/store/ProductSalePrice';
 import { useRouter } from 'next/navigation';
 
 // --- Toast Component ---
-function AddToCartToast({ message, visible, themeStyle, primaryColor }: { message: string; visible: boolean; themeStyle: string; primaryColor: string }) {
-  if ('tech-minimal' === 'neo-brutalism') {
-    return (
-      <div className={`fixed top-4 left-4 right-4 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-max md:max-w-sm z-[200] flex items-center gap-3 bg-white dark:bg-black border-[3px] border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] px-4 py-3 rounded-none text-black dark:text-white text-sm font-black uppercase tracking-wider transition-all duration-300 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-3 pointer-events-none'}`}>
-        <CheckCircle size={20} strokeWidth={2.5} style={{ color: primaryColor || '#4ade80' }} />
-        <span className="truncate">{message}</span>
-      </div>
-    );
-  }
-  
-
-
-  if ('tech-minimal' === 'default') {
-    return (
-      <div className={`fixed top-6 left-1/2 -translate-x-1/2 w-max max-w-sm z-[200] flex items-center gap-2 bg-white/90 dark:bg-gray-900/90 backdrop-blur-md px-5 py-3 rounded-full shadow-lg border border-gray-100 dark:border-white/10 text-gray-900 dark:text-white text-sm font-bold transition-all duration-400 ease-out ${visible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 -translate-y-8 scale-90 pointer-events-none'}`}>
-        <CheckCircle size={18} strokeWidth={2.5} style={{ color: primaryColor || '#10b981' }} />
-        <span>{message}</span>
-      </div>
-    );
-  }
+function AddToCartToast({ message, visible }: { message: string; visible: boolean; themeStyle: string; primaryColor: string }) {
 
   // Fashion Editorial
   return (
@@ -53,13 +30,7 @@ interface ProductDetailClientProps {
   slug: string;
 }
 
-export default function ProductDetailTech({
-  product,
-  store,
-  relatedProducts,
-  locale,
-  slug
-}: ProductDetailClientProps) {
+export default function ProductDetailTech({ product, store, relatedProducts, locale }: ProductDetailClientProps) {
   const router = useRouter();
   const themeStyle = store?.branding?.themeStyle || 'fashion-editorial';
   const primaryColor = store?.branding?.primaryColor || '#111111';
@@ -69,7 +40,7 @@ export default function ProductDetailTech({
   const [toast, setToast] = useState<{ message: string; visible: boolean }>({ message: '', visible: false });
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [activeAccordion, setActiveAccordion] = useState<string | null>('desc');
-  
+
   const addItem = useCartStore((state) => state.addItem);
   const setDrawerOpen = useCartStore((state) => state.setDrawerOpen);
   const totalCartItems = useCartStore((state) => state.items.reduce((acc, i) => acc + i.quantity, 0));
@@ -84,7 +55,7 @@ export default function ProductDetailTech({
   );
 
   const isKm = locale === 'km';
-  
+
   const text = {
     options: isKm ? 'ជម្រើស' : 'Options',
     quantity: isKm ? 'ចំនួន' : 'Quantity',
@@ -129,12 +100,12 @@ export default function ProductDetailTech({
 
   const handleShare = async () => {
     if (typeof navigator !== 'undefined' && navigator.share) {
-      try { await navigator.share({ title: product.title, url: window.location.href }); } catch (err) {}
+      try { await navigator.share({ title: product.title, url: window.location.href }); } catch {}
     } else {
       try {
         await navigator.clipboard.writeText(window.location.href);
         alert(isKm ? 'បានចម្លងតំណភ្ជាប់!' : 'Link copied to clipboard!');
-      } catch (e) {}
+      } catch {}
     }
   };
 
@@ -226,7 +197,7 @@ export default function ProductDetailTech({
       {/* Main Product Section */}
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          
+
           {/* LEFT: Product Gallery (Square Aspect Ratio & Sharp Corners) */}
           <div className="lg:col-span-6 flex flex-col gap-3">
             <div className="w-full aspect-square bg-black border border-[#222] rounded-none relative overflow-hidden group border border-gray-200 dark:border-white/[0.08]">
@@ -275,7 +246,7 @@ export default function ProductDetailTech({
                 </>
               )}
             </div>
-            
+
             {/* Thumbnails */}
             {imagesList.length > 1 && (
               <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
@@ -298,7 +269,7 @@ export default function ProductDetailTech({
 
           {/* RIGHT: Product Information & Purchase Actions */}
           <div className="lg:col-span-6 flex flex-col">
-            
+
             {/* Title & Price */}
             <div className="pb-4 mb-4 border-b border-[#333]">
               <h1 className="text-lg sm:text-xl font-bold uppercase tracking-wider text-gray-100 mb-2 leading-tight">
@@ -312,7 +283,6 @@ export default function ProductDetailTech({
               <div className="space-y-5 pb-6 border-b border-[#333]">
                 {product.variants.map((variant: any) => {
                   const isSize = variant.name.toLowerCase().includes('size') || variant.name.toLowerCase().includes('ទំហំ');
-                  const isColor = variant.name.toLowerCase().includes('color') || variant.name.toLowerCase().includes('colour') || variant.name.toLowerCase().includes('ពណ៌');
 
                   return (
                     <div key={variant.name}>
@@ -395,7 +365,7 @@ export default function ProductDetailTech({
 
             {/* Editorial Dropdown Accordions */}
             <div className="border-t border-gray-200 dark:border-white/[0.08] divide-y divide-gray-100 dark:divide-white/[0.06]">
-              
+
               {/* Accordion 1: Description & Fit */}
               <div className="py-3.5">
                 <button

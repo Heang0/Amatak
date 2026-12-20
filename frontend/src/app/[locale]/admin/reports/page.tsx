@@ -4,9 +4,11 @@ import { Link } from '@/navigation';
 import { useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { ArrowDownRight, ArrowUpRight, Download, Package, Printer, RefreshCw } from 'lucide-react';
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import dynamic from 'next/dynamic';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useAuthStore } from '@/lib/store/useAuthStore';
+
+const SalesChart = dynamic(() => import('@/components/dashboard/SalesChart'), { ssr: false });
 
 interface Totals { revenue: number; orders: number; units: number }
 interface Day extends Totals { date: string; pos: number; fees: number; discounts: number }
@@ -155,16 +157,7 @@ export default function ReportsPage() {
               </div>
             </div>
             <div className="h-64 print:h-48">
-              {total.orders ? <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={daily} margin={{ top: 10, right: 10, left: -4, bottom: 0 }}>
-                  <defs><linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#E84C3D" stopOpacity={0.24}/><stop offset="100%" stopColor="#E84C3D" stopOpacity={0.01}/></linearGradient></defs>
-                  <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="#94a3b8" strokeOpacity={0.24} />
-                  <XAxis dataKey="date" tickFormatter={v => date(String(v))} axisLine={false} tickLine={false} minTickGap={28} tick={{ fontSize: 11, fill: '#8792a3' }} />
-                  <YAxis allowDecimals={metric === 'revenue'} tickFormatter={v => Number(v).toLocaleString('en', { notation: 'compact' })} axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#8792a3' }} />
-                  <Tooltip labelFormatter={v => date(String(v), true)} formatter={v => [metric === 'revenue' ? money(Number(v)) : String(v), labels[metric]]} contentStyle={{ background: '#111827', border: 0, color: '#fff', fontSize: 13 }} itemStyle={{ color: '#fff' }} />
-                  <Area type="linear" dataKey={metric} stroke="#E84C3D" strokeWidth={2.5} fill="url(#salesFill)" isAnimationActive={false} />
-                </AreaChart>
-              </ResponsiveContainer> : <div className="grid h-full place-items-center text-center text-sm text-gray-500">{tr('No paid orders in this period and currency.', 'មិនមានការបញ្ជាទិញបានបង់ប្រាក់ក្នុងរយៈពេល និងរូបិយប័ណ្ណនេះទេ។')}</div>}
+              {total.orders ? <SalesChart daily={daily} metric={metric} date={date} money={money} labels={labels} /> : <div className="grid h-full place-items-center text-center text-sm text-gray-500">{tr('No paid orders in this period and currency.', 'មិនមានការបញ្ជាទិញបានបង់ប្រាក់ក្នុងរយៈពេល និងរូបិយប័ណ្ណនេះទេ។')}</div>}
             </div>
           </section>
           <section className={card + ' p-5 sm:p-6'}>

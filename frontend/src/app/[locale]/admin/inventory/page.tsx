@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { Search, AlertCircle, CheckCircle2, XCircle, PackageX, Package, Layers, Plus, Minus } from 'lucide-react';
 import { useDebounce } from '@/hooks/useDebounce';
+import { loadAdminCatalog } from '@/lib/adminCatalog';
 import { getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 
 interface Product {
@@ -36,7 +37,7 @@ export default function InventoryPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'low' | 'out'>('all');
   const [visibleProductCount, setVisibleProductCount] = useState(50);
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [saving, setSaving] = useState<Set<string>>(new Set());
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const debouncedSearch = useDebounce(searchQuery, 300);
@@ -55,28 +56,25 @@ export default function InventoryPage() {
       const myStore = await getMyStore(user.token, user._id);
 
       if (myStore?._id) {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${myStore._id}?limit=1000&summary=1`);
-        const data = await res.json();
-        if (res.ok) {
-          const list = data.products || [];
-          setProducts(list);
-          syncDrafts(list);
-          if (cacheKey) setCachedAdminData(cacheKey, list);
-        }
+        const list = await loadAdminCatalog<Product>(myStore._id);
+        setProducts(list);
+        syncDrafts(list);
+        if (cacheKey) setCachedAdminData(cacheKey, list);
       }
     } catch (err) {
+      setErrorMsg(isKm ? 'មិនអាចផ្ទុកទំនិញបានទេ' : 'Could not load inventory. Please refresh.');
       console.error('Failed to fetch products for inventory:', err);
     } finally {
       setLoading(false);
     }
-  }, [user, cacheKey]);
+  }, [user, cacheKey, isKm]);
 
   useEffect(() => {
     fetchProducts();
   }, [fetchProducts]);
 
   const handleStockChange = async (productId: string, rawNewStock: number) => {
-    if (!user?.token) return;
+    if (!user?.token || saving.has(productId)) return;
     const newStock = Math.max(0, Math.floor(rawNewStock));
     const currentProduct = products.find((p) => p._id === productId);
     if (currentProduct && currentProduct.stock === newStock) {
@@ -84,10 +82,15 @@ export default function InventoryPage() {
       return;
     }
 
+    const restoreStock = () => {
+      const stock = currentProduct?.stock ?? 0;
+      setProducts(prev => prev.map(p => p._id === productId ? { ...p, stock } : p));
+      setDraftStocks(prev => ({ ...prev, [productId]: String(stock) }));
+    };
     setErrorMsg(null);
     setProducts((prev) => prev.map((p) => (p._id === productId ? { ...p, stock: newStock } : p)));
     setDraftStocks((prev) => ({ ...prev, [productId]: String(newStock) }));
-    setUpdatingId(productId);
+    setSaving(prev => new Set(prev).add(productId));
 
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/${productId}`, {
@@ -99,17 +102,21 @@ export default function InventoryPage() {
         body: JSON.stringify({ stock: newStock })
       });
 
+      if (res.ok && cacheKey) {
+        const cached = getCachedAdminData<Product[]>(cacheKey);
+        if (cached) setCachedAdminData(cacheKey, cached.map(p => p._id === productId ? { ...p, stock: newStock } : p));
+      }
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         setErrorMsg(errData.message || (isKm ? 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាពស្តុក' : 'Failed to update stock'));
-        await fetchProducts();
+        restoreStock();
       }
     } catch (error) {
       console.error(error);
       setErrorMsg(isKm ? 'មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ' : 'Network error updating stock');
-      await fetchProducts();
+      restoreStock();
     } finally {
-      setTimeout(() => setUpdatingId(null), 600);
+      setSaving(prev => { const next = new Set(prev); next.delete(productId); return next; });
     }
   };
 
@@ -335,7 +342,7 @@ export default function InventoryPage() {
               ) : (
                 visibleProducts.map((product) => {
                   const status = getStockStatus(product.stock);
-                  const isUpdating = updatingId === product._id;
+                  const isUpdating = saving.has(product._id);
                   const draftVal = draftStocks[product._id] ?? String(product.stock ?? 0);
 
                   return (
@@ -374,7 +381,7 @@ export default function InventoryPage() {
                           <button
                             type="button"
                             onClick={() => handleStockChange(product._id, Math.max(0, (product.stock || 0) - 1))}
-                            disabled={(product.stock || 0) <= 0}
+                            disabled={isUpdating || (product.stock || 0) <= 0}
                             className="w-8 h-8 flex items-center justify-center rounded-none border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#080808] text-gray-700 dark:text-gray-200 hover:bg-[#F4F7FE] dark:hover:bg-gray-800 disabled:opacity-40"
                             title="-1"
                           >
@@ -384,7 +391,7 @@ export default function InventoryPage() {
                           <input
                             type="number"
                             min="0"
-                            value={draftVal}
+                            disabled={isUpdating} value={draftVal}
                             onChange={(e) =>
                               setDraftStocks((prev) => ({ ...prev, [product._id]: e.target.value }))
                             }
@@ -410,6 +417,7 @@ export default function InventoryPage() {
 
                           <button
                             type="button"
+                            disabled={isUpdating}
                             onClick={() => handleStockChange(product._id, (product.stock || 0) + 1)}
                             className="w-8 h-8 flex items-center justify-center rounded-none border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#080808] text-gray-700 dark:text-gray-200 hover:bg-[#F4F7FE] dark:hover:bg-gray-800"
                             title="+1"
@@ -419,6 +427,7 @@ export default function InventoryPage() {
 
                           <button
                             type="button"
+                            disabled={isUpdating}
                             onClick={() => handleStockChange(product._id, (product.stock || 0) + 10)}
                             className="px-2.5 h-8 text-xs font-bold rounded-none border border-gray-200 dark:border-gray-700 bg-[#F4F7FE] dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-800"
                             title={isKm ? 'បន្ថែម ១០' : 'Restock +10'}

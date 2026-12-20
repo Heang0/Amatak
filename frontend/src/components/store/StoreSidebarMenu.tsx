@@ -1,15 +1,25 @@
 'use client';
 
-import StoreSidebarMenuNeoBrutalism from './themes/sidebar-menu/StoreSidebarMenuNeoBrutalism';
-import StoreSidebarMenuSkincareClean from './themes/sidebar-menu/StoreSidebarMenuSkincareClean';
-import StoreSidebarMenuDefault from './themes/sidebar-menu/StoreSidebarMenuDefault';
-import StoreSidebarMenuFashionEditorial from './themes/sidebar-menu/StoreSidebarMenuFashionEditorial';
-import StoreSidebarMenuTechMinimal from './themes/sidebar-menu/StoreSidebarMenuTechMinimal';
-import StoreSidebarMenuSoftRounded from './themes/sidebar-menu/StoreSidebarMenuSoftRounded';
+import dynamic from 'next/dynamic';
+import { useEffect, useState } from 'react';
+
 import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
+
+const StoreSidebarMenuNeoBrutalism = dynamic(() => import('./themes/sidebar-menu/StoreSidebarMenuNeoBrutalism'));
+const StoreSidebarMenuSkincareClean = dynamic(() => import('./themes/sidebar-menu/StoreSidebarMenuSkincareClean'));
+const StoreSidebarMenuDefault = dynamic(() => import('./themes/sidebar-menu/StoreSidebarMenuDefault'));
+const StoreSidebarMenuFashionEditorial = dynamic(() => import('./themes/sidebar-menu/StoreSidebarMenuFashionEditorial'));
+const StoreSidebarMenuTechMinimal = dynamic(() => import('./themes/sidebar-menu/StoreSidebarMenuTechMinimal'));
+const StoreSidebarMenuSoftRounded = dynamic(() => import('./themes/sidebar-menu/StoreSidebarMenuSoftRounded'));
 
 export default function StoreSidebarMenu(props: any) {
   const themeStyle = useResolvedThemeStyle(props.slug, props.themeStyle || props.initialThemeStyle);
+
+  const [opened, setOpened] = useState(false);
+  useEffect(() => {
+    if (props.isOpen) setOpened(true);
+  }, [props.isOpen]);
+  if (!opened && !props.isOpen) return null;
 
   switch (themeStyle) {
     case 'soft-rounded':

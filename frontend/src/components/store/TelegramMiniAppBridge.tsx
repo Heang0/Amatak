@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
+import Script from 'next/script';
+import { useEffect, useState } from 'react';
 
 declare global {
   interface Window {
@@ -14,13 +15,20 @@ declare global {
 }
 
 export default function TelegramMiniAppBridge() {
+  const [inTelegram, setInTelegram] = useState(false);
   useEffect(() => {
-    const telegramWebApp = window.Telegram?.WebApp;
-    if (!telegramWebApp) return;
-
-    telegramWebApp.ready();
-    telegramWebApp.expand();
+    const launch = /[#?&]tgWebApp(?:Data|Platform|Version|StartParam)=/.test(location.hash + location.search);
+    if (launch || window.Telegram?.WebApp) setInTelegram(true);
+    try {
+      if (launch) sessionStorage.setItem('amatak-telegram', '1');
+      else if (sessionStorage.getItem('amatak-telegram')) setInTelegram(true);
+    } catch { /* Storage is optional in embedded browsers. */ }
   }, []);
 
-  return null;
+  if (!inTelegram) return null;
+  return <Script src="https://telegram.org/js/telegram-web-app.js" strategy="afterInteractive"
+    onReady={() => {
+      window.Telegram?.WebApp?.ready();
+      window.Telegram?.WebApp?.expand();
+    }} />;
 }

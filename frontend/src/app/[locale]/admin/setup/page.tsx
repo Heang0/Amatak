@@ -1,5 +1,6 @@
 'use client';
 
+import StoreUrlField, { slugFromName } from '@/components/dashboard/StoreUrlField';
 import { useState, useEffect, useRef } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useBaseDomain, storeUrl as buildStoreUrl } from '@/lib/hooks/useBaseDomain';
@@ -34,7 +35,6 @@ const CATEGORY_OPTIONS = [
 export default function StoreSetup() {
   const user = useAuthStore((state) => state.user);
   const baseDomain = useBaseDomain();
-  const t = useTranslations('AdminSetup');
   const locale = useLocale();
   const isKm = locale === 'km';
   const router = useRouter();
@@ -42,6 +42,7 @@ export default function StoreSetup() {
   const [step, setStep] = useState(1);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
+  const [customSlug, setCustomSlug] = useState(false);
   const [currency, setCurrency] = useState('USD');
   const [category, setCategory] = useState('General Retail');
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
@@ -82,7 +83,7 @@ export default function StoreSetup() {
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newName = e.target.value;
     setName(newName);
-    setSlug(newName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, ''));
+    if (!customSlug) setSlug(slugFromName(newName));
   };
 
   const selectedCategoryObj = CATEGORY_OPTIONS.find(c => c.value === category) || CATEGORY_OPTIONS[4];
@@ -90,6 +91,7 @@ export default function StoreSetup() {
 
   const handleSaveStore = async (e: React.FormEvent, skipPayment = false) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (step === 1) {
       if (!name.trim() || !slug.trim()) {
         setMessage(isKm ? 'សូមបំពេញព័ត៌មានដែលត្រូវការ' : 'Please fill in all required fields');
@@ -110,26 +112,12 @@ export default function StoreSetup() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${user?.token}`
         },
-        body: JSON.stringify({ name, slug, category }),
+        body: JSON.stringify({ name, slug, category, currency: skipPayment ? undefined : currency }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || (isKm ? 'ការបង្កើតហាងមិនបានជោគជ័យ' : 'Failed to create store'));
-      const storeId = data._id;
-
-      if (storeId && !skipPayment) {
-        const paymentSettingsResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeId}/payment-settings`, {
-          method: 'PUT',
-          headers: { 
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${user?.token}`
-          },
-          body: JSON.stringify({ currency }),
-        });
-        if (!paymentSettingsResponse.ok) {
-          const paymentSettingsData = await paymentSettingsResponse.json();
-          throw new Error(paymentSettingsData.message || 'Failed to save payment settings');
-        }
-      }
+      setSlug(data.slug);
+      window.dispatchEvent(new Event('storeUpdated'));
 
       localStorage.removeItem(`setupDeferred:${user?._id}`);
       setStep(3);
@@ -235,21 +223,14 @@ export default function StoreSetup() {
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-gray-800 dark:text-gray-200 mb-2">
+                <label htmlFor="store-slug" className="block text-sm font-bold text-gray-800 dark:text-gray-200 mb-2">
                   {isKm ? 'តំណភ្ជាប់ហាងរបស់អ្នក (Store URL)' : 'Your Store URL'}
                 </label>
-                <div className="flex h-[52px] rounded-none overflow-hidden border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-[#050505] focus-within:ring-2 focus-within:ring-[#E84C3D]">
-                  <input 
-                    type="text" 
-                    readOnly
-                    value={buildStoreUrl(baseDomain, slug || 'your-store-name')}
-                    className="flex-1 min-w-0 h-full px-4 bg-transparent text-gray-900 dark:text-white outline-none font-medium text-sm" 
-                  />
-
-                </div>
-                <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-                  {isKm ? 'អតិថិជននឹងចូលមើលហាងរបស់អ្នកតាមរយៈតំណភ្ជាប់នេះ' : 'Customers will access your storefront using this unique link'}
-                </p>
+                <StoreUrlField value={slug} onChange={value => { setCustomSlug(true); setSlug(value); }} />
+                {customSlug && <button type="button" className="mt-2 text-sm underline" onClick={() => {
+                  setCustomSlug(false);
+                  setSlug(slugFromName(name));
+                }}>{isKm ? 'ប្រើឈ្មោះហាង' : 'Use store name'}</button>}
               </div>
 
               {/* CUSTOM STORE CATEGORY DROPDOWN */}
@@ -361,6 +342,7 @@ export default function StoreSetup() {
               <h3 className="text-2xl font-extrabold text-gray-900 dark:text-white mb-2">
                 {isKm ? 'ហាងរបស់អ្នកត្រូវបានបង្កើតជោគជ័យ!' : 'Your Store is Live!'}
               </h3>
+              <p className="mb-2 break-all font-medium">{buildStoreUrl(baseDomain, slug)}</p>
               <p className="text-sm text-gray-600 dark:text-gray-400">
                 {isKm ? 'កំពុងនាំអ្នកទៅកាន់ផ្ទាំងគ្រប់គ្រង...' : 'Redirecting to your merchant dashboard...'}
               </p>

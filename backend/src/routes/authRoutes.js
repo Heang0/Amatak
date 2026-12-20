@@ -1,3 +1,4 @@
+import { forgotPassword, resetPassword } from '../controllers/passwordReset.js';
 import { rotateSession } from '../utils/generateToken.js';
 import express from 'express';
 import { authUser, superAdminLogin, registerUser, telegramLogin, linkTelegramAccount, googleLogin, createTelegramSession, checkTelegramSession, telegramWebhook } from '../controllers/authController.js';
@@ -11,6 +12,12 @@ const authLimiter = rateLimit({
   max: 20, // Limit each IP
   message: 'Too many login attempts from this IP, please try again after 15 minutes',
 });
+
+const recoveryLimit = { windowMs: 15 * 60 * 1000, max: 5 };
+router.post('/forgot-password', rateLimit(recoveryLimit), rateLimit({
+  ...recoveryLimit, max: 3, keyGenerator: req => String(req.body?.email || '').trim().toLowerCase().slice(0,254)
+}), forgotPassword);
+router.post('/reset-password', authLimiter, resetPassword);
 
 router.post('/refresh', rotateSession);
 router.post('/logout', rotateSession);

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
@@ -18,16 +18,32 @@ export default function StoreBannerCarousel({
   activeDotColor?: string;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const wrapper = useRef<HTMLDivElement>(null);
   const slideCount = images.length;
 
   useEffect(() => {
     if (slideCount < 2) return;
 
-    const intervalId = window.setInterval(() => {
-      setActiveIndex((index) => (index + 1) % slideCount);
-    }, 5000);
-
-    return () => window.clearInterval(intervalId);
+    let timer: number | undefined;
+    let visible = true;
+    const update = () => {
+      window.clearInterval(timer);
+      if (visible && !document.hidden) {
+        timer = window.setInterval(() => setActiveIndex(i => (i + 1) % slideCount), 5000);
+      }
+    };
+    const observer = window.IntersectionObserver && new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      update();
+    });
+    if (wrapper.current && observer) observer.observe(wrapper.current);
+    document.addEventListener('visibilitychange', update);
+    update();
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', update);
+      window.clearInterval(timer);
+    };
   }, [slideCount]);
 
   useEffect(() => {
@@ -39,7 +55,7 @@ export default function StoreBannerCarousel({
   const currentIndex = activeIndex % slideCount;
 
   return (
-    <div className={wrapperClassName}>
+    <div ref={wrapper} className={wrapperClassName}>
       <div className={containerClassName}>
         <div
           className="flex h-full w-full transition-transform duration-500 ease-in-out"
@@ -52,6 +68,7 @@ export default function StoreBannerCarousel({
                 src={getOptimizedImageUrl(image, 800)}
                 alt={`Store promotion banner ${index + 1}`}
                 className={imageClassName || 'h-full w-full object-cover object-center'}
+                decoding="async"
                 loading={index === currentIndex ? 'eager' : 'lazy'}
               />
             </div>

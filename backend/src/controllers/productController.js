@@ -1,3 +1,4 @@
+import { productPage } from '../db/storePages.js';
 import { storePlan } from '../services/storePlan.js';
 import StoreCategory from '../models/Category.js';
 import Product from '../models/Product.js';
@@ -75,45 +76,18 @@ const getProductsByStore = async (req, res) => {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const requestedLimit = parseInt(req.query.limit, 10);
     const limit = Math.min(Math.max(requestedLimit || (hasPage ? 10 : 1000), 1), 1000);
-    const skip = (page - 1) * limit;
-    const search = req.query.search || '';
-    const categoryId = req.query.categoryId || '';
-
-    const filter = { storeId: req.params.storeId };
-    if (search) {
-      filter.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { titleKm: { $regex: search, $options: 'i' } },
-        { sku: { $regex: search, $options: 'i' } },
-        { barcode: { $regex: search, $options: 'i' } }
-      ];
+    const { search = '', categoryId = '', excludeId = '' } = req.query;
+    if (![search, categoryId, excludeId].every(value => typeof value === 'string') ||
+        !Number.isSafeInteger(page * limit)) {
+      return res.status(400).json({ message: 'Invalid product filters' });
     }
-    if (categoryId) {
-      filter.category = categoryId;
-    }
-    if (req.query.excludeId) {
-      if (!req.query.excludeId) {
-        return res.status(400).json({ message: 'Invalid excluded product ID' });
-      }
-      filter._id = { $ne: req.query.excludeId };
-    }
-
-    let productsQuery = Product.find(filter)
-      .skip(skip)
-      .limit(limit)
-      .sort({ createdAt: -1 });
-    if (req.query.summary === '1') {
-      productsQuery = productsQuery.select(
-        'category title titleKm slug price discountPercentage imageUrl images stock sku barcode variants isBestSeller createdAt'
-      );
-    }
-    const products = await productsQuery.lean();
+    const { products, total } = await productPage(req.params.storeId, {
+      page, limit, search, categoryId, excludeId, summary: req.query.summary === '1',
+    });
     for (const product of products) {
       displayPhotos(product);
       if (req.query.summary === '1') delete product.images;
     }
-      
-    const total = await Product.countDocuments(filter);
 
     res.json({
       products,

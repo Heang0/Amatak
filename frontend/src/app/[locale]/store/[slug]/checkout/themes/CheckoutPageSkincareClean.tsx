@@ -1,9 +1,10 @@
 'use client';
 
+import { usePaymentPolling } from '@/hooks/usePaymentPolling';
 import { storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
 import Link from 'next/link';
@@ -153,27 +154,33 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
         } else {
           sessionStorage.removeItem('pendingCartQR');
         }
-      } catch (e) { }
+      } catch { }
     }
 
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`)
+  }, [params.slug, searchParams, router, params.locale]);
+
+  const previewColor = searchParams.get('color');
+  const previewTheme = searchParams.get('theme');
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`, { signal: controller.signal })
       .then(res => res.json())
       .then(data => {
         setStoreId(data._id);
         setStore(data);
-        const previewTheme = searchParams.get('theme');
-        const previewColor = searchParams.get('color');
         setThemeStyle(previewTheme || data.branding?.themeStyle || 'default');
         setPrimaryColor(previewColor || data.branding?.primaryColor || '#000000');
       })
-      .catch(console.error);
+      .catch(error => { if (!controller.signal.aborted) console.error(error); });
+    return () => controller.abort();
+  }, [params.slug, previewColor, previewTheme]);
 
-    // Fetch Cambodia Geo Data
-    fetch('/data/cambodia_geo.json')
+  useEffect(() => {
+    fetch('/data/cambodia_geo.json', { cache: 'force-cache' })
       .then(res => res.json())
       .then(data => setGeoData(data))
       .catch(console.error);
-  }, [params.slug, searchParams, items.length, router, params.locale]);
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -295,19 +302,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
     }
   };
 
-  const pollIntervalRef = useRef<any>(null);
-  const expiryTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const clearPolling = () => {
-    if (pollIntervalRef.current) {
-      clearInterval(pollIntervalRef.current);
-      pollIntervalRef.current = null;
-    }
-    if (expiryTimeoutRef.current) {
-      clearTimeout(expiryTimeoutRef.current);
-      expiryTimeoutRef.current = null;
-    }
-  };
+  const { startPolling, clearPolling } = usePaymentPolling();
 
   const handleRetryCheckout = () => {
     const confirmed = window.confirm(isKm
@@ -323,46 +318,19 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
   };
 
   const pollPaymentStatus = (orderId: string, md5: string, expiresIn = 300, directCheckout = false) => {
-    clearPolling();
-    pollIntervalRef.current = setInterval(async () => {
-      try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/${orderId}/verify`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ md5 }),
-        });
-        const data = await res.json();
-        if (data.status === 'PAID') {
-          setPaymentStatus('PAID');
-          setLoading(false);
-          clearPolling();
-          if (directCheckout) {
-            sessionStorage.removeItem('pendingCartQR');
-            clearCart();
-            window.location.href = `${storePath(params.slug)}/orders/${orderId}`;
-          }
-        } else if (data.status === 'FAILED') {
-          setPaymentStatus('FAILED');
-          setLoading(false);
-          sessionStorage.removeItem('pendingCartQR');
-          clearPolling();
-        }
-      } catch (error) {
-        console.error('Polling error', error);
-      }
-    }, 3000);
-
-    expiryTimeoutRef.current = setTimeout(() => {
-      clearPolling();
-      setPaymentStatus((current) => {
-        if (current === 'PENDING') {
-          sessionStorage.removeItem('pendingCartQR');
-          return 'FAILED';
-        }
-        return current;
-      });
+    startPolling(orderId, md5, Math.max(1, expiresIn) * 1000 + 5000, () => {
+      setPaymentStatus('PAID');
       setLoading(false);
-    }, Math.max(1, expiresIn) * 1000 + 5000);
+      if (directCheckout) {
+        sessionStorage.removeItem('pendingCartQR');
+        clearCart();
+        window.location.href = `${storePath(params.slug)}/orders/${orderId}`;
+      }
+    }, () => {
+      setPaymentStatus('FAILED');
+      setLoading(false);
+      sessionStorage.removeItem('pendingCartQR');
+    });
   };
 
   const handleClosePayment = async () => {
@@ -407,14 +375,6 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
     }
   };
 
-  const handleSimulatePay = async () => {
-    if (!qrData?.orderId) return;
-    try {
-      await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/${qrData.orderId}/simulate-pay`, { method: 'POST' });
-    } catch (err) {
-      console.error(err);
-    }
-  };
 
   if (!mounted) return null;
 

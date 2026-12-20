@@ -1,11 +1,14 @@
 'use client';
 
-import CheckoutPageNeoBrutalism from './themes/CheckoutPageNeoBrutalism';
-import CheckoutPageSkincareClean from './themes/CheckoutPageSkincareClean';
-import CheckoutPageDefault from './themes/CheckoutPageDefault';
-import CheckoutPageFashionEditorial from './themes/CheckoutPageFashionEditorial';
-import CheckoutPageTechMinimal from './themes/CheckoutPageTechMinimal';
+import dynamic from 'next/dynamic';
 import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
+
+const loading = () => <div aria-busy="true" className="mx-auto my-6 h-80 max-w-3xl animate-pulse rounded-xl bg-gray-100 dark:bg-white/5" />;
+const CheckoutPageNeoBrutalism = dynamic(() => import('./themes/CheckoutPageNeoBrutalism'), { loading });
+const CheckoutPageSkincareClean = dynamic(() => import('./themes/CheckoutPageSkincareClean'), { loading });
+const CheckoutPageDefault = dynamic(() => import('./themes/CheckoutPageDefault'), { loading });
+const CheckoutPageFashionEditorial = dynamic(() => import('./themes/CheckoutPageFashionEditorial'), { loading });
+const CheckoutPageTechMinimal = dynamic(() => import('./themes/CheckoutPageTechMinimal'), { loading });
 
 export default function CheckoutPageRouter(props: any) {
   const slug = props.params?.slug || props.slug || '';

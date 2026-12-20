@@ -4,10 +4,10 @@ import VariantPresets, { type Preset } from './VariantPresets';
 import { useTranslationPair } from '@/lib/hooks/useTranslationPair';
 
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useLocale, useTranslations } from 'next-intl';
-import { Plus, X, Trash2, Edit2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 import { getDiscountedPrice } from '@/lib/productPricing';
 
@@ -37,7 +37,7 @@ export default function ManageProducts() {
 
  const [currentPage, setCurrentPage] = useState(1);
  const [totalPages, setTotalPages] = useState(initialProductsCache?.totalPages || 1);
- const [storeCategory, setStoreCategory] = useState<string>('General Retail');
+ const [, setStoreCategory] = useState<string>('General Retail');
 
  // Form State
  const [showForm, setShowForm] = useState(false);
@@ -121,10 +121,16 @@ export default function ManageProducts() {
   .catch(console.error);
  }, [user]);
 
+ const productRequest = useRef<AbortController | null>(null);
+ const previousSearch = useRef(searchQuery);
  const fetchProducts = async (sid: string, page: number = 1, search: string = searchQuery, catId: string = filterCategoryId) => {
+ productRequest.current?.abort();
+ const request = new AbortController();
+ productRequest.current = request;
  try {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${sid}?page=${page}&limit=10&search=${encodeURIComponent(search)}&categoryId=${catId}`);
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${sid}?page=${page}&limit=10&search=${encodeURIComponent(search)}&categoryId=${encodeURIComponent(catId)}`, { signal: request.signal });
   const data = await res.json();
+  if (request.signal.aborted) return;
   if (res.ok) {
   setProducts(data.products || []);
   setTotalPages(data.totalPages || 1);
@@ -137,21 +143,22 @@ export default function ManageProducts() {
   }
   }
  } catch (err) {
-  console.error(err);
+  if (!request.signal.aborted) console.error(err);
  }
  };
 
- // 3. Fetch products reactively on pagination or filter changes (no debounce needed on initial/unfiltered load)
+ // Debounce typing only. Page and category changes should load immediately.
  useEffect(() => {
- if (!storeId) return;
- if (!searchQuery && !filterCategoryId) {
-  fetchProducts(storeId, currentPage, '', '');
-  return;
- }
- const delayDebounceFn = setTimeout(() => {
-  fetchProducts(storeId, currentPage, searchQuery, filterCategoryId);
- }, 300);
- return () => clearTimeout(delayDebounceFn);
+  if (!storeId) return;
+  const typing = searchQuery && previousSearch.current !== searchQuery;
+  previousSearch.current = searchQuery;
+  const load = () => fetchProducts(storeId, currentPage, searchQuery, filterCategoryId);
+  const timer = typing ? setTimeout(load, 300) : undefined;
+  if (!typing) void load();
+  return () => {
+   clearTimeout(timer);
+   productRequest.current?.abort();
+  };
  }, [storeId, currentPage, searchQuery, filterCategoryId]);
 
  const [pending, setPending] = useState<{ gallery: boolean; urls: string[] } | null>(null);
@@ -734,7 +741,6 @@ export default function ManageProducts() {
     onClick={() => {
     const newPage = Math.max(1, currentPage - 1);
     setCurrentPage(newPage);
-    if (storeId) fetchProducts(storeId, newPage);
     }}
     disabled={currentPage === 1}
     className="px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-[#F4F7FE] dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
@@ -748,7 +754,6 @@ export default function ManageProducts() {
     onClick={() => {
     const newPage = Math.min(totalPages, currentPage + 1);
     setCurrentPage(newPage);
-    if (storeId) fetchProducts(storeId, newPage);
     }}
     disabled={currentPage === totalPages}
     className="px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-[#F4F7FE] dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"

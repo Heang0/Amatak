@@ -117,22 +117,6 @@ export default function PlansManagement() {
   }
  };
 
- const handleDelete = async (id: string) => {
-  if (!confirm('Are you sure you want to delete this plan?')) return;
-  try {
-   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/superadmin/plans/${id}`, {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${user?.token}` }
-   });
-   if (res.ok) {
-    fetchPlans();
-   } else {
-    alert('Failed to delete plan');
-   }
-  } catch (err) {
-   console.error(err);
-  }
- };
 
  return (
   <div className="space-y-6 max-w-5xl mx-auto">

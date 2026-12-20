@@ -2,6 +2,15 @@ import Order from '../models/Order.js';
 
 const normalizePhone = (phone = '') => phone.replace(/[\s\-().]/g, '').trim();
 
+// Accept both raw references (dashboard) and populated customers (customer list).
+export function customerKey(order) {
+  if (order.customerId) return 'user:' + (order.customerId._id ?? order.customerId);
+  const phone = normalizePhone(order.guestInfo?.phone || '');
+  if (phone) return 'guest-phone:' + phone;
+  const name = (order.guestInfo?.name || '').trim().toLowerCase();
+  return !name || name === 'walk-in customer' ? 'guest-order:' + order._id : 'guest-name:' + name;
+}
+
 /**
  * Aggregate unique store customers (registered + guest) from PAID, non-cancelled orders.
  * Shared by getStoreCustomers and store analytics.
@@ -18,7 +27,7 @@ export const aggregateStoreCustomers = async (storeId) => {
   const customerMap = new Map();
 
   for (const order of orders) {
-    let key;
+    const key = customerKey(order);
     let name;
     let email = '';
     let phone = '';
@@ -27,7 +36,6 @@ export const aggregateStoreCustomers = async (storeId) => {
     let joinedAt = order.createdAt;
 
     if (order.customerId) {
-      key = `user:${order.customerId._id.toString()}`;
       name = order.customerId.name || order.guestInfo?.name || 'Customer';
       email = order.customerId.email || '';
       phone = order.customerId.phone || order.guestInfo?.phone || '';
@@ -35,19 +43,7 @@ export const aggregateStoreCustomers = async (storeId) => {
       joinedAt = order.customerId.createdAt || order.createdAt;
     } else {
       const rawPhone = order.guestInfo?.phone || '';
-      const cleanPhone = normalizePhone(rawPhone);
       const rawName = (order.guestInfo?.name || '').trim();
-      const isWalkIn = !cleanPhone && (!rawName || rawName.toLowerCase() === 'walk-in customer');
-
-      if (cleanPhone) {
-        key = `guest-phone:${cleanPhone}`;
-      } else if (isWalkIn) {
-        // Keep anonymous POS walk-in orders separate instead of merging unrelated buyers
-        key = `guest-order:${order._id.toString()}`;
-      } else {
-        key = `guest-name:${rawName.toLowerCase()}`;
-      }
-
       name = rawName || 'Guest Customer';
       phone = rawPhone;
       isGuest = true;

@@ -2,8 +2,7 @@
 
 import { storePath } from '@/lib/storePath';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useCartStore } from '@/lib/store/useCartStore';
-import { Plus, CheckCircle, Grid, ChevronDown } from 'lucide-react';
+import { CheckCircle, Grid, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import ProductCard from '@/components/store/ProductCard';
@@ -29,23 +28,22 @@ function AddToCartToast({ message, visible }: { message: string; visible: boolea
 const storeCache: Record<string, any> = {};
 
 // --- Shared Storefront View ---
-export default function StorefrontViewSkincareClean({ 
-  params, 
-  categorySlug, 
+export default function StorefrontViewSkincareClean({
+  params,
+  categorySlug,
   viewMode = 'home',
   initialProducts,
   initialCategories,
   initialStore
-}: { 
-  params: { locale: string; slug: string }, 
-  categorySlug?: string, 
+}: {
+  params: { locale: string; slug: string },
+  categorySlug?: string,
   viewMode?: 'home' | 'catalog' | 'promotions' | 'categories',
   initialProducts?: any[],
   initialCategories?: any[],
   initialStore?: any
 }) {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const previewTheme = searchParams.get('theme');
   const previewColor = searchParams.get('color');
 
@@ -69,7 +67,6 @@ export default function StorefrontViewSkincareClean({
   const [allBestSellers, setAllBestSellers] = useState(false);
   const [sortOption, setSortOption] = useState<'name-asc' | 'name-desc' | 'price-asc' | 'price-desc' | 'newest' | 'best-seller'>('name-asc');
   const [visibleProductCount, setVisibleProductCount] = useState(24);
-  const allLabel = params.locale === 'km' ? 'ទាំងអស់' : 'All';
   const isKm = params.locale === 'km';
 
   const centerCategoryTab = useCallback((element: HTMLElement) => {
@@ -126,7 +123,7 @@ export default function StorefrontViewSkincareClean({
         const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`);
         if (!storeRes.ok) throw new Error('Store not found');
         const store = await storeRes.json();
-        
+
         const pColor = previewColor || store.branding?.primaryColor || '#000000';
         const tStyle = previewTheme || store.branding?.themeStyle || 'default';
         const bUrls = getStoreBannerUrls(store.branding);
@@ -177,10 +174,10 @@ export default function StorefrontViewSkincareClean({
     if (activeCategorySlug !== 'All') {
       const cat = categories.find(c => c.slug === activeCategorySlug);
       if (!cat) return false;
-      
+
       const pCat = p.category?._id ?? p.category;
       let matches = String(pCat) === String(cat._id);
-      
+
       // If the active category is a Main Category, also allow products in its subcategories
       if (!matches && !cat.parentCategory) {
         const subCatIds = categories.filter(c => c.parentCategory === cat._id).map(c => String(c._id));
@@ -188,7 +185,7 @@ export default function StorefrontViewSkincareClean({
           matches = true;
         }
       }
-      
+
       if (!matches) return false;
     }
 
@@ -234,53 +231,18 @@ export default function StorefrontViewSkincareClean({
   const selectedCategory = categories.find(cat => cat.slug === activeCategorySlug);
 
   let bannerContainerClass = "w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 mb-4 md:mb-6 ";
-  if ('skincare-clean' === 'minimalist') {
-    bannerContainerClass += "rounded-sm overflow-hidden";
-  } else if ('skincare-clean' === 'neo-brutalism') {
-    bannerContainerClass += "rounded-none border-[3px] border-black dark:border-white shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_rgba(255,255,255,1)] overflow-hidden";
-  } else {
+  {
     bannerContainerClass += "overflow-hidden";
   }
 
-  const getCategoryClass = (isActive: boolean) => {
-    if ('skincare-clean' === 'neo-brutalism') {
-      return `whitespace-nowrap text-sm px-4 py-2 border-[2.5px] transition-all font-black rounded-none uppercase tracking-wider ${isActive ? 'bg-black text-white dark:bg-white dark:text-black border-black dark:border-white' : 'bg-white text-black dark:bg-black dark:text-white border-black dark:border-white shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] dark:shadow-[3px_3px_0px_0px_rgba(255,255,255,1)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none'}`;
-    } else if ('skincare-clean' === 'minimalist') {
-      return `whitespace-nowrap pb-1 border-b transition-all tracking-widest uppercase text-xs ${isActive ? 'font-medium text-black dark:text-white border-black dark:border-white' : 'font-light text-gray-400 border-transparent hover:text-gray-700 dark:hover:text-gray-300'}`;
-    } else {
-      return `whitespace-nowrap text-sm pb-1 border-b-2 transition-all ${isActive ? 'font-bold text-gray-900 dark:text-white border-gray-900 dark:border-white' : 'font-semibold text-gray-400 border-transparent hover:text-gray-700 dark:hover:text-gray-300'}`;
-    }
-  };
 
   const getCategoryPillClass = (isActive: boolean) => {
-    if ('skincare-clean' === 'fashion-editorial' || 'skincare-clean' === 'minimalist') {
-      return `flex items-center gap-1.5 whitespace-nowrap text-xs ${isKm ? 'tracking-normal' : 'uppercase tracking-[0.12em]'} font-bold py-2 px-4 rounded-none transition-all ${
-        isActive 
-          ? 'bg-black text-white dark:bg-white dark:text-black border border-black dark:border-white shadow-xs' 
-          : 'bg-white dark:bg-[#111] text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-white/10 hover:border-black dark:hover:border-white hover:text-black dark:hover:text-white'
-      }`;
-    }
 
-    if ('skincare-clean' === 'skincare-clean') {
-      return `flex items-center gap-1.5 whitespace-nowrap rounded-none px-4 py-2 text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} transition-all ${
-        isActive 
-          ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-900 border border-stone-900 dark:border-white shadow-xs' 
-          : 'bg-[#FAF8F5] dark:bg-[#1A1C1F] text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-white/10 hover:border-stone-400 dark:hover:border-white/30'
-      }`;
-    }
 
-    if ('skincare-clean' === 'neo-brutalism') {
-      return `flex items-center gap-1.5 whitespace-nowrap border-[2.5px] border-black dark:border-white px-4 py-2 text-xs font-black uppercase tracking-wider transition rounded-none ${
-        isActive 
-          ? 'bg-black text-white dark:bg-white dark:text-black shadow-none' 
-          : 'bg-white text-black dark:bg-[#111] dark:text-white shadow-[3px_3px_0px_#000] dark:shadow-[3px_3px_0px_#fff] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none'
-      }`;
-    }
-
-    return `flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} transition-all ${
-      isActive 
-        ? 'bg-gray-900 text-white border-transparent dark:bg-white dark:text-black shadow-md' 
-        : 'bg-white text-gray-700 border-gray-100 shadow-sm hover:border-gray-200 hover:shadow-md dark:bg-white/5 dark:text-gray-300 dark:border-white/10 dark:hover:border-white/20'
+    return `flex items-center gap-1.5 whitespace-nowrap rounded-none px-4 py-2 text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} transition-all ${
+      isActive
+        ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-900 border border-stone-900 dark:border-white shadow-xs'
+        : 'bg-[#FAF8F5] dark:bg-[#1A1C1F] text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-white/10 hover:border-stone-400 dark:hover:border-white/30'
     }`;
   };
 
@@ -338,7 +300,7 @@ export default function StorefrontViewSkincareClean({
                     // Check if active category is this category OR one of its subcategories
                     const subCatIds = categories.filter(c => c.parentCategory === cat._id).map(c => c.slug);
                     const isActive = activeCategorySlug === cat.slug || subCatIds.includes(activeCategorySlug);
-                    
+
                     if (viewMode === 'categories') {
                       const href = getAppendParams(`/${params.locale}${storePath(params.slug)}/category/${cat.slug}`);
                       return (
@@ -379,11 +341,11 @@ export default function StorefrontViewSkincareClean({
                if (activeMainCat && activeMainCat.parentCategory) {
                  activeMainCat = categories.find(c => c._id === activeMainCat.parentCategory);
                }
-               
+
                if (!activeMainCat) return null;
-               
+
                const subCategories = categories.filter(c => c.parentCategory === activeMainCat._id && products.some(p => String(p.category?._id ?? p.category) === String(c._id)));
-               
+
                if (subCategories.length === 0) return null;
 
                return (
@@ -447,7 +409,7 @@ export default function StorefrontViewSkincareClean({
                   return pCat === String(cat._id) || subCatIds.includes(pCat);
                 }).length;
                 return (
-                  <Link 
+                  <Link
                     key={cat._id}
                     href={getAppendParams(`/${params.locale}${storePath(params.slug)}/category/${cat.slug}`)}
                     className="group relative overflow-hidden p-6 transition-all duration-300 flex flex-col justify-between min-h-[160px] bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] shadow-2xs hover:border-black dark:hover:border-white rounded-none"
@@ -460,7 +422,7 @@ export default function StorefrontViewSkincareClean({
                         {count} {isKm ? 'ផលិតផល' : 'items'}
                       </span>
                     </div>
-                    
+
                     <div className="flex items-center text-xs font-bold uppercase tracking-wider transition-colors mt-auto text-black dark:text-white">
                       <span>{isKm ? 'មើលផលិតផល' : 'VIEW COLLECTION'}</span>
                       <svg className="w-3.5 h-3.5 ml-1.5 transition-transform duration-300 group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
@@ -551,7 +513,7 @@ export default function StorefrontViewSkincareClean({
                           className={`group block overflow-hidden bg-white dark:bg-[#0b0b0b] border border-gray-100 dark:border-gray-800 rounded-md ${index >= 4 ? 'hidden lg:block' : ''}`}
                         >
                           <div className="w-full aspect-square overflow-hidden bg-gray-100">
-                            <img src={getOptimizedImageUrl(imageUrl, 150)} alt={cat.name} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
+                            <img loading="lazy" decoding="async" src={getOptimizedImageUrl(imageUrl, 150)} alt={cat.name} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
                           </div>
                           <div className="p-3">
                             <div className="flex items-center justify-between">
@@ -592,10 +554,10 @@ export default function StorefrontViewSkincareClean({
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10">
                 {visibleProductList.map((product) => (
-                  <ProductCard 
-                    key={product._id} 
-                    product={product} 
-                    primaryColor={primaryColor} 
+                  <ProductCard
+                    key={product._id}
+                    product={product}
+                    primaryColor={primaryColor}
                     themeStyle={themeStyle}
                     onAddToCart={showToast}
                     isBestSeller={product.isBestSeller}
@@ -616,7 +578,7 @@ export default function StorefrontViewSkincareClean({
         {/* HOME VIEW */}
         {viewMode === 'home' && !categorySlug && activeCategorySlug === 'All' && (
           <div className="flex flex-col gap-10 md:gap-14">
-            
+
             {/* Best Sellers Section */}
             {bestSellers.length > 0 && (
               <section>
@@ -630,10 +592,10 @@ export default function StorefrontViewSkincareClean({
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
                   {visibleBestSellers.map(product => (
-                    <ProductCard 
-                      key={product._id} 
-                      product={product} 
-                      primaryColor={primaryColor} 
+                    <ProductCard
+                      key={product._id}
+                      product={product}
+                      primaryColor={primaryColor}
                       themeStyle={themeStyle}
                       onAddToCart={showToast}
                       isBestSeller={product.isBestSeller}
@@ -650,16 +612,16 @@ export default function StorefrontViewSkincareClean({
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">{isKm ? 'ទំនិញថ្មី' : 'New Arrivals'}</h3>
                   <Link href={getAppendParams(`/${params.locale}${storePath(params.slug)}/products`)} className="group flex items-center text-sm font-semibold text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors">
-                    {isKm ? 'មើលទាំងអស់' : 'View all'} 
+                    {isKm ? 'មើលទាំងអស់' : 'View all'}
                     <span className="ml-1 inline-block transition-transform group-hover:translate-x-1">→</span>
                   </Link>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10">
                   {newArrivals.map(product => (
-                    <ProductCard 
-                      key={product._id} 
-                      product={product} 
-                      primaryColor={primaryColor} 
+                    <ProductCard
+                      key={product._id}
+                      product={product}
+                      primaryColor={primaryColor}
                       themeStyle={themeStyle}
                       onAddToCart={showToast}
                       isBestSeller={product.isBestSeller}

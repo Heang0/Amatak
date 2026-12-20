@@ -1,5 +1,8 @@
 'use client';
 
+import { usePaymentPolling } from '@/hooks/usePaymentPolling';
+import { getMyStore, setCachedAdminData } from '@/lib/cache/adminCache';
+import { loadAdminCatalog } from '@/lib/adminCatalog';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { createPortal } from 'react-dom';
 import { useState, useEffect, useRef, useMemo } from 'react';
@@ -30,7 +33,6 @@ interface CartItem extends Product {
 export default function POSPage() {
  const user = useAuthStore((state) => state.user);
  const locale = useLocale();
- const t = useTranslations('AdminProducts'); // Reusing some translations
 
  const [products, setProducts] = useState<Product[]>([]);
  const [store, setStore] = useState<any>(null);
@@ -50,28 +52,23 @@ export default function POSPage() {
  const barcodeBuffer = useRef('');
  const barcodeTimeout = useRef<NodeJS.Timeout | null>(null);
 
+ const [catalogError, setCatalogError] = useState(false);
+ const [retry, setRetry] = useState(0);
  useEffect(() => {
- fetchStoreAndProducts();
- }, [user]);
-
- const fetchStoreAndProducts = async () => {
- try {
-  const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores`, {
-  headers: { Authorization: `Bearer ${user?.token}` }
-  });
-  const storeData = await storeRes.json();
-  const myStore = storeData.find((s: any) => s.ownerId._id === user?._id || s.ownerId === user?._id);
-  
-  if (myStore) {
-  setStore(myStore);
-  const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${myStore._id}?limit=1000&summary=1`);
-  const prodData = await prodRes.json();
-  setProducts(prodData.products || []);
-  }
- } catch (err) {
-  console.error(err);
- }
- };
+  if (!user?.token) return;
+  const controller = new AbortController();
+  setCatalogError(false);
+  (async () => {
+    const current = await getMyStore(user.token, user._id);
+    if (!current?._id) throw new Error('Store unavailable');
+    const list = await loadAdminCatalog<Product>(current._id, controller.signal);
+    if (!controller.signal.aborted) {
+      setStore(current);
+      setProducts(list);
+    }
+  })().catch(() => { if (!controller.signal.aborted) setCatalogError(true); });
+  return () => controller.abort();
+ }, [user?.token, user?._id, retry]);
 
  // Barcode Scanner Listener
  useEffect(() => {
@@ -171,7 +168,7 @@ export default function POSPage() {
  const change = (Number(cashReceived) - totalAmount);
 
  const handleCheckout = async () => {
- if (cart.length === 0) return;
+ if (!store || isCheckingOut || cart.length === 0) return;
  if (paymentMethod === 'CASH' && Number(cashReceived) < totalAmount) {
   alert('Cash received is less than total amount!');
   return;
@@ -219,6 +216,7 @@ export default function POSPage() {
   const data = await res.json();
   
   if (res.ok) {
+  setCachedAdminData('inventory:' + user?._id, null);
   if (paymentMethod === 'CASH') {
    // Finish and Print Receipt
    const soldItems = [...cart];
@@ -242,27 +240,9 @@ export default function POSPage() {
  setIsCheckingOut(false);
  };
 
- const pollIntervalRef = useRef<any>(null);
-
- const clearPolling = () => {
- if (pollIntervalRef.current) {
-  clearInterval(pollIntervalRef.current);
-  pollIntervalRef.current = null;
- }
- };
-
+ const { startPolling, clearPolling } = usePaymentPolling();
  const pollPaymentStatus = (orderId: string, md5: string) => {
- clearPolling();
- pollIntervalRef.current = setInterval(async () => {
-  try {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/${orderId}/verify`, {
-   method: 'POST',
-   headers: { 'Content-Type': 'application/json' },
-   body: JSON.stringify({ md5 })
-  });
-  const data = await res.json();
-  if (data.status === 'PAID') {
-   clearPolling();
+  startPolling(orderId, md5, 300000, () => {
    setQrData(null);
    const soldItems = [...cart];
    setLastOrder({ orderId, items: soldItems, totalAmount, paymentMethod: 'KHQR', date: new Date() });
@@ -273,15 +253,11 @@ export default function POSPage() {
     })
    );
    setCart([]);
-   setTimeout(() => window.print(), 500); 
-  }
-  } catch (err) {
-  console.error(err);
-  }
- }, 3000);
-
- // Stop polling if user closes QR (handled elsewhere) or after 5 mins
- setTimeout(() => clearPolling(), 300000);
+   setTimeout(() => window.print(), 500);
+  }, () => {
+    setQrData(null);
+    alert('Payment could not be confirmed. Check the order before trying again.');
+  });
  };
 
  const getProductName = (p: Product) => locale === 'km' && p.titleKm ? p.titleKm : p.title;
@@ -319,6 +295,9 @@ export default function POSPage() {
  <div className="flex flex-col lg:flex-row lg:h-[calc(100vh-100px)] print:h-auto lg:-mt-6 lg:-mx-6 print:m-0 bg-gray-100 dark:bg-[#080808] print:bg-white">
   {/* LEFT PANEL - PRODUCTS */}
   <div className="flex flex-col min-w-0 lg:flex-1 lg:p-6 overflow-hidden print:hidden">
+  {catalogError && <button onClick={() => setRetry(v => v + 1)} className="p-3 text-red-600">
+    {locale === 'km' ? 'សាកល្បងម្ដងទៀត' : 'Could not load products. Retry'}
+  </button>}
   <div className="mb-4 flex gap-4 items-center">
    <input 
    type="text"

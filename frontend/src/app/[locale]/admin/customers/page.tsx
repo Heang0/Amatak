@@ -41,6 +41,8 @@ export default function AdminCustomersPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'registered' | 'guest'>('all');
   const [sortBy, setSortBy] = useState<'spent' | 'orders' | 'recent'>('spent');
+  const [visibleCount, setVisibleCount] = useState(50);
+  useEffect(() => setVisibleCount(50), [searchQuery, typeFilter, sortBy]);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
 
   useEffect(() => {
@@ -51,27 +53,29 @@ export default function AdminCustomersPage() {
       setLoading(false);
     }
 
+    const controller = new AbortController();
     const fetchCustomers = async () => {
       try {
         const myStore = await getMyStore(user.token, user._id);
         if (myStore?._id) {
           const customersRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${myStore._id}/customers`, {
-            headers: { Authorization: `Bearer ${user.token}` }
+            signal: controller.signal, headers: { Authorization: `Bearer ${user.token}` }
           });
           const data = await customersRes.json();
-          if (customersRes.ok && Array.isArray(data)) {
+          if (!controller.signal.aborted && customersRes.ok && Array.isArray(data)) {
             setCustomers(data);
             if (cacheKey) setCachedAdminData(cacheKey, data);
           }
         }
       } catch (err) {
-        console.error('Error fetching customers:', err);
+        if (!controller.signal.aborted) console.error('Error fetching customers:', err);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     fetchCustomers();
+    return () => controller.abort();
   }, [user, cacheKey]);
 
   const stats = useMemo(() => {
@@ -320,7 +324,7 @@ export default function AdminCustomersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-white/10">
-              {filteredCustomers.map((c) => (
+              {filteredCustomers.slice(0, visibleCount).map((c) => (
                 <tr
                   key={c.id}
                   onClick={() => setSelectedCustomer(c)}
@@ -380,6 +384,11 @@ export default function AdminCustomersPage() {
             </tbody>
           </table>
         </div>
+        {visibleCount < filteredCustomers.length && (
+          <button className="w-full border-t py-3 text-sm font-semibold" onClick={() => setVisibleCount(n => n + 50)}>
+            {isKm ? 'មើលបន្ថែម' : 'Load more'} ({visibleCount}/{filteredCustomers.length})
+          </button>
+        )}
       </div>
 
       {/* Customer Detail Modal */}

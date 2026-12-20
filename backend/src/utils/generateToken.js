@@ -74,8 +74,8 @@ export async function authenticate(token) {
   return User.findById(userId).select('-password');
 }
 
-export async function revokeAll(id) {
-  if (persistent) await sql`update private.amatak_sessions set revoked_at=now() where user_id=${id} and revoked_at is null`;
+export async function revokeAll(id, tx = sql) {
+  if (persistent) await tx`update private.amatak_sessions set revoked_at=now() where user_id=${id} and revoked_at is null`;
   else for (const row of cache.values()) if (row.id === id) row.revoked=true;
 }
 

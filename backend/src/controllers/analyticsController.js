@@ -2,7 +2,7 @@ import { planUsage } from '../services/storePlan.js';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import Store from '../models/Store.js';
-import { aggregateStoreCustomers } from '../utils/customerUtils.js';
+import { customerKey } from '../utils/customerUtils.js';
 
 const calcGrowthPercent = (current, previous) => {
   if (!previous || previous <= 0) return null;
@@ -19,112 +19,71 @@ export const getStoreAnalytics = async (req, res) => {
       return res.status(404).json({ message: 'Store not found for this user' });
     }
 
-    // Determine the date range from query, default to 7 days
-    const totalProducts = await Product.countDocuments({ storeId: store._id });
-    const usage = await planUsage(store, totalProducts);
+    const storeId = store._id;
+    const now = new Date();
+    const [usage, orders] = await Promise.all([
+      Product.countDocuments({ storeId }).then(total => planUsage(store, total, now)),
+      Order.find({ storeId, paymentStatus: 'PAID', orderStatus: { $ne: 'CANCELLED' } })
+        .sort({ createdAt: -1 }),
+    ]);
+    const totalProducts = usage.products.used;
     const days = Math.min(usage.hasAnalytics ? 365 : 7, Math.max(1, parseInt(req.query.days) || 7));
-    const startDate = new Date();
+    const startDate = new Date(now);
     startDate.setDate(startDate.getDate() - days);
-
     const prevStartDate = new Date(startDate);
     prevStartDate.setDate(prevStartDate.getDate() - days);
 
-    // 1. Calculate Total Revenue (Only PAID, non-cancelled orders in the date range)
-    const paidOrders = await Order.find({
-      storeId: store._id,
-      paymentStatus: 'PAID',
-      orderStatus: { $ne: 'CANCELLED' },
-      createdAt: { $gte: startDate }
-    });
-
-    const prevPaidOrders = await Order.find({
-      storeId: store._id,
-      paymentStatus: 'PAID',
-      orderStatus: { $ne: 'CANCELLED' },
-      createdAt: { $gte: prevStartDate, $lt: startDate }
-    }).select('totalAmount');
-
-    const totalRevenue = paidOrders.reduce((sum, order) => sum + order.totalAmount, 0);
-    const prevRevenue = prevPaidOrders.reduce((sum, order) => sum + order.totalAmount, 0);
-
-    // 2. Total Orders Count (Only PAID, non-cancelled in the date range)
-    const totalOrders = paidOrders.length;
-    const revenueGrowth = calcGrowthPercent(totalRevenue, prevRevenue);
-    const ordersGrowth = calcGrowthPercent(totalOrders, prevPaidOrders.length);
-
-    // Average Order Value (AOV)
-    const averageOrderValue = totalOrders > 0 ? (totalRevenue / totalOrders) : 0;
-
-    // 3. Total Unique Customers (Lifetime, matching /admin/customers)
-    const customers = await aggregateStoreCustomers(store._id);
-    const totalCustomers = customers.length;
-
-    // 4. 5 Most Recent Orders (Only PAID, non-cancelled)
-    const recentOrders = await Order.find({
-      storeId: store._id,
-      paymentStatus: 'PAID',
-      orderStatus: { $ne: 'CANCELLED' },
-    })
-      .populate('customerId', 'name email')
-      .populate('items.productId', 'title imageUrl')
-      .sort({ createdAt: -1 })
-      .limit(5);
-
-    // 5. Chart Data (Group by date over the selected period)
-    const dailyRevenue = await Order.aggregate([
-      {
-        $match: {
-          storeId: store._id,
-          paymentStatus: 'PAID',
-          orderStatus: { $ne: 'CANCELLED' },
-          createdAt: { $gte: startDate }
-        }
-      },
-      {
-        $group: {
-          _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
-          revenue: { $sum: '$totalAmount' }
-        }
+    // Use one consistent snapshot for lifetime customers, growth, charts and sales.
+    const customers = new Set();
+    const daily = new Map();
+    const products = new Map();
+    let totalRevenue = 0, totalOrders = 0, prevRevenue = 0, prevOrders = 0;
+    for (const order of orders) {
+      customers.add(customerKey(order));
+      const date = new Date(order.createdAt);
+      if (date < prevStartDate) continue;
+      if (date < startDate) {
+        prevRevenue += order.totalAmount;
+        prevOrders++;
+        continue;
       }
-    ]);
-
-    const chartData = [];
-    for (let i = days - 1; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const dateStr = d.toISOString().split('T')[0];
-      const dayData = dailyRevenue.find(dr => dr._id === dateStr);
-      chartData.push({
-        date: dateStr,
-        shortDate: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-        revenue: dayData ? dayData.revenue : 0,
-      });
+      totalRevenue += order.totalAmount;
+      totalOrders++;
+      const day = date.toISOString().slice(0, 10);
+      daily.set(day, (daily.get(day) || 0) + order.totalAmount);
+      if (!usage.hasAnalytics) continue;
+      for (const item of order.items) {
+        const product = products.get(item.productId) || {
+          _id: item.productId, totalQuantitySold: 0, totalRevenueGenerated: 0,
+        };
+        product.totalQuantitySold += item.quantity;
+        product.totalRevenueGenerated += item.price * item.quantity;
+        products.set(item.productId, product);
+      }
     }
 
-    // 6. Top Selling Products (Aggregation pipeline using items.quantity)
-    const topProductsRaw = usage.hasAnalytics ? await Order.aggregate([
-      {
-        $match: {
-          storeId: store._id,
-          paymentStatus: 'PAID',
-          orderStatus: { $ne: 'CANCELLED' },
-          createdAt: { $gte: startDate }
-        }
-      },
-      { $unwind: '$items' },
-      {
-        $group: {
-          _id: '$items.productId',
-          totalQuantitySold: { $sum: '$items.quantity' },
-          totalRevenueGenerated: { $sum: { $multiply: ['$items.quantity', '$items.price'] } }
-        }
-      },
-      { $sort: { totalQuantitySold: -1 } },
-      { $limit: 10 }
-    ]) : [];
+    const totalCustomers = customers.size;
+    const revenueGrowth = calcGrowthPercent(totalRevenue, prevRevenue);
+    const ordersGrowth = calcGrowthPercent(totalOrders, prevOrders);
+    const averageOrderValue = totalOrders ? totalRevenue / totalOrders : 0;
+    const chartData = [];
+    const label = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(now);
+      d.setDate(d.getDate() - i);
+      const date = d.toISOString().slice(0, 10);
+      chartData.push({ date, shortDate: label.format(d), revenue: daily.get(date) || 0 });
+    }
 
-    // Populate top products details
-    const topProducts = await Product.populate(topProductsRaw, { path: '_id', select: 'title imageUrl sku price' });
+    // Resolve customer and product details only for records in the response.
+    const recentOrders = orders.slice(0, 5);
+    const topProducts = [...products.values()]
+      .sort((a, b) => b.totalQuantitySold - a.totalQuantitySold).slice(0, 10);
+    await Promise.all([
+      Order.populate(recentOrders, { path: 'customerId', select: 'name email' }),
+      Order.populate(recentOrders, { path: 'items.productId', select: 'title imageUrl' }),
+      Product.populate(topProducts, { path: '_id', select: 'title imageUrl sku price' }),
+    ]);
 
     res.json({
       totalRevenue,

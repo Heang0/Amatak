@@ -131,11 +131,6 @@ export default function StoreCustomerAuthTechMinimal({ primaryColor, themeStyle,
       : 'bg-black text-white dark:bg-white dark:text-black hover:opacity-90 active:scale-[0.98]'
   }`;
 
-  const googleButtonClass = `w-full py-3.5 px-4 text-xs font-bold uppercase tracking-widest text-center transition-all flex items-center justify-center gap-3 bg-white dark:bg-black text-gray-900 dark:text-white rounded-none ${
-    themeStyle === 'neo-brutalism'
-      ? 'border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] active:shadow-none active:translate-x-[4px] active:translate-y-[4px]'
-      : 'border border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5 active:scale-[0.98]'
-  }`;
 
   if (success) {
     return (

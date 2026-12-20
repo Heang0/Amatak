@@ -48,12 +48,12 @@ export default function StorefrontViewSoftRounded({
 
   const [products, setProducts] = useState<any[]>(initialProducts || []);
   const [categories, setCategories] = useState<any[]>(initialCategories || []);
-  const [storeId, setStoreId] = useState<string | null>(initialStore?._id || null);
+  const [, setStoreId] = useState<string | null>(initialStore?._id || null);
   const [primaryColor, setPrimaryColor] = useState(
     searchParams?.get('color') || initialStore?.branding?.primaryColor || '#111111'
   );
   const [bannerUrls, setBannerUrls] = useState<string[]>(getStoreBannerUrls(initialStore?.branding));
-  const [storeName, setStoreName] = useState<string>(initialStore?.name || '');
+  const [, setStoreName] = useState<string>(initialStore?.name || '');
   const [deliverySettings, setDeliverySettings] = useState<any>(initialStore?.deliverySettings || null);
   const categoryRow = useRef<HTMLElement>(null);
   const [activeCategorySlug, setActiveCategorySlug] = useState<string>(categorySlug || 'All');

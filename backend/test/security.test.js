@@ -92,6 +92,19 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   await store.save();
   assert.equal(await Store.findOne({_id:store.id,ownerId:'different'}),null);
   const product=await Product.create({storeId:store.id,title:'Test',price:10,stock:20});
+  const references = Array.from({ length: 100 }, () => ({ items: [{ productId: product.id }, { productId: 'missing' }] }));
+  const originalFind = Product.find;
+  let reads = 0;
+  try {
+    Product.find = filter => { reads++; return originalFind(filter); };
+    await Order.populate(references, {path:'items.productId', select:'title'});
+    assert.equal(reads, 1);
+    assert.deepEqual(references[0].items[0].productId, { _id: product.id, title: 'Test' });
+    assert.equal(references[0].items[1].productId, 'missing');
+    assert.notEqual(references[0].items[0].productId, references[99].items[0].productId);
+  } finally {
+    Product.find = originalFind;
+  }
   const order=new Order({storeId:store.id,totalAmount:20,items:[{productId:product.id,price:10,quantity:2}]});
   await order.save();
   assert.equal((await Order.findById(order.id)).items.length,1);
@@ -129,6 +142,20 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   await getSalesReport({ user: owner, query: {} }, blocked);
   assert.equal(blocked.data.code, 'PLAN_ANALYTICS');
   await SubscriptionPlan.updateOne({ _id: freePlan._id }, { $set: { hasAnalytics: true } });
+  const detailed = response();
+  const orderReads = t.mock.method(Order, 'find');
+  await getStoreAnalytics({ user: owner, query: {} }, detailed);
+  assert.equal(orderReads.mock.callCount(), 1);
+  orderReads.mock.restore();
+  assert.equal(detailed.data.totalRevenue, 20);
+  assert.equal(detailed.data.totalOrders, 1);
+  assert.equal(detailed.data.totalCustomers, 1);
+  assert.equal(detailed.data.chartData.reduce((sum, day) => sum + day.revenue, 0), 20);
+  assert.equal(detailed.data.recentOrders[0].items[0].productId.title, 'Test');
+  assert.equal(detailed.data.topProducts[0]._id.title, 'Test');
+  assert.equal(detailed.data.topProducts[0].totalQuantitySold, 2);
+  assert.equal(detailed.data.topProducts[0].totalRevenueGenerated, 20);
+  assert.equal(await Order.countDocuments({ storeId: second.id }), 0);
   const freeReport = response();
   await getSalesReport({ user: owner, query: {} }, freeReport);
   assert.ok(freeReport.data.daily, 'Unassigned stores inherit Free report access');

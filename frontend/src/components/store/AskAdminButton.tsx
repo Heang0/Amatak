@@ -1,6 +1,6 @@
 'use client';
 
-import { MessageCircle } from 'lucide-react';
+import TelegramIcon from '@/components/ui/TelegramIcon';
 
 interface AskAdminButtonProps {
   product: any;
@@ -33,7 +33,7 @@ export default function AskAdminButton({ product, store, locale }: AskAdminButto
       className="fixed right-4 bottom-24 md:right-6 md:bottom-6 z-[90] h-12 px-5 rounded-full bg-[#229ED9] text-white shadow-lg flex items-center gap-2 text-sm font-bold hover:bg-[#1d8fc5] active:scale-[0.98] transition-all"
       aria-label={isKm ? 'សួរអំពីផលិតផលនេះ' : 'Ask about this product'}
     >
-      <MessageCircle size={19} />
+      <TelegramIcon size={22} />
       <span>{isKm ? 'សួរអំពីផលិតផល' : 'Ask about this product'}</span>
     </button>
   );

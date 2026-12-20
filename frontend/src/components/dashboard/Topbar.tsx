@@ -1,11 +1,7 @@
 'use client';
 
 import { useTheme } from 'next-themes';
-import { 
-  Menu, Moon, Sun, User as UserIcon, LogOut, Settings as SettingsIcon, 
-  ChevronDown, Search, Bell, Package, Tag, ShoppingCart, Loader2,
-  CheckCheck, ShoppingBag, AlertTriangle, AlertCircle, Clock, ExternalLink, X
-} from 'lucide-react';
+import { Menu, Moon, Sun, User as UserIcon, LogOut, Settings as SettingsIcon, ChevronDown, Search, Bell, Package, Tag, ShoppingCart, Loader2, CheckCheck, ShoppingBag, AlertTriangle } from 'lucide-react';
 import { useEffect, useState, useRef, useMemo } from 'react';
 import { Link, usePathname, useRouter } from '@/navigation';
 import { useAuthStore } from '@/lib/store/useAuthStore';
@@ -28,7 +24,7 @@ interface NotificationItem {
   link: string;
 }
 
-export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
+export function Topbar({ onMenuClick }: TopbarProps) {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
@@ -54,7 +50,6 @@ export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
   const [notifFilter, setNotifFilter] = useState<'all' | 'order' | 'alert'>('all');
-  const [loadingNotifs, setLoadingNotifs] = useState(false);
 
   const debouncedSearchQuery = useDebounce(searchQuery, 300);
 
@@ -63,12 +58,12 @@ export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
     try {
       const saved = localStorage.getItem('amatak_read_notifications');
       if (saved) setReadNotificationIds(JSON.parse(saved));
-    } catch (e) {}
+    } catch {}
   }, []);
 
   // Fetch real notifications
   const fetchNotifications = async () => {
-    if (!user?.token) return;
+    if (!user?.token || document.hidden) return;
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/notifications`, {
         headers: { Authorization: `Bearer ${user.token}` }
@@ -86,11 +81,12 @@ export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
     setMounted(true);
     fetchNotifications();
 
-    // Live auto-polling every 30 seconds
+    document.addEventListener('visibilitychange', fetchNotifications);
     const interval = setInterval(fetchNotifications, 30000);
     window.addEventListener('storeUpdated', fetchNotifications);
     return () => {
       clearInterval(interval);
+      document.removeEventListener('visibilitychange', fetchNotifications);
       window.removeEventListener('storeUpdated', fetchNotifications);
     };
   }, [user]);
@@ -157,7 +153,7 @@ export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
     setReadNotificationIds(allIds);
     try {
       localStorage.setItem('amatak_read_notifications', JSON.stringify(allIds));
-    } catch (e) {}
+    } catch {}
   };
 
   const markOneAsRead = (id: string, link: string) => {
@@ -166,7 +162,7 @@ export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
       setReadNotificationIds(updated);
       try {
         localStorage.setItem('amatak_read_notifications', JSON.stringify(updated));
-      } catch (e) {}
+      } catch {}
     }
     setIsNotifOpen(false);
     router.push(link);
@@ -271,7 +267,7 @@ export function Topbar({ onMenuClick, pageTitle }: TopbarProps) {
 
                   {!isSearching && searchResults.products.length === 0 && searchResults.orders.length === 0 && searchResults.categories.length === 0 && (
                     <div className="p-4 text-center text-sm text-gray-500 dark:text-gray-400">
-                      No results found for "{searchQuery}"
+                      No results found for &quot;{searchQuery}&quot;
                     </div>
                   )}
                 </div>

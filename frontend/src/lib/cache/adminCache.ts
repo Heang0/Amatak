@@ -5,9 +5,9 @@ interface CacheEntry<T> {
   updatedAt: number;
 }
 
-const dataCache = new Map<string, CacheEntry<any>>();
+const dataCache = new Map<string, CacheEntry<unknown>>();
 let cachedStore: { userId: string; store: any; updatedAt: number } | null = null;
-let inflightStorePromise: Promise<any> | null = null;
+let inflightStorePromise: { userId: string; request: Promise<any> } | null = null;
 
 const STORE_TTL_MS = 60_000;
 
@@ -48,11 +48,11 @@ export const getMyStore = async (token: string, userId: string): Promise<any | n
     return cachedStore.store;
   }
 
-  if (inflightStorePromise) {
-    return inflightStorePromise;
+  if (inflightStorePromise?.userId === userId) {
+    return inflightStorePromise.request;
   }
 
-  inflightStorePromise = (async () => {
+  const request = (async () => {
     try {
       const res = await fetch(`${API_URL}/api/stores`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -62,14 +62,20 @@ export const getMyStore = async (token: string, userId: string): Promise<any | n
       if (!Array.isArray(stores) || stores.length === 0) return null;
       const myStore =
         stores.find((s: any) => s.ownerId === userId || s.ownerId?._id === userId) || stores[0];
-      cachedStore = { userId, store: myStore, updatedAt: Date.now() };
       return myStore;
     } catch {
       return null;
-    } finally {
-      inflightStorePromise = null;
     }
   })();
 
-  return inflightStorePromise;
+  inflightStorePromise = { userId, request };
+  try {
+    const store = await request;
+    if (store && inflightStorePromise?.request === request) {
+      cachedStore = { userId, store, updatedAt: Date.now() };
+    }
+    return store;
+  } finally {
+    if (inflightStorePromise?.request === request) inflightStorePromise = null;
+  }
 };

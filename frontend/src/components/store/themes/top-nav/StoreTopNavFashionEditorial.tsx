@@ -6,7 +6,7 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { navigateStoreLocale } from '@/lib/localeNavigation';
 import { useTheme } from 'next-themes';
-import { ChevronLeft, Moon, Sun, Menu, ShoppingCart, ShoppingBag, Search, Bookmark, ChevronDown, User } from 'lucide-react';
+import { Moon, Sun, Menu, ShoppingBag, Search, Bookmark, ChevronDown, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import StoreSidebarMenu from '../../StoreSidebarMenu';
@@ -21,7 +21,8 @@ interface Category {
   nameKm?: string;
 }
 
-export default function StoreTopNavFashionEditorial({ storeName, storeLogo, primaryColor, slug, locale, initialThemeStyle }: {
+export default function StoreTopNavFashionEditorial({ categories, storeName, storeLogo, primaryColor, slug, locale }: {
+  categories: Category[];
   storeName: string;
   storeLogo?: string;
   primaryColor: string;
@@ -30,15 +31,13 @@ export default function StoreTopNavFashionEditorial({ storeName, storeLogo, prim
   initialThemeStyle?: string;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [categories, setCategories] = useState<Category[]>([]);
   const themeStyle = 'fashion-editorial';
-  const [logoUrl, setLogoUrl] = useState(storeLogo || '');
+  const logoUrl = storeLogo || '';
 
   const items = useCartStore(state => state.items);
   const totalItems = items.reduce((acc, item) => acc + item.quantity, 0);
@@ -48,23 +47,7 @@ export default function StoreTopNavFashionEditorial({ storeName, storeLogo, prim
 
   useEffect(() => {
     setMounted(true);
-    const loadCategories = async () => {
-      try {
-        const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${slug}`);
-        if (!storeRes.ok) return;
-        const store = await storeRes.json();
-        
-        if (store.branding?.logoUrl) setLogoUrl(store.branding.logoUrl);
-
-        const catRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/categories/store/${store._id}`);
-        if (catRes.ok) {
-          const cats = await catRes.json();
-          setCategories(cats || []);
-        }
-      } catch (e) { /* silent */ }
-    };
-    loadCategories();
-  }, [slug]);
+  }, []);
 
   // Clean paths — middleware rewrites subdomain paths automatically
   const previewTheme = searchParams.get('theme');
@@ -144,15 +127,8 @@ export default function StoreTopNavFashionEditorial({ storeName, storeLogo, prim
   const navTheme = getNavTheme(themeStyle, locale);
 
   let headerClass = "sticky top-0 z-50 ";
-  if ('fashion-editorial' === 'skincare-clean') {
-    headerClass += "bg-[#FAF9F6] dark:bg-[#0C0C0C] border-b border-[#E5E5E5] dark:border-[#222]";
-  } else if ('fashion-editorial' === 'neo-brutalism') {
-    headerClass += "bg-white dark:bg-[#111] border-b-[3px] border-black dark:border-white shadow-[0px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[0px_4px_0px_0px_rgba(255,255,255,1)]";
-  } else if ('fashion-editorial' === 'fashion-editorial' || 'fashion-editorial' === 'minimalist') {
+  {
     headerClass += "bg-white dark:bg-[#111] border-b border-gray-200 dark:border-gray-800";
-  } else {
-    // default (Modern Retail)
-    headerClass += "bg-white/90 dark:bg-[#111318]/90 backdrop-blur-md border-b border-gray-100 dark:border-white/5";
   }
 
   return (
@@ -182,7 +158,7 @@ export default function StoreTopNavFashionEditorial({ storeName, storeLogo, prim
           >
             <Search size={19} strokeWidth={1.5} />
           </button>
-          
+
           <button 
             onClick={() => setDrawerOpen(true)} 
             className="relative p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity"
@@ -260,7 +236,7 @@ export default function StoreTopNavFashionEditorial({ storeName, storeLogo, prim
               <span>{locale === 'km' ? 'ប្រភេទ' : 'Categories'}</span>
               <ChevronDown size={13} className="group-hover:rotate-180 transition-transform duration-200" />
             </Link>
-            
+
             {/* Dropdown Menu */}
             {categories.length > 0 && (
               <div className="absolute top-full left-0 pt-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
@@ -292,7 +268,7 @@ export default function StoreTopNavFashionEditorial({ storeName, storeLogo, prim
           <button onClick={() => setIsSearchOpen(true)} className="p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity" title="Search">
             <Search size={18} strokeWidth={1.5} />
           </button>
-          
+
           <Link href={favoritesHref} className="relative p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity" title="Saved Items">
             <Bookmark size={18} strokeWidth={1.5} />
             {mounted && totalFavorites > 0 && (
@@ -301,7 +277,7 @@ export default function StoreTopNavFashionEditorial({ storeName, storeLogo, prim
               </span>
             )}
           </Link>
-          
+
           <button onClick={() => setDrawerOpen(true)} className="relative p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity" title="Shopping Bag">
             <ShoppingBag size={18} strokeWidth={1.5} />
             {mounted && totalItems > 0 && (
@@ -353,7 +329,7 @@ export default function StoreTopNavFashionEditorial({ storeName, storeLogo, prim
       categories={categories}
       themeStyle={themeStyle}
     />
-    
+
     {mounted && (
       <StoreSearchModal
         isOpen={isSearchOpen}

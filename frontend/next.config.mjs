@@ -7,9 +7,6 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   async rewrites() {
     // Keep the HttpOnly refresh cookie first-party on Vercel and Render.
     const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';

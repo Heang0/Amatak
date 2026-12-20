@@ -1,0 +1,104 @@
+
+> backend@1.0.0 dev
+> tsx watch src/server.js
+
+◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+◇ injected env (0) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+PostgreSQL (Supabase) connected
+◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+✅ Telegram bot polling started
+Server running in development mode on port 5000
+8:05:23 PM [tsx] change in ./src\utils\generateToken.js Restarting...
+◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+PostgreSQL (Supabase) connected
+◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+✅ Telegram bot polling started
+Server running in development mode on port 5000
+8:05:31 PM [tsx] change in ./src\utils\generateToken.js Restarting...
+◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+◇ injected env (0) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+PostgreSQL (Supabase) connected
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+✅ Telegram bot polling started
+Server running in development mode on port 5000
+8:13:23 PM [tsx] change in ./src\services\telegramBot.js Restarting...
+◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+PostgreSQL (Supabase) connected
+◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+Telegram polling disabled
+Server running in development mode on port 5000
+8:14:57 PM [tsx] change in ./src\services\telegramBot.js Restarting...
+◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+PostgreSQL (Supabase) connected
+◇ injected env (0) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+Telegram polling disabled
+Server running in development mode on port 5000
+8:16:08 PM [tsx] change in ./src\services\telegramBot.js Restarting...
+◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+◇ injected env (0) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+PostgreSQL (Supabase) connected
+◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+Telegram polling disabled
+Server running in development mode on port 5000
+8:44:29 PM [tsx] change in ./src\controllers\planController.js Restarting...
+◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+PostgreSQL (Supabase) connected
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+Telegram polling disabled
+Server running in development mode on port 5000
+8:51:45 PM [tsx] change in ./src\controllers\notificationController.js Restarting...
+◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+PostgreSQL (Supabase) connected
+◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+Telegram polling disabled
+Server running in development mode on port 5000
+8:54:00 PM [tsx] change in ./src\controllers\notificationController.js Restarting...
+◇ injected env (0) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+PostgreSQL (Supabase) connected
+◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+Telegram polling disabled
+Server running in development mode on port 5000
+8:54:54 PM [tsx] change in ./src\controllers\analyticsController.js Restarting...
+◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+PostgreSQL (Supabase) connected
+◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+Telegram polling disabled
+Server running in development mode on port 5000
+8:56:01 PM [tsx] change in ./src\services\storePlan.js Restarting...
+◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+PostgreSQL (Supabase) connected
+◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+Telegram polling disabled
+Server running in development mode on port 5000
+9:03:15 PM [tsx] change in ./src\server.js Restarting...
+◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+PostgreSQL (Supabase) connected
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+Telegram polling disabled
+Server running in development mode on port 5000
+9:17:17 PM [tsx] change in ./src\routes\superadminRoutes.js Restarting...
+◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+◇ injected env (0) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+PostgreSQL (Supabase) connected
+◇ injected env (0) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+Telegram polling disabled
+Server running in development mode on port 5000
+9:20:17 PM [tsx] change in ./src\controllers\orderController.js Restarting...
+◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+9:23:06 PM [tsx] change in ./src\services\purchaseAlerts.js Rerunning...
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+PostgreSQL (Supabase) connected
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+Telegram polling disabled
+Server running in development mode on port 5000

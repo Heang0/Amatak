@@ -2,10 +2,15 @@
 
 import { planBenefits, type PricingPlan } from '@/lib/planBenefits';
 import { useEffect, useState } from 'react';
+import NearViewport from './NearViewport';
 import Link from 'next/link';
 import { FadeIn } from '@/components/ui/FadeIn';
 
 export default function PricingSection({ isKm }: { isKm: boolean }) {
+  return <NearViewport id="pricing" className="min-h-px"><PricingPlans isKm={isKm} /></NearViewport>;
+}
+
+function PricingPlans({ isKm }: { isKm: boolean }) {
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annually'>('monthly');
 
   const [plans, setPlans] = useState<PricingPlan[]>([]);
@@ -23,7 +28,7 @@ export default function PricingSection({ isKm }: { isKm: boolean }) {
 
   if (!plans.length) return null;
   return (
-    <section id="pricing" className="py-24 bg-gray-50 dark:bg-[#0a0a0a] relative z-10 border-t border-gray-100 dark:border-gray-900">
+    <section className="py-24 bg-gray-50 dark:bg-[#0a0a0a] relative z-10 border-t border-gray-100 dark:border-gray-900">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <FadeIn delay={0.1}>
           <div className="text-center mb-8">

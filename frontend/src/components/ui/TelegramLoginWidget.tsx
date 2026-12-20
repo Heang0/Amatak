@@ -1,5 +1,6 @@
 'use client';
 
+import TelegramIcon from '@/components/ui/TelegramIcon';
 import { startSocialLogin } from '@/lib/startSocialLogin';
 
 import { useEffect, useRef, useState } from 'react';
@@ -83,7 +84,7 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
               onAuth(checkData.user);
             }
           }
-        } catch (e) {
+        } catch {
           // Retry transient network errors.
         } finally {
           checking = false;
@@ -124,9 +125,7 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
           {loading ? (
             <Loader2 className="w-4 h-4 animate-spin text-white" />
           ) : (
-            <svg className="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
-              <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.161c-.18.718-1.574 7.42-2.28 10.741-.299 1.404-.97 1.637-1.637 1.637-.997 0-1.748-.75-2.716-1.385-1.516-.997-2.37-1.62-3.837-2.587-.718-.475-.246-1.127.172-1.558.11-.113 2.01-1.844 3.69-3.4 1.68-1.557.067-.067-1.87 1.258-2.67 1.821-3.79 2.587-5.306 1.591-.718-.475-1.386-.718-1.386-1.282 0-.629.785-.997 2.14-1.535 5.306-2.302 8.85-3.824 10.63-4.57 2.96-1.242 3.57-1.455 3.97-1.455.088 0 .285.02.414.125.109.088.139.208.152.292.014.084.032.274.018.423z"/>
-            </svg>
+            <TelegramIcon />
           )}
           <span>{isKm ? 'ចូលគណនីតាមរយៈ Telegram' : 'Continue with Telegram'}</span>
         </button>
@@ -149,9 +148,7 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
             <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
               <div className="absolute inset-0 bg-[#229ED9]/20 rounded-full animate-ping" />
               <div className="w-14 h-14 bg-[#229ED9] text-white rounded-full flex items-center justify-center relative shadow-md">
-                <svg className="w-7 h-7 fill-current" viewBox="0 0 24 24">
-                  <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.161c-.18.718-1.574 7.42-2.28 10.741-.299 1.404-.97 1.637-1.637 1.637-.997 0-1.748-.75-2.716-1.385-1.516-.997-2.37-1.62-3.837-2.587-.718-.475-.246-1.127.172-1.558.11-.113 2.01-1.844 3.69-3.4 1.68-1.557.067-.067-1.87 1.258-2.67 1.821-3.79 2.587-5.306 1.591-.718-.475-1.386-.718-1.386-1.282 0-.629.785-.997 2.14-1.535 5.306-2.302 8.85-3.824 10.63-4.57 2.96-1.242 3.57-1.455 3.97-1.455.088 0 .285.02.414.125.109.088.139.208.152.292.014.084.032.274.018.423z"/>
-                </svg>
+                <TelegramIcon size={56} />
               </div>
             </div>
 

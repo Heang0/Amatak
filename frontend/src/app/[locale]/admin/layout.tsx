@@ -5,7 +5,7 @@ import { useRouter } from '@/navigation';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import './mobile.css';
-import { LayoutDashboard, Settings, Package, ShoppingCart, ArrowUpCircle, Monitor, Layers, Tags, Users, Box, BarChart3 } from 'lucide-react';
+import { LayoutDashboard, Settings, Package, ShoppingCart, ArrowUpCircle, Layers, Tags, Users, Box, BarChart3 } from 'lucide-react';
 
 import { useTranslations, useLocale } from 'next-intl';
 

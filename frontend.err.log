@@ -1,0 +1,39 @@
+<w> [webpack.cache.PackFileCacheStrategy/webpack.FileSystemInfo] Parsing of D:\Project\All backend Project\Amatak\frontend\node_modules\next-intl\dist\esm\production\extractor\format\index.js for build dependencies failed at 'import(t)'.
+<w> Build dependencies behind this expression are ignored and might cause incorrect cache invalidation.
+<w> [webpack.cache.PackFileCacheStrategy/webpack.FileSystemInfo] Parsing of D:\Project\All backend Project\Amatak\frontend\node_modules\next-intl\dist\esm\production\extractor\format\index.js for build dependencies failed at 'import(t)'.
+<w> Build dependencies behind this expression are ignored and might cause incorrect cache invalidation.
+<w> [webpack.cache.PackFileCacheStrategy/webpack.FileSystemInfo] Parsing of D:\Project\All backend Project\Amatak\frontend\node_modules\next-intl\dist\esm\production\extractor\format\index.js for build dependencies failed at 'import(t)'.
+<w> Build dependencies behind this expression are ignored and might cause incorrect cache invalidation.
+ ⨯ src\components\store\themes\top-nav\StoreTopNavFashionEditorial.tsx (81:47) @ params
+ ⨯ ReferenceError: params is not defined
+    at StoreTopNavFashionEditorial (./src/components/store/themes/top-nav/StoreTopNavFashionEditorial.tsx:85:97)
+digest: "3316802024"
+[0m [90m 79 |[39m   }[33m;[39m[0m
+[0m [90m 80 |[39m[0m
+[0m[31m[1m>[22m[39m[90m 81 |[39m   [36mconst[39m isPathRouting [33m=[39m isStorePath(pathname[33m,[39m params[33m.[39mslug)[33m;[39m[0m
+[0m [90m    |[39m                                               [31m[1m^[22m[39m[0m
+[0m [90m 82 |[39m   [36mconst[39m basePath [33m=[39m isPathRouting [33m?[39m [32m`/${locale}${storePath(slug)}`[39m [33m:[39m [32m`/${locale}`[39m[33m;[39m[0m
+[0m [90m 83 |[39m[0m
+[0m [90m 84 |[39m   [36mconst[39m homeHref [33m=[39m appendParams(basePath)[33m;[39m[0m
+ ⨯ src\components\store\themes\top-nav\StoreTopNavFashionEditorial.tsx (81:47) @ params
+ ⨯ ReferenceError: params is not defined
+    at StoreTopNavFashionEditorial (./src/components/store/themes/top-nav/StoreTopNavFashionEditorial.tsx:85:97)
+digest: "3316802024"
+[0m [90m 79 |[39m   }[33m;[39m[0m
+[0m [90m 80 |[39m[0m
+[0m[31m[1m>[22m[39m[90m 81 |[39m   [36mconst[39m isPathRouting [33m=[39m isStorePath(pathname[33m,[39m params[33m.[39mslug)[33m;[39m[0m
+[0m [90m    |[39m                                               [31m[1m^[22m[39m[0m
+[0m [90m 82 |[39m   [36mconst[39m basePath [33m=[39m isPathRouting [33m?[39m [32m`/${locale}${storePath(slug)}`[39m [33m:[39m [32m`/${locale}`[39m[33m;[39m[0m
+[0m [90m 83 |[39m[0m
+[0m [90m 84 |[39m   [36mconst[39m homeHref [33m=[39m appendParams(basePath)[33m;[39m[0m
+ ⨯ src\components\store\themes\top-nav\StoreTopNavFashionEditorial.tsx (81:47) @ params
+ ⨯ ReferenceError: params is not defined
+    at StoreTopNavFashionEditorial (./src/components/store/themes/top-nav/StoreTopNavFashionEditorial.tsx:85:97)
+digest: "3316802024"
+[0m [90m 79 |[39m   }[33m;[39m[0m
+[0m [90m 80 |[39m[0m
+[0m[31m[1m>[22m[39m[90m 81 |[39m   [36mconst[39m isPathRouting [33m=[39m isStorePath(pathname[33m,[39m params[33m.[39mslug)[33m;[39m[0m
+[0m [90m    |[39m                                               [31m[1m^[22m[39m[0m
+[0m [90m 82 |[39m   [36mconst[39m basePath [33m=[39m isPathRouting [33m?[39m [32m`/${locale}${storePath(slug)}`[39m [33m:[39m [32m`/${locale}`[39m[33m;[39m[0m
+[0m [90m 83 |[39m[0m
+[0m [90m 84 |[39m   [36mconst[39m homeHref [33m=[39m appendParams(basePath)[33m;[39m[0m

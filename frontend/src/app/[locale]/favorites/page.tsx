@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Heart, Trash2, ShoppingCart, ArrowLeft } from 'lucide-react';
+import { Heart, ShoppingCart, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { useCartStore } from '@/lib/store/useCartStore';
@@ -19,14 +19,12 @@ interface Product {
 }
 
 export default function FavoritesPage() {
-  const t = useTranslations();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
   const favorites = useFavoritesStore((state) => state.favorites);
   const removeFavorite = useFavoritesStore((state) => state.removeFavorite);
-  const isFavorite = useFavoritesStore((state) => state.isFavorite);
   const addToCart = useCartStore((state) => state.addItem);
 
   useEffect(() => {

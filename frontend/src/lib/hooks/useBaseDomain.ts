@@ -32,8 +32,9 @@ export function useBaseDomain() {
 
 export function storeUrl(baseDomain: string, slug: string) {
   const host = baseDomain.slice(1);
+  if (host.startsWith('localhost:')) return 'http://' + host + storePath(slug);
   if (host === 'amatak-kh.site' || host.endsWith('.vercel.app')) {
     return 'https://' + host + storePath(slug);
   }
-  return (host.startsWith('localhost:') ? 'http://' : 'https://') + slug + baseDomain;
+  return 'https://' + slug + baseDomain;
 }

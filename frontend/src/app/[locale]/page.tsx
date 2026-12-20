@@ -1,3 +1,5 @@
+import TelegramIcon from '@/components/ui/TelegramIcon';
+import { StoreDemo } from '@/components/ui/StoreDemo';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import {
@@ -106,11 +108,9 @@ const StorefrontPhoneDemo = ({ isKm }: { isKm: boolean }) => (
           <div className="h-2 w-2 rounded-full border border-slate-950" />
         </div>
       </div>
-      <iframe
+      <StoreDemo
         title={isKm ? 'JebJob - ហាង' : 'JebJob live storefront'}
         src={isKm ? '/jebjob' : '/en/jebjob'}
-        loading="lazy"
-        className="block aspect-[9/17] w-full border-0"
       />
       <a href="https://amatak-kh.site/jebjob" target="_blank" rel="noopener noreferrer"
         className="flex items-center justify-center gap-1 py-2 text-xs font-semibold text-slate-700 hover:underline">
@@ -122,7 +122,6 @@ const StorefrontPhoneDemo = ({ isKm }: { isKm: boolean }) => (
 );
 
 export default function Index() {
-  const t = useTranslations('Index');
   const locale = useLocale();
   const isKm = locale === 'km';
 
@@ -212,9 +211,9 @@ export default function Index() {
         <section className="mx-auto max-w-7xl px-5 py-24 sm:px-6 lg:px-8">
           <div className="grid gap-4 border-y border-slate-200 py-7 sm:grid-cols-3 dark:border-white/10">
             {[
-              [isKm ? 'ហាង និងផ្ទាំងគ្រប់គ្រង' : 'Storefront + admin', <Store className="h-5 w-5" />],
-              [isKm ? 'KHQR និង Bakong' : 'KHQR + Bakong', <CreditCard className="h-5 w-5" />],
-              [isKm ? 'Telegram ការជូនដំណឹង' : 'Telegram notifications', <Layers3 className="h-5 w-5" />],
+              [isKm ? 'ហាង និងផ្ទាំងគ្រប់គ្រង' : 'Storefront + admin', <Store key="Store" className="h-5 w-5" />],
+              [isKm ? 'KHQR និង Bakong' : 'KHQR + Bakong', <CreditCard key="CreditCard" className="h-5 w-5" />],
+              [isKm ? 'Telegram ការជូនដំណឹង' : 'Telegram notifications', <Layers3 key="Layers3" className="h-5 w-5" />],
             ].map(([label, icon]) => (
               <div key={String(label)} className="flex items-center justify-center gap-3 text-sm font-bold text-slate-700 dark:text-slate-200">
                 <span className="text-[#e84c3d]">{icon}</span>
@@ -319,7 +318,7 @@ export default function Index() {
               <div className="mt-8 space-y-3 text-sm font-semibold">
                 <p>support@amatak.com</p>
                 <p>096 392 5127</p>
-                <a href="https://t.me/Emma_Heang" target="_blank" rel="noopener noreferrer" className="inline-block text-[#e84c3d]">@Emma_Heang</a>
+                <a href="https://t.me/Emma_Heang" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-[#e84c3d]"><TelegramIcon />@Emma_Heang</a>
               </div>
             </FadeIn>
             <FadeIn delay={0.1} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9 dark:border-white/10 dark:bg-[#111318]">

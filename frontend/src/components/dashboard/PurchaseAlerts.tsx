@@ -1,7 +1,7 @@
 'use client';
 
+import TelegramIcon from '@/components/ui/TelegramIcon';
 import { useEffect, useState } from 'react';
-import { Send } from 'lucide-react';
 
 const endpoint = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/superadmin/purchase-alerts';
 
@@ -44,7 +44,7 @@ export function PurchaseAlerts({ token }: { token?: string }) {
     <section className="border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-[#13161F]">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="flex items-center gap-2 font-bold"><Send size={18} className="text-sky-500" /> Telegram purchase alerts</h2>
+          <h2 className="flex items-center gap-2 font-bold"><TelegramIcon /> Telegram purchase alerts</h2>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400" role="status">
             {ending ? 'Connected to private chat ending in ' + ending : 'Get a private message for every paid subscription and renewal.'}
           </p>

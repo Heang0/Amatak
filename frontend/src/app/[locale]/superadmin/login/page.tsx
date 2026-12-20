@@ -7,7 +7,6 @@ import { useAuthStore } from '@/lib/store/useAuthStore';
 import { Link, useRouter } from '@/navigation';
 
 export default function SuperadminLoginPage() {
-  const t = useTranslations('Index');
   const router = useRouter();
   const params = useParams();
   const isKm = params?.locale === 'km';

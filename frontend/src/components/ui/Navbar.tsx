@@ -5,7 +5,6 @@ import { useTheme } from "next-themes";
 import { useTranslations, useLocale } from "next-intl";
 import { Moon, Sun, Menu, X } from "lucide-react";
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 
 export function Navbar() {
   const t = useTranslations("Index");
@@ -104,26 +103,17 @@ export function Navbar() {
       </nav>
 
       {/* Mobile Sidebar (Animated Drawer) */}
-      <AnimatePresence>
         {isMobileMenuOpen && (
           <>
             {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.3 }}
+            <div
               className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm md:hidden"
               onClick={() => setIsMobileMenuOpen(false)}
             />
 
             {/* Drawer */}
-            <motion.div
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="fixed top-0 right-0 h-full w-full bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-xl z-[70] md:hidden flex flex-col"
+            <div
+              className="home-drawer fixed top-0 right-0 h-full w-full bg-white/95 dark:bg-[#0a0a0a]/95 backdrop-blur-xl z-[70] md:hidden flex flex-col"
             >
               {/* Drawer Header */}
               <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-900">
@@ -145,11 +135,8 @@ export function Navbar() {
               {/* Drawer Content */}
               <div className="flex flex-col px-6 py-8 overflow-y-auto flex-1">
                 <div className="flex flex-col mb-8">
-                  {navLinks.map((link, i) => (
-                    <motion.a
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.1 + i * 0.05, ease: "easeOut" }}
+                  {navLinks.map((link) => (
+                    <a
                       key={link.href}
                       href={link.href}
                       onClick={() => setIsMobileMenuOpen(false)}
@@ -157,14 +144,11 @@ export function Navbar() {
                     >
                       <span>{link.label}</span>
                       <svg className="w-5 h-5 text-gray-300 dark:text-gray-700 group-hover:text-[#E84C3D] group-hover:translate-x-2 transition-all" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" /></svg>
-                    </motion.a>
+                    </a>
                   ))}
                 </div>
 
-                <motion.div 
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
+                <div
                   className="mt-auto flex flex-col gap-4"
                 >
                   <div className="flex items-center justify-between gap-4">
@@ -217,12 +201,11 @@ export function Navbar() {
                       Amatak &copy; {new Date().getFullYear()}
                     </span>
                   </div>
-                </motion.div>
+                </div>
               </div>
-            </motion.div>
+            </div>
           </>
         )}
-      </AnimatePresence>
     </>
   );
 }

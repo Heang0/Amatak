@@ -4,6 +4,7 @@ import {
   pairTelegram, savePresets,
   getStores,
   createStore,
+  checkStoreSlug,
   updateStore,
   updatePaymentSettings,
   getStoreBySlug,
@@ -17,6 +18,8 @@ const router = express.Router();
 router.route('/')
   .get(protect, getStores)
   .post(protect, authorize('store_admin','superadmin'), createStore);
+
+router.get('/slug/availability', protect, authorize('store_admin','superadmin'), checkStoreSlug);
 
 router.route('/domain/:domain')
   .get(getStoreSlugByDomain);

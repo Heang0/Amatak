@@ -1,3 +1,4 @@
+import { paidOrderPage } from '../db/storePages.js';
 import { storePlan, monthlyTransactions } from '../services/storePlan.js';
 import {orderStatusEnum} from '../db/schema.ts';
 import { authenticate } from '../utils/generateToken.js';
@@ -345,21 +346,16 @@ const getOrdersForStore = async (req, res) => {
       return res.status(404).json({ message: 'Store not found for this user' });
     }
 
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
-    const skip = (page - 1) * limit;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.max(1, parseInt(req.query.limit, 10) || 10);
+    if (!Number.isSafeInteger(page * limit)) return res.status(400).json({ message: 'Invalid page' });
 
-    const filter = { storeId: store._id, paymentStatus: 'PAID', orderStatus: { $ne: 'CANCELLED' } };
-
-    const orders = await Order.find(filter)
-      .populate('customerId', 'name email phone address')
-      .populate('items.productId', 'title titleKm imageUrl')
-      .populate('storeId', 'name contact slug branding')
-      .skip(skip)
-      .limit(limit)
-      .sort({ createdAt: -1 });
-
-    const total = await Order.countDocuments(filter);
+    const { orders, total } = await paidOrderPage(store._id, page, limit);
+    await Promise.all([
+      Order.populate(orders, { path: 'customerId', select: 'name email phone address' }),
+      Order.populate(orders, { path: 'items.productId', select: 'title titleKm imageUrl' }),
+      Order.populate(orders, { path: 'storeId', select: 'name contact slug branding' }),
+    ]);
 
     res.json({
       orders,

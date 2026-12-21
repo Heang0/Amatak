@@ -31,7 +31,7 @@ test('merchant recovery hides membership, expires, revokes sessions and prevents
   const url = new URL(inbox[0].text.split('\n')[2]);
   assert.equal(url.pathname, '/en/login/reset');
   const token = url.hash.slice(1);
-  const password = 'a new test password';
+  const password = 'Test1!';
   const reset = (value, pass = password) => resetPassword({ body: { token: value, password: pass } }, res);
   assert.equal(await reset(token, 'short'), 400);
   assert.equal(await reset(token + 'x'), 400);

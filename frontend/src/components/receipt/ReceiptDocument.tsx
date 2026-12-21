@@ -12,6 +12,7 @@ export interface ReceiptItem {
 }
 
 export interface ReceiptData {
+  invoice?: boolean;
   receiptNumber: string;
   receiptDate: string | Date;
   companyName: string;
@@ -148,7 +149,7 @@ export function ReceiptDocument({
       {/* Document Title */}
       <div className="mt-5 mb-5 text-right">
         <h2 className="text-2xl font-bold uppercase tracking-[0.2em] text-black">
-          RECEIPT
+          {data.invoice ? 'PAID INVOICE' : 'RECEIPT'}
         </h2>
       </div>
 
@@ -177,11 +178,11 @@ export function ReceiptDocument({
         {/* Right: Two-column Metadata */}
         <div className="w-full sm:w-52 space-y-1.5 text-[11px]">
           <div className="flex items-center justify-between gap-3">
-            <span className="font-bold text-black">Receipt #</span>
+            <span className="font-bold text-black">{data.invoice ? 'Invoice #' : 'Receipt #'}</span>
             <span className="text-neutral-800 font-mono">{data.receiptNumber}</span>
           </div>
           <div className="flex items-center justify-between gap-3">
-            <span className="font-bold text-black">Receipt date</span>
+            <span className="font-bold text-black">{data.invoice ? 'Invoice date' : 'Receipt date'}</span>
             <span className="text-neutral-800">{formatReceiptDate(data.receiptDate)}</span>
           </div>
         </div>
@@ -301,7 +302,7 @@ export function ReceiptPreviewModal({
       {/* Screen-only Action Toolbar */}
       <div className="max-w-[540px] mx-auto mb-4 flex items-center justify-between gap-3 print:hidden">
         <span className="text-xs font-semibold uppercase tracking-widest text-neutral-500">
-          A5 Receipt Preview
+          A5 {data.invoice ? 'Invoice' : 'Receipt'} Preview
         </span>
         <div className="flex items-center gap-2">
           <button

@@ -36,6 +36,27 @@
       "when": 1797666379826,
       "tag": "0004_subscription_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797666379827,
+      "tag": "0005_subscription_alerts_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797666379828,
+      "tag": "0006_merchant_tools",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797666379829,
+      "tag": "0007_translation_cache",
+      "breakpoints": true
     }
   ]
 }

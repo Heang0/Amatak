@@ -38,6 +38,7 @@ import categoryRoutes from './routes/categoryRoutes.js';
 import analyticsRoutes from './routes/analyticsRoutes.js';
 import promoRoutes from './routes/promoRoutes.js';
 import translateRoutes from './routes/translateRoutes.js';
+import merchantTools from './routes/merchantTools.js';
 import searchRoutes from './routes/searchRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
@@ -81,6 +82,7 @@ const limiter = rateLimit({
 app.use('/api', limiter);
 
 // Preserve the exact webhook body for CutLuy HMAC signature verification.
+app.use('/api/translate', express.json({limit:'32kb'}));
 app.use(express.json({
   limit: '10kb',
   verify: (req, res, buf) => {
@@ -113,6 +115,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/merchant', merchantTools);
 app.use('/api/promos', promoRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/translate', translateRoutes);

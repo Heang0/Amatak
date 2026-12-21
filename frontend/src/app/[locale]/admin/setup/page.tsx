@@ -299,8 +299,8 @@ export default function StoreSetup() {
                   <p className="font-bold">{isKm ? 'គម្រោងឥតគិតថ្លៃ (Free Starter)' : 'Free Starter Plan Activated'}</p>
                   <p className="mt-1 text-xs text-amber-700 dark:text-amber-400/90 leading-relaxed">
                     {isKm 
-                      ? 'អ្នកអាចចាប់ផ្តើមបន្ថែមទំនិញ និងទទួលការបញ្ជាទិញបានភ្លាមៗ។ អ្នកអាចដំឡើងគម្រោងបានគ្រប់ពេល។' 
-                      : 'You can immediately add products and receive orders. You can upgrade your plan anytime.'}
+                      ? 'អ្នកអាចបន្ថែមទំនិញបានភ្លាមៗ។ ដំឡើងគម្រោងដើម្បីទទួលការបញ្ជាទិញតាមអ៊ីនធឺណិត។'
+                      : 'You can add products now. Upgrade to accept online orders.'}
                   </p>
                 </div>
               </div>

@@ -97,6 +97,7 @@ export const stores = pgTable('stores', {
 }));
 
 export const categories = pgTable('categories', {
+  position: integer('position').notNull().default(0),
   id: id(),
   name: text('name').notNull(),
   nameKm: text('name_km'),

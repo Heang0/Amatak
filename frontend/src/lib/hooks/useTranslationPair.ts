@@ -15,19 +15,14 @@ export function useTranslationPair(
   const isKm = useLocale() === 'km';
   const [busy, setBusy] = useState<Language | null>(null);
   const [error, setError] = useState('');
-  const generated = useRef<Language | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const request = useRef<AbortController | null>(null);
 
   function cancel() {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
     request.current?.abort();
     request.current = null;
   }
 
   useEffect(() => {
-    generated.current = null;
     setBusy(null);
     setError('');
     return cancel;
@@ -38,7 +33,6 @@ export function useTranslationPair(
     const set = lang === 'en' ? setEn : setKm;
     const apply = lang === 'en' ? setKm : setEn;
     const value = lang === 'en' ? en : km;
-    const target = lang === 'en' ? km : en;
 
     async function translate(text: string) {
       if (!text.trim() || !token) return;
@@ -47,24 +41,37 @@ export function useTranslationPair(
       request.current = controller;
       setBusy(other);
       setError('');
+      const message = (en: string, km: string) => isKm ? km : en;
       try {
+        if (text.length > 5000) {
+          setError(message('Translate up to 5,000 characters at once.', 'អាចបកប្រែបានត្រឹម ៥០០០ តួអក្សរក្នុងមួយលើក។'));
+          return;
+        }
         const res = await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/translate', {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
           body: JSON.stringify({ text, from: lang, to: other }),
           signal: controller.signal,
         });
+        if (controller.signal.aborted) return;
+        if (res.status === 401) {
+          setError(message('Sign in again to translate.', 'សូមចូលគណនីម្តងទៀតដើម្បីបកប្រែ។'));
+          return;
+        }
+        if (res.status === 429) {
+          setError(message('Translation limit reached. Try later or enter the translation manually.', 'ដល់កំណត់ការបកប្រែហើយ។ សូមសាកល្បងពេលក្រោយ ឬបញ្ចូលការបកប្រែដោយខ្លួនឯង។'));
+          return;
+        }
         if (!res.ok) throw new Error();
         const data = await res.json();
         if (!data.translatedText) throw new Error();
         if (!controller.signal.aborted) {
-          generated.current = other;
           apply(data.translatedText);
         }
-      } catch {
-        if (!controller.signal.aborted) setError(isKm
-          ? 'មិនអាចបកប្រែបានទេ។ សូមសាកល្បងម្ដងទៀត។'
-          : 'Translation unavailable. Please retry or enter the text manually.');
+      } catch (err) {
+        if (!controller.signal.aborted) setError(err instanceof TypeError
+          ? message('Cannot reach the translation server. Check your connection.', 'មិនអាចភ្ជាប់ទៅម៉ាស៊ីនបកប្រែបានទេ។ សូមពិនិត្យការតភ្ជាប់។')
+          : message('Translation unavailable. Retry or enter the translation manually.', 'សេវាបកប្រែមិនអាចប្រើបានទេ។ សូមសាកល្បងម្តងទៀត ឬបញ្ចូលការបកប្រែដោយខ្លួនឯង។'));
       } finally {
         if (request.current === controller) {
           request.current = null;
@@ -83,17 +90,7 @@ export function useTranslationPair(
           setError('');
           setBusy(null);
           set(next);
-          if (generated.current === lang) generated.current = null;
-          if (!next.trim()) {
-            if (generated.current === other) apply('');
-            return;
-          }
-          if (!target.trim() || generated.current === other) {
-            setBusy(other);
-            timer.current = setTimeout(() => translate(next), 450);
-          }
         },
-        onBlur: () => { if (timer.current) void translate(value); },
       },
     };
   }

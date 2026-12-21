@@ -23,7 +23,9 @@ export function planBenefits(plan: PricingPlan, isKm: boolean) {
   if (Number.isFinite(plan.maxProducts)) {
     benefits.push(isKm ? `ទំនិញរហូតដល់ ${plan.maxProducts}` : `Up to ${plan.maxProducts} Products`);
   }
-  if (Number.isFinite(plan.maxOrders)) {
+  if (plan.price === 0 && Number.isFinite(plan.maxOrders)) {
+    benefits.push(isKm ? `លក់តាម POS តែប៉ុណ្ណោះ រហូតដល់ ${plan.maxOrders} ដង/ខែ` : `POS only · Up to ${plan.maxOrders} sales/month`);
+  } else if (Number.isFinite(plan.maxOrders)) {
     benefits.push(isKm ? `ការបញ្ជាទិញរហូតដល់ ${plan.maxOrders}/ខែ` : `Up to ${plan.maxOrders} Orders/month`);
   }
 

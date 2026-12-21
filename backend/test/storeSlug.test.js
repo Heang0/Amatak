@@ -40,7 +40,11 @@ test('store names can repeat while short URLs are unique, even during concurrent
   const edit = body => call(updateStore,{params:{id:first._id},user:{_id:'u1'},body});
   const conflict = await edit({slug:'jebjob-2'});
   assert.equal(conflict.code,409);
-  assert.equal((await edit({name:'Renamed'})).body.slug,'jebjob');
-  assert.equal((await edit({slug:'new-address'})).body.slug,'new-address');
-  assert.equal((await create(6)).slug,'jebjob');
+  assert.equal((await edit({name:'Renamed'})).code,409);
+  assert.equal((await edit({slug:'new-address'})).code,409);
+  const saved = await edit({name:'JebJob',slug:'jebjob',category:'Clothing'});
+  assert.equal(saved.body.slug,'jebjob');
+  assert.equal(saved.body.name,'JebJob');
+  assert.equal(saved.body.category,'Clothing');
+  assert.equal((await create(6)).slug,'jebjob-4');
 });

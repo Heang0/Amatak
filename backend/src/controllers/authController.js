@@ -1,5 +1,5 @@
 import User from '../models/User.js';
-import { issueSession, validPassword } from '../utils/generateToken.js';
+import { issueSession, passwordRequirements, validPassword } from '../utils/generateToken.js';
 import crypto from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
 
@@ -59,7 +59,7 @@ const authUser = async (req, res) => {
 // @access  Public (Store Admin registration) / Private (Superadmin creates others)
 const registerUser = async (req, res) => {
   const { name, email, password, role } = req.body;
-  if (!validPassword(password)) return res.status(400).json({message:'Use at least 12 characters and at most 72 bytes'});
+  if (!validPassword(password)) return res.status(400).json({message:passwordRequirements});
   if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
     return res.status(400).json({ message: 'Email and password are required' });
   }

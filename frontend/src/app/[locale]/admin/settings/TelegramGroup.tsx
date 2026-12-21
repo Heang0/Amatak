@@ -9,7 +9,7 @@ type Status = {
 type Action = 'generate' | 'approve' | 'reject' | 'disconnect' | 'test';
 const bot = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || 'amatakshop_bot';
 
-export default function TelegramGroup({ storeId, token, km }: { storeId: string; token: string; km: boolean }) {
+export default function TelegramGroup({ storeId, token, km, active }: { storeId: string; token: string; km: boolean; active: boolean }) {
   const url = `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeId}/telegram-link`;
   const [status, setStatus] = useState<Status>();
   const [code, setCode] = useState('');
@@ -18,6 +18,7 @@ export default function TelegramGroup({ storeId, token, km }: { storeId: string;
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const sequence = useRef(0);
+  const wasActive = useRef(active);
   const current = status?.current;
   const pending = status?.pending;
   const command = '/link@' + bot + ' ' + code;
@@ -44,14 +45,20 @@ export default function TelegramGroup({ storeId, token, km }: { storeId: string;
   }, [refresh]);
 
   useEffect(() => {
-    if (busy || !(status?.waitingUntil || pending)) return;
+    const reopened = active && !wasActive.current;
+    wasActive.current = active;
+    if (reopened && !busy && (status || error)) void refresh();
+  }, [active, busy, status, error, refresh]);
+
+  useEffect(() => {
+    if (!active || busy || !(status?.waitingUntil || pending)) return;
     const interval = window.setInterval(() => { if (!document.hidden) refresh(); }, 4000);
     window.addEventListener('focus', refresh);
     return () => {
       clearInterval(interval);
       window.removeEventListener('focus', refresh);
     };
-  }, [busy, status?.waitingUntil, pending, refresh]);
+  }, [active, busy, status?.waitingUntil, pending, refresh]);
 
   async function act(action: Action) {
     if (action === 'disconnect' && !confirm(km ? 'ផ្ដាច់ក្រុម និងបញ្ឈប់ការជូនដំណឹង?' : 'Disconnect this group and stop its alerts?')) return;
@@ -93,8 +100,19 @@ export default function TelegramGroup({ storeId, token, km }: { storeId: string;
 
   const numberClass = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 font-bold';
   const hint = 'text-gray-600 dark:text-gray-400 leading-6 mt-1';
-  return <div className="space-y-4 text-sm leading-relaxed">
-    {!status && !error && <p role="status">{km ? 'កំពុងផ្ទុក…' : 'Checking connection…'}</p>}
+  // Keep the last status and generated link while switching tabs.
+  if (!active) return null;
+  return <div className="min-w-0 space-y-4 text-sm leading-relaxed">
+    {!status && !error && <div role="status" aria-busy="true" className="space-y-5 border-t pt-5 dark:border-white/10">
+      <span className="sr-only">{km ? 'កំពុងផ្ទុក…' : 'Checking connection…'}</span>
+      {[1,2,3,4].map(step=><div key={step} aria-hidden className="flex gap-3 motion-safe:animate-pulse">
+        <div className="h-7 w-7 shrink-0 bg-gray-100 dark:bg-white/10" />
+        <div className="flex-1 space-y-2 py-1">
+          <div className="h-4 w-2/5 bg-gray-100 dark:bg-white/10" />
+          <div className="h-4 w-4/5 bg-gray-100 dark:bg-white/10" />
+        </div>
+      </div>)}
+    </div>}
     {current && <>
       <p className="font-semibold text-green-700 dark:text-green-400">✓ {km ? 'បានភ្ជាប់ក្រុម Telegram' : 'Telegram connected'}</p>
       <p className="break-words"><bdi>{current.name}</bdi> <span className="font-mono text-xs">ID {current.groupId}</span></p>
@@ -115,7 +133,7 @@ export default function TelegramGroup({ storeId, token, km }: { storeId: string;
       </div>
     </div> : status && (!current || status.waitingUntil) && <>
       <ol className="space-y-5 border-t border-gray-200 pt-5 dark:border-white/10">
-        <li className="flex gap-3">
+        <li className="flex min-w-0 gap-3 [&>div]:min-w-0">
           <span className={numberClass}>1</span>
           <div>
             <h4 className="font-semibold">{km ? 'បង្កើតក្រុមឯកជន' : 'Create a private group'}</h4>
@@ -124,7 +142,7 @@ export default function TelegramGroup({ storeId, token, km }: { storeId: string;
               : 'In Telegram, choose New Group, add trusted staff and name the group. Keep it private because alerts include customer details.'}</p>
           </div>
         </li>
-        <li className="flex gap-3">
+        <li className="flex min-w-0 gap-3 [&>div]:min-w-0">
           <span className={numberClass}>2</span>
           <div className="min-w-0">
             <h4 className="font-semibold">{km ? 'បន្ថែម Bot ទៅក្នុងក្រុម' : 'Add the bot to your group'}</h4>
@@ -133,7 +151,7 @@ export default function TelegramGroup({ storeId, token, km }: { storeId: string;
               {km ? ' អនុញ្ញាតឱ្យ Bot ផ្ញើសារជាសមាជិកធម្មតា។' : ' Allow it to send messages as a regular member.'}</p>
           </div>
         </li>
-        <li className="flex gap-3">
+        <li className="flex min-w-0 gap-3 [&>div]:min-w-0">
           <span className={numberClass}>3</span>
           <div className="min-w-0 space-y-2">
             <h4 className="font-semibold">{km ? 'ផ្ញើពាក្យបញ្ជាទៅក្នុងក្រុម' : 'Send the command in the group'}</h4>
@@ -154,7 +172,7 @@ export default function TelegramGroup({ storeId, token, km }: { storeId: string;
               code ? 'text-blue-700 dark:text-blue-300 underline' : 'bg-blue-600 text-white')}
           </div>
         </li>
-        <li className="flex gap-3">
+        <li className="flex min-w-0 gap-3 [&>div]:min-w-0">
           <span className={numberClass}>4</span>
           <div>
             <h4 className="font-semibold">{km ? 'ត្រឡប់មកទីនេះដើម្បីយល់ព្រម' : 'Return here to approve'}</h4>

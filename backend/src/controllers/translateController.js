@@ -1,5 +1,26 @@
+import { createHash } from 'node:crypto';
+import { sql } from '../db/index.ts';
+
 const recent = new Map();
 const pending = new Map();
+
+export function translationCache(query = sql) {
+  return {
+    async get(user, key) {
+      const [row] = await query`select translation from private.translation_cache
+        where user_id=${user} and fingerprint=${key} and expires_at>now()`;
+      return row?.translation;
+    },
+    async put(user, key, value) {
+      await query`insert into private.translation_cache(user_id,fingerprint,translation,expires_at)
+        values(${user},${key},${value},now()+interval '30 days')
+        on conflict(user_id,fingerprint) do update
+        set translation=excluded.translation, expires_at=excluded.expires_at`;
+      await query`delete from private.translation_cache where expires_at<=now()`;
+    },
+  };
+}
+
 let googleRetryAfter = 0;
 
 // MyMemory accepts up to 500 UTF-8 bytes. Prefer breaks between words.
@@ -23,7 +44,7 @@ export function splitTranslation(text) {
   return parts;
 }
 
-async function translate(text, from, to) {
+async function freeTranslation(text, from, to) {
   if (Date.now() >= googleRetryAfter) {
     try {
       const params = new URLSearchParams({ client: 'gtx', sl: from, tl: to, dt: 't', q: text });
@@ -50,10 +71,12 @@ async function translate(text, from, to) {
       const response = await fetch('https://api.mymemory.translated.net/get?' + params, {
         signal: AbortSignal.timeout(4500),
       });
+      if (response.status === 429) throw new Error('TRANSLATION_QUOTA');
       if (!response.ok) throw new Error('Provider unavailable');
       const data = await response.json();
       const value = data.responseData?.translatedText;
-      if (Number(data.responseStatus) !== 200 || !value?.trim() || data.quotaFinished) {
+      if (Number(data.responseStatus) === 429 || data.quotaFinished === true) throw new Error('TRANSLATION_QUOTA');
+      if (Number(data.responseStatus) !== 200 || !value?.trim()) {
         throw new Error('Translation unavailable');
       }
       return part.match(/^\s*/)[0] + value.trim() + part.match(/\s*$/)[0];
@@ -63,25 +86,39 @@ async function translate(text, from, to) {
   return output.join('');
 }
 
-export const translateText = async (req, res) => {
-  const { text, from, to } = req.method === 'POST' ? req.body : req.query;
-  if (typeof text !== 'string' || !text.trim() || text.length > 5000 ||
-      !['en:km', 'km:en'].includes(from + ':' + to)) {
-    return res.status(400).json({ message: 'Provide English or Khmer text (up to 5000 characters).' });
-  }
-  const key = JSON.stringify([req.user?._id, from, to, text.trim()]);
-  const hit = recent.get(key);
-  if (hit && hit.expires > Date.now()) return res.json({ translatedText: hit.value });
-  try {
-    if (!pending.has(key)) {
-      pending.set(key, translate(text.trim(), from, to).then(value => {
-        if (recent.size >= 500) recent.delete(recent.keys().next().value);
-        recent.set(key, { value, expires: Date.now() + 30 * 60_000 });
-        return value;
-      }).finally(() => pending.delete(key)));
+async function translate(user, key, text, from, to, cache) {
+  const hit = await cache.get(user,key).catch(()=>undefined);
+  if (hit) return hit;
+  const result = await freeTranslation(text, from, to);
+  await cache.put(user,key,result).catch(()=>console.warn('Translation cache write unavailable'));
+  return result;
+}
+
+export function translationHandler(cache = translationCache()) {
+  return async (req,res) => {
+    const {text,from,to} = req.body || {};
+    if (typeof text!=='string' || !text.trim() || text.length>5000 ||
+        !((from==='en' && to==='km') || (from==='km' && to==='en'))) {
+      return res.status(400).json({message:'Provide English or Khmer text (up to 5000 characters).'});
     }
-    res.json({ translatedText: await pending.get(key) });
-  } catch {
-    res.status(503).json({ message: 'Translation unavailable. Please try again.' });
-  }
-};
+    const user = String(req.user._id);
+    const key = createHash('sha256').update(JSON.stringify([user,from,to,text.trim()])).digest('hex');
+    const hit = recent.get(key);
+    if (hit && hit.expires>Date.now()) return res.json({translatedText:hit.value});
+    try {
+      if (!pending.has(key)) {
+        pending.set(key,translate(user,key,text.trim(),from,to,cache).then(value=>{
+          if (recent.size>=500) recent.delete(recent.keys().next().value);
+          recent.set(key,{value,expires:Date.now()+1800000});
+          return value;
+        }).finally(()=>pending.delete(key)));
+      }
+      res.json({translatedText:await pending.get(key)});
+    } catch (error) {
+      if (error.message==='TRANSLATION_QUOTA') return res.status(429).json({code:error.message});
+      res.status(503).json({code:'TRANSLATION_FAILED'});
+    }
+  };
+}
+
+export const translateText = translationHandler();

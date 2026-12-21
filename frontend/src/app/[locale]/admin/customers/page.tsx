@@ -1,5 +1,6 @@
 'use client';
 
+import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
 import { useState, useEffect, useMemo } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useLocale } from 'next-intl';
@@ -7,6 +8,7 @@ import { Users, Search, Download, UserCheck, UserX, DollarSign, Phone, Mail, Map
 import { getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 
 interface CustomerOrderSummary {
+  currency?: string;
   _id: string;
   totalAmount: number;
   orderStatus: string;
@@ -25,6 +27,7 @@ interface Customer {
   isGuest: boolean;
   totalOrders: number;
   totalSpent: number;
+  spentKHR?: number;
   joinedAt: string;
   lastOrderAt?: string;
   recentOrders?: CustomerOrderSummary[];
@@ -83,7 +86,7 @@ export default function AdminCustomersPage() {
     const registered = customers.filter((c) => !c.isGuest).length;
     const guests = customers.filter((c) => c.isGuest).length;
     const revenue = customers.reduce((sum, c) => sum + (c.totalSpent || 0), 0);
-    return { total, registered, guests, revenue };
+    return { total, registered, guests, revenue, khr: customers.reduce((n,c)=>n+(c.spentKHR||0),0) };
   }, [customers]);
 
   const filteredCustomers = useMemo(() => {
@@ -111,7 +114,7 @@ export default function AdminCustomersPage() {
 
   const handleExportCSV = () => {
     if (filteredCustomers.length === 0) return;
-    const headers = ['Name', 'Type', 'Phone', 'Email', 'Address', 'Total Orders', 'Total Spent ($)', 'Last Order Date'];
+    const headers = ['Name', 'Type', 'Phone', 'Email', 'Address', 'Total Orders', 'Total Spent ($)', 'KHR', 'Last Order Date'];
     const rows = filteredCustomers.map((c) => [
       `"${(c.name || '').replace(/"/g, '""')}"`,
       c.isGuest ? 'Guest' : 'Registered',
@@ -119,7 +122,7 @@ export default function AdminCustomersPage() {
       `"${(c.email || '').replace(/"/g, '""')}"`,
       `"${(c.address || '').replace(/"/g, '""')}"`,
       c.totalOrders,
-      c.totalSpent.toFixed(2),
+      c.totalSpent.toFixed(2), c.spentKHR || 0,
       new Date(c.lastOrderAt || c.joinedAt).toISOString().split('T')[0],
     ].join(','));
 
@@ -149,11 +152,9 @@ export default function AdminCustomersPage() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
-            {isKm ? 'ការគ្រប់គ្រងអតិថិជន' : 'Customers'}
-          </h2>
+          <AdminPageTitle>{isKm ? 'ការគ្រប់គ្រងអតិថិជន' : 'Customers'}</AdminPageTitle>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
             {isKm ? 'អតិថិជនដែលបានទិញទំនិញ និងទូទាត់ប្រាក់រួចរាល់ពីហាងរបស់អ្នក' : 'Buyers with completed paid orders across your online store and POS'}
           </p>
@@ -238,7 +239,7 @@ export default function AdminCustomersPage() {
               <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
                 {isKm ? 'ចំណូលពីអតិថិជន' : 'Lifetime Revenue'}
               </p>
-              <h3 className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight">${stats.revenue.toFixed(2)}</h3>
+              <h3 className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight">${stats.revenue.toFixed(2)}{stats.khr>0 && <span className="block text-base">{stats.khr.toLocaleString()} ៛</span>}</h3>
             </div>
             <div className="p-3 rounded-none bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
               <DollarSign size={22} />
@@ -368,7 +369,7 @@ export default function AdminCustomersPage() {
                   </td>
                   <td className="px-6 py-4 text-right whitespace-nowrap">
                     <span className="text-[#E84C3D] font-extrabold text-base">
-                      ${c.totalSpent.toFixed(2)}
+                      ${c.totalSpent.toFixed(2)}{!!c.spentKHR && <div>{c.spentKHR.toLocaleString()} ៛</div>}
                     </span>
                   </td>
                 </tr>
@@ -409,7 +410,7 @@ export default function AdminCustomersPage() {
                 <div>
                   <h3 className="text-lg font-extrabold text-gray-900 dark:text-white">{selectedCustomer.name}</h3>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {selectedCustomer.totalOrders} {isKm ? 'ការបញ្ជាទិញ' : 'orders'} • ${selectedCustomer.totalSpent.toFixed(2)}
+                    {selectedCustomer.totalOrders} {isKm ? 'ការបញ្ជាទិញ' : 'orders'} • ${selectedCustomer.totalSpent.toFixed(2)}{!!selectedCustomer.spentKHR && " + "+selectedCustomer.spentKHR.toLocaleString()+" ៛"}
                   </p>
                 </div>
               </div>
@@ -462,7 +463,7 @@ export default function AdminCustomersPage() {
 
               <div>
                 <h4 className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3 flex items-center gap-2">
-                  <ShoppingBag size={14} /> {isKm ? 'ប្រវត្តិការបញ្ជាទិញថ្មីៗ' : 'Recent Orders'}
+                  <ShoppingBag size={14} /> {isKm ? 'ប្រវត្តិការទិញ' : 'Purchase history'}
                 </h4>
                 <div className="space-y-2">
                   {(selectedCustomer.recentOrders || []).length === 0 ? (
@@ -485,7 +486,7 @@ export default function AdminCustomersPage() {
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className="font-extrabold text-[#E84C3D] text-sm">${Number(ord.totalAmount || 0).toFixed(2)}</div>
+                          <div className="font-extrabold text-[#E84C3D] text-sm">{ord.currency==='KHR' ? ord.totalAmount.toLocaleString()+' ៛' : '$'+Number(ord.totalAmount || 0).toFixed(2)}</div>
                           <div className="text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400">{ord.orderStatus}</div>
                         </div>
                       </div>

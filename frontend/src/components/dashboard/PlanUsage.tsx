@@ -14,11 +14,12 @@ type Usage = {
 
 export function PlanUsage({ usage, km }: { usage: Usage; km: boolean }) {
   const t = (en: string, kh: string) => km ? kh : en;
-  const limits = [
+  const free = usage.name === 'Free';
+  const limits: [string, Counter][] = [
     [t('Categories', 'ប្រភេទទំនិញ'), usage.categories],
     [t('Products', 'ទំនិញ'), usage.products],
-    [t('Paid orders this month', 'ការបញ្ជាទិញដែលបានទូទាត់ខែនេះ'), usage.transactions],
-  ] as const;
+  ];
+  if (!free) limits.push([t('Paid orders this month', 'ការបញ្ជាទិញដែលបានទូទាត់ខែនេះ'), usage.transactions]);
   const expiring = usage.daysLeft !== null && usage.daysLeft <= 5;
   return (
     <section className="border border-gray-200 bg-white p-5 dark:border-white/10 dark:bg-[#13161F]">
@@ -38,7 +39,7 @@ export function PlanUsage({ usage, km }: { usage: Usage; km: boolean }) {
           {t('Manage plan', 'គ្រប់គ្រងគម្រោង')}
         </Link>
       </div>
-      <div className="mt-5 grid gap-5 md:grid-cols-3">
+      <div className={`mt-5 grid gap-5 ${free ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
         {limits.map(([label, { used, limit }]) => (
           <div key={label} className="text-sm">
             <div className="flex justify-between gap-2 font-medium">
@@ -56,7 +57,9 @@ export function PlanUsage({ usage, km }: { usage: Usage; km: boolean }) {
         ))}
       </div>
       <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">
-        {t('Paid orders exclude cancellations. The count resets on the first of each month at 00:00 UTC.', 'មិនរាប់ការបញ្ជាទិញដែលបានលុបចោល។ ចំនួនចាប់ផ្ដើមឡើងវិញនៅថ្ងៃទី ១ រៀងរាល់ខែ ម៉ោង ០០:០០ UTC។')}
+        {free
+          ? t('Upgrade to accept online orders.', 'ដំឡើងគម្រោងដើម្បីទទួលការបញ្ជាទិញតាមអ៊ីនធឺណិត។')
+          : t('Paid orders exclude cancellations. The count resets on the first of each month at 00:00 UTC.', 'មិនរាប់ការបញ្ជាទិញដែលបានលុបចោល។ ចំនួនចាប់ផ្ដើមឡើងវិញនៅថ្ងៃទី ១ រៀងរាល់ខែ ម៉ោង ០០:០០ UTC។')}
       </p>
     </section>
   );

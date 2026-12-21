@@ -1,4 +1,4 @@
-import { availableSlug, createWithSlug, slugBase, slugConflict } from '../services/storeSlug.js';
+import { availableSlug, createWithSlug, slugBase } from '../services/storeSlug.js';
 import { storePlan } from '../services/storePlan.js';
 import { sealKey } from '../utils/merchantKeys.js';
 import { randomBytes } from 'node:crypto';
@@ -233,12 +233,8 @@ const updateStore = async (req, res) => {
         return res.status(403).json({ message: 'Not authorized to update this store' });
       }
 
-      if (slug !== undefined && slug !== store.slug) {
-        if (!slug || slugBase(slug) !== slug) {
-          return res.status(400).json({message: 'Use lowercase letters, numbers and hyphens for the URL'});
-        }
-        const suggestion = await availableSlug(slug);
-        if (suggestion !== slug) return res.status(409).json({message: 'Store URL unavailable', suggestion});
+      if ((name !== undefined && name !== store.name) || (slug !== undefined && slug !== store.slug)) {
+        return res.status(409).json({ message: 'Store name and URL cannot be changed after setup.' });
       }
 
       if (customDomain !== undefined && customDomain !== store.customDomain) {
@@ -254,8 +250,6 @@ const updateStore = async (req, res) => {
         }
       }
 
-      store.name = name || store.name;
-      store.slug = slug || store.slug;
       store.category = category || store.category;
       if (branding) {
         if (branding.bannerUrls !== undefined) {
@@ -303,7 +297,6 @@ const updateStore = async (req, res) => {
       res.status(404).json({ message: 'Store not found' });
     }
   } catch (error) {
-    if (slugConflict(error)) return res.status(409).json({message: 'Store URL unavailable'});
     res.status(400).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };

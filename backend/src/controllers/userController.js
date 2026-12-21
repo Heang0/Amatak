@@ -1,4 +1,4 @@
-import { validPassword, revokeAll } from '../utils/generateToken.js';
+import { passwordRequirements, validPassword, revokeAll } from '../utils/generateToken.js';
 import User from '../models/User.js';
 
 // @desc    Update user profile
@@ -11,7 +11,7 @@ const updateUserProfile = async (req, res) => {
     user.name = req.body.name || user.name;
     if (req.body.password) {
       if (!await user.matchPassword(req.body.currentPassword)) return res.status(403).json({message:'Current password required'});
-      if (!validPassword(req.body.password)) return res.status(400).json({message:'Use at least 12 characters and at most 72 bytes'});
+      if (!validPassword(req.body.password)) return res.status(400).json({message:passwordRequirements});
       user.password = req.body.password;
     }
     if (req.body.profilePic !== undefined) {

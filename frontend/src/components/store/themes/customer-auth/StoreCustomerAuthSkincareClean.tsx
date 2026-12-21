@@ -1,4 +1,5 @@
 'use client';
+import { passwordError, passwordHint } from '@/lib/passwordPolicy';
 
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -21,6 +22,8 @@ export default function StoreCustomerAuthSkincareClean({ primaryColor, themeStyl
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const issue = !isLogin && passwordError(password, isKm);
+    if (issue) { setError(issue); return; }
     setError('');
     setLoading(true);
 
@@ -250,8 +253,8 @@ export default function StoreCustomerAuthSkincareClean({ primaryColor, themeStyl
               className={inputClass}
               placeholder="••••••••"
               required
-              minLength={6}
             />
+            {!isLogin && <p className="mt-2 text-sm">{passwordHint(isKm)}</p>}
           </div>
 
           <button 

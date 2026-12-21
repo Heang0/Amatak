@@ -1,5 +1,7 @@
 'use client';
 
+import { ProductTools } from '@/components/dashboard/ProductTools';
+import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
 import VariantPresets, { type Preset } from './VariantPresets';
 import { useTranslationPair } from '@/lib/hooks/useTranslationPair';
 
@@ -30,6 +32,7 @@ export default function ManageProducts() {
  const t = useTranslations('AdminProducts');
  const locale = useLocale();
  const initialProductsCache = user?._id ? getCachedAdminData<any>(`products:${user._id}:1`) : null;
+ const [checked,setChecked]=useState<string[]>([]);
  const [products, setProducts] = useState<Product[]>(initialProductsCache?.products || []);
  const [storeId, setStoreId] = useState<string | null>(initialProductsCache?.storeId || null);
  const [presets, setPresets] = useState<Preset[]>([]);
@@ -122,6 +125,7 @@ export default function ManageProducts() {
  }, [user]);
 
  const productRequest = useRef<AbortController | null>(null);
+ useEffect(()=>setChecked([]),[currentPage,searchQuery,filterCategoryId]);
  const previousSearch = useRef(searchQuery);
  const fetchProducts = async (sid: string, page: number = 1, search: string = searchQuery, catId: string = filterCategoryId) => {
  productRequest.current?.abort();
@@ -346,8 +350,8 @@ export default function ManageProducts() {
  <div className="space-y-6">
   <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-2">
   <div>
-   <h2 className="text-xl font-bold text-gray-900 dark:text-white">{t('title')}</h2>
-   <p className="text-sm text-gray-600 dark:text-gray-400 mt-0.5">Manage your store products</p>
+   <AdminPageTitle>{t('title')}</AdminPageTitle>
+   <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{km?'គ្រប់គ្រងទំនិញក្នុងហាងរបស់អ្នក':'Manage your store products'}</p>
   </div>
    <button
     disabled={!!pending} onClick={handleToggleForm}
@@ -358,6 +362,9 @@ export default function ManageProducts() {
    </button>
    </div>
 
+  {storeId && user?.token && !showForm && <ProductTools km={km} storeId={storeId} token={user.token}
+    selected={products.filter(p=>checked.includes(p._id)).map(p=>p._id)}
+    onSaved={()=>{setChecked([]);fetchProducts(storeId,currentPage)}}/>}
   {showForm && (
   <form onSubmit={handleCreateOrUpdateProduct} className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 p-8 rounded-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none dark:shadow-none border-none space-y-6">
    <div className="flex items-center gap-3 mb-2">
@@ -372,7 +379,7 @@ export default function ManageProducts() {
      type="button"
      onClick={titles.km.translate}
      className="text-xs text-[#E84C3D] hover:underline font-semibold"
-     disabled={titles.busy === 'en'}
+     disabled={!!titles.busy}
      >
      {titles.busy === 'en' ? '...' : '✨ Translate from KM'}
      </button>
@@ -388,7 +395,7 @@ export default function ManageProducts() {
      type="button"
      onClick={titles.en.translate}
      className="text-xs text-[#E84C3D] hover:underline font-semibold"
-     disabled={titles.busy === 'km'}
+     disabled={!!titles.busy}
      >
      {titles.busy === 'km' ? '...' : '✨ បកប្រែពី EN'}
      </button>
@@ -465,7 +472,7 @@ export default function ManageProducts() {
      type="button"
      onClick={descriptions.km.translate}
      className="text-xs text-[#E84C3D] hover:underline font-semibold"
-     disabled={descriptions.busy === 'en'}
+     disabled={!!descriptions.busy}
      >
      {descriptions.busy === 'en' ? '...' : '✨ Translate from KM'}
      </button>
@@ -481,7 +488,7 @@ export default function ManageProducts() {
      type="button"
      onClick={descriptions.en.translate}
      className="text-xs text-[#E84C3D] hover:underline font-semibold"
-     disabled={descriptions.busy === 'km'}
+     disabled={!!descriptions.busy}
      >
      {descriptions.busy === 'km' ? '...' : '✨ បកប្រែពី EN'}
      </button>
@@ -667,6 +674,8 @@ export default function ManageProducts() {
     <tr key={product._id} className="hover:bg-[#F4F7FE]/70 dark:hover:bg-gray-800/30 transition-colors duration-150 group">
     <td className="px-6 py-4 max-w-[220px] sm:max-w-[280px] lg:max-w-[320px]">
      <div className="flex items-center gap-3 min-w-0">
+     <input type="checkbox" aria-label={product.title} className="h-4 w-4 shrink-0 accent-red-600" checked={checked.includes(product._id)}
+       onChange={()=>setChecked(ids=>ids.includes(product._id)?ids.filter(id=>id!==product._id):[...ids,product._id])}/>
      <div className="flex-shrink-0 h-11 w-11 rounded-none overflow-hidden border border-none dark:border-gray-700 shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="h-full w-full object-cover" src={getOptimizedImageUrl(product.imageUrl, 150)} alt="" loading="lazy" />

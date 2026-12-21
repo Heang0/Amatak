@@ -22,8 +22,10 @@
     "react-dom": "^18",
     "react-select": "^5.10.2",
     "react-telegram-login": "^1.1.2",
+    "read-excel-file": "^9.3.30",
     "recharts": "^3.8.1",
     "tailwind-merge": "^3.6.0",
+    "write-excel-file": "^4.1.21",
     "zustand": "^5.0.14"
   },
   "devDependencies": {

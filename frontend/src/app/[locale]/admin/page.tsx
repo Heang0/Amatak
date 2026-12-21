@@ -1,5 +1,7 @@
 'use client';
 
+import { MerchantPanel } from '@/components/dashboard/MerchantPanels';
+import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
 import { PlanUsage } from '@/components/dashboard/PlanUsage';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
@@ -62,11 +64,9 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
-            {isKm ? 'ផ្ទាំងគ្រប់គ្រងទូទៅ' : 'Dashboard'}
-          </h1>
+          <AdminPageTitle>{isKm ? 'ផ្ទាំងគ្រប់គ្រងទូទៅ' : 'Dashboard'}</AdminPageTitle>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
             {t('welcome_back', { name: user?.name || (isKm ? 'អ្នកគ្រប់គ្រង' : 'Merchant') })}
           </p>
@@ -198,6 +198,7 @@ export default function AdminDashboard() {
             </NearViewport>
           </div>
 
+          <MerchantPanel kind="dashboard" />
           {/* Recent Orders Section */}
           <div className="bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none shadow-sm overflow-hidden">
             <div className="px-6 py-5 border-b border-gray-100 dark:border-white/[0.06] flex justify-between items-center">

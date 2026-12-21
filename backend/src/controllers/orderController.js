@@ -35,7 +35,22 @@ const createOrderAndGenerateQR = async (req, res) => {
       return res.status(404).json({ message: 'Store not found or inactive' });
     }
 
-    const { maxOrders } = (await storePlan(store)).plan;
+    const customerId = req.user ? req.user._id : null;
+    const isGuest = !customerId;
+
+    const isPOS = orderSource === 'POS';
+    if ((isPOS || isInstantCash) && (!isPOS || !customerId || !store.ownerId || String(store.ownerId) !== String(req.user._id))) {
+      return res.status(403).json({ message: 'Only the store owner can record POS sales' });
+    }
+
+    const { plan } = await storePlan(store);
+    if (!isPOS && !(plan.price > 0)) {
+      return res.status(403).json({
+        code: 'CUSTOMER_CHECKOUT_DISABLED',
+        message: 'This store is not accepting online orders.',
+      });
+    }
+    const { maxOrders } = plan;
     if (await monthlyTransactions(storeId) >= maxOrders) {
       return res.status(403).json({ message: 'Monthly paid order limit reached (' + maxOrders + ').' });
     }
@@ -51,14 +66,6 @@ const createOrderAndGenerateQR = async (req, res) => {
       return res.status(400).json({ message: 'This store has not set up online payments yet.' });
     }
     
-    const customerId = req.user ? req.user._id : null;
-    const isGuest = !customerId;
-
-    const isPOS = orderSource === 'POS';
-    if ((isPOS || isInstantCash) && (!isPOS || !req.user || String(store.ownerId) !== String(req.user._id))) {
-      return res.status(403).json({ message: 'Only the store owner can record POS sales' });
-    }
-
     // SERVER-SIDE PRICE & STOCK VERIFICATION:
     // Do not trust prices sent by the client, and block orders that exceed available stock.
     if (!Array.isArray(items) || items.length === 0) {

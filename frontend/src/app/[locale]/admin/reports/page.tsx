@@ -1,5 +1,7 @@
 'use client';
 
+import './print.css';
+import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
 import { Link } from '@/navigation';
 import { useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
@@ -35,20 +37,26 @@ export default function ReportsPage() {
   const user = useAuthStore(state => state.user);
   const km = useLocale() === 'km';
   const tr = (en: string, kh: string) => km ? kh : en;
-  const [days, setDays] = useState(30);
+  const [preset, setDays] = useState(30);
+  const today = new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+  const [from,setFrom] = useState(today);
+  const [to,setTo] = useState(today);
+  const days = preset || (Date.parse(to)-Date.parse(from))/86400000+1;
+  const valid = days>0 && days<=365 && (preset>0 || to<=today);
+  const period = preset ? 'days='+preset : 'from='+from+'&to='+to;
   const [currency, setCurrency] = useState('USD');
   const [metric, setMetric] = useState<'revenue' | 'orders'>('revenue');
   const [version, refresh] = useState(0);
   const [result, setResult] = useState<{ key: string; locked?: boolean; report?: Report }>();
-  const key = [user?._id, days, currency, version].join('/');
+  const key = [user?._id, period, currency, version].join('/');
   const loading = result?.key !== key;
   const data = loading ? undefined : result?.report;
 
   useEffect(() => {
-    if (!user?.token) return;
+    if (!user?.token || !valid) return;
     const controller = new AbortController();
     const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-    fetch(api + '/api/analytics/sales?days=' + days + '&currency=' + currency, {
+    fetch(api + '/api/analytics/sales?' + period + '&currency=' + currency, {
       headers: { Authorization: 'Bearer ' + user.token }, signal: controller.signal, cache: 'no-store',
     }).then(async res => {
       if (res.status === 403 && (await res.json()).code === 'PLAN_ANALYTICS') {
@@ -60,7 +68,7 @@ export default function ReportsPage() {
       if (!controller.signal.aborted) setResult({ key, report });
     }).catch(() => { if (!controller.signal.aborted) setResult({ key }); });
     return () => controller.abort();
-  }, [key, user?.token, currency, days]);
+  }, [key, user?.token, currency, period, valid]);
 
   const daily = data?.daily || [];
   const total = daily.reduce((sum, d) => ({
@@ -105,25 +113,32 @@ export default function ReportsPage() {
 
   return (
     <div className="sales-report space-y-5 text-gray-900 dark:text-gray-100 tabular-nums print:text-black">
-      <style>{'@media print { @page { size: A4 portrait; margin: 10mm } .sales-report * { color: #111827 !important; } .sales-report { zoom: 0.82 } }'}</style>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:flex-wrap">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 sm:flex-wrap">
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">{tr('Sales report', 'របាយការណ៍លក់')}</h1>
+          <AdminPageTitle>{tr('Sales report', 'របាយការណ៍លក់')}</AdminPageTitle>
           {data && <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 break-words">{data.store.name} · {date(daily[0].date, true)} – {date(daily[daily.length - 1].date, true)} · {currency}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2 print:hidden">
-          <select className={control} aria-label={tr('Period', 'រយៈពេល')} value={days} onChange={e => setDays(Number(e.target.value))}>
+          <select className={control} aria-label={tr('Period', 'រយៈពេល')} value={preset} onChange={e => setDays(Number(e.target.value))}>
             {[7, 30, 90, 365].map(n => <option key={n} value={n}>{km ? n + ' ថ្ងៃចុងក្រោយ' : 'Last ' + n + ' days'}</option>)}
+            <option value={0}>{tr('Custom dates','ជ្រើសរើសកាលបរិច្ឆេទ')}</option>
           </select>
+          {!preset && <>
+            <label className="grid gap-1 text-xs">{tr('From','ចាប់ពី')}<input type="date" className={control} max={today} value={from} onChange={e=>setFrom(e.target.value)}/></label>
+            <label className="grid gap-1 text-xs">{tr('Through','ដល់')}<input type="date" className={control} min={from} max={today} value={to} onChange={e=>setTo(e.target.value)}/></label>
+          </>}
           <select className={control} aria-label={tr('Currency', 'រូបិយប័ណ្ណ')} value={currency} onChange={e => setCurrency(e.target.value)}>
             <option>USD</option><option>KHR</option>
           </select>
           <button className={control} title={tr('Refresh', 'ផ្ទុកឡើងវិញ')} onClick={() => refresh(v => v + 1)}><RefreshCw size={16} className={loading ? 'animate-spin' : ''} /></button>
-          <button className={control} disabled={!data} title={tr('Print or save PDF', 'បោះពុម្ព ឬរក្សាទុក PDF')} onClick={() => window.print()}><Printer size={17} /> PDF</button>
+          <button className={control} disabled={!data} title={tr('Print or save PDF', 'បោះពុម្ព ឬរក្សាទុក PDF')} onClick={async () => {
+            await document.fonts.ready;
+            window.print();
+          }}><Printer size={17} /> {tr('Print', 'បោះពុម្ព')} / PDF</button>
           <button disabled={!data} onClick={exportCsv} className="inline-flex h-10 items-center justify-center gap-2 bg-[#d93d30] px-4 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"><Download size={16} /> CSV</button>
         </div>
       </div>
-      {!loading && result?.locked ? (
+      {!valid ? <p role="alert">{tr('Choose 1–365 days ending no later than today.','ជ្រើសរើសពី ១ ដល់ ៣៦៥ ថ្ងៃ ត្រឹមថ្ងៃនេះ។')}</p> : !loading && result?.locked ? (
         <section className={card + ' p-8 text-center'}>
           <p>{tr('Choose a plan with advanced analytics to view sales reports.', 'សូមជ្រើសរើសគម្រោងដែលមានការវិភាគកម្រិតខ្ពស់ ដើម្បីមើលរបាយការណ៍លក់។')}</p>
           <Link className="mt-4 inline-block font-bold text-[#d93d30]" href="/admin/upgrade">{tr('View plans', 'មើលគម្រោង')}</Link>
@@ -133,7 +148,21 @@ export default function ReportsPage() {
           {loading ? tr('Loading report…', 'កំពុងផ្ទុករបាយការណ៍…') : <button onClick={() => refresh(v => v + 1)}>{tr('Could not load report. Try again', 'មិនអាចផ្ទុករបាយការណ៍បានទេ។ សាកល្បងម្ដងទៀត')}</button>}
         </div>
       ) : <>
-        <section className={card + ' grid grid-cols-2 lg:grid-cols-4 print:grid-cols-4'}>
+        <section className="report-summary hidden print:block">
+          <table>
+            <thead><tr>
+              <th>{tr('Summary', 'សង្ខេប')}</th>
+              <th>{tr('Selected period', 'រយៈពេលដែលបានជ្រើស')}</th>
+              <th>{tr('Previous period', 'រយៈពេលមុន')}</th>
+            </tr></thead>
+            <tbody>{stats.map(s => <tr key={s.label}>
+              <th scope="row">{s.label}</th>
+              <td>{s.cash ? money(s.value) : s.value.toLocaleString()}</td>
+              <td>{s.cash ? money(s.prev) : s.prev.toLocaleString()}</td>
+            </tr>)}</tbody>
+          </table>
+        </section>
+        <section className={card + ' grid grid-cols-2 lg:grid-cols-4 print:hidden'}>
           {stats.map((s, i) => {
             const change = s.prev ? (s.value - s.prev) / s.prev * 100 : null;
             return <div key={s.label} className={'min-w-0 p-4 sm:p-5 border-gray-100 dark:border-white/10 ' + (i % 2 ? 'border-l ' : '') + (i >= 2 ? 'border-t lg:border-t-0 print:border-t-0 ' : '') + (i === 2 ? 'lg:border-l print:border-l' : '')}>
@@ -148,8 +177,8 @@ export default function ReportsPage() {
             </div>;
           })}
         </section>
-        <div className="grid gap-5 xl:grid-cols-3">
-          <section className={card + ' min-w-0 p-4 sm:p-6 xl:col-span-2'}>
+        <div className="grid gap-5 xl:grid-cols-3 print:block">
+          <section className={card + ' min-w-0 p-4 sm:p-6 xl:col-span-2 print:hidden'}>
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-bold">{metric === 'revenue' ? tr('Daily sales', 'ការលក់ប្រចាំថ្ងៃ') : tr('Daily orders', 'ការបញ្ជាទិញប្រចាំថ្ងៃ')}</h2>
               <div className="flex bg-gray-100 p-1 dark:bg-white/10 print:hidden">
@@ -160,9 +189,9 @@ export default function ReportsPage() {
               {total.orders ? <SalesChart daily={daily} metric={metric} date={date} money={money} labels={labels} /> : <div className="grid h-full place-items-center text-center text-sm text-gray-500">{tr('No paid orders in this period and currency.', 'មិនមានការបញ្ជាទិញបានបង់ប្រាក់ក្នុងរយៈពេល និងរូបិយប័ណ្ណនេះទេ។')}</div>}
             </div>
           </section>
-          <section className={card + ' p-5 sm:p-6'}>
+          <section className={card + ' report-channels p-5 sm:p-6'}>
             <h2 className="font-bold">{tr('Sales by channel', 'ការលក់តាមបណ្តាញ')}</h2>
-            <div className="flex h-3 my-5 bg-gray-100 dark:bg-white/10">
+            <div className="flex h-3 my-5 bg-gray-100 dark:bg-white/10 print:hidden">
               <div className="bg-[#E84C3D]" style={{ width: share + '%' }} />
               <div className="bg-blue-500" style={{ width: (total.revenue ? 100 - share : 0) + '%' }} />
             </div>
@@ -174,7 +203,7 @@ export default function ReportsPage() {
             </dl>
           </section>
         </div>
-        <section className={card}>
+        <section className={card + ' report-products'}>
           <h2 className="font-bold px-5 py-4">{tr('Top 10 products by units sold', 'ទំនិញលក់ដាច់បំផុត ១០ មុខតាមចំនួន')}</h2>
           <table className="w-full table-fixed text-sm">
             <thead className="bg-gray-50 dark:bg-white/5 text-xs text-gray-500 dark:text-gray-400">

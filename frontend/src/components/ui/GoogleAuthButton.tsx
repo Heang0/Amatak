@@ -3,7 +3,7 @@
 import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 import { startSocialLogin } from '@/lib/startSocialLogin';
 
-import { useState, useEffect, useRef } from 'react';
+import { memo, useState, useEffect, useRef } from 'react';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useRouter } from '@/navigation';
@@ -29,18 +29,32 @@ function CustomGoogleButton({
   const [loading, setLoading] = useState(false);
 
   const container = useRef<HTMLDivElement>(null);
+  const pending = useRef(false);
   const [width, setWidth] = useState(0);
 
   useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    let timer: number | undefined;
+    const measure = () => {
+      const next = Math.min(400, element.clientWidth);
+      if (next > 0) setWidth(next);
+    };
+    measure();
     const observer = new ResizeObserver(([entry]) => {
-      setWidth(Math.min(400, Math.floor(entry.contentRect.width)));
+      window.clearTimeout(timer);
+      if (entry.contentRect.width > 0) timer = window.setTimeout(measure, 150);
     });
-    observer.observe(container.current!);
-    return () => observer.disconnect();
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
   }, []);
 
   const handleCredential = async (credential?: string) => {
-    if (!credential || loading) return;
+    if (!credential || pending.current) return;
+    pending.current = true;
     setLoading(true);
     try {
       let res = await startSocialLogin('google', JSON.stringify({ credential, role }));
@@ -63,31 +77,34 @@ function CustomGoogleButton({
     } catch (error) {
       onError?.(error instanceof Error ? error.message : 'Google login failed');
     } finally {
+      pending.current = false;
       setLoading(false);
     }
   };
 
   return (
-    <div ref={container} className="w-full min-h-10 flex justify-center items-center" aria-busy={loading}>
-      {loading ? (
-        <span role="status" className="flex items-center gap-2 text-sm">
+    <div ref={container} className="relative flex h-10 w-full min-w-0 items-center justify-center" aria-busy={loading}>
+      {loading && (
+        <span role="status" className="absolute inset-0 flex items-center justify-center gap-2 text-sm">
           <span className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
           {isKm ? 'កំពុងភ្ជាប់ Google...' : 'Connecting to Google...'}
         </span>
-      ) : width > 0 ? (
+      )}
+      {width > 0 && (
         <GoogleLogin
+          containerProps={{ className: loading ? 'invisible' : undefined }}
           width={width}
           shape={role === 'customer' && theme === 'soft-rounded' ? 'pill' : 'rectangular'}
           text="continue_with"
           onSuccess={({ credential }) => handleCredential(credential)}
           onError={() => onError?.(isKm ? 'ការចូលដោយប្រើ Google បានបរាជ័យ' : 'Google login failed')}
         />
-      ) : null}
+      )}
     </div>
   );
 }
 
-export default function GoogleAuthButton(props: GoogleAuthButtonProps) {
+function GoogleAuthButton(props: GoogleAuthButtonProps) {
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
   if (!clientId) return <span role="alert">Google login is unavailable.</span>;
 
@@ -101,3 +118,5 @@ export default function GoogleAuthButton(props: GoogleAuthButtonProps) {
     </GoogleOAuthProvider>
   );
 }
+
+export default memo(GoogleAuthButton);

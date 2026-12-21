@@ -1,5 +1,6 @@
 'use client';
 
+import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuthStore } from '@/lib/store/useAuthStore';
@@ -168,8 +169,8 @@ export default function AdminPromotionsPage({ params }: { params: { locale: stri
  <div className="space-y-6">
   <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-2">
   <div>
-   <h2 className="text-xl font-bold text-gray-900 dark:text-white">{isKm ? 'លេខកូដបញ្ចុះតម្លៃ' : 'Promo Codes'}</h2>
-   <p className="text-sm text-gray-600 dark:text-gray-400 mt-0.5">{isKm ? 'បង្កើតលេខកូដបញ្ចុះតម្លៃសម្រាប់អតិថិជនរបស់អ្នក។' : 'Create discount codes for your customers.'}</p>
+   <AdminPageTitle>{isKm ? 'លេខកូដបញ្ចុះតម្លៃ' : 'Promo Codes'}</AdminPageTitle>
+   <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{isKm ? 'បង្កើតលេខកូដបញ្ចុះតម្លៃសម្រាប់អតិថិជនរបស់អ្នក។' : 'Create discount codes for your customers.'}</p>
   </div>
   <button 
    onClick={() => { resetForm(); setShowModal(true); }}
@@ -180,6 +181,12 @@ export default function AdminPromotionsPage({ params }: { params: { locale: stri
   </div>
 
   <div className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 rounded-none border border-none border-none overflow-x-auto">
+  <div className="flex flex-wrap gap-4 p-4 text-sm">
+    <b>{isKm?'ចំនួនប្រើសរុប':'Total uses'} · {promos.reduce((n,p)=>n+Number(p.usedCount||0),0)}</b>
+    {promos.filter(p=>p.isActive && p.validUntil && Date.parse(p.validUntil)<=Date.now()+7*86400000).map(p=>
+      <span key={p._id} className="text-amber-800 dark:text-amber-300">{p.code} · {Date.parse(p.validUntil)<=Date.now() ?
+        (isKm?'ផុតកំណត់':'Expired') : (isKm?'ជិតផុតកំណត់':'Expires soon')+' '+format(new Date(p.validUntil),'dd MMM')}</span>)}
+  </div>
   <table className="w-full text-left border-collapse">
    <thead>
    <tr className="bg-[#F4F7FE] dark:bg-[#080808] border-b border-none border-none">
@@ -218,6 +225,7 @@ export default function AdminPromotionsPage({ params }: { params: { locale: stri
      </button>
     </td>
     <td className="p-4 text-sm text-gray-600 dark:text-gray-400">
+     {promo.usageLimit>0 && <progress aria-label={promo.code} className="block h-2 w-20 accent-emerald-600" max={promo.usageLimit} value={promo.usedCount || 0}/>}
      {promo.usedCount} {promo.usageLimit ? `/ ${promo.usageLimit}` : (isKm ? 'ដង' : 'uses')}
     </td>
     <td className="p-4 text-sm text-gray-600 dark:text-gray-400">

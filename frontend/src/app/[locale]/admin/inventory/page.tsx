@@ -1,5 +1,7 @@
 'use client';
 
+import { MerchantPanel } from '@/components/dashboard/MerchantPanels';
+import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams } from 'next/navigation';
@@ -50,6 +52,7 @@ export default function InventoryPage() {
     setDraftStocks(next);
   };
 
+  const [stockVersion, setStockVersion] = useState(0);
   const fetchProducts = useCallback(async () => {
     if (!user?._id || !user?.token) return;
     try {
@@ -102,6 +105,7 @@ export default function InventoryPage() {
         body: JSON.stringify({ stock: newStock })
       });
 
+      if (res.ok) setStockVersion(n=>n+1);
       if (res.ok && cacheKey) {
         const cached = getCachedAdminData<Product[]>(cacheKey);
         if (cached) setCachedAdminData(cacheKey, cached.map(p => p._id === productId ? { ...p, stock: newStock } : p));
@@ -175,11 +179,9 @@ export default function InventoryPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-start gap-4">
         <div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
-            {isKm ? 'ការគ្រប់គ្រងស្តុក' : 'Inventory Management'}
-          </h2>
+          <AdminPageTitle>{isKm ? 'ការគ្រប់គ្រងស្តុក' : 'Inventory Management'}</AdminPageTitle>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
             {isKm
               ? 'តាមដាន និងធ្វើបច្ចុប្បន្នភាពចំនួនស្តុកទំនិញរបស់អ្នក។ ស្តុកនឹងកាត់ដោយស្វ័យប្រវត្តិពេលអតិថិជនទូទាត់ប្រាក់រួច។'
@@ -187,6 +189,7 @@ export default function InventoryPage() {
           </p>
         </div>
       </div>
+      <MerchantPanel kind="stock" version={stockVersion} />
 
       {errorMsg && (
         <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-400 px-4 py-3 rounded-none text-sm flex items-center justify-between">

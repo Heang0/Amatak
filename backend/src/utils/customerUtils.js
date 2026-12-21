@@ -53,6 +53,7 @@ export const aggregateStoreCustomers = async (storeId) => {
     const orderSummary = {
       _id: order._id,
       totalAmount: order.totalAmount,
+      currency: order.paymentCurrency || 'USD',
       orderStatus: order.orderStatus,
       paymentMethod: order.paymentMethod,
       orderSource: order.orderSource,
@@ -65,7 +66,8 @@ export const aggregateStoreCustomers = async (storeId) => {
     if (customerMap.has(key)) {
       const existing = customerMap.get(key);
       existing.totalOrders += 1;
-      existing.totalSpent += Number(order.totalAmount || 0);
+      if (orderSummary.currency === 'KHR') existing.spentKHR += Number(order.totalAmount || 0);
+      else existing.totalSpent += Number(order.totalAmount || 0);
       if (!existing.phone && phone) existing.phone = phone;
       if (!existing.address && address) existing.address = address;
       if (new Date(order.createdAt) > new Date(existing.lastOrderAt)) {
@@ -74,9 +76,7 @@ export const aggregateStoreCustomers = async (storeId) => {
       if (new Date(order.createdAt) < new Date(existing.joinedAt)) {
         existing.joinedAt = order.createdAt;
       }
-      if (existing.recentOrders.length < 10) {
-        existing.recentOrders.push(orderSummary);
-      }
+      existing.recentOrders.push(orderSummary);
     } else {
       customerMap.set(key, {
         id: key,
@@ -88,7 +88,8 @@ export const aggregateStoreCustomers = async (storeId) => {
         joinedAt,
         lastOrderAt: order.createdAt,
         totalOrders: 1,
-        totalSpent: Number(order.totalAmount || 0),
+        totalSpent: orderSummary.currency === 'USD' ? Number(order.totalAmount || 0) : 0,
+        spentKHR: orderSummary.currency === 'KHR' ? Number(order.totalAmount || 0) : 0,
         recentOrders: [orderSummary],
       });
     }

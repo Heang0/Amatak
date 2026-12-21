@@ -1,5 +1,7 @@
 'use client';
 
+import { MerchantPanel } from '@/components/dashboard/MerchantPanels';
+import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
 import { planBenefits } from '@/lib/planBenefits';
 import { Check } from 'lucide-react';
 import { useState, useEffect } from 'react';
@@ -219,28 +221,33 @@ export default function UpgradePlan() {
   const current = plans.find(plan => plan._id === currentPlanId) || currentStorePlan?.planId;
   const expired = isExpired();
   const name = (plan: Plan) => (isKm && plan?.nameKm) || plan?.name || 'Free';
+  const daysLeft = currentStorePlan?.expiresAt ? Math.ceil((Date.parse(currentStorePlan.expiresAt)-Date.now())/86400000) : null;
   const annual = billingCycle === 'annually';
   const muted = 'text-gray-500 dark:text-gray-400';
-  const panel = 'rounded-2xl border border-gray-200 bg-white dark:border-white/10 dark:bg-[#13161F]';
+  const panel = 'rounded-none border border-gray-200/80 bg-white dark:border-white/[0.06] dark:bg-[#13161F]';
 
   return (
-    <div className="space-y-5 text-gray-900 dark:text-white">
+    <div className="space-y-5 sm:space-y-8 text-gray-900 dark:text-white">
       <header>
-        <h2 className="text-xl font-bold">{t('title')}</h2>
+        <AdminPageTitle>{t('title')}</AdminPageTitle>
         <p className={muted + ' mt-1 text-sm leading-6'}>
           {isKm ? 'ជ្រើសរើសគម្រោងដែលសមស្របសម្រាប់ហាងរបស់អ្នក។' : 'Compare limits and choose a plan for your store.'}
         </p>
       </header>
-      {paid && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
+      {daysLeft !== null && daysLeft <= 7 && <p className="border-l-4 border-amber-500 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+        {expired ? (isKm ? 'គម្រោងផុតកំណត់ហើយ' : 'Your plan has expired.') :
+          isKm ? 'សូមបន្តគម្រោងក្នុងរយៈពេល '+daysLeft+' ថ្ងៃ' : 'Renew your plan within '+daysLeft+' days to keep paid features.'}
+      </p>}
+      {paid && <p role="status" className="border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">
         {isKm ? 'ការទូទាត់បានជោគជ័យ។ គម្រោងរបស់អ្នកបានដំណើរការ។' : 'Payment successful. Your subscription is active.'}
       </p>}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className={panel + ' flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5'}>
         <div className="min-w-0 text-sm leading-6">
           {storeData && <>
             <div className="flex flex-wrap items-center gap-2">
-              <strong className="break-all">{storeData.name}</strong>
+              <strong className="text-base [overflow-wrap:anywhere]">{storeData.name}</strong>
               <span className={muted}>· {name(current)}</span>
-              <span className={expired ? 'text-rose-600' : 'text-emerald-700 dark:text-emerald-400'}>
+              <span className={expired ? 'text-red-700 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'}>
                 {expired ? (isKm ? 'ផុតកំណត់' : 'Expired') : (isKm ? 'កំពុងប្រើ' : 'Active')}
               </span>
             </div>
@@ -250,10 +257,10 @@ export default function UpgradePlan() {
             </p>}
           </>}
         </div>
-        <div className="grid w-full grid-cols-2 rounded-xl bg-gray-100 p-1 sm:w-auto dark:bg-white/10">
+        <div className="grid w-full grid-cols-2 border border-gray-200 sm:w-auto dark:border-white/10">
           {(['monthly','annually'] as const).map(cycle => (
             <button key={cycle} aria-pressed={billingCycle === cycle} onClick={() => setBillingCycle(cycle)}
-              className={'min-h-10 rounded-lg px-5 text-sm font-semibold ' + (billingCycle === cycle ? 'bg-white shadow-sm dark:bg-gray-700' : muted)}>
+              className={'min-h-11 rounded-none px-3 text-sm font-bold transition-colors sm:px-6 ' + (billingCycle === cycle ? 'bg-[#d93d30] text-white' : muted + ' hover:bg-gray-50 dark:hover:bg-white/5')}>
               {cycle === 'monthly' ? (isKm ? 'ប្រចាំខែ' : 'Monthly') : (isKm ? 'ប្រចាំឆ្នាំ' : 'Yearly')}
             </button>
           ))}
@@ -274,10 +281,10 @@ export default function UpgradePlan() {
             const original = getOriginalPrice(plan);
             const savings = original && original > amount ? Math.round((1 - amount / original) * 100) : 0;
             return (
-              <article key={plan._id} className={panel + ' flex min-w-0 flex-col p-5 ' + (selected && !expired ? 'ring-1 ring-[#E84C3D]' : '')}>
+              <article key={plan._id} className={panel + ' flex min-w-0 flex-col p-4 sm:p-5 ' + (selected && !expired ? 'relative before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[#E84C3D]' : '')}>
                 <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
-                  <h3 className="break-words text-lg font-bold">{name(plan)}</h3>
-                  {selected && <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-300">
+                  <h2 className="text-lg font-bold [overflow-wrap:anywhere]">{name(plan)}</h2>
+                  {selected && <span className="bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-300">
                     {expired ? (isKm ? 'ផុតកំណត់' : 'Expired') : (isKm ? 'គម្រោងបច្ចុប្បន្ន' : 'Current plan')}
                   </span>}
                 </div>
@@ -295,8 +302,8 @@ export default function UpgradePlan() {
                   ))}
                 </ul>
                 <button disabled={startingCheckout || (free && selected) || included} onClick={() => handleUpgrade(plan._id)}
-                  className={'min-h-11 w-full rounded-xl px-3 py-2 text-sm font-semibold disabled:cursor-default ' +
-                    (free ? 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300' : 'bg-[#cf392e] text-white hover:bg-[#b83228] disabled:opacity-60')}>
+                  className={'min-h-11 w-full rounded-none px-3 py-2 text-sm font-bold transition-colors disabled:cursor-default ' +
+                    (free ? 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300' : 'bg-[#d93d30] text-white hover:bg-red-700 disabled:opacity-60')}>
                   {selected ? (free ? (isKm ? 'កំពុងប្រើ' : 'Active') : (isKm ? 'បន្តគម្រោង' : 'Renew plan'))
                     : included ? (isKm ? 'បានរួមបញ្ចូល' : 'Included')
                     : free ? (isKm ? 'ប្រើគម្រោងឥតគិតថ្លៃ' : 'Activate free plan') : t('upgrade_button')}
@@ -306,15 +313,16 @@ export default function UpgradePlan() {
           })}
         </div>
         <section className={panel + ' flex items-center gap-4 p-4 sm:px-5'}>
-          <img src="/logo/aba-khqr.png" width={56} height={56} alt="ABA KHQR" className="shrink-0 rounded-md"/>
+          <img src="/logo/aba-khqr.png" width={56} height={56} alt="ABA KHQR" className="shrink-0 rounded-none"/>
           <div>
-            <h3 className="text-sm font-bold">ABA KHQR</h3>
+            <h2 className="text-sm font-bold">ABA KHQR</h2>
             <p className={muted + ' mt-1 text-sm leading-6'}>
               {isKm ? 'ស្កេន KHQR ជាមួយ ABA Mobile ឬកម្មវិធីធនាគារដែលគាំទ្រ KHQR។' : 'Scan the KHQR code with ABA Mobile or another KHQR-compatible banking app.'}
             </p>
           </div>
         </section>
       </>}
+      {storeData && <MerchantPanel kind="payments" version={Number(paid)} />}
     </div>
   );
 }

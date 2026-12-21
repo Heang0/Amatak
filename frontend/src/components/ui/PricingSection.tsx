@@ -158,7 +158,9 @@ function PricingPlans({ isKm }: { isKm: boolean }) {
                   </tr>
                   <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-[#111111] transition-colors">
                     <td className="py-4 px-6">{isKm ? "ចំនួនការបញ្ជាទិញ / ខែ" : "Monthly Orders Limit"}</td>
-                    {plans.map(plan => <td key={plan._id} className="py-4 px-6 text-center">{plan.maxOrders}</td>)}
+                    {plans.map(plan => <td key={plan._id} className="py-4 px-6 text-center">
+                      {plan.maxOrders}{plan.price === 0 && (isKm ? ' (តែ POS)' : ' (POS only)')}
+                    </td>)}
                   </tr>
                   <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-[#111111] transition-colors bg-gray-50/50 dark:bg-[#111111]/50">
                     <td colSpan={plans.length + 1} className="py-3 px-6 font-bold text-sm text-gray-600 uppercase tracking-wider">{isKm ? "មុខងារស្នូល" : "Core Features"}</td>

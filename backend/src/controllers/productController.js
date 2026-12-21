@@ -214,7 +214,7 @@ const updateProduct = async (req, res) => {
       req.body.slug = await generateUniqueSlug(req.body.title, Product);
     }
 
-    const { categoryId, storeId, category, ...updates } = req.body;
+    const { categoryId, storeId, category, expectedStock, ...updates } = req.body;
     const unsetUpdates = {};
 
     if (Object.prototype.hasOwnProperty.call(updates, 'stock')) {
@@ -259,11 +259,17 @@ const updateProduct = async (req, res) => {
     const updateQuery = { $set: updates };
     if (Object.keys(unsetUpdates).length > 0) updateQuery.$unset = unsetUpdates;
 
-    const updatedProduct = await Product.findByIdAndUpdate(req.params.id, updateQuery, {
+    const filter = { _id: req.params.id, storeId: product.storeId };
+    if (expectedStock !== undefined) {
+      if (!Number.isSafeInteger(expectedStock) || expectedStock < 0) return res.sendStatus(400);
+      filter.stock = expectedStock;
+    }
+    const updatedProduct = await Product.findOneAndUpdate(filter, updateQuery, {
       new: true,
       runValidators: true,
     });
 
+    if (!updatedProduct) return res.status(409).json({message:'Stock changed. Refresh products and check quantities before retrying.'});
     if (req.body.variants) {
       await learnVariants(store, req.body.variants);
     }

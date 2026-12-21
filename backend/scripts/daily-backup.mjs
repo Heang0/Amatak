@@ -59,6 +59,6 @@ try {
     has_table_privilege('anon',format('%I.%I',schemaname,tablename),'SELECT,INSERT,UPDATE,DELETE') or
     has_table_privilege('authenticated',format('%I.%I',schemaname,tablename),'SELECT,INSERT,UPDATE,DELETE')) as exposed
     from pg_tables where schemaname in ('public','private')`;
-  if(+check.total<14||+check.exposed) throw Error('Database access policy drift');
+  if(+check.total<16||+check.exposed) throw Error('Database access policy drift');
   console.log('Database policy check passed',check.total);
 }finally{await db.end()}

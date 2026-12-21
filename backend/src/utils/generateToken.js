@@ -17,8 +17,10 @@ const sign = (userId,sid) => jwt.sign({ userId,sid },process.env.JWT_SECRET,{
   issuer, audience:'amatak', algorithm:'HS256', expiresIn:'15m'
 });
 
+export const passwordRequirements = 'Use at least 6 characters, including a number and a symbol (maximum 72 bytes).';
 export const validPassword = value => typeof value === 'string' &&
-  [...value].length >= 12 && Buffer.byteLength(value) <= 72;
+  Buffer.byteLength(value) <= 72 && [...value].length >= 6 &&
+  /\p{Nd}/u.test(value) && /[\p{P}\p{S}]/u.test(value);
 const disabled = id => (process.env.DISABLED_USER_IDS || '').split(',').includes(id);
 
 export async function issueSession(req,res,user) {
@@ -53,7 +55,7 @@ export async function issueSession(req,res,user) {
       else if (step !== null && row.step === step && row.id === id)
         return res.status(401).json({message:'Wait for a new authenticator code'});
     }
-    cache.set(sid,{id,hash,expires,step});
+    cache.set(sid,{id,hash,expires,step,created:new Date()});
   }
   res.cookie?.(cookie,raw,{...options,maxAge:ttl});
   if (production) console.info(JSON.stringify({event:'session_created',userId:id,role:user.role}));
@@ -72,6 +74,21 @@ export async function authenticate(token) {
     if (!row || row.id !== userId || row.revoked || row.expires <= new Date()) return null;
   }
   return User.findById(userId).select('-password');
+}
+
+export async function sessionHistory(req, res) {
+  const id = String(req.user._id);
+  // protect has already verified this bearer token.
+  const current = jwt.decode(req.get('authorization').slice(7)).sid;
+  const rows = persistent
+    ? await sql`select sid,created_at as created,expires_at as expires,revoked_at as revoked
+        from private.amatak_sessions where user_id=${id}
+        order by (revoked_at is null and expires_at > now()) desc, created_at desc`
+    : [...cache].filter(([,row]) => row.id === id).reverse().map(([sid,row]) => ({...row,sid}));
+  res.set('Cache-Control','no-store').json(rows.map(row => ({
+    created: row.created, expires: row.expires, current: row.sid === current,
+    active: !row.revoked && new Date(row.expires) > new Date(),
+  })));
 }
 
 export async function revokeAll(id, tx = sql) {

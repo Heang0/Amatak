@@ -1,5 +1,6 @@
 'use client';
 
+import CheckoutUnavailable from '../CheckoutUnavailable';
 import { usePaymentPolling } from '@/hooks/usePaymentPolling';
 import { storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
@@ -24,6 +25,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
 
   const [loading, setLoading] = useState(false);
   const [storeId, setStoreId] = useState<string | null>(null);
+  const [checkoutBlocked, setCheckoutBlocked] = useState(false);
   const [store, setStore] = useState<any>(null);
   const [mounted, setMounted] = useState(false);
   const [qrData, setQrData] = useState<{ qrString?: string; paymentUrl?: string; expiresIn?: number; md5: string; orderId: string; totalAmount: number; currency: string; deepLink?: string; directCheckout?: boolean } | null>(null);
@@ -278,6 +280,10 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
           useCustomerAuthStore.getState().logout();
           throw new Error(text.sessionExpired);
         }
+        if (data.code === 'CUSTOMER_CHECKOUT_DISABLED') {
+          setCheckoutBlocked(true);
+          return;
+        }
         throw new Error(data.message || text.createOrderError);
       }
 
@@ -377,6 +383,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
 
 
   if (!mounted) return null;
+  if (!qrData && (checkoutBlocked || store?.plan?.planId?.price === 0)) return <CheckoutUnavailable km={isKm} />;
 
   if (_hasHydrated && items.length === 0 && !sessionStorage.getItem('pendingCartQR')) {
     return (

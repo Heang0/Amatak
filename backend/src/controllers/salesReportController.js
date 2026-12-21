@@ -18,9 +18,22 @@ export function reportPeriod(days, now = Date.now()) {
   };
 }
 
+export function customPeriod(from, to, now = Date.now()) {
+  const valid = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)
+    && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
+  if (!valid(from) || !valid(to) || to > dateLabel(now) || from > to) return null;
+  const days = (Date.parse(to) - Date.parse(from)) / DAY + 1;
+  if (days > 365) return null;
+  return reportPeriod(days, Math.min(now, Date.parse(to) + DAY - OFFSET - 1));
+}
+
 export async function getSalesReport(req, res) {
-  const days = Number(req.query.days || 7);
-  if (![7, 30, 90, 365].includes(days)) return res.status(400).json({ message: 'Invalid period' });
+  const preset = Number(req.query.days || 7);
+  const period = req.query.from !== undefined || req.query.to !== undefined
+    ? customPeriod(req.query.from, req.query.to)
+    : [7,30,90,365].includes(preset) ? reportPeriod(preset) : null;
+  if (!period) return res.status(400).json({ message: 'Invalid period' });
+  const days = period.dates.length;
   const currency = req.query.currency || 'USD';
   if (!['USD', 'KHR'].includes(currency)) return res.status(400).json({ message: 'Invalid currency' });
   try {
@@ -30,7 +43,7 @@ export async function getSalesReport(req, res) {
       return res.status(403).json({ code: 'PLAN_ANALYTICS', message: 'Advanced analytics requires a plan upgrade.' });
     }
     delete store.plan;
-    const { start, previous, end, dates } = reportPeriod(days);
+    const { start, previous, end, dates } = period;
     const current = { $match: { createdAt: { $gte: start } } };
     const [result] = await Order.aggregate([
       { $match: {
@@ -62,7 +75,7 @@ export async function getSalesReport(req, res) {
     }).select('title titleKm sku imageUrl').lean();
     const byId = new Map(products.map(p => [String(p._id), p]));
     res.json({
-      store, currency, days, generatedAt: end,
+      store, currency, days, generatedAt: new Date(),
       previous: result.previous[0] || { revenue: 0, orders: 0, units: 0 },
       daily: dates.map(date => {
         const row = rows.get(date);

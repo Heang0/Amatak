@@ -26,8 +26,12 @@ const {sealKey,openKey} = await import('../src/utils/merchantKeys.js');
 test('browser origins, password policy and nested response filtering',()=>{
   assert.ok(allowedOrigin('http://localhost:3000'));
   assert.equal(allowedOrigin('https://unapproved.invalid'),false);
-  assert.equal(validPassword('short'),false);
-  assert.equal(validPassword('a'.repeat(73)),false);
+  assert.equal(validPassword('Test1!'),true);
+  assert.equal(validPassword('Test១@'),true);
+  for (const invalid of ['abc1!', 'abcde!', 'abcde1', 'abcd1 ', 'a'.repeat(71)+'1!']) {
+    assert.equal(validPassword(invalid),false);
+  }
+  assert.equal(validPassword('a'.repeat(70)+'1!'),true);
   assert.equal(JSON.stringify({users:[{password:'private',paymentSettings:{cutluyApiKey:'private'}}]},redact),'{"users":[{"paymentSettings":{}}]}');
 });
 
@@ -73,9 +77,18 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   const client=new PGlite();
   t.after(()=>client.close());
   const journal=JSON.parse(readFileSync(new URL('../drizzle/meta/_journal.json',import.meta.url)));
+  await client.exec('CREATE ROLE anon; CREATE ROLE authenticated;');
   for(const {tag} of journal.entries) {
     await client.exec(readFileSync(new URL('../drizzle/'+tag+'.sql',import.meta.url),'utf8'));
   }
+  const access=await client.query(`select rowsecurity,
+    has_table_privilege('anon',tablename::regclass,'SELECT,INSERT,UPDATE,DELETE') as anonymous,
+    has_table_privilege('authenticated',tablename::regclass,'SELECT,INSERT,UPDATE,DELETE') as signed_in
+    from (select rowsecurity, format('%I.%I',schemaname,tablename) as tablename from pg_tables
+      where schemaname='private' and tablename in ('purchase_chats','purchase_alerts','stock_changes')) t`);
+  assert.equal(access.rows.length,3);
+  for (const row of access.rows) assert.deepEqual(row,{rowsecurity:true,anonymous:false,signed_in:false});
+  await client.exec('SET ROLE amatak_runtime; SELECT 1 FROM private.purchase_chats, private.purchase_alerts LIMIT 0; RESET ROLE;');
   const isolated=drizzle(client);
   for(const method of ['select','insert','update','delete','transaction']) t.mock.method(db,method,isolated[method].bind(isolated));
   const owner=await User.create({name:'Test',role:'store_admin',password:'initial-test-secret'});
@@ -112,9 +125,21 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   const second=await Store.create({ownerId:merchant.id,slug:'second',name:'Second'});
   const {getStores,updateStore,getStoreCustomers,updatePaymentSettings}=await import('../src/controllers/storeController.js');
   const {deleteProduct,updateProduct}=await import('../src/controllers/productController.js');
-  const {updateOrderStatus}=await import('../src/controllers/orderController.js');
+  const {updateOrderStatus, createOrderAndGenerateQR}=await import('../src/controllers/orderController.js');
   const {default:SubscriptionPlan}=await import('../src/models/SubscriptionPlan.js');
   const freePlan = await SubscriptionPlan.create({ name:'Free', nameKm:'Free', price:0, durationDays:30, maxProducts:20, maxCategories:5, maxOrders:50 });
+  async function checkout(user, orderSource) {
+    const result = response();
+    await createOrderAndGenerateQR({ user, body: { storeId: store.id, items: [], orderSource, paymentMethod: orderSource === 'POS' ? 'CASH' : 'KHQR' } }, result);
+    return result;
+  }
+  for (const user of [undefined, merchant]) {
+    const blocked = await checkout(user);
+    assert.equal(blocked.code, 403);
+    assert.equal(blocked.data.code, 'CUSTOMER_CHECKOUT_DISABLED');
+    assert.equal((await checkout(user, 'POS')).code, 403);
+  }
+  assert.match((await checkout(owner, 'POS')).data.message, /at least one item/);
   const listing=response();
   await getStores({user:merchant},listing);
   assert.deepEqual(listing.data.map(s=>s._id),[second.id]);
@@ -167,6 +192,7 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
     durationDays:30, maxProducts:999, maxCategories:99, maxOrders:999, hasAnalytics:true, hasCustomDomain:true });
   const active = { planId: premium.id, expiresAt: new Date(Date.now()+86400000).toISOString(), isActive:true };
   await Store.updateOne({ _id: store.id }, { $set:{ plan:active, customDomain:domain } });
+  assert.equal((await checkout()).code, 400); // Reaches payment setup or item validation.
   const unlocked = response();
   await getSalesReport({ user: owner, query: {} }, unlocked);
   assert.ok(unlocked.data.daily, JSON.stringify(unlocked.data));
@@ -174,6 +200,7 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   await getStoreSlugByDomain({ params: { domain } }, resolved);
   assert.equal(resolved.data.slug, 'first');
   await Store.updateOne({ _id:store.id }, { $set:{ plan:{ ...active, expiresAt:'2025-01-01T00:00:00Z' } } });
+  assert.equal((await checkout()).data.code, 'CUSTOMER_CHECKOUT_DISABLED');
   const expired = response();
   await getStoreSlugByDomain({ params:{ domain } }, expired);
   assert.equal(expired.code, 404);
@@ -232,6 +259,47 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   assert.equal(send.mock.callCount(),2);
   assert.equal((await Product.findById(product.id)).stock,18);
   assert.equal((await client.query('SELECT * FROM private.payment_events')).rows.length,4);
+  const {merchantRouter}=await import('../src/routes/merchantTools.js');
+  query.begin = fn => fn(query);
+  const router = merchantRouter(query);
+  const call = async (user,url,ids) => {
+    const token = await issueSession({},response(),user);
+    return new Promise((resolve,reject)=>{
+      const req={url,method:ids?'PUT':'GET',get:()=> 'Bearer '+token,query:{},body:{ids}};
+      router.handle(req,{locals:{},set(){return this},json:resolve,sendStatus:resolve},reject);
+    });
+  };
+  await client.exec('set role amatak_runtime');
+  await client.query('update products set stock=3 where id=$1',[product.id]);
+  const stale=response();
+  await updateProduct({user:owner,params:{id:product.id},body:{stock:19,expectedStock:18}},stale);
+  assert.equal(stale.code,409);
+  assert.equal((await Product.findById(product.id)).stock,3);
+  const validUpdate=response();
+  await updateProduct({user:owner,params:{id:product.id},body:{stock:2,expectedStock:3}},validUpdate);
+  assert.equal(validUpdate.data.stock,2);
+  const {translationCache}=await import('../src/controllers/translateController.js');
+  const translations=translationCache(query);
+  await translations.put(owner.id,'sample','សៀវភៅ');
+  assert.equal(await translations.get(owner.id,'sample'),'សៀវភៅ');
+  assert.equal(await translations.get(merchant.id,'sample'),undefined);
+  const history=await call(owner,'/stock');
+  assert.equal(history[1].old_stock,18);
+  assert.equal(history[1].new_stock,3);
+  assert.equal(history[0].new_stock,2);
+  assert.equal((await call(owner,'/dashboard')).low[0].id,product.id);
+  assert.equal((await call(owner,'/catalog'))[0].id,product.id);
+  assert.ok((await call(owner,'/payments')).some(p=>p.id==='bill'));
+  for(const path of ['/stock','/payments','/catalog']) assert.deepEqual(await call(merchant,path),[]);
+  const sessions = await call(owner,'/sessions');
+  assert.ok(sessions.some(row=>row.current && row.active));
+  assert.ok(sessions.every(row=>!row.hash && !row.sid));
+  await client.query("insert into categories(id,store_id,name,slug) values ('a',$1,'a','a'),('b',$1,'b','b')",[store.id]);
+  const ids=(await client.query('select id from categories where store_id=$1 order by id desc',[store.id])).rows.map(c=>c.id);
+  assert.equal(await call(merchant,'/categories',ids),409);
+  assert.equal(await call(owner,'/categories',ids),204);
+  assert.deepEqual((await client.query('select id from categories where store_id=$1 order by position',[store.id])).rows.map(c=>c.id),ids);
+  await client.exec('reset role');
 });
 
 test('uploads require matching image data and are resized',async()=>{

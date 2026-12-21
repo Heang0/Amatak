@@ -11,7 +11,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <TelegramMiniAppBridge />
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
+          defaultTheme="light"
           enableSystem
           disableTransitionOnChange
         >

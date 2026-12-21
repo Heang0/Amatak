@@ -10,7 +10,7 @@ export const getCategories = async (req, res) => {
       return res.status(404).json({ message: 'Store not found' });
     }
 
-    const categories = await Category.find({ storeId: store._id }).sort({ createdAt: -1 });
+    const categories = await Category.find({ storeId: store._id }).sort({ position: 1, createdAt: -1 });
     res.json(categories);
   } catch (error) {
     res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
@@ -20,7 +20,7 @@ export const getCategories = async (req, res) => {
 // Get all categories for a specific store (Public)
 export const getCategoriesForStore = async (req, res) => {
   try {
-    const categories = await Category.find({ storeId: req.params.storeId }).sort({ createdAt: -1 });
+    const categories = await Category.find({ storeId: req.params.storeId }).sort({ position: 1, createdAt: -1 });
     res.json(categories);
   } catch (error) {
     res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });

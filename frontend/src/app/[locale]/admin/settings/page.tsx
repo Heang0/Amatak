@@ -1,6 +1,8 @@
 'use client';
+import { MerchantPanel } from '@/components/dashboard/MerchantPanels';
+import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
+import { passwordError, passwordHint } from '@/lib/passwordPolicy';
 
-import StoreUrlField from '@/components/dashboard/StoreUrlField';
 import TelegramIcon from '@/components/ui/TelegramIcon';
 import TelegramGroup from './TelegramGroup';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
@@ -8,7 +10,7 @@ import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useBaseDomain, storeUrl as buildStoreUrl } from '@/lib/hooks/useBaseDomain';
 import { getMyStore } from '@/lib/cache/adminCache';
-import { User, Store as StoreIcon, Palette, CreditCard, Copy, Check, Save, X } from 'lucide-react';
+import { User, Store as StoreIcon, Palette, CreditCard, Copy, Check, Save, X, ScrollText } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
@@ -69,7 +71,7 @@ export default function AdminSettings() {
  const locale = useLocale();
  const isKm = locale === 'km';
  
- const [activeTab, setActiveTab] = useState<'profile' | 'store' | 'theme' | 'payment' | 'telegram'>('profile');
+ const [activeTab, setActiveTab] = useState<'profile' | 'store' | 'theme' | 'payment' | 'telegram' | 'audit'>('profile');
  
  // Profile Form
  const [profileData, setProfileData] = useState({
@@ -91,7 +93,6 @@ export default function AdminSettings() {
  }, [user]);
 
  // Store Form
- const [draftSlug, setDraftSlug] = useState('');
  const [storeData, setStoreData] = useState<Store | null>(null);
  
  const [loading, setLoading] = useState(false);
@@ -120,7 +121,6 @@ export default function AdminSettings() {
    const myStore = await getMyStore(user.token, user._id);
    if (myStore) {
     setStoreData(myStore);
-    setDraftSlug(myStore.slug);
    }
   } catch (err) {
    console.error('Error fetching store', err);
@@ -131,6 +131,8 @@ export default function AdminSettings() {
 
  const handleProfileSubmit = async (e: React.FormEvent) => {
  e.preventDefault();
+ const issue = profileData.password && passwordError(profileData.password, isKm);
+ if (issue) { alert(issue); return; }
  setLoading(true);
  setSuccessMsg('');
  try {
@@ -173,8 +175,6 @@ export default function AdminSettings() {
     cutluyPaymentLink: storeData.paymentSettings?.cutluyPaymentLink || '',
     currency: storeData.paymentSettings?.currency || 'USD',
   } : activeTab === 'theme' ? { branding: storeData.branding } : {
-    name: storeData.name,
-    slug: draftSlug.replace(/-$/, ''),
     category: storeData.category || 'General Retail',
     contact: storeData.contact,
     deliverySettings: storeData.deliverySettings,
@@ -187,10 +187,6 @@ export default function AdminSettings() {
   });
   const updated = await res.json();
   if (!res.ok) throw new Error(updated.message || 'Failed to update settings');
-  if (activeTab === 'store') {
-    setStoreData(prev => prev ? { ...prev, slug: updated.slug } : prev);
-    setDraftSlug(updated.slug);
-  }
   if (payment) {
     setStoreData(prev => prev ? { ...prev, paymentSettings: updated.paymentSettings } : prev);
   }
@@ -308,32 +304,33 @@ export default function AdminSettings() {
   
   <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-2">
   <div>
-   <h2 className="text-xl font-bold text-gray-900 dark:text-white">{t('settings')}</h2>
-   <p className="text-sm text-gray-600 dark:text-gray-400 /40 mt-0.5">{isKm ? 'គ្រប់គ្រងការកំណត់ហាង និងគណនីរបស់អ្នក' : 'Manage your store and profile settings'}</p>
+   <AdminPageTitle>{t('settings')}</AdminPageTitle>
+   <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{isKm ? 'គ្រប់គ្រងការកំណត់ហាង និងគណនីរបស់អ្នក' : 'Manage your store and profile settings'}</p>
   </div>
   </div>
 
-  <nav aria-label={t('settings')} className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+  <nav aria-label={t('settings')} className="grid grid-cols-3 gap-2 sm:grid-cols-6">
    {([
     ['profile', User, isKm ? 'គណនី' : 'Profile'],
     ['store', StoreIcon, isKm ? 'ហាង' : 'Store'],
     ['theme', Palette, isKm ? 'រចនាប័ទ្ម' : 'Theme'],
     ['payment', CreditCard, isKm ? 'ការទូទាត់' : 'Payments'],
     ['telegram', TelegramIcon, 'Telegram'],
+    ['audit', ScrollText, isKm ? 'កំណត់ហេតុ' : 'Audit log'],
    ] as const).map(([key, Icon, label]) => (
     <button key={key} type="button" aria-pressed={activeTab === key}
      onClick={() => { setActiveTab(key); setSuccessMsg(''); }}
-     className={`flex min-h-12 items-center justify-center gap-2 border px-2 py-3 text-sm font-semibold transition-colors sm:flex-col xl:flex-row ${key === 'telegram' ? 'col-span-2 sm:col-span-1' : ''} ${activeTab === key
+     className={`flex min-h-12 items-center justify-center gap-2 border px-2 py-3 text-sm font-semibold transition-colors sm:flex-col xl:flex-row ${activeTab === key
       ? 'border-[#E84C3D] bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-300'
       : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400 dark:border-white/10 dark:bg-[#121212] dark:text-gray-300'}`}>
      <Icon size={17} aria-hidden />{label}
     </button>
    ))}
   </nav>
+  {activeTab === 'audit' && <MerchantPanel kind="sessions" />}
 
-  <div className="min-w-0 bg-white dark:bg-[#121212] dark:border dark:border-white/10 p-4 sm:p-6 lg:p-8 shadow-sm">
-  {activeTab === 'telegram' && (
-   <section className="max-w-3xl space-y-5">
+  <div hidden={activeTab === 'audit'} className="min-w-0 bg-white dark:bg-[#121212] dark:border dark:border-white/10 p-4 sm:p-6 lg:p-8 shadow-sm">
+  <section hidden={activeTab !== 'telegram'} className="w-full min-w-0 max-w-3xl space-y-5 [overflow-wrap:anywhere]">
     <header>
      <h3 className="text-lg font-bold">{isKm ? 'ការជូនដំណឹងតាម Telegram' : 'Telegram order alerts'}</h3>
      <p className="mt-1 text-sm leading-6 text-gray-600 dark:text-gray-400">
@@ -341,12 +338,11 @@ export default function AdminSettings() {
      </p>
     </header>
     {storeData && user ? (
-     <TelegramGroup key={storeData._id} storeId={storeData._id} token={user.token} km={isKm} />
+     <TelegramGroup active={activeTab === 'telegram'} key={storeData._id} storeId={storeData._id} token={user.token} km={isKm} />
     ) : (
      <p>{isKm ? 'សូមរៀបចំហាងរបស់អ្នកជាមុនសិន។' : 'Set up your store first.'}</p>
     )}
-   </section>
-  )}
+  </section>
   {/* Profile Tab */}
   {activeTab === 'profile' && (
    <form onSubmit={handleProfileSubmit} className="space-y-6">
@@ -394,7 +390,8 @@ export default function AdminSettings() {
         className="block w-full mt-2 p-3 border bg-transparent" value={profileData.currentPassword}
         onChange={e=>setProfileData({...profileData,currentPassword:e.target.value})} />
     </label>
-    <label className="block text-sm font-medium mb-2">{t('new_password')} (12+)</label>
+    <label className="block text-sm font-medium mb-2">{t('new_password')}</label>
+    <p className="mb-2 text-sm">{passwordHint(isKm)}</p>
     <input
     type="password"
     placeholder={t('leave_blank')}
@@ -421,29 +418,20 @@ export default function AdminSettings() {
    storeData ? (
    <form onSubmit={handleStoreSubmit} className="space-y-6">
     <div>
-    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('store_name')}</label>
-    <input
-     type="text"
-     required
-     value={storeData.name}
-     onChange={e => setStoreData({...storeData, name: e.target.value})}
-     className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#080808] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
-    />
+    <label htmlFor="store-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('store_name')}</label>
+    <input id="store-name" type="text" readOnly value={storeData.name}
+     className="w-full rounded-none border border-gray-300 bg-[#F4F7FE] px-4 py-3 text-gray-900 dark:border-gray-700 dark:bg-[#080808] dark:text-white" />
     </div>
 
     <div>
     <label htmlFor="store-slug" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('store_full_url')}</label>
-    <div className="flex items-start gap-2">
-     <StoreUrlField value={draftSlug} saved={storeData.slug} onChange={setDraftSlug} />
-     <button aria-label={isKm ? 'ចម្លងតំណបច្ចុប្បន្ន' : 'Copy current URL'} disabled={draftSlug !== storeData.slug}
-     type="button" 
-     onClick={handleCopyUrl}
-     className="inline-flex h-12 items-center px-4 disabled:opacity-40"
-     >
-     {copied ? <Check size={18} className="text-green-500" /> : <Copy size={18} />}
+    <div className="flex items-center border border-gray-300 bg-[#F4F7FE] text-gray-900 dark:border-gray-700 dark:bg-[#080808] dark:text-white">
+     <output id="store-slug" dir="ltr" className="min-w-0 flex-1 select-all py-3 pl-4 [overflow-wrap:anywhere]">{getStoreUrl()}</output>
+     <button aria-label={isKm ? 'ចម្លងតំណបច្ចុប្បន្ន' : 'Copy current URL'} type="button" onClick={handleCopyUrl}
+      className="inline-flex h-12 w-12 shrink-0 items-center justify-center hover:text-[#E84C3D]">
+      {copied ? <Check size={18} className="text-green-500" /> : <Copy size={18} />}
      </button>
     </div>
-    <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{t('url_warning')}</p>
     </div>
 
     <div>

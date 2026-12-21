@@ -1,0 +1,106 @@
+@media print {
+  @page sales {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  body:has(.sales-report) {
+    page: sales;
+  }
+
+  .sales-report {
+    page: sales;
+    color-scheme: light;
+    font-size: 10pt;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .sales-report, .sales-report * {
+    color: #111 !important;
+    background: white !important;
+    border-color: #aaa !important;
+  }
+
+  .sales-report > * + * {
+    margin-top: 4mm !important;
+  }
+
+  .sales-report h1 {
+    font-size: 18pt;
+    line-height: 1.5;
+  }
+
+  .sales-report h2 {
+    padding: 0 0 2mm;
+    font-size: 11pt;
+    break-after: avoid;
+  }
+
+  .sales-report table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .sales-report :is(td, th) {
+    padding: 1.5mm 2mm;
+    font-size: 9pt;
+    line-height: 1.5;
+    border-bottom: 1px solid #aaa;
+  }
+
+  .sales-report thead {
+    display: table-header-group;
+    border-block: 1.5px solid #111;
+  }
+
+  .sales-report :is(tr, .report-summary, .report-channels) {
+    break-inside: avoid;
+  }
+
+  .report-summary :is(th, td) {
+    text-align: right;
+  }
+
+  .report-summary th:first-child {
+    text-align: left;
+  }
+
+  .sales-report .report-channels {
+    padding: 0;
+    border: 0;
+    columns: 2;
+    column-gap: 9mm;
+  }
+
+  .report-channels > div {
+    margin-bottom: 1mm;
+    font-size: 9pt;
+  }
+
+  .report-channels dl {
+    break-before: column;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 9pt;
+  }
+
+  .report-channels dl > div + div {
+    margin-top: 1mm;
+  }
+
+  .sales-report .report-products {
+    border: 0;
+    break-inside: auto;
+  }
+
+  .report-products :is(img, svg), .report-channels span.h-2 {
+    display: none !important;
+  }
+
+  .report-products .truncate {
+    white-space: normal;
+    overflow: visible;
+  }
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
 import { useTranslationPair } from '@/lib/hooks/useTranslationPair';
 
 import React from 'react';
@@ -195,12 +196,52 @@ export default function AdminCategories() {
     }
   };
 
+  const [dragged,setDragged] = useState('');
+  const [sorting,setSorting] = useState(false);
+  const [sortError,setSortError] = useState(false);
+  async function move(id:string, target: Category) {
+    const source = categories.find(c=>c._id===id);
+    if (!source || sorting || !user || source===target || (source.parentCategory||null)!==(target.parentCategory||null)) return;
+    const next = categories.filter(c=>c!==source);
+    next.splice(categories.indexOf(target),0,source);
+    setSorting(true);
+    setSortError(false);
+    try {
+      const res = await fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')+'/api/merchant/categories',{
+        method:'PUT',headers:{Authorization:'Bearer '+user.token,'Content-Type':'application/json'},
+        body:JSON.stringify({ids:next.map(c=>c._id)}),
+      });
+      if(!res.ok) throw Error();
+      setCategories(next);
+      setCachedAdminData('categories:'+user._id,next);
+    } catch {setSortError(true)} finally {setSorting(false)}
+  }
+
+  function translateNames(pair: ReturnType<typeof useTranslationPair>) {
+    return <div className="flex flex-wrap gap-3 text-sm font-semibold text-[#d93d30] dark:text-red-300">
+      {(['en','km'] as const).map(lang => (
+        <button type="button" key={lang} disabled={!!pair.busy || !pair[lang].input.value.trim()}
+          onClick={pair[lang].translate} className="py-2 hover:underline disabled:opacity-40">
+          {pair.busy && pair.busy!==lang ? '…' : lang==='en' ? 'EN → បកប្រែជាខ្មែរ' : 'KM → Translate to English'}
+        </button>
+      ))}
+    </div>;
+  }
+
   const renderCategoryRow = (category: Category, isSub: boolean = false) => {
+    const siblings=categories.filter(c=>(c.parentCategory||null)===(category.parentCategory||null));
+    const index=siblings.indexOf(category);
     const isEditing = editingCategory?._id === category._id;
     return (
-      <tr key={category._id} className={`border-b border-gray-100 dark:border-gray-800 transition-colors ${isSub ? 'bg-gray-50/50 dark:bg-[#121212] dark:border dark:border-white/10/20' : 'hover:bg-gray-50 dark:hover:bg-[#111C44]/50'}`}>
+      <tr key={category._id} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void move(dragged,category)}} className={`border-b border-gray-100 dark:border-gray-800 transition-colors ${isSub ? 'bg-gray-50/50 dark:bg-[#121212] dark:border dark:border-white/10/20' : 'hover:bg-gray-50 dark:hover:bg-[#111C44]/50'}`}>
         <td className="px-6 py-4">
           <div className={`flex items-center ${isSub ? 'ml-8' : ''}`}>
+            <div className="mr-3 flex items-center">
+              <span draggable={!sorting} className="cursor-grab px-2 text-lg" onDragStart={e=>{setDragged(category._id);e.dataTransfer.setData('text/plain',category._id)}} onDragEnd={()=>setDragged('')}>⠿</span>
+              {[-1,1].map(step=><button key={step} type="button" disabled={sorting || !siblings[index+step]}
+                aria-label={(step<0?(locale==='km'?'ឡើង':'Move up'):(locale==='km'?'ចុះ':'Move down'))+' '+getCategoryName(category)}
+                className="h-10 w-8 disabled:opacity-25" onClick={()=>move(category._id,siblings[index+step])}>{step<0?'↑':'↓'}</button>)}
+            </div>
             {isSub && (
               <div className="w-4 h-4 border-l-2 border-b-2 border-gray-300 dark:border-gray-700 rounded-none mr-3 -mt-3" />
             )}
@@ -232,7 +273,8 @@ export default function AdminCategories() {
                     ))}
                   </select>
                 )}
-                <div className="flex gap-2">
+                {translateNames(editNames)}
+                <div className="flex flex-wrap gap-2">
                   {editNames.error && <span role="alert" className="text-red-500">{editNames.error}</span>}
                   <button disabled={!!editNames.busy} onClick={() => handleUpdateCategory(category._id)} className="text-xs bg-green-100 text-green-700 px-3 py-1.5 rounded-none font-bold hover:bg-green-200 transition-colors">{t('save')}</button>
                   <button onClick={() => setEditingCategory(null)} className="text-xs bg-gray-200 text-gray-700 px-3 py-1.5 rounded-none font-bold hover:bg-gray-300 transition-colors">{t('cancel')}</button>
@@ -289,8 +331,8 @@ export default function AdminCategories() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-2">
         <div>
-          <h2 className="text-xl font-bold text-gray-900 dark:text-[#fafafa]">{t('title')}</h2>
-          <p className="text-sm text-gray-600 dark:text-[#a1a1aa] mt-1">{locale === 'km' ? 'គ្រប់គ្រងប្រភេទផលិតផលរបស់អ្នក' : 'Manage your product categories'}</p>
+          <AdminPageTitle>{t('title')}</AdminPageTitle>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{locale === 'km' ? 'គ្រប់គ្រងប្រភេទផលិតផលរបស់អ្នក' : 'Manage your product categories'}</p>
         </div>
         <button
           onClick={() => setIsAddModalOpen(true)}
@@ -322,6 +364,7 @@ export default function AdminCategories() {
         </div>
       ) : (
         <div className="bg-white dark:bg-[#111111] rounded-none border border-gray-100 dark:border-gray-800 overflow-hidden">
+          {sortError && <p role="alert" className="p-3 text-red-600">{locale==='km'?'មិនអាចរក្សាទុកលំដាប់បានទេ។':'Could not save order. Refresh and retry.'}</p>}
           <div className="overflow-x-auto">
             <table className="min-w-full">
               <thead>
@@ -405,6 +448,7 @@ export default function AdminCategories() {
                   placeholder="ឧ. សម្លៀកបំពាក់ & ម៉ូដ"
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-none focus:outline-none focus:ring-2 focus:ring-[#E84C3D] dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
                 />
+                {translateNames(createNames)}
               </div>
 
               {categoryType === 'sub' && (

@@ -1,5 +1,6 @@
 'use client';
 
+import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
@@ -19,9 +20,25 @@ export default function OrderTracking() {
   const [loading, setLoading] = useState(!initialOrdersCache);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(initialOrdersCache?.totalPages || 1);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const details = useRef<HTMLDivElement>(null);
+  const lastCard = useRef<HTMLButtonElement | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<any>(initialOrdersCache?.orders?.[0] || null);
 
   // Filter & Search states
+  useEffect(() => {
+    if (!detailsOpen) return;
+    if (!selectedOrder) { setDetailsOpen(false); return; }
+    details.current?.focus({preventScroll:true});
+    details.current?.scrollIntoView({block:'start'});
+  }, [detailsOpen, selectedOrder?._id]);
+
+  function closeDetails() {
+    setDetailsOpen(false);
+    setSelectedOrder(null);
+    requestAnimationFrame(() => lastCard.current?.focus());
+  }
+
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('newest');
@@ -61,10 +78,7 @@ export default function OrderTracking() {
         setOrders(data.orders || []);
         setTotalPages(data.totalPages || 1);
         if (cacheKey) setCachedAdminData(cacheKey, data);
-        // Default select the first order if none selected
-        if (!selectedOrder && data.orders?.length > 0) {
-          setSelectedOrder(data.orders[0]);
-        }
+        setSelectedOrder((old:any)=>data.orders?.find((o:any)=>o._id===old?._id) || data.orders?.[0] || null);
       }
     } catch (err) {
       if (!request.signal.aborted) console.error('Error fetching orders:', err);
@@ -122,9 +136,9 @@ export default function OrderTracking() {
       // Search query
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
-        const customerName = (order.isGuest ? order.guestInfo?.name : order.customerId?.name || '').toLowerCase();
+        const customerName = (order.isGuest ? order.guestInfo?.name : order.customerId?.name)?.toLowerCase() || '';
         const orderId = order._id.toLowerCase();
-        const phone = (order.isGuest ? order.guestInfo?.phone : order.customerId?.phone || '').toLowerCase();
+        const phone = (order.isGuest ? order.guestInfo?.phone : order.customerId?.phone)?.toLowerCase() || '';
         return customerName.includes(query) || orderId.includes(query) || phone.includes(query);
       }
       return true;
@@ -135,6 +149,31 @@ export default function OrderTracking() {
     });
   }, [orders, statusFilter, searchQuery, sortBy]);
 
+  const [bulkStatus,setBulkStatus] = useState('');
+  const [bulkResult,setBulkResult] = useState('');
+  const [invoice,setInvoice] = useState(false);
+  useEffect(()=>{setSelectedOrderIds([]);setBulkResult('')},[currentPage,statusFilter,searchQuery]);
+  async function applyStatus(){
+    const ids = filteredOrders.filter(o=>selectedOrderIds.includes(o._id)).map(o=>o._id);
+    if (!ids.length || !bulkStatus || updatingStatus) return;
+    setUpdatingStatus(true);
+    const failed:string[]=[];
+    for(const id of ids){
+      try {
+        const res=await fetch((process.env.NEXT_PUBLIC_API_URL||'http://localhost:5000')+'/api/orders/'+encodeURIComponent(id)+'/status',{
+          method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+user?.token},
+          body:JSON.stringify({orderStatus:bulkStatus}),
+        });
+        if(!res.ok) failed.push(id);
+      } catch {failed.push(id)}
+    }
+    setSelectedOrderIds(failed);
+    setBulkResult((isKm?'បានកែប្រែ':'Updated')+' '+(ids.length-failed.length)+' / '+ids.length);
+    setCachedAdminData('orders:'+user?._id+':page:'+currentPage,null);
+    await fetchOrders(currentPage);
+    setUpdatingStatus(false);
+  }
+
   const toggleSelectAll = () => {
     if (selectedOrderIds.length === filteredOrders.length) {
       setSelectedOrderIds([]);
@@ -143,8 +182,9 @@ export default function OrderTracking() {
     }
   };
 
-  const toggleSelectOrder = (id: string, e: React.MouseEvent) => {
+  const toggleSelectOrder = (id: string, e: React.SyntheticEvent) => {
     e.stopPropagation();
+    if(updatingStatus) return;
     setSelectedOrderIds(prev => 
       prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
     );
@@ -157,7 +197,7 @@ export default function OrderTracking() {
       : order.customerId?.name || order.guestInfo?.name || 'Customer';
     const customerAddress = order.guestInfo?.address || order.customerId?.address || '';
     const customerPhone = order.guestInfo?.phone || order.customerId?.phone || '';
-    const storeAddress = order.storeId?.contact?.address || 'Phnom Penh, Cambodia';
+    const storeAddress = order.storeId?.contact?.address || '';
     const storePhone = order.storeId?.contact?.phone || '';
     const items = (order.items || []).map((item: any) => {
       const unitPrice = Number(item.price || 0);
@@ -208,6 +248,10 @@ export default function OrderTracking() {
 
   const activeReceiptData = useMemo(() => buildReceiptData(selectedOrder), [selectedOrder, isKm]);
 
+  const money = (value: number, currency = selectedOrder?.paymentCurrency) =>
+    new Intl.NumberFormat('en-US', { style:'currency', currency:currency || 'USD',
+      maximumFractionDigits:currency === 'KHR' ? 0 : 2 }).format(value);
+
   // Status Badge Component
   const getStatusBadge = (order: any) => {
     if (order.orderStatus === 'COMPLETED' || order.orderStatus === 'DELIVERED') {
@@ -217,7 +261,10 @@ export default function OrderTracking() {
         </span>
       );
     }
-    if (order.paymentStatus === 'PAID') {
+    if (order.orderStatus === 'SHIPPED') {
+      return <span className="bg-blue-50 px-3 py-1 text-xs font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-200">{isKm?'កំពុងដឹកជញ្ជូន':'Shipped'}</span>;
+    }
+    if (order.paymentStatus === 'PAID' && !['PROCESSING','CANCELLED'].includes(order.orderStatus)) {
       return (
         <span className="inline-flex items-center px-3 py-1 rounded-none text-xs font-bold bg-[#FEF3C7] dark:bg-amber-950/40 text-[#B45309] dark:text-amber-300">
           {isKm ? 'បានបង់ប្រាក់' : 'Paid'}
@@ -250,22 +297,19 @@ export default function OrderTracking() {
     <div className="space-y-6 print:hidden">
       
       {/* Top Header & Filter Controls (Matching Reference Design) */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">
-            {isKm ? 'ការបញ្ជាទិញ' : 'Orders'}
-          </h1>
+          <AdminPageTitle>{isKm ? 'ការបញ្ជាទិញ' : 'Orders'}</AdminPageTitle>
         </div>
 
         {/* Filter Pills Row */}
-        <div className="flex flex-wrap items-center gap-3">
-          
+        <div className={`${detailsOpen ? "hidden xl:flex" : "grid lg:flex"} min-w-0 gap-2 sm:grid-cols-2 lg:flex-wrap`}>
           {/* Status Dropdown */}
           <div className="relative">
             <select
-              value={statusFilter}
+              aria-label={isKm?'ស្ថានភាព':'Order status'} value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="appearance-none bg-white dark:bg-[#161922] border border-gray-200 dark:border-white/[0.08] text-gray-800 dark:text-gray-200 text-xs sm:text-sm font-semibold pl-4 pr-9 py-2.5 rounded-none shadow-xs hover:border-gray-300 dark:hover:border-white/20 focus:outline-none cursor-pointer transition-all"
+              className="w-full min-w-0 min-h-11 appearance-none bg-white dark:bg-[#161922] border border-gray-200 dark:border-white/[0.08] text-gray-800 dark:text-gray-200 text-xs sm:text-sm font-semibold pl-4 pr-9 py-2.5 rounded-none shadow-xs hover:border-gray-300 dark:hover:border-white/20 focus:outline-none cursor-pointer transition-all"
             >
               <option value="ALL">{isKm ? 'ស្ថានភាពទាំងអស់' : 'Any status'}</option>
               <option value="PAID">{isKm ? 'បានបង់ប្រាក់ (Paid)' : 'Paid'}</option>
@@ -279,9 +323,9 @@ export default function OrderTracking() {
           {/* Sort By Dropdown */}
           <div className="relative">
             <select
-              value={sortBy}
+              aria-label={isKm?'តម្រៀប':'Sort orders'} value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="appearance-none bg-white dark:bg-[#161922] border border-gray-200 dark:border-white/[0.08] text-gray-800 dark:text-gray-200 text-xs sm:text-sm font-semibold pl-4 pr-9 py-2.5 rounded-none shadow-xs hover:border-gray-300 dark:hover:border-white/20 focus:outline-none cursor-pointer transition-all"
+              className="w-full min-w-0 min-h-11 appearance-none bg-white dark:bg-[#161922] border border-gray-200 dark:border-white/[0.08] text-gray-800 dark:text-gray-200 text-xs sm:text-sm font-semibold pl-4 pr-9 py-2.5 rounded-none shadow-xs hover:border-gray-300 dark:hover:border-white/20 focus:outline-none cursor-pointer transition-all"
             >
               <option value="newest">{isKm ? 'តម្រៀបតាម: ថ្មីបំផុត' : 'Sort by Date'}</option>
               <option value="oldest">{isKm ? 'តម្រៀបតាម: ចាស់បំផុត' : 'Sort by Oldest'}</option>
@@ -291,10 +335,10 @@ export default function OrderTracking() {
           </div>
 
           {/* Quick Search */}
-          <div className="relative flex-1 sm:w-64">
+          <div className="relative order-first min-w-0 sm:col-span-2 lg:order-last lg:w-56">
             <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
-              type="text"
+              type="search"
               placeholder={isKm ? 'ស្វែងរកឈ្មោះ ឬលេខកូដ...' : 'Search orders...'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -303,12 +347,21 @@ export default function OrderTracking() {
           </div>
         </div>
       </div>
+      {bulkResult && <p role="status">{bulkResult}</p>}
+      {!!selectedOrderIds.length && <div className={`${detailsOpen ? "hidden xl:flex" : "flex"} flex-wrap items-center gap-3 text-sm`}>
+        <strong>{selectedOrderIds.length} {isKm?'បានជ្រើស':'selected'}</strong>
+        <select className="min-h-11 max-w-full border bg-white p-2 dark:bg-[#13161F]" value={bulkStatus} onChange={e=>setBulkStatus(e.target.value)}>
+          <option value="">{isKm?'ជ្រើសរើសស្ថានភាព':'Choose status'}</option>
+          {['PROCESSING','SHIPPED','DELIVERED','COMPLETED'].map((s,i)=><option key={s} value={s}>{isKm?['កំពុងរៀបចំ','បានផ្ញើ','បានដឹកជូន','បានបញ្ចប់'][i]:s}</option>)}
+        </select>
+        <button disabled={updatingStatus || !bulkStatus} onClick={applyStatus} className="bg-[#d93d30] px-4 py-2 font-bold text-white disabled:opacity-50">{isKm?'អនុវត្ត':'Apply'}</button>
+      </div>}
 
       {/* Main Grid: Orders Table (Left) + Detail Slide-over (Right) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         
         {/* Table Container Column */}
-        <div className={`${selectedOrder ? 'xl:col-span-8' : 'xl:col-span-12'} transition-all duration-300`}>
+        <div className={`min-w-0 ${detailsOpen ? "hidden xl:block" : ""} ${selectedOrder ? 'xl:col-span-8' : 'xl:col-span-12'} transition-all duration-300`}>
           <div className="bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none shadow-sm overflow-hidden">
             
             {loading ? (
@@ -317,12 +370,46 @@ export default function OrderTracking() {
                 <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{t('loading')}</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <div className="divide-y divide-gray-200 text-sm dark:divide-white/10 xl:hidden">
+                {filteredOrders.length > 0 && <label className="flex min-h-12 items-center gap-3 px-4 font-semibold">
+                  <input type="checkbox" className="h-5 w-5 accent-red-600" checked={filteredOrders.every(o=>selectedOrderIds.includes(o._id))}
+                    disabled={updatingStatus} onChange={toggleSelectAll}/>
+                  {isKm?'ជ្រើសរើសទាំងអស់':'Select all on page'}
+                </label>}
+                {filteredOrders.map(order=>{
+                  const id=order._id;
+                  const customer=order.guestInfo?.name || order.customerId?.name || (isKm?'ភ្ញៀវ':'Guest');
+                  return <div key={id} className="flex items-stretch">
+                    <label className="flex w-12 shrink-0 items-center justify-center pl-1">
+                      <input type="checkbox" className="h-5 w-5 accent-red-600" aria-label={'#'+id.slice(-6)}
+                        checked={selectedOrderIds.includes(id)} disabled={updatingStatus}
+                        onChange={e=>toggleSelectOrder(id,e)}/>
+                    </label>
+                    <button type="button" className="min-w-0 flex-1 space-y-2 py-4 pl-1 pr-3 text-left [overflow-wrap:anywhere]"
+                      onClick={e=>{lastCard.current=e.currentTarget;setSelectedOrder(order);setDetailsOpen(true)}}>
+                      <span className="flex flex-wrap items-center justify-between gap-2">
+                        <strong>#{id.slice(-6).toUpperCase()}</strong>
+                        <span className="text-xs text-gray-500 dark:text-gray-400">{new Date(order.createdAt).toLocaleDateString(isKm?'km-KH':'en-GB')}</span>
+                      </span>
+                      <span className="block text-base font-medium">{customer}</span>
+                      <span className="flex flex-wrap items-center justify-between gap-2">
+                        {getStatusBadge(order)}
+                        <strong className="flex items-center gap-1 tabular-nums">{money(order.totalAmount, order.paymentCurrency || 'USD')}<ChevronRight size={16}/></strong>
+                      </span>
+                    </button>
+                  </div>;
+                })}
+                {!filteredOrders.length && <p className="p-5 text-center">{isKm?'មិនមានការបញ្ជាទិញត្រូវនឹងការស្វែងរកទេ':'No orders match your filter.'}</p>}
+              </div>
+              <div className="hidden overflow-x-auto xl:block">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-gray-100 dark:border-white/[0.06] text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
                       <th className="py-4 pl-6 pr-3 w-10">
                         <button 
+                          aria-label={isKm?'ជ្រើសរើសទាំងអស់':'Select all orders on page'}
+                          disabled={updatingStatus}
                           onClick={toggleSelectAll}
                           className={`w-4 h-4 rounded-none border flex items-center justify-center transition-colors ${
                             selectedOrderIds.length > 0 && selectedOrderIds.length === filteredOrders.length
@@ -394,7 +481,7 @@ export default function OrderTracking() {
 
                           {/* Total */}
                           <td className="py-4 px-4 font-extrabold whitespace-nowrap">
-                            ${order.totalAmount?.toFixed(2)}
+                            {money(order.totalAmount, order.paymentCurrency || 'USD')}
                           </td>
 
                           {/* Date */}
@@ -430,6 +517,7 @@ export default function OrderTracking() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
 
             {/* Pagination Controls */}
@@ -438,10 +526,10 @@ export default function OrderTracking() {
                 <button
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="flex items-center gap-1.5 px-4 py-2 border border-gray-200 dark:border-white/10 rounded-none text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 disabled:opacity-40 transition-colors"
+                  className="flex min-h-11 items-center gap-1.5 px-3 sm:px-4 py-2 border border-gray-200 dark:border-white/10 rounded-none text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 disabled:opacity-40 transition-colors"
                 >
                   <ChevronLeft size={14} />
-                  <span>{t('previous')}</span>
+                  <span className="sr-only sm:not-sr-only">{t('previous')}</span>
                 </button>
                 <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
                   {currentPage} / {totalPages}
@@ -449,9 +537,9 @@ export default function OrderTracking() {
                 <button
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="flex items-center gap-1.5 px-4 py-2 border border-gray-200 dark:border-white/10 rounded-none text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 disabled:opacity-40 transition-colors"
+                  className="flex min-h-11 items-center gap-1.5 px-3 sm:px-4 py-2 border border-gray-200 dark:border-white/10 rounded-none text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 disabled:opacity-40 transition-colors"
                 >
-                  <span>{t('next')}</span>
+                  <span className="sr-only sm:not-sr-only">{t('next')}</span>
                   <ChevronRight size={14} />
                 </button>
               </div>
@@ -461,7 +549,10 @@ export default function OrderTracking() {
 
         {/* Right Detail Slide-Over Panel (Matching Reference Design!) */}
         {selectedOrder && (
-          <div className="xl:col-span-4 bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none p-6 shadow-xl sticky top-6 space-y-6 animate-in fade-in slide-in-from-right-4 duration-200">
+          <div ref={details} tabIndex={-1} className={`${detailsOpen ? "" : "hidden xl:block"} min-w-0 [overflow-wrap:anywhere] xl:col-span-4 bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none p-6 shadow-xl xl:sticky xl:top-6 space-y-6 outline-none`}>
+            <button className="flex min-h-11 items-center gap-2 text-sm font-bold xl:hidden" onClick={closeDetails}>
+              <ChevronLeft size={18}/>{isKm?'ត្រឡប់ទៅបញ្ជីការបញ្ជាទិញ':'Back to orders'}
+            </button>
             
             {/* Drawer Header */}
             <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-white/[0.06]">
@@ -477,7 +568,7 @@ export default function OrderTracking() {
                 </div>
               </div>
               <button
-                onClick={() => setSelectedOrder(null)}
+                onClick={closeDetails}
                 className="p-1.5 rounded-none text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/10 transition-colors"
                 title="Close"
               >
@@ -505,7 +596,7 @@ export default function OrderTracking() {
               </div>
 
               {/* Quick Contact Action Pills (Call / Email / Telegram) */}
-              <div className="flex items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                 {(selectedOrder.isGuest ? selectedOrder.guestInfo?.phone : selectedOrder.customerId?.phone) && (
                   <a
                     href={`tel:${selectedOrder.isGuest ? selectedOrder.guestInfo?.phone : selectedOrder.customerId?.phone}`}
@@ -538,7 +629,7 @@ export default function OrderTracking() {
               <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider">
                 {isKm ? 'ទំនិញដែលបានកុម្ម៉ង់' : 'Order items'} ({selectedOrder.items?.length || 0})
               </h4>
-              <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
+              <div className="space-y-2.5 xl:max-h-56 xl:overflow-y-auto xl:pr-1">
                 {selectedOrder.items?.map((item: any, idx: number) => (
                   <div key={idx} className="flex items-center gap-3 p-2.5 rounded-none bg-gray-50 dark:bg-[#171B26] border border-gray-100 dark:border-white/[0.04]">
                     <div className="w-11 h-11 rounded-none bg-white dark:bg-gray-800 border border-gray-200/60 dark:border-white/10 flex items-center justify-center overflow-hidden shrink-0">
@@ -557,7 +648,7 @@ export default function OrderTracking() {
                       </p>
                     </div>
                     <span className="text-xs font-extrabold text-gray-900 dark:text-white">
-                      ${(item.price * item.quantity).toFixed(2)}
+                      {money(item.price * item.quantity)}
                     </span>
                   </div>
                 ))}
@@ -568,23 +659,23 @@ export default function OrderTracking() {
             <div className="space-y-2 pt-3 border-t border-gray-100 dark:border-white/[0.06] text-xs">
               <div className="flex justify-between text-gray-500 dark:text-gray-400">
                 <span>{isKm ? 'តម្លៃសរុបទំនិញ' : 'Subtotal'}</span>
-                <span className="font-semibold text-gray-900 dark:text-white">${selectedOrder.subtotal?.toFixed(2) || selectedOrder.totalAmount?.toFixed(2)}</span>
+                <span className="font-semibold text-gray-900 dark:text-white">{money(selectedOrder.subtotal ?? selectedOrder.totalAmount)}</span>
               </div>
               {selectedOrder.deliveryFee > 0 && (
                 <div className="flex justify-between text-gray-500 dark:text-gray-400">
                   <span>{isKm ? 'ថ្លៃដឹកជញ្ជូន' : 'Delivery Fee'}</span>
-                  <span className="font-semibold text-gray-900 dark:text-white">${selectedOrder.deliveryFee.toFixed(2)}</span>
+                  <span className="font-semibold text-gray-900 dark:text-white">{money(selectedOrder.deliveryFee)}</span>
                 </div>
               )}
               {selectedOrder.discountApplied > 0 && (
                 <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
                   <span>{isKm ? 'បញ្ចុះតម្លៃ' : 'Discount'}</span>
-                  <span className="font-bold">-${selectedOrder.discountApplied.toFixed(2)}</span>
+                  <span className="font-bold">-{money(selectedOrder.discountApplied)}</span>
                 </div>
               )}
               <div className="flex justify-between text-base font-extrabold text-gray-900 dark:text-white pt-2 border-t border-gray-100 dark:border-white/[0.06]">
                 <span>{isKm ? 'សរុបទាំងអស់' : 'Total'}</span>
-                <span className="text-[#E84C3D]">${selectedOrder.totalAmount?.toFixed(2)}</span>
+                <span className="text-[#E84C3D]">{money(selectedOrder.totalAmount)}</span>
               </div>
             </div>
 
@@ -609,14 +700,19 @@ export default function OrderTracking() {
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 pt-2">
+              <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-3 xl:grid-cols-1">
                 <button
                   type="button"
-                  onClick={() => setIsReceiptOpen(true)}
+                  onClick={() => {setInvoice(false);setIsReceiptOpen(true)}}
                   className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-none bg-gray-900 hover:bg-black dark:bg-white dark:hover:bg-gray-100 text-white dark:text-gray-900 text-xs font-bold transition-all shadow-sm"
                 >
                   <Printer size={14} />
-                  <span>{isKm ? 'បោះពុម្ពវិក្កយបត្រ' : 'Print Receipt'}</span>
+                  <span>{isKm ? 'បោះពុម្ពបង្កាន់ដៃ' : 'Print Receipt'}</span>
+                </button>
+                <button
+                  type="button" onClick={()=>{setInvoice(true);setIsReceiptOpen(true)}}
+                  className="border px-3 py-3 text-sm font-bold">
+                  {isKm?'បោះពុម្ពវិក្កយបត្រ':'Print invoice'}
                 </button>
                 <button
                   onClick={() => handleStatusChange(selectedOrder._id, 'COMPLETED')}
@@ -637,7 +733,7 @@ export default function OrderTracking() {
     <ReceiptPreviewModal
       isOpen={isReceiptOpen}
       onClose={() => setIsReceiptOpen(false)}
-      data={activeReceiptData}
+      data={activeReceiptData ? {...activeReceiptData,invoice} : null}
     />
 
     {!isReceiptOpen && activeReceiptData && (

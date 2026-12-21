@@ -1,4 +1,5 @@
 'use client';
+import { passwordError, passwordHint } from '@/lib/passwordPolicy';
 
 import TelegramIcon from '@/components/ui/TelegramIcon';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -38,8 +39,8 @@ export default function MerchantAuth({ mode }: { mode: 'login' | 'register' | 'f
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [checked, setChecked] = useState(false);
-  const tooLong = newPassword && new TextEncoder().encode(password).length > 72;
-  const short = newPassword && Array.from(password).length < 12;
+  const passwordIssue = newPassword ? passwordError(password, km) : '';
+  const invalidPassword = checked && Boolean(passwordIssue);
   const mismatch = newPassword && password !== confirm;
   const showMismatch = mismatch && checked;
   const loginLabel = t('Sign in', 'ចូលគណនី');
@@ -59,8 +60,8 @@ export default function MerchantAuth({ mode }: { mode: 'login' | 'register' | 'f
       e.currentTarget.querySelector<HTMLInputElement>('#name')?.focus();
       return;
     }
-    if (short || tooLong || mismatch) {
-      e.currentTarget.querySelector<HTMLInputElement>(short || tooLong ? '#password' : '#confirm')?.focus();
+    if (passwordIssue || mismatch) {
+      e.currentTarget.querySelector<HTMLInputElement>(passwordIssue ? '#password' : '#confirm')?.focus();
       return;
     }
     setBusy(true);
@@ -119,7 +120,9 @@ export default function MerchantAuth({ mode }: { mode: 'login' | 'register' | 'f
         </Link>}
       </header>
       <div className="flex flex-1 items-start justify-center px-3 pb-4 pt-[clamp(4px,calc(40svh-270px),160px)] sm:px-6">
-        <section aria-labelledby="account-title" className="w-full min-w-0 max-w-[460px] rounded-3xl border border-slate-200/80 bg-white px-5 py-5 shadow-[0_12px_48px_-24px_rgba(15,23,42,0.18)] sm:px-7 dark:border-white/10 dark:bg-[#161a22]">
+        <section aria-labelledby="account-title" className={recovery
+          ? 'w-full min-w-0 max-w-[460px] rounded-3xl border border-slate-200/80 bg-white px-5 py-5 shadow-[0_12px_48px_-24px_rgba(15,23,42,0.18)] sm:px-7 dark:border-white/10 dark:bg-[#161a22]'
+          : 'w-full min-w-0 max-w-[416px] px-2 py-5'}>
           <h1 id="account-title" className="text-balance text-2xl font-bold leading-8 tracking-tight">
             {forgot ? t('Forgot password?', 'ភ្លេចពាក្យសម្ងាត់?') : reset ? t('Reset password', 'កំណត់ពាក្យសម្ងាត់ឡើងវិញ') : register ? t('Create your account', 'បង្កើតគណនីរបស់អ្នក') : t('Welcome back', 'សូមស្វាគមន៍មកវិញ')}
           </h1>
@@ -127,14 +130,6 @@ export default function MerchantAuth({ mode }: { mode: 'login' | 'register' | 'f
             {forgot ? t('Enter your store email to request a reset link.', 'បញ្ចូលអ៊ីមែលហាងរបស់អ្នកដើម្បីស្នើសុំតំណកំណត់ពាក្យសម្ងាត់ឡើងវិញ។') :
               t('Choose a new password for your store.', 'ជ្រើសរើសពាក្យសម្ងាត់ថ្មីសម្រាប់ហាងរបស់អ្នក។')}
           </p>}
-          {!recovery && hasGoogle && <>
-            <div className="mt-6 min-h-10">
-              <GoogleAuthButton isKm={km} role="store_admin" redirectPath={register ? '/admin/setup' : '/admin'} onError={setError} />
-            </div>
-            <div className="mt-5 group-data-[mode=register]/auth:mt-2 flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
-              <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />{t('or use email', 'ឬប្រើអ៊ីមែល')}<span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
-            </div>
-          </>}
           {done ? <p role="status" className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">
             {forgot ? t('If your account uses a password, check your inbox and spam folder. The link expires in 15 minutes.', 'បើគណនីរបស់អ្នកប្រើពាក្យសម្ងាត់ សូមពិនិត្យអ៊ីមែល និងថតសារឥតបានការ។ តំណនឹងផុតកំណត់ក្នុងរយៈពេល ១៥ នាទី។')
               : t('Password updated. Sign in with your new password.', 'បានប្ដូរពាក្យសម្ងាត់ហើយ។ សូមចូលដោយប្រើពាក្យសម្ងាត់ថ្មី។')}
@@ -161,14 +156,14 @@ export default function MerchantAuth({ mode }: { mode: 'login' | 'register' | 'f
               <div className="relative mt-1.5"><LockKeyhole className={icon} size={18} aria-hidden />
                 <input type={visible ? 'text' : 'password'} id="password" name="password" autoComplete={newPassword ? 'new-password' : 'current-password'}
                   className={field + ' !pr-12'} value={password} onChange={e => { setPassword(e.target.value); setOtp(null); }}
-                  aria-describedby={newPassword ? 'requirements' : undefined} aria-invalid={tooLong || (checked && short)} required />
+                  aria-describedby={newPassword ? 'requirements' : undefined} aria-invalid={invalidPassword} required />
                 <button type="button" aria-label={visible ? t('Hide password', 'លាក់ពាក្យសម្ងាត់') : t('Show password', 'បង្ហាញពាក្យសម្ងាត់')}
                   className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-xl text-slate-500 hover:text-slate-900 dark:hover:text-white" onClick={() => setVisible(!visible)}>
                   {visible ? <EyeOff size={19} /> : <Eye size={19} />}
                 </button>
               </div>
-              {newPassword && <p id="requirements" className={'mt-1.5 text-xs font-normal leading-5 ' + (tooLong || (checked && short) ? 'text-red-600 dark:text-red-400' : 'text-slate-500 dark:text-slate-400')}>
-                {tooLong ? t('Shorten your password to 72 bytes or fewer.', 'សូមកាត់បន្ថយពាក្យសម្ងាត់ឱ្យនៅត្រឹម ៧២ បៃ។') : t('Use at least 12 characters.', 'ប្រើយ៉ាងតិច ១២ តួអក្សរ។')}
+              {newPassword && <p id="requirements" className={'mt-1.5 text-xs font-normal leading-5 ' + (invalidPassword ? 'text-red-600 dark:text-red-400' : 'text-slate-500 dark:text-slate-400')}>
+                {passwordIssue || passwordHint(km)}
               </p>}
             </div>}
             {newPassword && <div>
@@ -191,6 +186,14 @@ export default function MerchantAuth({ mode }: { mode: 'login' | 'register' | 'f
               {forgot ? t('Send reset link', 'ផ្ញើតំណ') : reset ? t('Save password', 'រក្សាទុកពាក្យសម្ងាត់') : register ? registerLabel : loginLabel}{!busy && <ArrowRight size={18} aria-hidden />}
             </button>
           </form>}
+          {!recovery && hasGoogle && <>
+            <div className="my-4 flex items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
+              <span className="h-px flex-1 bg-slate-300 dark:bg-white/15" />
+              {t('or', 'ឬ')}
+              <span className="h-px flex-1 bg-slate-300 dark:bg-white/15" />
+            </div>
+            <GoogleAuthButton isKm={km} role="store_admin" redirectPath={register ? '/admin/setup' : '/admin'} onError={setError} />
+          </>}
           {reset && !done && <Link className={action + ' mt-4 block text-center text-sm'} href="/login/forgot">{t('Request a new link', 'ស្នើសុំតំណថ្មី')}</Link>}
           {forgot && error && <a className={action + ' mt-4 flex items-center justify-center gap-2 text-sm'} href="https://t.me/Emma_Heang"><TelegramIcon />Telegram</a>}
           <p className="mt-6 group-data-[mode=register]/auth:mt-3 text-center text-sm leading-6 text-slate-600 dark:text-slate-300">

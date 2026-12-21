@@ -1,8 +1,18 @@
+@media screen {
+  main:has(> .merchant-content) {
+    scrollbar-gutter: stable;
+  }
+
+  main > .merchant-content {
+    padding-top: 1rem;
+  }
+}
+
 @media screen and (max-width: 639px) {
   main > .merchant-content {
     --page-gutter: clamp(.75rem, 4vw, 1.125rem);
     --panel-padding: clamp(.75rem, 3.75vw, 1rem);
-    padding: 1.25rem max(var(--page-gutter), env(safe-area-inset-right)) 2rem max(var(--page-gutter), env(safe-area-inset-left));
+    padding: .625rem max(var(--page-gutter), env(safe-area-inset-right)) 2rem max(var(--page-gutter), env(safe-area-inset-left));
     overflow-wrap: anywhere;
   }
 

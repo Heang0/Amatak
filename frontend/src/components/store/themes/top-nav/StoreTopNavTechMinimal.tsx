@@ -240,7 +240,7 @@ export default function StoreTopNavTechMinimal({ categories, storeName, storeLog
 
             {/* Dropdown Menu */}
             {categories.length > 0 && (
-              <div className="absolute top-full left-0 pt-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+              <div className="absolute top-full left-1/2 -translate-x-1/2 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
                 <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] rounded-none shadow-2xl py-2 min-w-[220px] flex flex-col">
                   {categories.map((cat: any) => {
                     const isCatActive = pathname?.includes(`/category/${cat.slug}`);

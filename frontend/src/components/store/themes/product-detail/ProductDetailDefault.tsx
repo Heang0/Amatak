@@ -8,6 +8,7 @@ import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
 import { Minus, Plus, CheckCircle, ChevronLeft, ChevronRight, Share2, ShoppingBag, Truck, Sparkles, Bookmark, ChevronDown, ArrowLeft } from 'lucide-react';
 import ProductSalePrice from '@/components/store/ProductSalePrice';
 import { useRouter } from 'next/navigation';
+import { getContrastTextColor } from '@/lib/hooks/useResolvedThemeStyle';
 
 // --- Toast Component ---
 function AddToCartToast({ message, visible, primaryColor }: { message: string; visible: boolean; themeStyle: string; primaryColor: string }) {
@@ -32,6 +33,7 @@ export default function ProductDetailDefault({ product, store, locale }: Product
   const router = useRouter();
   const themeStyle = store?.branding?.themeStyle || 'fashion-editorial';
   const primaryColor = store?.branding?.primaryColor || '#111111';
+  const primaryContrast = getContrastTextColor(primaryColor);
 
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
   const [quantity, setQuantity] = useState(1);
@@ -204,18 +206,18 @@ export default function ProductDetailDefault({ product, store, locale }: Product
             </div>
 
             {/* Info */}
-            <div className="lg:col-span-6 flex flex-col pt-2 sm:pt-4">
-              <div className="pb-5 sm:pb-6 mb-5 sm:mb-6 border-b border-gray-200 dark:border-white/10">
-                <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-2 sm:mb-3 tracking-tight">{productTitle}</h1>
+            <div className="lg:col-span-6 flex flex-col pt-1 sm:pt-4">
+              <div className="pb-3 sm:pb-6 mb-3 sm:mb-6 border-b border-gray-200 dark:border-white/10">
+                <h1 className="text-xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-1 sm:mb-3 tracking-tight">{productTitle}</h1>
                 <ProductSalePrice price={product.price} originalPrice={product.originalPrice} discountPercentage={product.discountPercentage} priceClassName="text-xl sm:text-3xl font-extrabold text-gray-900 dark:text-white" locale={locale} />
               </div>
 
               {product.variants && product.variants.length > 0 && (
-                <div className="space-y-6 pb-8 border-b border-gray-200 dark:border-white/10">
+                <div className="space-y-3 sm:space-y-6 pb-4 sm:pb-8 border-b border-gray-200 dark:border-white/10">
                   {product.variants.map((variant: any) => (
                     <div key={variant.name}>
-                      <label className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-3 block">
-                        {variant.name}: <span className="font-normal text-gray-500 dark:text-gray-400">{selectedVariants[variant.name] || 'Select option'}</span>
+                      <label className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-1.5 sm:mb-3 block">
+                        {variant.name}: <span className="font-bold text-gray-950 dark:text-white">{selectedVariants[variant.name] || 'Select option'}</span>
                       </label>
                       <div className="flex flex-wrap gap-3">
                         {variant.options.map((opt: string) => {
@@ -236,13 +238,13 @@ export default function ProductDetailDefault({ product, store, locale }: Product
                 </div>
               )}
 
-              <div className="py-6 sm:py-8 flex flex-col sm:flex-row gap-3 sm:gap-4">
-                <div className="flex items-center justify-between sm:justify-start bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 h-14 px-4 sm:px-2 rounded-2xl shadow-sm w-full sm:w-auto shrink-0">
+              <div className="py-4 sm:py-6 flex flex-col sm:flex-row gap-3 sm:gap-4">
+                <div className="flex items-center justify-between sm:justify-start bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 h-12 px-4 sm:px-2 rounded-2xl shadow-sm w-full sm:w-auto shrink-0">
                   <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="w-10 h-10 flex items-center justify-center bg-gray-50 dark:bg-white/5 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition-colors active:scale-95"><Minus size={18} strokeWidth={2.5} /></button>
                   <span className="flex-1 sm:flex-none w-auto sm:w-12 text-center font-bold text-lg text-gray-900 dark:text-white">{quantity}</span>
                   <button onClick={() => setQuantity(maxStock > 0 ? Math.min(maxStock, quantity + 1) : 1)} disabled={isOutOfStock || quantity >= maxStock} className="w-10 h-10 flex items-center justify-center bg-gray-50 dark:bg-white/5 rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 text-gray-600 dark:text-gray-300 transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"><Plus size={18} strokeWidth={2.5} /></button>
                 </div>
-                <button onClick={handleAddToCart} disabled={isOutOfStock} className="w-full sm:flex-1 h-14 bg-gray-900 text-white dark:bg-white dark:text-gray-900 text-sm font-bold flex items-center justify-center gap-3 rounded-2xl transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0">
+                <button onClick={handleAddToCart} disabled={isOutOfStock} className="w-full sm:w-auto sm:max-w-sm sm:flex-1 h-12 text-sm font-bold flex items-center justify-center gap-3 rounded-2xl transition-all shadow-md hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0" style={{ backgroundColor: primaryColor, color: primaryContrast }}>
                   <ShoppingBag size={20} strokeWidth={2.5} /> {isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'OUT OF STOCK') : text.addToCart}
                 </button>
               </div>

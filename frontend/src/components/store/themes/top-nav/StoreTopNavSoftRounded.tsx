@@ -157,7 +157,7 @@ export default function StoreTopNavSoftRounded({
                   <span>{isKm ? 'ប្រភេទ' : 'Categories'}</span>
                   <ChevronDown size={14} className="transition-transform duration-200 group-hover:rotate-180" />
                 </Link>
-                <div className="absolute top-full left-0 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 z-50">
+                <div className="absolute top-full left-1/2 -translate-x-1/2 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 z-50">
                   <div className="bg-white dark:bg-[#14171F] border border-gray-200/80 dark:border-white/10 rounded-[20px] p-2 min-w-[220px] flex flex-col gap-0.5">
                     {categories
                       .filter((c) => !c.parentCategory)

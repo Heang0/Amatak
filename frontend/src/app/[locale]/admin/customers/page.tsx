@@ -155,7 +155,7 @@ export default function AdminCustomersPage() {
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
           <AdminPageTitle>{isKm ? 'ការគ្រប់គ្រងអតិថិជន' : 'Customers'}</AdminPageTitle>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
             {isKm ? 'អតិថិជនដែលបានទិញទំនិញ និងទូទាត់ប្រាក់រួចរាល់ពីហាងរបស់អ្នក' : 'Buyers with completed paid orders across your online store and POS'}
           </p>
         </div>

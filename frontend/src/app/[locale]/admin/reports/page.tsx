@@ -116,7 +116,7 @@ export default function ReportsPage() {
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 sm:flex-wrap">
         <div className="min-w-0">
           <AdminPageTitle>{tr('Sales report', 'របាយការណ៍លក់')}</AdminPageTitle>
-          {data && <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 break-words">{data.store.name} · {date(daily[0].date, true)} – {date(daily[daily.length - 1].date, true)} · {currency}</p>}
+          {data && <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5 break-words">{data.store.name} · {date(daily[0].date, true)} – {date(daily[daily.length - 1].date, true)} · {currency}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2 print:hidden">
           <select className={control} aria-label={tr('Period', 'រយៈពេល')} value={preset} onChange={e => setDays(Number(e.target.value))}>

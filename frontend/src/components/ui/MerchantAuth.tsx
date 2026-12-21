@@ -123,7 +123,7 @@ export default function MerchantAuth({ mode }: { mode: 'login' | 'register' | 'f
         <section aria-labelledby="account-title" className={recovery
           ? 'w-full min-w-0 max-w-[460px] rounded-3xl border border-slate-200/80 bg-white px-5 py-5 shadow-[0_12px_48px_-24px_rgba(15,23,42,0.18)] sm:px-7 dark:border-white/10 dark:bg-[#161a22]'
           : 'w-full min-w-0 max-w-[416px] px-2 py-5'}>
-          <h1 id="account-title" className="text-balance text-2xl font-bold leading-8 tracking-tight">
+          <h1 id="account-title" className="text-balance text-3xl sm:text-2xl font-bold leading-9 sm:leading-8 tracking-tight">
             {forgot ? t('Forgot password?', 'ភ្លេចពាក្យសម្ងាត់?') : reset ? t('Reset password', 'កំណត់ពាក្យសម្ងាត់ឡើងវិញ') : register ? t('Create your account', 'បង្កើតគណនីរបស់អ្នក') : t('Welcome back', 'សូមស្វាគមន៍មកវិញ')}
           </h1>
           {recovery && <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">
@@ -133,7 +133,7 @@ export default function MerchantAuth({ mode }: { mode: 'login' | 'register' | 'f
           {done ? <p role="status" className="mt-5 rounded-xl bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">
             {forgot ? t('If your account uses a password, check your inbox and spam folder. The link expires in 15 minutes.', 'បើគណនីរបស់អ្នកប្រើពាក្យសម្ងាត់ សូមពិនិត្យអ៊ីមែល និងថតសារឥតបានការ។ តំណនឹងផុតកំណត់ក្នុងរយៈពេល ១៥ នាទី។')
               : t('Password updated. Sign in with your new password.', 'បានប្ដូរពាក្យសម្ងាត់ហើយ។ សូមចូលដោយប្រើពាក្យសម្ងាត់ថ្មី។')}
-          </p> : <form className="mt-5 space-y-4 group-data-[mode=register]/auth:mt-2 group-data-[mode=register]/auth:space-y-2.5 group-data-[mode=register]/auth:[&_input]:py-[9px] group-data-[mode=register]/auth:[&_.relative]:mt-1 text-sm font-medium" onSubmit={submit} onChange={() => setError('')}>
+          </p> : <form className="mt-5 space-y-4 group-data-[mode=register]/auth:mt-2 group-data-[mode=register]/auth:space-y-2.5 group-data-[mode=register]/auth:[&_input]:py-[9px] group-data-[mode=register]/auth:[&_.relative]:mt-1 text-base sm:text-sm font-medium [&_label]:text-base [&_label]:sm:text-sm" onSubmit={submit} onChange={() => setError('')}>
             {register && <div>
               <label htmlFor="name">{t('Full name', 'ឈ្មោះពេញ')}</label>
               <div className="relative mt-1.5"><UserRound className={icon} size={18} aria-hidden />

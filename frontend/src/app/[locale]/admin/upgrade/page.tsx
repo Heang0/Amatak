@@ -227,10 +227,10 @@ export default function UpgradePlan() {
   const panel = 'rounded-none border border-gray-200/80 bg-white dark:border-white/[0.06] dark:bg-[#13161F]';
 
   return (
-    <div className="space-y-5 sm:space-y-8 text-gray-900 dark:text-white">
-      <header>
+    <div className="space-y-3 text-gray-900 dark:text-white">
+      <header className="mb-0">
         <AdminPageTitle>{t('title')}</AdminPageTitle>
-        <p className={muted + ' mt-1 text-sm leading-6'}>
+        <p className={muted + ' mt-0.5 text-sm leading-6'}>
           {isKm ? 'ជ្រើសរើសគម្រោងដែលសមស្របសម្រាប់ហាងរបស់អ្នក។' : 'Compare limits and choose a plan for your store.'}
         </p>
       </header>
@@ -241,10 +241,10 @@ export default function UpgradePlan() {
       {paid && <p role="status" className="border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">
         {isKm ? 'ការទូទាត់បានជោគជ័យ។ គម្រោងរបស់អ្នកបានដំណើរការ។' : 'Payment successful. Your subscription is active.'}
       </p>}
-      <div className={panel + ' flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5'}>
+      <div className={panel + ' flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4'}>
         <div className="min-w-0 text-sm leading-6">
           {storeData && <>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0">
               <strong className="text-base [overflow-wrap:anywhere]">{storeData.name}</strong>
               <span className={muted}>· {name(current)}</span>
               <span className={expired ? 'text-red-700 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'}>

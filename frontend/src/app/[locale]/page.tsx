@@ -1,7 +1,10 @@
+ 'use client';
+
 import TelegramIcon from '@/components/ui/TelegramIcon';
 import { StoreDemo } from '@/components/ui/StoreDemo';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { useState } from 'react';
 import {
   ArrowRight,
   BarChart3,
@@ -21,7 +24,48 @@ import PricingSection from '@/components/ui/PricingSection';
 import FAQSection from '@/components/ui/FAQSection';
 import ContactForm from '@/components/ui/ContactForm';
 
-const DashboardPreview = ({ isKm }: { isKm: boolean }) => (
+const DashboardPreview = ({ isKm }: { isKm: boolean }) => {
+  const [active, setActive] = useState(0);
+  const sections = [
+    {
+      label: isKm ? 'ទិដ្ឋភាព' : 'Overview',
+      cards: [
+        [isKm ? 'ចំណូល' : 'Revenue', '$12,840', '+18.2%', BarChart3],
+        [isKm ? 'ការបញ្ជាទិញ' : 'Orders', '384', '+12.4%', ShoppingBag],
+        [isKm ? 'ផលិតផល' : 'Products', '126', '+8', Box],
+        [isKm ? 'អតិថិជន' : 'Customers', '2,180', '+22%', Users],
+      ],
+    },
+    {
+      label: isKm ? 'ការបញ្ជាទិញ' : 'Orders',
+      cards: [
+        [isKm ? 'ថ្ងៃនេះ' : 'Today', '18', '+6', ShoppingBag],
+        [isKm ? 'កំពុងដំណើរការ' : 'Processing', '42', '11', PackageCheck],
+        [isKm ? 'បានដឹកជញ្ជូន' : 'Delivered', '284', '74%', Check],
+        [isKm ? 'ត្រូវទូទាត់' : 'To pay', '$1,240', '8', CreditCard],
+      ],
+    },
+    {
+      label: isKm ? 'ផលិតផល' : 'Products',
+      cards: [
+        [isKm ? 'ផលិតផលសរុប' : 'Total products', '126', '+8', Box],
+        [isKm ? 'កំពុងលក់' : 'Active', '118', '94%', PackageCheck],
+        [isKm ? 'ស្តុកតិច' : 'Low stock', '12', '!', Layers3],
+        [isKm ? 'អស់ស្តុក' : 'Out of stock', '8', '!', ShoppingBag],
+      ],
+    },
+    {
+      label: isKm ? 'អតិថិជន' : 'Customers',
+      cards: [
+        [isKm ? 'អតិថិជនសរុប' : 'Total customers', '2,180', '+22%', Users],
+        [isKm ? 'ថ្មី' : 'New', '86', '+14', Users],
+        [isKm ? 'កំពុងសកម្ម' : 'Active', '1,426', '65%', Check],
+        [isKm ? 'ត្រឡប់មកវិញ' : 'Returning', '754', '35%', BarChart3],
+      ],
+    },
+  ];
+
+  return (
   <div className="relative mx-auto w-full max-w-5xl">
     <div className="absolute -inset-12 -z-10 rounded-full bg-[#e84c3d]/10 blur-3xl" />
     <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_32px_90px_-35px_rgba(15,23,42,0.35)] dark:border-white/10 dark:bg-[#111318]">
@@ -41,10 +85,16 @@ const DashboardPreview = ({ isKm }: { isKm: boolean }) => (
               [PackageCheck, isKm ? 'ផលិតផល' : 'Products'],
               [Users, isKm ? 'អតិថិជន' : 'Customers'],
             ].map(([Icon, label], index) => (
-              <div key={String(label)} className={`flex items-center gap-3 rounded-lg px-2 py-2.5 text-xs font-semibold ${index === 0 ? 'bg-[#e84c3d] text-white' : 'text-slate-500 dark:text-slate-400'}`}>
+              <button
+                key={String(label)}
+                type="button"
+                onClick={() => setActive(index)}
+                aria-pressed={active === index}
+                className={`flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-xs font-semibold transition-colors ${active === index ? 'bg-[#e84c3d] text-white' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white'}`}
+              >
                 <Icon className="h-4 w-4 shrink-0" />
                 <span className="hidden md:inline">{label as string}</span>
-              </div>
+              </button>
             ))}
           </div>
         </aside>
@@ -52,17 +102,12 @@ const DashboardPreview = ({ isKm }: { isKm: boolean }) => (
           <div className="flex items-center justify-between">
             <div>
               <div className="h-3 w-20 rounded bg-slate-200 dark:bg-white/10" />
-              <div className="mt-3 h-6 w-36 rounded bg-slate-900/90 dark:bg-white/90" />
+              <div className="mt-3 text-lg font-bold text-slate-900 md:text-xl dark:text-white">{sections[active].label}</div>
             </div>
             <div className="h-9 w-9 rounded-full bg-slate-100 ring-4 ring-slate-50 dark:bg-white/10 dark:ring-white/[0.03]" />
           </div>
           <div className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[
-              [isKm ? 'ចំណូល' : 'Revenue', '$12,840', '+18.2%', BarChart3],
-              [isKm ? 'ការបញ្ជាទិញ' : 'Orders', '384', '+12.4%', ShoppingBag],
-              [isKm ? 'ផលិតផល' : 'Products', '126', '+8', Box],
-              [isKm ? 'អតិថិជន' : 'Customers', '2,180', '+22%', Users],
-            ].map(([label, value, change, Icon]) => (
+            {sections[active].cards.map(([label, value, change, Icon]) => (
               <div key={String(label)} className="rounded-xl border border-slate-200 p-3 md:p-4 dark:border-white/10">
                 <div className="flex items-center justify-between">
                   <span className="truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">{label as string}</span>
@@ -91,7 +136,8 @@ const DashboardPreview = ({ isKm }: { isKm: boolean }) => (
       </div>
     </div>
   </div>
-);
+  );
+};
 
 const StorefrontPhoneDemo = ({ isKm }: { isKm: boolean }) => (
   <div className="relative mx-auto w-[350px] max-w-[78vw] rounded-[42px] border-[8px] border-slate-950 bg-slate-950 p-[3px] shadow-[0_38px_90px_-28px_rgba(15,23,42,0.72)]">

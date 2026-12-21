@@ -329,10 +329,10 @@ export default function AdminCategories() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-2">
+      <div className="flex flex-col md:flex-row md:items-start justify-between">
         <div>
           <AdminPageTitle>{t('title')}</AdminPageTitle>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{locale === 'km' ? 'គ្រប់គ្រងប្រភេទផលិតផលរបស់អ្នក' : 'Manage your product categories'}</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{locale === 'km' ? 'គ្រប់គ្រងប្រភេទផលិតផលរបស់អ្នក' : 'Manage your product categories'}</p>
         </div>
         <button
           onClick={() => setIsAddModalOpen(true)}

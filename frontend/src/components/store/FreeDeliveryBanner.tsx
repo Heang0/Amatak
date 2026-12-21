@@ -24,17 +24,20 @@ export default function FreeDeliveryBanner({
 }) {
   const threshold = Number(deliverySettings?.freeDeliveryThreshold ?? 0);
   const standardFee = Number(deliverySettings?.standardDeliveryFee ?? 0);
-  // At zero minimum, checkout still charges the configured standard fee.
-  if (!deliverySettings?.isFreeDeliveryEnabled || !Number.isFinite(threshold) ||
-      threshold < 0 || (threshold === 0 && standardFee !== 0)) {
-    return null;
+  const freeEnabled = deliverySettings?.isFreeDeliveryEnabled === true;
+  if (!deliverySettings || (!freeEnabled && standardFee <= 0)) {
+    if (!deliverySettings) return null;
   }
 
   const isKm = locale === 'km';
   const isSoftRounded = themeStyle === 'soft-rounded';
+  const validThreshold = Number.isFinite(threshold) && threshold >= 0;
   const thresholdDisplay = Number.isInteger(threshold) ? threshold.toString() : threshold.toFixed(2);
   const brandText = getBrandTextProps(primaryColor);
   const contrastText = getContrastTextColor(primaryColor);
+  const showFreeThreshold = freeEnabled && validThreshold && threshold > 0;
+  const showFreeAll = freeEnabled && validThreshold && threshold === 0;
+  const showStandard = !freeEnabled;
 
   return (
     <div
@@ -55,9 +58,9 @@ export default function FreeDeliveryBanner({
 
       <div className="min-w-0">
         <p className="text-sm sm:text-base font-semibold leading-relaxed text-gray-900 dark:text-white">
-          {threshold === 0 ? (
+          {showFreeAll ? (
             isKm ? 'ដឹកជញ្ជូនឥតគិតថ្លៃគ្រប់ការបញ្ជាទិញ' : 'Free delivery on all orders'
-          ) : (
+          ) : showFreeThreshold ? (
             <>
               {isKm ? 'ចំណាយ ' : 'Spend '}
               <strong className={`whitespace-nowrap font-extrabold ${brandText.className}`} style={brandText.style}>
@@ -65,9 +68,13 @@ export default function FreeDeliveryBanner({
               </strong>
               {isKm ? ' ឡើងទៅ ទទួលបានការដឹកជញ្ជូនឥតគិតថ្លៃ' : ' or more for free delivery'}
             </>
-          )}
+          ) : showStandard ? (
+            standardFee > 0
+              ? (isKm ? `ដឹកជញ្ជូន $${standardFee.toFixed(2)}` : `Standard delivery $${standardFee.toFixed(2)}`)
+              : (isKm ? 'ដឹកជញ្ជូនឥតគិតថ្លៃ' : 'Free delivery')
+          ) : (isKm ? 'ដឹកជញ្ជូនឥតគិតថ្លៃ' : 'Free delivery')}
         </p>
-        {standardFee > 0 && (
+        {standardFee > 0 && (freeEnabled || showFreeThreshold) && (
           <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
             {isKm
               ? `ថ្លៃដឹកជញ្ជូនធម្មតា៖ $${standardFee.toFixed(2)}`

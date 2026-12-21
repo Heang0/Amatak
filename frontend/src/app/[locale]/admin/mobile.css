@@ -4,7 +4,33 @@
   }
 
   main > .merchant-content {
-    padding-top: 1rem;
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+    padding-top: 0.75rem;
+  }
+}
+
+@media screen and (min-width: 640px) {
+  .merchant-content :is(.p-8, .p-10, .p-12, .p-16) {
+    padding: 1rem;
+  }
+
+  .merchant-content :is(.p-6) {
+    padding: 1rem;
+  }
+
+  .merchant-content :is(.gap-6, .gap-8) {
+    gap: 1rem;
+  }
+
+  .merchant-content :is(.space-y-8, .space-y-10, .space-y-12) > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 1.5rem;
+  }
+
+  .merchant-content :is(.py-8, .py-10) {
+    padding-top: 1.25rem;
+    padding-bottom: 1.25rem;
   }
 }
 

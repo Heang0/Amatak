@@ -294,10 +294,10 @@ export default function OrderTracking() {
 
   return (
     <>
-    <div className="space-y-6 print:hidden">
+    <div className="space-y-4 print:hidden">
       
       {/* Top Header & Filter Controls (Matching Reference Design) */}
-      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
         <div>
           <AdminPageTitle>{isKm ? 'ការបញ្ជាទិញ' : 'Orders'}</AdminPageTitle>
         </div>

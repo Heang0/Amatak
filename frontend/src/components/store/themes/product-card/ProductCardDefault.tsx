@@ -6,6 +6,7 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
+import { getContrastTextColor } from '@/lib/hooks/useResolvedThemeStyle';
 import { Bookmark, ShoppingBag } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useParams, useRouter } from 'next/navigation';
@@ -123,6 +124,7 @@ export default function ProductCardDefault({ product, primaryColor, onAddToCart,
   const badge = getProductBadge();
   const productTitle = params.locale === 'km' && product.titleKm ? product.titleKm : (product.title || 'Product');
   const priceDisplay = Number(product.price ?? 0).toFixed(2);
+  const primaryContrast = getContrastTextColor(primaryColor);
 
   // Detect if the title contains Khmer characters to prevent weird letter spacing
   const isKhmerTitle = /[\u1780-\u17FF]/.test(productTitle);
@@ -180,7 +182,8 @@ export default function ProductCardDefault({ product, primaryColor, onAddToCart,
           <button
             onClick={handleAdd}
             disabled={isOutOfStock}
-            className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-white/10 dark:hover:bg-white/20 text-gray-900 dark:text-white flex items-center justify-center transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-8 h-8 rounded-full flex items-center justify-center transition-colors active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+            style={{ backgroundColor: primaryColor || '#10B981', color: primaryContrast }}
             title={isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'Out of Stock') : 'Add to cart'}
           >
             <ShoppingBag size={14} />

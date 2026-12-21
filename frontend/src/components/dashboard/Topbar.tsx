@@ -25,7 +25,7 @@ interface NotificationItem {
 }
 
 export function Topbar({ onMenuClick }: TopbarProps) {
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
@@ -188,8 +188,8 @@ export function Topbar({ onMenuClick }: TopbarProps) {
   };
 
   return (
-    <header className="h-16 bg-white dark:bg-[#111622] border-b border-gray-200/70 dark:border-white/[0.06] z-30 flex items-center shrink-0 relative transition-colors">
-      <div className="w-full px-3 sm:px-8 flex items-center justify-between h-full gap-2 sm:gap-4">
+    <header className="h-14 bg-white dark:bg-[#111622] border-b border-gray-200/70 dark:border-white/[0.06] z-30 flex items-center shrink-0 relative transition-colors">
+      <div className="w-full px-3 sm:px-4 flex items-center justify-between h-full gap-2 sm:gap-3">
         
         {/* Left: Mobile hamburger + Global Search */}
         <div className="flex items-center gap-4 flex-1 relative">
@@ -444,11 +444,11 @@ export function Topbar({ onMenuClick }: TopbarProps) {
           {/* Dark mode toggle */}
           {mounted && (
             <button
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
               className="w-10 h-10 rounded-none bg-gray-50 dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.08] flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/[0.08] transition-colors"
               aria-label="Toggle Dark Mode"
             >
-              {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+              {resolvedTheme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
             </button>
           )}
 

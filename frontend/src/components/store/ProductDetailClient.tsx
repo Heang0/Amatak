@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 import { getDiscountedPrice } from '@/lib/productPricing';
 import AskAdminButton from './AskAdminButton';
+import FreeDeliveryBanner from './FreeDeliveryBanner';
 
 const themeLoading = () => <div className="min-h-[70vh] animate-pulse bg-gray-100 dark:bg-white/[0.04]" />;
 
@@ -34,6 +35,7 @@ export default function ProductDetailClient(props: ProductDetailClientProps) {
       }
     : props.product;
   const detailProps = { ...props, product };
+  const withBottomBanner = ['default', 'neo-brutalism', 'skincare-clean', 'tech-minimal'].includes(themeStyle);
 
   let detail;
   switch (themeStyle) {
@@ -61,6 +63,16 @@ export default function ProductDetailClient(props: ProductDetailClientProps) {
   return (
     <>
       {detail}
+      {withBottomBanner && (
+        <div className="px-3 sm:px-5 lg:px-6 pb-6">
+          <FreeDeliveryBanner
+            deliverySettings={props.store?.deliverySettings}
+            locale={props.locale}
+            primaryColor={props.store?.branding?.primaryColor || '#111111'}
+            themeStyle={themeStyle}
+          />
+        </div>
+      )}
       <AskAdminButton product={product} store={props.store} locale={props.locale} />
     </>
   );

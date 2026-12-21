@@ -13,6 +13,7 @@ const kantumruy = Kantumruy_Pro({
 import { Viewport } from 'next';
 
 export const metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || 'https://amatak-kh.site'),
   title: 'Amatak | អមតៈ - Your Ultimate Online Shopping Platform',
   description: 'Amatak is the ultimate multi-vendor e-commerce platform in Cambodia. Manage sales, inventory, and customers with seamless KHQR and Telegram integration.',
   icons: {

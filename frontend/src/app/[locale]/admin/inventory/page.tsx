@@ -178,11 +178,11 @@ export default function InventoryPage() {
   }, [debouncedSearch, filter]);
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-start gap-4">
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-start">
         <div>
           <AdminPageTitle>{isKm ? 'ការគ្រប់គ្រងស្តុក' : 'Inventory Management'}</AdminPageTitle>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
             {isKm
               ? 'តាមដាន និងធ្វើបច្ចុប្បន្នភាពចំនួនស្តុកទំនិញរបស់អ្នក។ ស្តុកនឹងកាត់ដោយស្វ័យប្រវត្តិពេលអតិថិជនទូទាត់ប្រាក់រួច។'
               : 'Track and restock your products. Stock deducts automatically when orders are paid and restores on cancellation.'}
@@ -279,22 +279,22 @@ export default function InventoryPage() {
 
       {/* Controls */}
       <div className="bg-white dark:bg-[#121212] p-4 border border-gray-100 dark:border-white/10 rounded-none flex flex-col sm:flex-row gap-4 justify-between items-center shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none">
-        <div className="flex bg-[#F4F7FE] dark:bg-gray-900 rounded-none p-1 w-full sm:w-auto">
+        <div className="flex flex-nowrap overflow-x-auto bg-[#F4F7FE] dark:bg-gray-900 rounded-none p-1 w-full sm:w-auto">
           <button
             onClick={() => setFilter('all')}
-            className={`flex-1 sm:px-4 py-1.5 text-sm font-semibold rounded-none transition-colors ${filter === 'all' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-none transition-colors ${filter === 'all' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
           >
             {isKm ? 'ទំនិញទាំងអស់' : 'All Items'}
           </button>
           <button
             onClick={() => setFilter('low')}
-            className={`flex-1 sm:px-4 py-1.5 text-sm font-semibold rounded-none transition-colors ${filter === 'low' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-orange-500 hover:text-orange-600'}`}
+            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-none transition-colors ${filter === 'low' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-orange-500 hover:text-orange-600'}`}
           >
             {isKm ? 'ស្តុកជិតអស់' : 'Low Stock'}
           </button>
           <button
             onClick={() => setFilter('out')}
-            className={`flex-1 sm:px-4 py-1.5 text-sm font-semibold rounded-none transition-colors ${filter === 'out' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-red-500 hover:text-red-600'}`}
+            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-none transition-colors ${filter === 'out' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-red-500 hover:text-red-600'}`}
           >
             {isKm ? 'អស់ពីស្តុក' : 'Out of Stock'}
           </button>

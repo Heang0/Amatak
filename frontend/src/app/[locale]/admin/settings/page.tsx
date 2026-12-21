@@ -5,6 +5,7 @@ import { passwordError, passwordHint } from '@/lib/passwordPolicy';
 
 import TelegramIcon from '@/components/ui/TelegramIcon';
 import TelegramGroup from './TelegramGroup';
+import { QRCodeSVG } from 'qrcode.react';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
@@ -112,6 +113,31 @@ export default function AdminSettings() {
     navigator.clipboard.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleDownloadStoreQr = () => {
+    const svg = document.querySelector<SVGSVGElement>('#store-url-qr svg');
+    if (!svg) return;
+    const source = new XMLSerializer().serializeToString(svg);
+    const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+    const objectUrl = URL.createObjectURL(blob);
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 640;
+      const context = canvas.getContext('2d');
+      if (!context) return;
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(objectUrl);
+      const link = document.createElement('a');
+      link.href = canvas.toDataURL('image/png');
+      link.download = `${storeData?.slug || 'store'}-qr.png`;
+      link.click();
+    };
+    image.src = objectUrl;
   };
 
  useEffect(() => {
@@ -300,16 +326,16 @@ export default function AdminSettings() {
  return (
  <>
   <AdminToast message={successMsg} visible={!!successMsg} />
-  <div className="space-y-6">
+  <div className="space-y-2">
   
-  <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-2">
+  <div className="flex flex-col md:flex-row md:items-start justify-between">
   <div>
    <AdminPageTitle>{t('settings')}</AdminPageTitle>
-   <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{isKm ? 'គ្រប់គ្រងការកំណត់ហាង និងគណនីរបស់អ្នក' : 'Manage your store and profile settings'}</p>
+   <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{isKm ? 'គ្រប់គ្រងការកំណត់ហាង និងគណនីរបស់អ្នក' : 'Manage your store and profile settings'}</p>
   </div>
   </div>
 
-  <nav aria-label={t('settings')} className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+  <nav aria-label={t('settings')} className="grid grid-cols-3 gap-1 sm:grid-cols-6">
    {([
     ['profile', User, isKm ? 'គណនី' : 'Profile'],
     ['store', StoreIcon, isKm ? 'ហាង' : 'Store'],
@@ -425,14 +451,29 @@ export default function AdminSettings() {
 
     <div>
     <label htmlFor="store-slug" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('store_full_url')}</label>
-    <div className="flex items-center border border-gray-300 bg-[#F4F7FE] text-gray-900 dark:border-gray-700 dark:bg-[#080808] dark:text-white">
-     <output id="store-slug" dir="ltr" className="min-w-0 flex-1 select-all py-3 pl-4 [overflow-wrap:anywhere]">{getStoreUrl()}</output>
+    <div className="flex min-w-0 items-center border border-gray-300 bg-[#F4F7FE] text-gray-900 dark:border-gray-700 dark:bg-[#080808] dark:text-white">
+     <output id="store-slug" dir="ltr" className="min-w-0 flex-1 select-all py-3 pl-4 pr-2 break-all text-sm [overflow-wrap:anywhere]">{getStoreUrl()}</output>
      <button aria-label={isKm ? 'ចម្លងតំណបច្ចុប្បន្ន' : 'Copy current URL'} type="button" onClick={handleCopyUrl}
       className="inline-flex h-12 w-12 shrink-0 items-center justify-center hover:text-[#E84C3D]">
       {copied ? <Check size={18} className="text-green-500" /> : <Copy size={18} />}
      </button>
     </div>
     </div>
+
+    {getStoreUrl() && (
+    <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+     <div id="store-url-qr" className="inline-flex w-fit max-w-full rounded-none border border-gray-200 bg-white p-2 sm:p-3 dark:border-white/10 dark:bg-white">
+      <QRCodeSVG value={getStoreUrl()} size={160} level="H" includeMargin className="h-auto max-w-full" />
+     </div>
+     <div className="min-w-0 max-w-full">
+      <p className="font-medium text-gray-900 dark:text-white">{isKm ? 'QR ហាងរបស់អ្នក' : 'Your store QR code'}</p>
+      <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{isKm ? 'ស្កេនដើម្បីបើកទំព័រហាងរបស់អ្នក។' : 'Scan to open your storefront.'}</p>
+      <button type="button" onClick={handleDownloadStoreQr} className="mt-3 min-h-11 w-full bg-[#E84C3D] px-4 py-2 text-sm font-semibold text-white hover:bg-red-600 sm:w-auto">
+       {isKm ? 'ទាញយក QR' : 'Download QR'}
+      </button>
+     </div>
+    </div>
+    )}
 
     <div>
      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">

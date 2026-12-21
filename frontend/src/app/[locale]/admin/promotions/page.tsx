@@ -170,7 +170,7 @@ export default function AdminPromotionsPage({ params }: { params: { locale: stri
   <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-2">
   <div>
    <AdminPageTitle>{isKm ? 'លេខកូដបញ្ចុះតម្លៃ' : 'Promo Codes'}</AdminPageTitle>
-   <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{isKm ? 'បង្កើតលេខកូដបញ្ចុះតម្លៃសម្រាប់អតិថិជនរបស់អ្នក។' : 'Create discount codes for your customers.'}</p>
+   <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{isKm ? 'បង្កើតលេខកូដបញ្ចុះតម្លៃសម្រាប់អតិថិជនរបស់អ្នក។' : 'Create discount codes for your customers.'}</p>
   </div>
   <button 
    onClick={() => { resetForm(); setShowModal(true); }}

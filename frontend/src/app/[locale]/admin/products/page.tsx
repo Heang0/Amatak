@@ -348,10 +348,10 @@ export default function ManageProducts() {
 
  return (
  <div className="space-y-6">
-  <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-2">
+  <div className="flex flex-col md:flex-row md:items-start justify-between">
   <div>
    <AdminPageTitle>{t('title')}</AdminPageTitle>
-   <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{km?'គ្រប់គ្រងទំនិញក្នុងហាងរបស់អ្នក':'Manage your store products'}</p>
+   <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{km?'គ្រប់គ្រងទំនិញក្នុងហាងរបស់អ្នក':'Manage your store products'}</p>
   </div>
    <button
     disabled={!!pending} onClick={handleToggleForm}
@@ -366,11 +366,11 @@ export default function ManageProducts() {
     selected={products.filter(p=>checked.includes(p._id)).map(p=>p._id)}
     onSaved={()=>{setChecked([]);fetchProducts(storeId,currentPage)}}/>}
   {showForm && (
-  <form onSubmit={handleCreateOrUpdateProduct} className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 p-8 rounded-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none dark:shadow-none border-none space-y-6">
+  <form onSubmit={handleCreateOrUpdateProduct} className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 p-4 sm:p-5 rounded-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none border-none space-y-4">
    <div className="flex items-center gap-3 mb-2">
    <h3 className="text-xl font-bold text-gray-900 dark:text-white">{editingProduct ? t('edit_product') : t('create_product')}</h3>
    </div>
-   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
    <div>
     <div className="flex justify-between items-center mb-1">
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('product_title')} (EN)</label>

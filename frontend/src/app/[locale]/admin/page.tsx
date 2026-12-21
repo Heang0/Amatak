@@ -62,12 +62,12 @@ export default function AdminDashboard() {
   }, [user, router]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
           <AdminPageTitle>{isKm ? 'ផ្ទាំងគ្រប់គ្រងទូទៅ' : 'Dashboard'}</AdminPageTitle>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
             {t('welcome_back', { name: user?.name || (isKm ? 'អ្នកគ្រប់គ្រង' : 'Merchant') })}
           </p>
         </div>
@@ -106,10 +106,10 @@ export default function AdminDashboard() {
           {analytics.usage && <PlanUsage usage={analytics.usage} km={isKm} />}
 
           {/* Metric KPI Cards (Modern Clean Style with Pastel Accents) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             
             {/* Revenue Card */}
-            <div className="bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none p-6 shadow-sm hover:shadow-md transition-all">
+            <div className="bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none p-5 shadow-sm hover:shadow-md transition-all">
               <div className="flex items-center justify-between mb-4">
                 <div className="w-12 h-12 rounded-none bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
                   <DollarSign className="w-6 h-6" />
@@ -131,7 +131,7 @@ export default function AdminDashboard() {
             </div>
 
             {/* Orders Card */}
-            <div className="bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none p-6 shadow-sm hover:shadow-md transition-all">
+            <div className="bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none p-5 shadow-sm hover:shadow-md transition-all">
               <div className="flex items-center justify-between mb-4">
                 <div className="w-12 h-12 rounded-none bg-blue-50 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
                   <ShoppingCart className="w-6 h-6" />
@@ -153,7 +153,7 @@ export default function AdminDashboard() {
             </div>
 
             {/* Products Card */}
-            <div className="bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none p-6 shadow-sm hover:shadow-md transition-all">
+            <div className="bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none p-5 shadow-sm hover:shadow-md transition-all">
               <div className="flex items-center justify-between mb-4">
                 <div className="w-12 h-12 rounded-none bg-amber-50 dark:bg-amber-950/40 border border-amber-100 dark:border-amber-900/30 flex items-center justify-center text-amber-600 dark:text-amber-400">
                   <Package className="w-6 h-6" />
@@ -166,7 +166,7 @@ export default function AdminDashboard() {
             </div>
 
             {/* Customers Card */}
-            <div className="bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none p-6 shadow-sm hover:shadow-md transition-all">
+            <div className="bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none p-5 shadow-sm hover:shadow-md transition-all">
               <div className="flex items-center justify-between mb-4">
                 <div className="w-12 h-12 rounded-none bg-purple-50 dark:bg-purple-950/40 border border-purple-100 dark:border-purple-900/30 flex items-center justify-center text-purple-600 dark:text-purple-400">
                   <Users className="w-6 h-6" />

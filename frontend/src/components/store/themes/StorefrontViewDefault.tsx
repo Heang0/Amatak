@@ -9,6 +9,7 @@ import ProductCard from '@/components/store/ProductCard';
 import StoreBannerCarousel from '@/components/store/StoreBannerCarousel';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
+import { getContrastTextColor } from '@/lib/hooks/useResolvedThemeStyle';
 
 // --- Toast Component ---
 function AddToCartToast({ message, visible }: { message: string; visible: boolean }) {
@@ -57,7 +58,8 @@ export default function StorefrontViewDefault({
   const [loading, setLoading] = useState(!initialProducts && !cached);
   const categoryTabsRef = useRef<HTMLDivElement | null>(null);
   const [primaryColor, setPrimaryColor] = useState<string>(previewColor || initialStore?.branding?.primaryColor || cached?.primaryColor || '#000000');
-  const [themeStyle, setThemeStyle] = useState('default');
+  const primaryContrast = getContrastTextColor(primaryColor);
+  const [themeStyle, setThemeStyle] = useState(previewTheme || initialStore?.branding?.themeStyle || cached?.themeStyle || 'default');
   const [bannerUrls, setBannerUrls] = useState<string[]>(
     initialStore
       ? getStoreBannerUrls(initialStore.branding)
@@ -86,6 +88,16 @@ export default function StorefrontViewDefault({
   useEffect(() => {
     setActiveCategorySlug(categorySlug || 'All');
   }, [categorySlug]);
+
+  useEffect(() => {
+    setPrimaryColor(previewColor || initialStore?.branding?.primaryColor || cached?.primaryColor || '#000000');
+    setThemeStyle(previewTheme || initialStore?.branding?.themeStyle || cached?.themeStyle || 'default');
+    setBannerUrls(
+      initialStore
+        ? getStoreBannerUrls(initialStore.branding)
+        : getStoreBannerUrls(cached ? { bannerUrls: cached.bannerUrls, bannerUrl: cached.bannerUrl } : null)
+    );
+  }, [previewColor, previewTheme, initialStore, cached?.primaryColor, cached?.themeStyle, cached?.bannerUrls, cached?.bannerUrl, cacheKey]);
 
   useEffect(() => {
     setVisibleProductCount(24);
@@ -230,7 +242,7 @@ export default function StorefrontViewDefault({
   const visibleProductList = productList.slice(0, visibleProductCount);
   const selectedCategory = categories.find(cat => cat.slug === activeCategorySlug);
 
-  let bannerContainerClass = "w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 mb-4 md:mb-6 ";
+  let bannerContainerClass = "w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 pt-3 sm:pt-4 mb-3 md:mb-4 ";
   {
     bannerContainerClass += "overflow-hidden";
   }
@@ -240,7 +252,7 @@ export default function StorefrontViewDefault({
 
     return `flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} transition-all ${
       isActive
-        ? 'bg-gray-900 text-white border-transparent dark:bg-white dark:text-black shadow-md'
+        ? 'border-transparent shadow-md'
         : 'bg-white text-gray-700 border-gray-100 shadow-sm hover:border-gray-200 hover:shadow-md dark:bg-white/5 dark:text-gray-300 dark:border-white/10 dark:hover:border-white/20'
     }`;
   };
@@ -265,16 +277,17 @@ export default function StorefrontViewDefault({
         />
       ) : null}
 
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-4 space-y-6 sm:space-y-8">
+      <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 py-2 sm:py-3 space-y-4 sm:space-y-5">
 
         {categories.length > 0 && (viewMode === 'home' || viewMode === 'catalog' || viewMode === 'categories') && (
-          <div className="mb-6 md:mb-10 flex flex-col gap-3" ref={categoryTabsRef}>
+          <div className="mb-3 md:mb-5 flex flex-col gap-2" ref={categoryTabsRef}>
             {/* ROW 1: Main Categories */}
-            <div className="overflow-x-auto pb-1 scrollbar-hide scroll-smooth -mx-4 px-4 sm:-mx-0 sm:px-0">
-              <div className="flex gap-2.5 min-w-max py-1">
+            <div className="overflow-x-auto pb-1 scrollbar-hide scroll-smooth -mx-3 px-3 sm:-mx-0 sm:px-0">
+              <div className="flex w-max max-w-none gap-2 py-1 sm:gap-2.5">
                 <Link
                   href={getAppendParams(`/${params.locale}${storePath(params.slug)}/products`)}
                   className={getCategoryPillClass(activeCategorySlug === 'All')}
+                  style={activeCategorySlug === 'All' ? { backgroundColor: primaryColor, color: primaryContrast, borderColor: primaryColor } : undefined}
                   data-category-active={activeCategorySlug === 'All' ? 'true' : 'false'}
                   onClick={(e) => {
                     e.preventDefault();
@@ -352,7 +365,8 @@ export default function StorefrontViewDefault({
                    <div className="flex gap-2 min-w-max">
                      <Link
                         href={getAppendParams(`/${params.locale}${storePath(params.slug)}/category/${activeMainCat.slug}`)}
-                        className={`text-xs px-3 py-1.5 rounded-none border transition-all ${activeCategorySlug === activeMainCat.slug ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white font-bold' : 'bg-transparent text-gray-600 border-gray-200 dark:border-gray-800 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900'}`}
+                        className={`text-xs px-3 py-1.5 rounded-none border transition-all ${activeCategorySlug === activeMainCat.slug ? 'font-bold' : 'bg-transparent text-gray-600 border-gray-200 dark:border-gray-800 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900'}`}
+                        style={activeCategorySlug === activeMainCat.slug ? { backgroundColor: primaryColor, color: primaryContrast, borderColor: primaryColor } : undefined}
                         data-category-active={activeCategorySlug === activeMainCat.slug ? 'true' : 'false'}
                         onClick={(e) => {
                           if (viewMode !== 'categories') {
@@ -368,7 +382,8 @@ export default function StorefrontViewDefault({
                         <Link
                           key={subCat._id}
                           href={getAppendParams(`/${params.locale}${storePath(params.slug)}/category/${subCat.slug}`)}
-                          className={`text-xs px-3 py-1.5 rounded-none border transition-all ${activeCategorySlug === subCat.slug ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white font-bold' : 'bg-transparent text-gray-600 border-gray-200 dark:border-gray-800 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900'}`}
+                          className={`text-xs px-3 py-1.5 rounded-none border transition-all ${activeCategorySlug === subCat.slug ? 'font-bold' : 'bg-transparent text-gray-600 border-gray-200 dark:border-gray-800 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900'}`}
+                          style={activeCategorySlug === subCat.slug ? { backgroundColor: primaryColor, color: primaryContrast, borderColor: primaryColor } : undefined}
                           data-category-active={activeCategorySlug === subCat.slug ? 'true' : 'false'}
                           onClick={(e) => {
                             if (viewMode !== 'categories') {
@@ -443,7 +458,7 @@ export default function StorefrontViewDefault({
               </div>
             )}
             {(viewMode === 'catalog' || categorySlug || activeCategorySlug !== 'All') && (
-              <div className="mb-4 sm:mb-6">
+              <div className="mb-3 sm:mb-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">
@@ -460,7 +475,8 @@ export default function StorefrontViewDefault({
                         id="store-sort"
                         value={sortOption}
                         onChange={(e) => setSortOption(e.target.value as 'name-asc' | 'name-desc')}
-                        className="w-full rounded-none appearance-none border border-gray-200 bg-white py-3 px-4 pr-8 text-sm text-gray-900 shadow-sm outline-none transition focus:border-black"
+                        className="w-full rounded-none appearance-none border border-gray-200 bg-white py-3 px-4 pr-8 text-sm text-gray-900 shadow-sm outline-none transition"
+                        style={{ borderColor: primaryColor }}
                       >
                         <option value="name-asc">{isKm ? 'ឈ្មោះ (A-Z)' : 'Name (A-Z)'}</option>
                         <option value="name-desc">{isKm ? 'ឈ្មោះ (Z-A)' : 'Name (Z-A)'}</option>
@@ -476,7 +492,7 @@ export default function StorefrontViewDefault({
               </div>
             )}
             {categories.length > 0 && viewMode === 'home' && !categorySlug && activeCategorySlug === 'All' && (
-              <div className="mb-6">
+              <div className="mb-4">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{isKm ? 'ប្រភេទពិព័រណ៍' : 'Browse Categories'}</h3>
                   <Link href={getAppendParams(`/${params.locale}${storePath(params.slug)}/categories`)} className="text-sm font-medium text-gray-600 dark:text-gray-400 hover:underline">
@@ -536,7 +552,7 @@ export default function StorefrontViewDefault({
             )}
 
             {loading ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-5 sm:gap-x-4 sm:gap-y-6">
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => (
                   <div key={i} className="animate-pulse flex flex-col">
                     <div className="aspect-square bg-gray-100 dark:bg-[#1a1a1a] rounded-none mb-4 w-full" />
@@ -551,7 +567,7 @@ export default function StorefrontViewDefault({
                 <p className="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase tracking-wider">{viewMode === 'promotions' ? (isKm ? 'មិនមានផលិតផលបញ្ចុះតម្លៃនៅពេលនេះទេ។' : 'No promotions right now.') : (isKm ? 'មិនមានផលិតផលទេ។' : 'No products found.')}</p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-5 sm:gap-x-4 sm:gap-y-6">
                 {visibleProductList.map((product) => (
                   <ProductCard
                     key={product._id}
@@ -576,7 +592,7 @@ export default function StorefrontViewDefault({
 
         {/* HOME VIEW */}
         {viewMode === 'home' && !categorySlug && activeCategorySlug === 'All' && (
-          <div className="flex flex-col gap-10 md:gap-14">
+          <div className="flex flex-col gap-6 md:gap-8">
 
             {/* Best Sellers Section */}
             {bestSellers.length > 0 && (
@@ -589,7 +605,7 @@ export default function StorefrontViewDefault({
                     </button>
                   )}
                 </div>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                   {visibleBestSellers.map(product => (
                     <ProductCard
                       key={product._id}
@@ -615,7 +631,7 @@ export default function StorefrontViewDefault({
                     <span className="ml-1 inline-block transition-transform group-hover:translate-x-1">→</span>
                   </Link>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-5 sm:gap-x-4 sm:gap-y-6">
                   {newArrivals.map(product => (
                     <ProductCard
                       key={product._id}

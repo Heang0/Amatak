@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import Store from '../models/Store.js';
 import Order from '../models/Order.js';
 import { aggregateStoreCustomers } from '../utils/customerUtils.js';
+import { sql } from '../db/index.ts';
 
 const sanitizeStorePaymentSettings = (storeDoc) => {
   const obj = storeDoc?.toObject ? storeDoc.toObject() : { ...storeDoc };
@@ -20,6 +21,24 @@ const sanitizeStorePaymentSettings = (storeDoc) => {
     }
   }
   return obj;
+};
+
+export const getSitemapData = async (req, res) => {
+  try {
+    const [storeRows, categoryRows, productRows] = await Promise.all([
+      sql`select slug, updated_at as "updatedAt" from public.stores where is_active=true`,
+      sql`select s.slug as "storeSlug", c.slug, c.updated_at as "updatedAt"
+        from public.categories c join public.stores s on s.id=c.store_id
+        where s.is_active=true`,
+      sql`select s.slug as "storeSlug", p.slug, p.updated_at as "updatedAt"
+        from public.products p join public.stores s on s.id=p.store_id
+        where s.is_active=true and p.slug is not null`,
+    ]);
+    res.json({ stores: storeRows, categories: categoryRows, products: productRows });
+  } catch (error) {
+    console.error('Sitemap data failed', error);
+    res.status(500).json({ message: 'Sitemap unavailable' });
+  }
 };
 
 // @desc    Get all stores (Superadmin) or User's stores (Store Admin)

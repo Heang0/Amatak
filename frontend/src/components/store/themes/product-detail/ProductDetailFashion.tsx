@@ -285,19 +285,13 @@ export default function ProductDetailFashion({ product, store, relatedProducts, 
               <div className="space-y-5 pb-6 border-b border-gray-100 dark:border-white/[0.06]">
                 {product.variants.map((variant: any) => {
                   const isSize = variant.name.toLowerCase().includes('size') || variant.name.toLowerCase().includes('ទំហំ');
-
                   return (
                     <div key={variant.name}>
                       <div className="flex items-center justify-between mb-2.5">
                         <label className="text-xs font-bold uppercase tracking-widest text-gray-700 dark:text-gray-300">
-                          {variant.name}: <span className="font-normal text-gray-500">{selectedVariants[variant.name] || (isKm ? 'មិនទាន់ជ្រើស' : 'Select')}</span>
+                          {variant.name}: <span className="font-bold text-gray-950 dark:text-white">{selectedVariants[variant.name] || (isKm ? 'មិនទាន់ជ្រើស' : 'Select')}</span>
                         </label>
 
-                        {isSize && (
-                          <button type="button" className="text-[11px] font-bold text-gray-500 hover:text-black dark:hover:text-white underline underline-offset-4 tracking-wider">
-                            {text.sizeGuide}
-                          </button>
-                        )}
                       </div>
 
                       <div className="flex flex-wrap gap-2">

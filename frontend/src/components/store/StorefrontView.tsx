@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
+import FreeDeliveryBanner from './FreeDeliveryBanner';
 
 const loading = () => (
   <div className="min-h-[70vh] animate-pulse">
@@ -25,20 +26,46 @@ export default function StorefrontViewRouter(props: any) {
   const slug = props.params?.slug || props.slug || '';
   const initialTheme = props.initialStore?.branding?.themeStyle || props.themeStyle;
   const themeStyle = useResolvedThemeStyle(slug, initialTheme);
+  const withBottomBanner = ['default', 'neo-brutalism', 'skincare-clean', 'tech-minimal'].includes(themeStyle);
+  const locale = props.params?.locale || props.locale || 'en';
+  const primaryColor = props.initialStore?.branding?.primaryColor || '#111111';
 
+  let view;
   switch (themeStyle) {
     case 'soft-rounded':
-      return <StorefrontViewSoftRounded {...props} />;
+      view = <StorefrontViewSoftRounded {...props} />;
+      break;
     case 'neo-brutalism':
-      return <StorefrontViewNeoBrutalism {...props} />;
+      view = <StorefrontViewNeoBrutalism {...props} />;
+      break;
     case 'skincare-clean':
-      return <StorefrontViewSkincareClean {...props} />;
+      view = <StorefrontViewSkincareClean {...props} />;
+      break;
     case 'default':
-      return <StorefrontViewDefault {...props} />;
+      view = <StorefrontViewDefault {...props} />;
+      break;
     case 'tech-minimal':
-      return <StorefrontViewTechMinimal {...props} />;
+      view = <StorefrontViewTechMinimal {...props} />;
+      break;
     case 'fashion-editorial':
     default:
-      return <StorefrontViewFashionEditorial {...props} />;
+      view = <StorefrontViewFashionEditorial {...props} />;
+      break;
   }
+
+  return (
+    <>
+      {view}
+      {withBottomBanner && (
+        <div className="px-3 sm:px-5 lg:px-6 pb-6">
+          <FreeDeliveryBanner
+            deliverySettings={props.initialStore?.deliverySettings}
+            locale={locale}
+            primaryColor={primaryColor}
+            themeStyle={themeStyle}
+          />
+        </div>
+      )}
+    </>
+  );
 }

@@ -9,11 +9,14 @@ import {
   updatePaymentSettings,
   getStoreBySlug,
   getStoreCustomers,
-  getStoreSlugByDomain
+  getStoreSlugByDomain,
+  getSitemapData
 } from '../controllers/storeController.js';
 import { protect, authorize } from '../middlewares/authMiddleware.js';
 
 const router = express.Router();
+
+router.get('/seo/sitemap', getSitemapData);
 
 router.route('/')
   .get(protect, getStores)

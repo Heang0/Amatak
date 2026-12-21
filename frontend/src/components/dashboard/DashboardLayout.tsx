@@ -58,7 +58,7 @@ export function DashboardLayout({ children, sidebarItems, title, contentClassNam
         </div>
         
         <main className="flex-1 overflow-y-auto print:overflow-visible">
-          <div className={`${contentClassName} w-full px-6 sm:px-8 py-8 print:p-0 transition-opacity duration-100 ${isNavigating ? 'opacity-60 pointer-events-none' : 'opacity-100'}`}>
+          <div className={`${contentClassName} w-full px-3 sm:px-4 py-3 print:p-0 transition-opacity duration-100 ${isNavigating ? 'opacity-60 pointer-events-none' : 'opacity-100'}`}>
             {children}
           </div>
         </main>

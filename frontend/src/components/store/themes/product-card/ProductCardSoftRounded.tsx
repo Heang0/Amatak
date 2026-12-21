@@ -156,7 +156,7 @@ export default function ProductCardSoftRounded({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={getOptimizedImageUrl(product.imageUrl, 150)}
+          src={getOptimizedImageUrl(product.imageUrl, 600)}
           alt={productTitle}
           className="w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-300"
           loading="lazy"

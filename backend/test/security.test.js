@@ -309,6 +309,10 @@ test('uploads require matching image data and are resized',async()=>{
   const meta=await sharp(await validatedImage(png,'image/png','profile')).metadata();
   assert.equal(meta.format,'webp');
   assert.equal(meta.width,150);
+  const landscape=await sharp({create:{width:800,height:400,channels:3,background:'white'}}).png().toBuffer();
+  const productMeta=await sharp(await validatedImage(landscape,'image/png','product')).metadata();
+  assert.equal(productMeta.width,600);
+  assert.equal(productMeta.height,600);
   await assert.rejects(validatedImage(png,'image/jpeg'));
   await assert.rejects(validatedImage(Buffer.from('not an image'),'image/png'));
 });

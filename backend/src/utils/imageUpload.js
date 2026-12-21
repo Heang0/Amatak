@@ -7,5 +7,8 @@ export async function validatedImage(bytes, mime, type) {
     throw Error('Unsupported image');
   }
   const size = type === 'banner' ? 800 : ['profile','storeLogo'].includes(type) ? 150 : 600;
-  return image.rotate().resize(size,size,{fit:'inside',withoutEnlargement:true}).webp({quality:85}).toBuffer();
+  const resizeOptions = size === 600
+    ? { fit: 'cover', position: 'centre' }
+    : { fit: 'inside', withoutEnlargement: true };
+  return image.rotate().resize(size,size,resizeOptions).webp({quality:85}).toBuffer();
 }

@@ -141,7 +141,7 @@ export default function ProductCardDefault({ product, primaryColor, onAddToCart,
       <div className="relative aspect-square w-full bg-gray-50 dark:bg-black/20 overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img 
-          src={getOptimizedImageUrl(product.imageUrl, 150)}
+          src={getOptimizedImageUrl(product.imageUrl, 600)}
           alt={productTitle} 
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
           loading="lazy"

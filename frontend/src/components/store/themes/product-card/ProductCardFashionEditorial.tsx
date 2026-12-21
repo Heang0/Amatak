@@ -137,7 +137,7 @@ export default function ProductCardFashionEditorial({ product, primaryColor, onA
       <Link prefetch={false} href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)} className="relative aspect-square w-full bg-stone-100 dark:bg-stone-900 rounded-none overflow-hidden mb-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={getOptimizedImageUrl(product.imageUrl, 150)}
+          src={getOptimizedImageUrl(product.imageUrl, 600)}
           alt={productTitle}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           loading="lazy"

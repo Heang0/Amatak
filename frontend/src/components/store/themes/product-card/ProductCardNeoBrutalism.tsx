@@ -137,7 +137,7 @@ export default function ProductCardNeoBrutalism({ product, onAddToCart, isBestSe
       <div className="relative aspect-square w-full bg-[#f4f4f4] dark:bg-[#222] border-[1.5px] border-black dark:border-white overflow-hidden mb-2 rounded-none">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={getOptimizedImageUrl(product.imageUrl, 150)}
+          src={getOptimizedImageUrl(product.imageUrl, 600)}
           alt={productTitle}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 rounded-none"
           loading="lazy"

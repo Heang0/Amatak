@@ -136,7 +136,7 @@ export default function ProductCardSkincareClean({ product, onAddToCart, isBestS
       <div className="relative aspect-square w-full bg-[#F8F6F2] dark:bg-[#1A1C20] rounded-none mb-3 overflow-hidden border border-stone-200/60 dark:border-white/[0.04]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={getOptimizedImageUrl(product.imageUrl, 150)}
+          src={getOptimizedImageUrl(product.imageUrl, 600)}
           alt={productTitle}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 rounded-none"
           loading="lazy"

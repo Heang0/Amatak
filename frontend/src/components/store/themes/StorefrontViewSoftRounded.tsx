@@ -258,7 +258,7 @@ export default function StorefrontViewSoftRounded({
                       {repProduct?.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={getOptimizedImageUrl(repProduct.imageUrl, 150)}
+                          src={getOptimizedImageUrl(repProduct.imageUrl, 600)}
                           alt={catLabel}
                           className="w-full h-full object-cover"
                         />

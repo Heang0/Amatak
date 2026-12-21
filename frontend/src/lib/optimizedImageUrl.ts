@@ -19,5 +19,6 @@ export function getOptimizedImageUrl(
     assetPath.shift();
   }
 
-  return `${prefix}w_${maxDimension},h_${maxDimension},c_limit,q_auto,f_auto/${assetPath.join('/')}`;
+  const crop = maxDimension === 600 ? 'c_fill,g_auto' : 'c_limit';
+  return `${prefix}w_${maxDimension},h_${maxDimension},${crop},q_auto,f_auto/${assetPath.join('/')}`;
 }

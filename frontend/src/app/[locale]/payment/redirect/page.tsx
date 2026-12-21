@@ -1,4 +1,5 @@
-export default function PaymentRedirectPage({ params, searchParams }: { params: { locale: string }; searchParams: { source?: string } }) {
+export default async function PaymentRedirectPage(props: {params: Promise<{locale:string}>; searchParams: Promise<{source?:string}>}) {
+  const [params,searchParams]=await Promise.all([props.params,props.searchParams]);
   const isKm = params.locale === 'km';
 
   return (

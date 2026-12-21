@@ -1,4 +1,4 @@
-import { and, count, desc, eq, getTableColumns, ne, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, getTableColumns, ne, or, sql } from 'drizzle-orm';
 import { db } from './index.ts';
 import { orders, products } from './schema.ts';
 import { attachOrderItems } from './postgresCompat.js';
@@ -19,8 +19,9 @@ const summaryColumns = Object.fromEntries([
   'images', 'stock', 'sku', 'barcode', 'variants', 'isBestSeller', 'createdAt',
 ].map(key => [key, products[key]]));
 
-export async function productPage(storeId, { page, limit, search, categoryId, excludeId, summary }) {
+export async function productPage(storeId, { page, limit, search, categoryId, excludeId, summary, discounted }) {
   const filters = [eq(products.storeId, storeId)];
+  if (discounted) filters.push(gt(products.discountPercentage, 0));
   if (categoryId) filters.push(eq(products.categoryId, categoryId));
   if (excludeId) filters.push(ne(products.id, excludeId));
   if (search) {

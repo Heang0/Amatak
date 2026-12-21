@@ -31,10 +31,11 @@ async function getProductsStoreData(slug: string) {
 }
 
 export async function generateMetadata({
-  params: { slug, locale }
+  params
 }: {
-  params: { slug: string; locale: string };
+  params: Promise<{ slug: string; locale: string }>;
 }): Promise<Metadata> {
+  const { slug, locale } = await params;
   const data = await getProductsStoreData(slug);
   if (!data) return { title: 'Products Not Found' };
 
@@ -46,7 +47,8 @@ export async function generateMetadata({
   };
 }
 
-export default async function StorefrontProducts({ params }: { params: { locale: string; slug: string } }) {
+export default async function StorefrontProducts({ params: route }: { params: Promise<{ locale: string; slug: string }> }) {
+  const params = await route;
   const data = await getProductsStoreData(params.slug);
   
   if (!data) {

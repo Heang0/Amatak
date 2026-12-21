@@ -31,10 +31,11 @@ async function getCategoryStoreData(slug: string) {
 }
 
 export async function generateMetadata({
-  params: { slug, categorySlug, locale }
+  params
 }: {
-  params: { slug: string; categorySlug: string; locale: string };
+  params: Promise<{ slug: string; categorySlug: string; locale: string }>;
 }): Promise<Metadata> {
+  const { slug, categorySlug, locale } = await params;
   const data = await getCategoryStoreData(slug);
   if (!data) return { title: 'Category Not Found' };
 
@@ -50,7 +51,8 @@ export async function generateMetadata({
   };
 }
 
-export default async function CategoryPage({ params }: { params: { locale: string; slug: string; categorySlug: string } }) {
+export default async function CategoryPage({ params: route }: { params: Promise<{ locale: string; slug: string; categorySlug: string }> }) {
+  const params = await route;
   const data = await getCategoryStoreData(params.slug);
   
   if (!data) {

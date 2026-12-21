@@ -216,18 +216,6 @@ export default function AdminCategories() {
       setCachedAdminData('categories:'+user._id,next);
     } catch {setSortError(true)} finally {setSorting(false)}
   }
-
-  function translateNames(pair: ReturnType<typeof useTranslationPair>) {
-    return <div className="flex flex-wrap gap-3 text-sm font-semibold text-[#d93d30] dark:text-red-300">
-      {(['en','km'] as const).map(lang => (
-        <button type="button" key={lang} disabled={!!pair.busy || !pair[lang].input.value.trim()}
-          onClick={pair[lang].translate} className="py-2 hover:underline disabled:opacity-40">
-          {pair.busy && pair.busy!==lang ? '…' : lang==='en' ? 'EN → បកប្រែជាខ្មែរ' : 'KM → Translate to English'}
-        </button>
-      ))}
-    </div>;
-  }
-
   const renderCategoryRow = (category: Category, isSub: boolean = false) => {
     const siblings=categories.filter(c=>(c.parentCategory||null)===(category.parentCategory||null));
     const index=siblings.indexOf(category);
@@ -273,7 +261,6 @@ export default function AdminCategories() {
                     ))}
                   </select>
                 )}
-                {translateNames(editNames)}
                 <div className="flex flex-wrap gap-2">
                   {editNames.error && <span role="alert" className="text-red-500">{editNames.error}</span>}
                   <button disabled={!!editNames.busy} onClick={() => handleUpdateCategory(category._id)} className="text-xs bg-green-100 text-green-700 px-3 py-1.5 rounded-none font-bold hover:bg-green-200 transition-colors">{t('save')}</button>
@@ -404,21 +391,21 @@ export default function AdminCategories() {
                 <div className="p-3 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 rounded-none text-sm">{errorMsg}</div>
               )}
               
-              <div className="flex gap-2 mb-2 bg-[#F4F7FE] dark:bg-black p-1 rounded-none w-full">
+              <div className="grid grid-cols-2 gap-1.5 rounded-none">
                 <button
                   type="button"
                   onClick={() => {
                     setCategoryType('main');
                     setNewCategoryParent('');
                   }}
-                  className={`flex-1 py-1.5 text-sm font-bold rounded-none transition-colors ${categoryType === 'main' ? 'bg-white dark:bg-[#1f1f1f] text-[#E84C3D] shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+                  className={`h-9 text-sm font-bold rounded-none border transition-colors ${categoryType === 'main' ? 'border-[#E84C3D] bg-[#E84C3D]/[0.08] text-[#E84C3D]' : 'border-gray-200 dark:border-white/10 text-gray-500 dark:text-gray-400 hover:border-gray-300 dark:hover:border-white/20'}`}
                 >
                   {locale === 'km' ? 'ប្រភេទចម្បង' : 'Main Category'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setCategoryType('sub')}
-                  className={`flex-1 py-1.5 text-sm font-bold rounded-none transition-colors ${categoryType === 'sub' ? 'bg-white dark:bg-[#1f1f1f] text-[#E84C3D] shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+                  className={`h-9 text-sm font-bold rounded-none border transition-colors ${categoryType === 'sub' ? 'border-[#E84C3D] bg-[#E84C3D]/[0.08] text-[#E84C3D]' : 'border-gray-200 dark:border-white/10 text-gray-500 dark:text-gray-400 hover:border-gray-300 dark:hover:border-white/20'}`}
                 >
                   {locale === 'km' ? 'ប្រភេទរង' : 'Subcategory'}
                 </button>
@@ -448,7 +435,6 @@ export default function AdminCategories() {
                   placeholder="ឧ. សម្លៀកបំពាក់ & ម៉ូដ"
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-none focus:outline-none focus:ring-2 focus:ring-[#E84C3D] dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
                 />
-                {translateNames(createNames)}
               </div>
 
               {categoryType === 'sub' && (

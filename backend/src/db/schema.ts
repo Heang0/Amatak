@@ -57,6 +57,7 @@ export const subscriptionPlans = pgTable('subscription_plans', {
   name: text('name').notNull(),
   nameKm: text('name_km').notNull(),
   price: doublePrecision('price').notNull(),
+  annualDiscountPercentage: doublePrecision('annual_discount_percentage').notNull().default(0),
   durationDays: integer('duration_days').notNull(),
   maxCategories: integer('max_categories').notNull(),
   maxProducts: integer('max_products').notNull(),

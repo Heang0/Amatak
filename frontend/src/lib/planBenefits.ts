@@ -3,6 +3,7 @@ export interface PricingPlan {
   name: string;
   nameKm?: string;
   price: number;
+  annualDiscountPercentage?: number;
   durationDays: number;
   maxCategories?: number;
   maxProducts?: number;
@@ -13,7 +14,12 @@ export interface PricingPlan {
 }
 
 export function planBenefits(plan: PricingPlan, isKm: boolean) {
-  const benefits = [isKm ? 'ចូលប្រើមុខងារមូលដ្ឋានទាំងអស់' : 'Access to all basic features'];
+  const isFree = plan.price === 0;
+  const benefits = [
+    isFree
+      ? (isKm ? 'មុខងារមូលដ្ឋានមានកំណត់' : 'Limited access to basic features')
+      : (isKm ? 'ចូលប្រើមុខងារមូលដ្ឋានទាំងអស់' : 'Access to all basic features'),
+  ];
 
   const { maxCategories } = plan;
   if (Number.isFinite(maxCategories)) {
@@ -23,10 +29,10 @@ export function planBenefits(plan: PricingPlan, isKm: boolean) {
   if (Number.isFinite(plan.maxProducts)) {
     benefits.push(isKm ? `ទំនិញរហូតដល់ ${plan.maxProducts}` : `Up to ${plan.maxProducts} Products`);
   }
-  if (plan.price === 0 && Number.isFinite(plan.maxOrders)) {
-    benefits.push(isKm ? `លក់តាម POS តែប៉ុណ្ណោះ រហូតដល់ ${plan.maxOrders} ដង/ខែ` : `POS only · Up to ${plan.maxOrders} sales/month`);
+  if (isFree) {
+    benefits.push(isKm ? '0 ការបញ្ជាទិញអនឡាញក្នុងមួយខែ' : '0 online orders/month');
   } else if (Number.isFinite(plan.maxOrders)) {
-    benefits.push(isKm ? `ការបញ្ជាទិញរហូតដល់ ${plan.maxOrders}/ខែ` : `Up to ${plan.maxOrders} Orders/month`);
+    benefits.push(isKm ? `ការបញ្ជាទិញរហូតដល់ ${plan.maxOrders} ក្នុងមួយខែ` : `Up to ${plan.maxOrders} orders/month`);
   }
 
   if (plan.hasCustomDomain) benefits.push(isKm ? 'ដូមែនផ្ទាល់ខ្លួន' : 'Custom domain');
@@ -36,8 +42,11 @@ export function planBenefits(plan: PricingPlan, isKm: boolean) {
   if (plan.hasPrioritySupport) {
     benefits.push(isKm ? 'ការគាំទ្រអាទិភាព ២៤/៧' : '24/7 Priority Support');
   }
-  if (plan.price > 0) {
+  if (isFree) {
+    benefits.push(isKm ? 'មិនមានសិទ្ធិទទួលការទូទាត់អនឡាញ ABA/KHQR និង Telegram' : 'No ABA/KHQR online payments or Telegram integration');
+  } else {
     benefits.push(isKm ? 'អតិថិជនអាចទូទាត់តាម KHQR' : 'Accept Customer KHQR Payments');
+    benefits.push(isKm ? 'ភ្ជាប់ការជូនដំណឹង Telegram' : 'Telegram notifications');
   }
   return benefits;
 }

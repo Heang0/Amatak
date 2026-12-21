@@ -10,7 +10,7 @@ const intlMiddleware = createMiddleware({
   localeDetection: false
 });
 
-export default async function middleware(req: NextRequest) {
+export default async function proxy(req: NextRequest) {
   // 1. Run next-intl middleware
   const response = intlMiddleware(req);
 

@@ -120,7 +120,7 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
           type="button"
           onClick={handleDirectLogin}
           disabled={loading}
-          className="w-full py-3 px-4 text-xs font-bold uppercase tracking-wider text-center transition-all flex items-center justify-center gap-2.5 bg-[#229ED9] hover:bg-[#1E88E5] text-white rounded-none shadow-2xs active:scale-[0.98] cursor-pointer"
+          className="skin-social-button w-full py-3 px-4 text-xs font-bold uppercase tracking-wider text-center transition-all flex items-center justify-center gap-2.5 bg-[#229ED9] hover:bg-[#1E88E5] text-white rounded-none shadow-2xs active:scale-[0.98] cursor-pointer"
         >
           {loading ? (
             <Loader2 className="w-4 h-4 animate-spin text-white" />

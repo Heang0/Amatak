@@ -122,16 +122,18 @@ export default function StoreCustomerAuthSkincareClean({ primaryColor, themeStyl
     }
   };
 
-  const inputClass = `w-full px-4 py-3 rounded-none bg-white dark:bg-[#111318] border text-xs sm:text-sm font-medium focus:outline-none transition-colors ${
+  const inputClass = `w-full px-4 py-3 rounded-xl bg-white dark:bg-[#111318] border text-sm font-medium focus:outline-none transition-colors ${
     themeStyle === 'neo-brutalism'
       ? 'border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] focus:shadow-none focus:translate-x-[4px] focus:translate-y-[4px]' 
-      : 'border-gray-200 dark:border-white/10 focus:border-black dark:focus:border-white'
+      : 'border-[#E5E5E5] dark:border-white/10 focus:border-current'
   }`;
 
-  const buttonClass = `w-full py-3.5 px-4 text-xs font-bold uppercase tracking-widest text-center transition-all rounded-none ${
+  const socialFrameClass = '[&>div]:rounded-xl [&>div>div]:rounded-xl [&_iframe]:rounded-xl';
+
+  const buttonClass = `w-full py-3.5 px-4 text-xs font-bold uppercase tracking-widest text-center transition-all rounded-xl ${
     themeStyle === 'neo-brutalism'
       ? 'border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] active:shadow-none active:translate-x-[4px] active:translate-y-[4px] text-black bg-[#f0f0f0]'
-      : 'bg-black text-white dark:bg-white dark:text-black hover:opacity-90 active:scale-[0.98]'
+      : 'hover:opacity-90 active:scale-[0.98]'
   }`;
 
 
@@ -165,19 +167,19 @@ export default function StoreCustomerAuthSkincareClean({ primaryColor, themeStyl
       )}
 
       <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-semibold text-gray-900 dark:text-white mb-3 tracking-normal">
           {isLogin ? (isKm ? 'សូមស្វាគមន៍ត្រឡប់មកវិញ' : 'Welcome Back') : (isKm ? 'បង្កើតគណនី' : 'Create Account')}
         </h1>
-        <p className="text-gray-500 dark:text-gray-400">
+        <p className="text-sm leading-6 text-gray-500 dark:text-gray-400">
           {isLogin 
             ? (isKm ? 'ចូលគណនីរបស់អ្នកដើម្បីមើលការបញ្ជាទិញ' : 'Sign in to view your orders') 
             : (isKm ? 'ចូលរួមជាមួយយើងដើម្បីទិញទំនិញ' : 'Join us to start shopping')}
         </p>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-5 rounded-2xl border border-[#E5E5E5] bg-[#FAF9F6] p-5 sm:p-6 shadow-sm dark:border-white/10 dark:bg-[#111318]">
         {/* Social Login Buttons */}
-        <div className="space-y-3">
+        <div className={`space-y-3 ${socialFrameClass}`}>
           <TelegramLoginWidget
             botUsername={process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || 'amatakshop_bot'}
             onAuth={handleTelegramResponse}
@@ -261,7 +263,7 @@ export default function StoreCustomerAuthSkincareClean({ primaryColor, themeStyl
             type="submit" 
             disabled={loading}
             className={buttonClass}
-            style={themeStyle !== 'neo-brutalism' ? { backgroundColor: primaryColor || '#000' } : undefined}
+            style={themeStyle !== 'neo-brutalism' ? { backgroundColor: primaryColor || '#333', color: '#fff' } : undefined}
           >
             {loading ? '...' : isLogin ? (isKm ? 'ចូលគណនី' : 'Sign In') : (isKm ? 'បង្កើតគណនី' : 'Create Account')}
           </button>

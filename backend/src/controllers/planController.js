@@ -50,6 +50,14 @@ const updatePlan = async (req, res) => {
         }
         changes.price = price;
       }
+      if ('annualDiscountPercentage' in req.body) {
+        const discount = req.body.annualDiscountPercentage;
+        if (!Number.isFinite(discount) || discount < 0 || discount > 100 ||
+            Number(discount.toFixed(2)) !== discount) {
+          return res.status(400).json({ message: 'Annual discount must be between 0 and 100 with up to two decimals.' });
+        }
+        changes.annualDiscountPercentage = discount;
+      }
       for (const key of ['hasAnalytics', 'hasCustomDomain', 'hasPrioritySupport']) {
         if (!(key in req.body)) continue;
         if (typeof req.body[key] !== 'boolean') return res.status(400).json({ message: 'Invalid feature setting' });

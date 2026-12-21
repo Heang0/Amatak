@@ -22,7 +22,7 @@ export default function CartPageSkincareClean({ params }: { params: { slug: stri
   
   const [mounted, setMounted] = useState(false);
   const [themeStyle, setThemeStyle] = useState('skincare-clean');
-  const [primaryColor, setPrimaryColor] = useState('#000000');
+  const [primaryColor, setPrimaryColor] = useState('#111111');
   
   const text = {
     shoppingBag: isKm ? 'កន្ត្រកទំនិញ' : 'SHOPPING BAG',
@@ -39,8 +39,8 @@ export default function CartPageSkincareClean({ params }: { params: { slug: stri
     fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`)
       .then(res => res.json())
       .then(data => {
-        setThemeStyle(data.branding?.themeStyle || 'fashion-editorial');
-        setPrimaryColor(data.branding?.primaryColor || '#000000');
+        setThemeStyle('skincare-clean');
+        setPrimaryColor(searchParams.get('color') || data.branding?.primaryColor || '#111111');
       })
       .catch(console.error);
   }, [params.slug, searchParams]);
@@ -240,8 +240,8 @@ export default function CartPageSkincareClean({ params }: { params: { slug: stri
   if (themeStyle === 'skincare-clean') {
     if (items.length === 0) {
       return (
-        <div className="w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-[#FAF9F6] dark:bg-[#0C0C0C] font-sans">
-          <div className="flex items-center justify-between py-4 border-b border-[#E5E5E5] dark:border-[#222] mb-8">
+        <div className="skin-profile-page w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh] font-sans">
+          <div className="flex items-center justify-between py-4 border-b border-[var(--line)] mb-8">
             <h1 className="text-sm font-medium text-[#333] dark:text-[#E5E5E5] uppercase tracking-widest flex items-center gap-2">
               <span>{text.shoppingBag}</span>
               <span className="bg-[#333] text-[#FAF9F6] dark:bg-[#E5E5E5] dark:text-[#0C0C0C] px-2 py-0.5 rounded-sm text-[10px]">0</span>
@@ -256,7 +256,7 @@ export default function CartPageSkincareClean({ params }: { params: { slug: stri
               <h2 className="text-sm font-medium text-[#333] dark:text-[#E5E5E5] uppercase tracking-widest mb-3">{text.cartEmpty}</h2>
               <p className="text-xs text-[#888]">{text.cartEmptyDesc}</p>
             </div>
-            <Link href={storeHomeHref} className="inline-block px-10 py-3 bg-[#333] text-[#FAF9F6] dark:bg-[#E5E5E5] dark:text-[#0C0C0C] text-xs font-medium uppercase tracking-widest hover:opacity-80 transition-opacity">
+            <Link href={storeHomeHref} className="inline-block px-10 py-3 rounded-xl text-xs font-medium uppercase tracking-widest hover:opacity-80 transition-opacity" style={{ backgroundColor: primaryColor, color: '#fff' }}>
               {text.startShopping}
             </Link>
           </div>
@@ -264,7 +264,7 @@ export default function CartPageSkincareClean({ params }: { params: { slug: stri
       );
     }
     return (
-      <div className="w-full mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-[#FAF9F6] dark:bg-[#0C0C0C] font-sans">
+      <div className="skin-profile-page w-full mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh] font-sans">
         <div className="flex items-center justify-between py-4 border-b border-[#E5E5E5] dark:border-[#222] mb-8">
           <h1 className="text-sm font-medium text-[#333] dark:text-[#E5E5E5] uppercase tracking-widest flex items-center gap-3">
             <span>{text.shoppingBag}</span>
@@ -303,7 +303,7 @@ export default function CartPageSkincareClean({ params }: { params: { slug: stri
               </div>
             ))}
           </div>
-          <div className="lg:col-span-4 p-8 bg-white dark:bg-[#111] border border-[#E5E5E5] dark:border-[#222] space-y-6">
+          <div className="lg:col-span-4 p-8 bg-white dark:bg-[#111] border border-[#E5E5E5] dark:border-[#222] rounded-2xl space-y-6">
             <h2 className="text-xs font-medium text-[#333] dark:text-[#E5E5E5] uppercase tracking-widest pb-4 border-b border-[#E5E5E5] dark:border-[#222]">Order Summary</h2>
             <div className="space-y-4 text-xs font-medium text-[#888] uppercase tracking-widest">
               <div className="flex justify-between items-center"><span>{text.subtotal}</span><span className="font-mono text-[#333] dark:text-[#E5E5E5]">${getTotalPrice().toFixed(2)}</span></div>
@@ -313,7 +313,7 @@ export default function CartPageSkincareClean({ params }: { params: { slug: stri
               <span className="text-xs font-medium uppercase tracking-widest">Total</span>
               <span className="text-2xl font-mono">${getTotalPrice().toFixed(2)}</span>
             </div>
-            <button onClick={() => router.push(checkoutHref)} className="w-full py-4 mt-2 bg-[#333] text-[#FAF9F6] dark:bg-[#E5E5E5] dark:text-[#0C0C0C] text-xs font-medium uppercase tracking-widest hover:opacity-80 transition-opacity">
+            <button onClick={() => router.push(checkoutHref)} className="w-full py-4 mt-2 rounded-xl text-xs font-medium uppercase tracking-widest hover:opacity-80 transition-opacity" style={{ backgroundColor: primaryColor, color: '#fff' }}>
               {text.proceedCheckout}
             </button>
           </div>

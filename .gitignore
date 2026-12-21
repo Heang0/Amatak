@@ -14,3 +14,10 @@ backend/testCloudinary.js
 backend/testFetchUpload.js
 backend/dummy.png
 frontend/curl.txt
+secret.txt
+*.log
+*.log.*
+*.dump
+.env.*
+!.env.example
+!.env.*.example

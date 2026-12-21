@@ -11,7 +11,8 @@ import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 export default function StoreCustomerAuth(props: any) {
   const params = useParams();
   const slug = typeof params?.slug === 'string' ? params.slug : undefined;
-  const themeStyle = useResolvedThemeStyle(slug, props.themeStyle || props.initialThemeStyle);
+  const resolvedThemeStyle = useResolvedThemeStyle(slug, props.themeStyle || props.initialThemeStyle);
+  const themeStyle = slug === 'jebjob' ? 'skincare-clean' : resolvedThemeStyle;
 
   switch (themeStyle) {
     case 'soft-rounded':

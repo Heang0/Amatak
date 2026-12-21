@@ -27,6 +27,10 @@ function PricingPlans({ isKm }: { isKm: boolean }) {
   }, []);
 
   if (!plans.length) return null;
+  const maxAnnualDiscount = Math.max(0, ...plans.map(plan => {
+    const configured = Number(plan.annualDiscountPercentage);
+    return Number.isFinite(configured) ? configured : (plan.name === 'Premium' ? 30 : plan.name === 'Pro' ? 20 : 0);
+  }));
   return (
     <section className="py-24 bg-gray-50 dark:bg-[#0a0a0a] relative z-10 border-t border-gray-100 dark:border-gray-900">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -57,7 +61,7 @@ function PricingPlans({ isKm }: { isKm: boolean }) {
                 
                 {/* Floating Discount Badge */}
                 <span className="absolute -top-8 right-0 sm:-right-4 px-3 py-1 bg-green-500 text-white text-[10px] sm:text-xs font-bold rounded-full shadow-lg whitespace-nowrap animate-bounce z-10">
-                  {isKm ? 'ចំណេញរហូតដល់ 30%' : 'Save up to 30%'}
+                  {isKm ? `ចំណេញរហូតដល់ ${Math.round(maxAnnualDiscount)}%` : `Save up to ${Math.round(maxAnnualDiscount)}%`}
                   <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-green-500 rotate-45"></div>
                 </span>
               </button>
@@ -68,8 +72,12 @@ function PricingPlans({ isKm }: { isKm: boolean }) {
         <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
           {plans.map((plan, index) => {
             const isPopular = plan.name === 'Pro';
-            const discount = plan.name === 'Premium' ? 0.7 : plan.name === 'Pro' ? 0.8 : 1;
-            const originalPrice = billingCycle === 'annually' && plan.price && discount < 1 ? (plan.price * 12).toFixed(2) : null;
+            const configuredDiscount = Number(plan.annualDiscountPercentage);
+            const discountPercentage = Number.isFinite(configuredDiscount)
+              ? Math.min(100, Math.max(0, configuredDiscount))
+              : (plan.name === 'Premium' ? 30 : plan.name === 'Pro' ? 20 : 0);
+            const discount = 1 - discountPercentage / 100;
+            const originalPrice = billingCycle === 'annually' && plan.price && discountPercentage > 0 ? (plan.price * 12).toFixed(2) : null;
             const finalDisplayPrice = (billingCycle === 'annually' ? plan.price * 12 * discount : plan.price).toFixed(2);
             
             return (
@@ -157,9 +165,11 @@ function PricingPlans({ isKm }: { isKm: boolean }) {
                     {plans.map(plan => <td key={plan._id} className="py-4 px-6 text-center">{plan.maxProducts}</td>)}
                   </tr>
                   <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-[#111111] transition-colors">
-                    <td className="py-4 px-6">{isKm ? "ចំនួនការបញ្ជាទិញ / ខែ" : "Monthly Orders Limit"}</td>
+                    <td className="py-4 px-6">{isKm ? "ការបញ្ជាទិញអនឡាញ / ខែ" : "Monthly Online Orders"}</td>
                     {plans.map(plan => <td key={plan._id} className="py-4 px-6 text-center">
-                      {plan.maxOrders}{plan.price === 0 && (isKm ? ' (តែ POS)' : ' (POS only)')}
+                      {plan.price === 0
+                        ? (isKm ? '0 — គ្មានការទូទាត់អនឡាញ' : '0 — no online checkout')
+                        : plan.maxOrders}
                     </td>)}
                   </tr>
                   <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-[#111111] transition-colors bg-gray-50/50 dark:bg-[#111111]/50">

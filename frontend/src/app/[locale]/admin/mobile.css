@@ -1,8 +1,4 @@
 @media screen {
-  main:has(> .merchant-content) {
-    scrollbar-gutter: stable;
-  }
-
   main > .merchant-content {
     width: 100%;
     max-width: none;
@@ -74,12 +70,12 @@
   }
 
   .merchant-content .text-xs {
-    font-size: .875rem;
+    font-size: .75rem;
     line-height: 1.5;
   }
 
   .merchant-content .text-sm {
-    font-size: .9375rem;
+    font-size: .875rem;
     line-height: 1.5;
   }
 

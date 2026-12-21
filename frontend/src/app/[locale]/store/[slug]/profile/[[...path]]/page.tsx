@@ -1,5 +1,6 @@
 'use client';
 
+import { use } from 'react';
 import ProfilePageNeoBrutalism from './themes/ProfilePageNeoBrutalism';
 import ProfilePageSkincareClean from './themes/ProfilePageSkincareClean';
 import ProfilePageDefault from './themes/ProfilePageDefault';
@@ -7,8 +8,10 @@ import ProfilePageFashionEditorial from './themes/ProfilePageFashionEditorial';
 import ProfilePageTechMinimal from './themes/ProfilePageTechMinimal';
 import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 
-export default function StoreProfileRouter({ params }: { params: { slug: string; locale: string; path?: string[] } }) {
-  const themeStyle = useResolvedThemeStyle(params.slug);
+export default function StoreProfileRouter({ params: route }: { params: Promise<{ slug: string; locale: string; path?: string[] }> }) {
+  const params = use(route);
+  const resolvedThemeStyle = useResolvedThemeStyle(params.slug);
+  const themeStyle = params.slug === 'jebjob' ? 'skincare-clean' : resolvedThemeStyle;
 
   switch (themeStyle) {
     case 'neo-brutalism':

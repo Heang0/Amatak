@@ -42,7 +42,6 @@ export default function StoreSetup() {
   const [step, setStep] = useState(1);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
-  const [customSlug, setCustomSlug] = useState(false);
   const [currency, setCurrency] = useState('USD');
   const [category, setCategory] = useState('General Retail');
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
@@ -83,7 +82,7 @@ export default function StoreSetup() {
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newName = e.target.value;
     setName(newName);
-    if (!customSlug) setSlug(slugFromName(newName));
+    setSlug(slugFromName(newName));
   };
 
   const selectedCategoryObj = CATEGORY_OPTIONS.find(c => c.value === category) || CATEGORY_OPTIONS[4];
@@ -132,7 +131,7 @@ export default function StoreSetup() {
   };
 
   return (
-    <div className="min-h-[90vh] flex flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gray-50 dark:bg-[#050505] transition-colors duration-300">
+    <div className="min-h-[90vh] flex w-full flex-col items-center justify-center py-12 px-0 sm:px-6 lg:px-8 bg-gray-50 dark:bg-[#050505] transition-colors duration-300">
       
       {/* Brand & Top Header */}
       <div className="text-center mb-8">
@@ -226,11 +225,10 @@ export default function StoreSetup() {
                 <label htmlFor="store-slug" className="block text-sm font-bold text-gray-800 dark:text-gray-200 mb-2">
                   {isKm ? 'តំណភ្ជាប់ហាងរបស់អ្នក (Store URL)' : 'Your Store URL'}
                 </label>
-                <StoreUrlField value={slug} onChange={value => { setCustomSlug(true); setSlug(value); }} />
-                {customSlug && <button type="button" className="mt-2 text-sm underline" onClick={() => {
-                  setCustomSlug(false);
-                  setSlug(slugFromName(name));
-                }}>{isKm ? 'ប្រើឈ្មោះហាង' : 'Use store name'}</button>}
+                <StoreUrlField value={slug} onChange={setSlug} readOnly />
+                <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                  {isKm ? 'តំណនេះត្រូវបានបង្កើតដោយស្វ័យប្រវត្តិពីឈ្មោះហាង។' : 'This URL is generated automatically from your store name.'}
+                </p>
               </div>
 
               {/* CUSTOM STORE CATEGORY DROPDOWN */}

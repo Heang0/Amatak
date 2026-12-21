@@ -18,7 +18,7 @@ export default function ProductCardNeoBrutalism({ product, onAddToCart, isBestSe
   onAddToCart: (product: any) => void;
   isBestSeller?: boolean;
 }) {
-  const params = useParams();
+  const params = useParams<{locale:string;slug:string}>();
   const router = useRouter();
   const pathname = usePathname();
   const addItem = useCartStore(state => state.addItem);

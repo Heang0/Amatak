@@ -27,7 +27,8 @@ async function getStoreData(slug: string) {
   }
 }
 
-export default async function StorefrontHome({ params }: { params: { locale: string; slug: string } }) {
+export default async function StorefrontHome({ params: route }: { params: Promise<{ locale: string; slug: string }> }) {
+  const params = await route;
   const data = await getStoreData(params.slug);
   
   if (!data) {

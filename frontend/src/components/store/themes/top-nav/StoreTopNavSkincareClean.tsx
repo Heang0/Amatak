@@ -3,11 +3,11 @@
 import { isStorePath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { navigateStoreLocale } from '@/lib/localeNavigation';
 import { useTheme } from 'next-themes';
-import { Moon, Sun, Menu, ShoppingBag, Search, Bookmark, ChevronDown, User } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Moon, Sun, Menu, ShoppingBag, Search, Heart, House, LayoutGrid, User, Tags, Shapes, ChevronDown, Languages } from 'lucide-react';
+import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import StoreSidebarMenu from '../../StoreSidebarMenu';
 import StoreSearchModal from '../../StoreSearchModal';
@@ -21,7 +21,8 @@ interface Category {
   nameKm?: string;
 }
 
-export default function StoreTopNavSkincareClean({ categories, storeName, storeLogo, primaryColor, slug, locale }: {
+export default function StoreTopNavSkincareClean({ storeId, categories, storeName, storeLogo, primaryColor, slug, locale }: {
+  storeId: string;
   categories: Category[];
   storeName: string;
   storeLogo?: string;
@@ -42,8 +43,6 @@ export default function StoreTopNavSkincareClean({ categories, storeName, storeL
   const items = useCartStore(state => state.items);
   const totalItems = items.reduce((acc, item) => acc + item.quantity, 0);
   const setDrawerOpen = useCartStore(state => state.setDrawerOpen);
-  const favorites = useFavoritesStore(state => state.favorites);
-  const totalFavorites = favorites.length;
 
   useEffect(() => {
     setMounted(true);
@@ -67,10 +66,6 @@ export default function StoreTopNavSkincareClean({ categories, storeName, storeL
   const homeHref = appendParams(basePath);
   const profileHref = appendParams(`${basePath}/profile`);
   const favoritesHref = appendParams(`${basePath}/favorites`);
-  // isHome: either the root, /km, or the store path
-  const isCategoryPage = pathname?.includes('/category/');
-  const isHome = (pathname === `/${locale}` || pathname === '/' || pathname === `/${locale}/` || pathname === basePath || pathname === `${basePath}/`) && !isCategoryPage;
-
   // Language toggle — swap locale prefix
   const langHref = (() => {
     let base = '';
@@ -87,236 +82,72 @@ export default function StoreTopNavSkincareClean({ categories, storeName, storeL
     return appendParams(base);
   })();
 
-  const getNavTheme = (theme: string, loc: string) => {
-    switch (theme) {
-      case 'neo-brutalism':
-        return {
-          base: `text-sm font-black ${loc === 'km' ? 'tracking-normal' : 'uppercase tracking-tight'} transition-all`,
-          active: 'text-black dark:text-white border-b-[3px] border-black dark:border-white pb-0.5',
-          inactive: 'text-gray-400 hover:text-black dark:hover:text-white'
-        };
 
-      case 'skincare-clean':
-        return {
-          base: `text-[13px] font-medium ${loc === 'km' ? 'tracking-normal' : 'uppercase tracking-widest'} transition-all`,
-          active: 'text-[#222] dark:text-[#FFF] border-b border-[#222] dark:border-[#FFF] pb-1',
-          inactive: 'text-[#999] hover:text-[#222] dark:hover:text-[#FFF]'
-        };
-      case 'default':
-        return {
-          base: `text-sm font-bold ${loc === 'km' ? 'tracking-normal' : ''} transition-colors`,
-          active: 'text-gray-900 dark:text-white',
-          inactive: 'text-gray-500 hover:text-gray-900 dark:hover:text-white'
-        };
-      case 'skincare-clean':
-        return {
-          base: `text-xs font-medium uppercase tracking-widest transition-colors`,
-          active: 'text-[#333] dark:text-[#E5E5E5]',
-          inactive: 'text-[#888] hover:text-[#333] dark:hover:text-[#E5E5E5]'
-        };
-      case 'fashion-editorial':
-      default:
-        return {
-          base: `text-xs font-bold ${loc === 'km' ? 'tracking-normal' : 'uppercase tracking-widest'} transition-colors`,
-          active: 'text-black dark:text-white font-extrabold',
-          inactive: 'text-gray-500 hover:text-black dark:hover:text-white'
-        };
-    }
-  };
+  const km = locale === 'km';
 
-  const navTheme = getNavTheme(themeStyle, locale);
-
-  let headerClass = "sticky top-0 z-50 ";
-  {
-    headerClass += "bg-[#FAF9F6] dark:bg-[#0C0C0C] border-b border-[#E5E5E5] dark:border-[#222]";
-  }
-
-  return (
-    <>
-    <header className={headerClass}>
-
-      {/* Top bar */}
-      <div className="h-14 md:h-16 flex items-center px-4 md:px-8">
-
-        {/* MOBILE Left: logo + store name */}
-        <Link href={homeHref} className="flex-1 flex justify-start items-center gap-2.5 md:hidden overflow-hidden py-1">
-          {logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={getOptimizedImageUrl(logoUrl, 150)} alt="" className="h-7 sm:h-8 w-auto object-contain shrink-0" />
-          ) : null}
-          <span className="text-base font-extrabold uppercase tracking-wider text-black dark:text-white truncate">
-            {storeName}
-          </span>
+  const [discounts, setDiscounts] = useState(0);
+  const [open, setOpen] = useState('');
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+    fetch(api + '/api/products/store/' + encodeURIComponent(storeId) + '?limit=1&summary=1&discounted=1', {signal: controller.signal})
+      .then(r => r.ok ? r.json() : null)
+      .then(data => setDiscounts(data?.products?.[0]?.discountPercentage > 0 ? data.total : 0))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [storeId]);
+  useEffect(() => {
+    const outside = (e: PointerEvent) => {
+      if (!bar.current?.contains(e.target as Node)) setOpen('');
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, []);
+  const dropdown = (id: string, label: string, icon: React.ReactNode, content: React.ReactNode) => (
+    <div className="relative" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(''); }}>
+      <button aria-label={label} aria-expanded={open === id} onClick={() => setOpen(open === id ? '' : id)}>
+        {icon}{id !== 'language' && <>{label}<ChevronDown className="!size-3" /></>}
+      </button>
+      {open === id && <div className="skin-menu" onClick={() => setOpen('')}>{content}</div>}
+    </div>
+  );
+  const categoriesLabel = km ? 'ប្រភេទ' : 'Categories';
+  return (<>
+    <header ref={bar} onKeyDown={e => { if (e.key === 'Escape') setOpen(''); }}
+      className="skin-nav sticky top-0 z-50 flex items-center justify-between gap-2 h-16 md:h-20"
+      style={{ borderBottomColor: primaryColor }}>
+      <div className="flex items-center gap-1">
+        <button aria-label="Menu" className="lg:!hidden" onClick={() => setIsSidebarOpen(true)}><Menu /></button>
+        <Link href={homeHref} aria-label={storeName} className="skin-logo">
+          {logoUrl ? <img src={getOptimizedImageUrl(logoUrl, 150)} alt={storeName} className="size-full object-contain" /> : storeName.slice(0, 2)}
         </Link>
-
-        {/* MOBILE Right: search + cart + hamburger */}
-        <div className="flex md:hidden shrink-0 items-center justify-end gap-1.5">
-          <button 
-            onClick={() => setIsSearchOpen(true)} 
-            className="p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity"
-            title="Search"
-          >
-            <Search size={19} strokeWidth={1.5} />
-          </button>
-
-          <button 
-            onClick={() => setDrawerOpen(true)} 
-            className="relative p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity"
-            title="Cart"
-          >
-            <ShoppingBag size={19} strokeWidth={1.5} />
-            {mounted && totalItems > 0 && (
-              <span 
-                className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 text-[8px] font-bold text-white bg-black dark:bg-white dark:text-black rounded-none flex items-center justify-center leading-none"
-              >
-                {totalItems > 99 ? '99+' : totalItems}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setIsSidebarOpen(true)}
-            className="p-2 -mr-1 text-gray-800 dark:text-white hover:opacity-60 transition-opacity active:scale-95"
-            aria-label="Open Menu"
-          >
-            <Menu size={21} strokeWidth={1.5} />
-          </button>
-        </div>
-
-        {/* DESKTOP Left: logo */}
-        <Link href={homeHref} className="hidden md:flex items-center gap-2.5 shrink-0 mr-8">
-          {logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={getOptimizedImageUrl(logoUrl, 150)} alt="" className="h-7 sm:h-8 w-auto object-contain shrink-0" />
-          ) : null}
-          <span className="text-lg font-extrabold uppercase tracking-wider text-black dark:text-white whitespace-nowrap">
-            {storeName}
-          </span>
-        </Link>
-
-        {/* DESKTOP Center: main nav */}
-        <nav className="hidden md:flex items-center gap-8 flex-1 justify-center">
-          <Link
-            href={homeHref}
-            className={`${navTheme.base} ${isHome ? navTheme.active : navTheme.inactive}`}
-          >
-            {locale === 'km' ? 'ទំព័រដើម' : 'Home'}
-          </Link>
-          <Link
-            href={appendParams(`${basePath}/products`)}
-            className={`${navTheme.base} ${
-              pathname?.endsWith('/products') || pathname?.endsWith('/products/') || pathname?.includes('/product/') 
-                ? navTheme.active 
-                : navTheme.inactive
-            }`}
-          >
-            {locale === 'km' ? 'ផលិតផល' : 'Collection'}
-          </Link>
-          <Link
-            href={appendParams(`${basePath}/promotions`)}
-            className={`${navTheme.base} ${
-              pathname?.endsWith('/promotions') || pathname?.endsWith('/promotions/')
-                ? navTheme.active
-                : navTheme.inactive
-            }`}
-          >
-            {locale === 'km' ? 'ប្រូម៉ូសិន' : 'Offers'}
-          </Link>
-
-          {/* Categories Dropdown */}
-          <div className="relative group">
-            <Link
-              href={appendParams(`${basePath}/categories`)}
-              className={`flex items-center gap-1 py-2 ${navTheme.base} ${
-                pathname?.endsWith('/categories') || pathname?.endsWith('/categories/') || pathname?.includes('/category/')
-                  ? navTheme.active
-                  : navTheme.inactive
-              }`}
-            >
-              <span>{locale === 'km' ? 'ប្រភេទ' : 'Categories'}</span>
-              <ChevronDown size={13} className="group-hover:rotate-180 transition-transform duration-200" />
-            </Link>
-
-            {/* Dropdown Menu */}
-            {categories.length > 0 && (
-              <div className="absolute top-full left-1/2 -translate-x-1/2 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] rounded-none shadow-2xl py-2 min-w-[220px] flex flex-col">
-                  {categories.map((cat: any) => {
-                    const isCatActive = pathname?.includes(`/category/${cat.slug}`);
-                    return (
-                      <Link
-                        key={cat._id}
-                        href={appendParams(`${basePath}/category/${cat.slug}`)}
-                        className={`px-4 py-2 text-xs font-medium transition-colors ${
-                          isCatActive 
-                            ? 'bg-stone-100 dark:bg-white/[0.06] text-black dark:text-white font-bold' 
-                            : 'text-gray-600 dark:text-gray-300 hover:bg-stone-50 dark:hover:bg-white/[0.04] hover:text-black dark:hover:text-white'
-                        }`}
-                      >
-                        {locale === 'km' && cat.nameKm ? cat.nameKm : cat.name}
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-        </nav>
-
-        {/* DESKTOP Right: search + favorites + cart + account + theme + language */}
-        <div className="hidden md:flex items-center gap-1.5 ml-4 shrink-0">
-          <button onClick={() => setIsSearchOpen(true)} className="p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity" title="Search">
-            <Search size={18} strokeWidth={1.5} />
-          </button>
-
-          <Link href={favoritesHref} className="relative p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity" title="Saved Items">
-            <Bookmark size={18} strokeWidth={1.5} />
-            {mounted && totalFavorites > 0 && (
-              <span className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 text-[8px] font-bold text-white bg-black dark:bg-white dark:text-black rounded-none flex items-center justify-center leading-none">
-                {totalFavorites > 99 ? '99+' : totalFavorites}
-              </span>
-            )}
-          </Link>
-
-          <button onClick={() => setDrawerOpen(true)} className="relative p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity" title="Shopping Bag">
-            <ShoppingBag size={18} strokeWidth={1.5} />
-            {mounted && totalItems > 0 && (
-              <span 
-                className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 text-[8px] font-bold text-white bg-black dark:bg-white dark:text-black rounded-none flex items-center justify-center leading-none shadow-xs"
-              >
-                {totalItems > 99 ? '99+' : totalItems}
-              </span>
-            )}
-          </button>
-
-          <Link href={profileHref} className="relative p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity" title="Account">
-            <User size={18} strokeWidth={1.5} />
-          </Link>
-
-          <div className="flex items-center gap-2 pl-3 ml-1 border-l border-gray-200 dark:border-white/10">
-            {mounted && (
-              <button
-                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                className="p-1.5 text-gray-800 dark:text-white hover:opacity-60 transition-opacity"
-                title="Theme Toggle"
-              >
-                {theme === 'dark' ? <Sun size={17} strokeWidth={1.5} /> : <Moon size={17} strokeWidth={1.5} />}
-              </button>
-            )}
-            <a href={langHref} onClick={(event) => navigateStoreLocale(event, locale)} className="hover:opacity-60 transition-opacity p-1" title="Language Toggle">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={locale === 'en' ? 'https://flagcdn.com/w40/kh.png' : 'https://flagcdn.com/w40/us.png'}
-                alt={locale}
-                className="w-5 h-auto rounded-none shadow-2xs"
-              />
-            </a>
-          </div>
-        </div>
-
+      </div>
+      <nav className="hidden lg:flex items-center gap-4 xl:gap-6 text-sm font-medium">
+        <Link href={homeHref}><House />{km ? 'ទំព័រដើម' : 'Home'}</Link>
+        <Link href={appendParams(basePath + '/products')}><LayoutGrid />{km ? 'ផលិតផល' : 'Products'}</Link>
+        <Link href={appendParams(basePath + '/promotions')}><Tags />{km ? 'បញ្ចុះតម្លៃ' : 'Discounts'}{discounts > 0 && <small>{discounts}</small>}</Link>
+        {dropdown('categories', categoriesLabel, <Shapes />, <>
+          <Link href={appendParams(basePath + '/categories')}>{km ? 'ប្រភេទទាំងអស់' : 'All categories'}</Link>
+          {categories.map(cat => <Link key={cat._id} href={appendParams(basePath + '/category/' + cat.slug)}>{km && cat.nameKm || cat.name}</Link>)}
+        </>)}
+        {dropdown('more', km ? 'ផ្សេងៗ' : 'More', null, <>
+          <Link href={appendParams(basePath + '/products?sort=newest')}>{km ? 'មកដល់ថ្មី' : 'New arrivals'}</Link>
+          <Link href={appendParams(basePath + '/products?sort=best-seller')}>{km ? 'លក់ដាច់' : 'Best sellers'}</Link>
+          <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{mounted && theme === 'dark' ? <Sun /> : <Moon />}{km ? 'ប្តូរពន្លឺ' : 'Toggle theme'}</button>
+        </>)}
+      </nav>
+      <div className="skin-tools flex items-center">
+        <button aria-label="Search" onClick={() => setIsSearchOpen(true)}><Search /></button>
+        {dropdown('language', 'Language', <Languages />, <>
+          <span aria-current="true">{km ? 'ខ្មែរ' : 'English'}</span>
+          <a href={langHref} onClick={event => navigateStoreLocale(event, locale)}>{km ? 'English' : 'ខ្មែរ'}</a>
+        </>)}
+        <Link href={favoritesHref} aria-label="Wishlist"><Heart /></Link>
+        <button className="relative" onClick={() => setDrawerOpen(true)} aria-label="Cart"><ShoppingBag />{mounted && totalItems > 0 && <small>{totalItems}</small>}</button>
+        <Link href={profileHref} aria-label="Profile"><User /></Link>
       </div>
     </header>
-
     {/* Sidebar */}
     <StoreSidebarMenu
       isOpen={isSidebarOpen}

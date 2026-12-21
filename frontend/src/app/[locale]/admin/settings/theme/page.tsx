@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
-import { Check, Save, Lock, Shirt, Smartphone } from 'lucide-react';
+import { Check, Save, Lock, Shirt, Droplets, Smartphone } from 'lucide-react';
 import Link from 'next/link';
 import { useBaseDomain, storeUrl as buildStoreUrl } from '@/lib/hooks/useBaseDomain';
 import { useTranslations, useLocale } from 'next-intl';
@@ -45,7 +45,7 @@ export default function ThemeCustomizer() {
           setStoreId(myStore._id);
           setStoreSlug(myStore.slug);
           const savedTheme = myStore.branding?.themeStyle;
-          setThemeStyle(savedTheme === 'soft-rounded' ? 'soft-rounded' : 'fashion-editorial');
+          setThemeStyle(savedTheme === 'soft-rounded' || savedTheme === 'skincare-clean' ? savedTheme : 'fashion-editorial');
           setPrimaryColor(myStore.branding?.primaryColor || '#111111');
         }
       } catch (err) {
@@ -135,6 +135,14 @@ export default function ThemeCustomizer() {
       tag: isKm ? 'ទំនើប & រហ័សលើទូរស័ព្ទ' : 'Mobile-First Minimal',
       icon: <Smartphone size={18} className="text-emerald-600 dark:text-emerald-400" />,
       badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+    },
+    {
+      id: 'skincare-clean',
+      name: isKm ? 'ស្ទីលទី ៣ • ថែរក្សាស្បែក' : 'Style 3 • Skincare',
+      desc: isKm ? 'បដាធំ ផលិតផលបញ្ចុះតម្លៃ លក់ដាច់ និងមកដល់ថ្មី ជាមួយប្រភេទតាមបញ្ហាស្បែក។' : 'Wide banners, discounts, best sellers, new arrivals and shopping by skin concern.',
+      tag: isKm ? 'សម្រស់' : 'Beauty & skincare',
+      icon: <Droplets size={18} className="text-current" />,
+      badgeColor: 'bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-200'
     }
   ];
 

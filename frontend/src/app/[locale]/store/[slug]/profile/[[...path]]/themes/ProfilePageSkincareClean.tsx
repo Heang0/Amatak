@@ -1,6 +1,6 @@
 'use client';
 
-import { isStorePath, storePath } from '@/lib/storePath';
+import { storePath } from '@/lib/storePath';
 import { useState, useEffect } from 'react';
 import { getProfileTabClass, getProfileTabsContainerClass } from '@/lib/profileThemeStyles';
 import { createPortal } from 'react-dom';
@@ -10,11 +10,11 @@ import StoreCustomerAuth from '@/components/store/StoreCustomerAuth';
 import StoreEditProfileModal from '@/components/store/StoreEditProfileModal';
 import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
 import Link from 'next/link';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { LogOut, Package, Clock, CheckCircle2, Truck, XCircle, Camera, Edit2, Hash, Link2, Activity, CreditCard, Tag, Percent, MapPin, Calendar, FileText, RefreshCcw, X, Plus, Star, Bookmark } from 'lucide-react';
 import Select from 'react-select';
 import ProductCard from '@/components/store/ProductCard';
-
+import { appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
 
 const getThemeClasses = (themeStyle: string, primaryColor: string) => {
   switch (themeStyle) {
@@ -41,12 +41,12 @@ const getThemeClasses = (themeStyle: string, primaryColor: string) => {
         container: 'max-w-5xl',
         header: 'py-8 border-b border-[#E5E5E5] dark:border-[#222] mb-8 text-center',
         title: 'text-2xl sm:text-3xl font-light uppercase tracking-widest text-[#222] dark:text-[#FFF]',
-        card: 'bg-white dark:bg-[#111] border border-[#E5E5E5] dark:border-[#222] p-8 md:p-10',
+        card: 'bg-white dark:bg-[#111] border border-[#E5E5E5] dark:border-[#222] p-6 md:p-8 rounded-2xl',
         input: 'w-full px-0 py-3 bg-transparent border-b border-[#CCC] dark:border-[#444] focus:border-[#000] dark:focus:border-[#FFF] focus:outline-none text-[#222] dark:text-[#FFF] placeholder-[#999]',
         label: 'block text-xs font-medium uppercase tracking-widest text-[#888] mb-1',
-        buttonPrimary: 'w-full py-4 px-4 font-medium uppercase tracking-widest transition-opacity mt-6 text-white dark:text-black bg-black dark:bg-white hover:opacity-80',
-        buttonSecondary: 'inline-block font-medium px-6 py-3 text-xs uppercase tracking-widest transition-all border border-[#CCC] dark:border-[#444] text-[#333] dark:text-[#DDD] hover:bg-[#F9F9F9] dark:hover:bg-[#222]',
-        buttonDanger: 'inline-block font-medium px-6 py-3 text-xs uppercase tracking-widest transition-all text-[#D00] border border-[#D00] hover:bg-[#FFF0F0] dark:hover:bg-[#311]',
+        buttonPrimary: 'w-full py-3.5 px-4 font-medium uppercase tracking-widest transition-opacity mt-6 rounded-xl',
+        buttonSecondary: 'inline-block font-medium px-5 py-2.5 text-xs uppercase tracking-widest transition-all border border-[#CCC] dark:border-[#444] rounded-lg text-[#333] dark:text-[#DDD] hover:bg-[#F9F9F9] dark:hover:bg-[#222]',
+        buttonDanger: 'inline-block font-medium px-5 py-2.5 text-xs uppercase tracking-widest transition-all text-[#D00] border border-[#D00] rounded-lg hover:bg-[#FFF0F0] dark:hover:bg-[#311]',
         tableHeader: 'border-b border-[#E5E5E5] dark:border-[#222]',
         tableCell: 'px-4 py-5 text-sm font-light border-b border-[#F0F0F0] dark:border-[#1A1A1A]',
         navTab: 'flex items-center gap-3 w-full p-4 text-[#555] dark:text-[#AAA] font-medium tracking-widest uppercase hover:text-[#000] dark:hover:text-[#FFF] hover:bg-[#F2F0EB] dark:hover:bg-[#1A1A1A] rounded-xl mb-2',
@@ -92,11 +92,10 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
   const setCustomerInfo = useCustomerAuthStore((state) => state.setCustomerInfo);
   const logout = useCustomerAuthStore((state) => state.logout);
   const router = useRouter();
-  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const addItem = useCartStore((state) => state.addItem);
 
-  const isPathRouting = isStorePath(pathname, params.slug);
-  const basePath = isPathRouting ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`;
+  const basePath = `/${params.locale}${storePath(params.slug)}`;
 
   const handleReorder = (order: any) => {
     order.items.forEach((item: any) => {
@@ -210,7 +209,7 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
 
   const handleLogout = () => {
     logout();
-    window.location.href = `/${params.locale}`;
+    window.location.assign(appendThemeParams(basePath, searchParams));
   };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -396,10 +395,10 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
   }
 
 
-  const avatarClass = `w-20 h-20 bg-stone-100 dark:bg-stone-900 rounded-none flex items-center justify-center text-2xl font-bold text-gray-900 dark:text-white shrink-0 overflow-hidden ${t.card.includes('border-[4px]') ? 'border-[4px] border-black dark:border-white' : 'border border-gray-200 dark:border-white/[0.08]'} relative group cursor-pointer`;
+  const avatarClass = `w-20 h-20 bg-stone-100 dark:bg-stone-900 rounded-2xl flex items-center justify-center text-2xl font-bold text-gray-900 dark:text-white shrink-0 overflow-hidden ${t.card.includes('border-[4px]') ? 'border-[4px] border-black dark:border-white' : 'border border-gray-200 dark:border-white/[0.08]'} relative group cursor-pointer`;
 
   return (
-    <div className={`w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-32 ${t.bg}`}>
+    <div className={`skin-profile-page w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-32 ${themeStyle === 'skincare-clean' ? 'bg-[var(--paper,#FAF9F6)]' : t.bg}`}>
       {/* Profile Header */}
       <div className={`flex flex-col md:flex-row md:items-center md:justify-between gap-6 ${t.header}`}>
         <div className="flex items-center gap-5">
@@ -421,7 +420,7 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
             </div>
 
             {/* Persistent Camera Badge */}
-            <div className="absolute bottom-0 right-0 w-6 h-6 rounded-none flex items-center justify-center bg-white dark:bg-black shadow-xs border border-gray-200 dark:border-white/20 z-20 transition-transform group-hover:scale-110">
+            <div className="absolute bottom-0 right-0 w-7 h-7 rounded-lg flex items-center justify-center bg-white dark:bg-black shadow-xs border border-gray-200 dark:border-white/20 z-20 transition-transform group-hover:scale-110">
               <Camera className="w-3.5 h-3.5 text-gray-700 dark:text-gray-300" />
             </div>
 

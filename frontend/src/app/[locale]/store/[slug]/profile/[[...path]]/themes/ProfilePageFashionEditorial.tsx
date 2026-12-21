@@ -1,6 +1,6 @@
 'use client';
 
-import { isStorePath, storePath } from '@/lib/storePath';
+import { storePath } from '@/lib/storePath';
 import { useState, useEffect } from 'react';
 import { getProfileTabClass, getProfileTabsContainerClass } from '@/lib/profileThemeStyles';
 import { createPortal } from 'react-dom';
@@ -93,11 +93,9 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
   const setCustomerInfo = useCustomerAuthStore((state) => state.setCustomerInfo);
   const logout = useCustomerAuthStore((state) => state.logout);
   const router = useRouter();
-  const pathname = usePathname();
   const addItem = useCartStore((state) => state.addItem);
 
-  const isPathRouting = isStorePath(pathname, params.slug);
-  const basePath = isPathRouting ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`;
+  const basePath = `/${params.locale}${storePath(params.slug)}`;
 
   const handleReorder = (order: any) => {
     order.items.forEach((item: any) => {
@@ -211,7 +209,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
 
   const handleLogout = () => {
     logout();
-    window.location.href = `/${params.locale}`;
+    window.location.assign(appendThemeParams(basePath, searchParams));
   };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

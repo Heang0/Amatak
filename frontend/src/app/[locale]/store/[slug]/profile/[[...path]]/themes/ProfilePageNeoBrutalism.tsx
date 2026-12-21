@@ -1,6 +1,6 @@
 'use client';
 
-import { isStorePath, storePath } from '@/lib/storePath';
+import { storePath } from '@/lib/storePath';
 import { useState, useEffect } from 'react';
 import { getProfileTabClass, getProfileTabsContainerClass } from '@/lib/profileThemeStyles';
 import { createPortal } from 'react-dom';
@@ -10,11 +10,11 @@ import StoreCustomerAuth from '@/components/store/StoreCustomerAuth';
 import StoreEditProfileModal from '@/components/store/StoreEditProfileModal';
 import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
 import Link from 'next/link';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { LogOut, Package, Clock, CheckCircle2, Truck, XCircle, Camera, Edit2, Hash, Link2, Activity, CreditCard, Tag, Percent, MapPin, Calendar, FileText, RefreshCcw, X, Plus, Star, Bookmark } from 'lucide-react';
 import Select from 'react-select';
 import ProductCard from '@/components/store/ProductCard';
-
+import { appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
 
 const getThemeClasses = (themeStyle: string, primaryColor: string) => {
   switch (themeStyle) {
@@ -92,11 +92,10 @@ export default function ProfilePageNeoBrutalism({ params }: { params: { slug: st
   const setCustomerInfo = useCustomerAuthStore((state) => state.setCustomerInfo);
   const logout = useCustomerAuthStore((state) => state.logout);
   const router = useRouter();
-  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const addItem = useCartStore((state) => state.addItem);
 
-  const isPathRouting = isStorePath(pathname, params.slug);
-  const basePath = isPathRouting ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`;
+  const basePath = `/${params.locale}${storePath(params.slug)}`;
 
   const handleReorder = (order: any) => {
     order.items.forEach((item: any) => {
@@ -210,7 +209,7 @@ export default function ProfilePageNeoBrutalism({ params }: { params: { slug: st
 
   const handleLogout = () => {
     logout();
-    window.location.href = `/${params.locale}`;
+    window.location.assign(appendThemeParams(basePath, searchParams));
   };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

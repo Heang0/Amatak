@@ -8,6 +8,7 @@ import { useTranslationPair } from '@/lib/hooks/useTranslationPair';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect, useRef } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
+import { useRouter } from '@/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Plus, X } from 'lucide-react';
 import { getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
@@ -29,6 +30,7 @@ interface Product {
 
 export default function ManageProducts() {
  const user = useAuthStore((state) => state.user);
+ const router = useRouter();
  const t = useTranslations('AdminProducts');
  const locale = useLocale();
  const initialProductsCache = user?._id ? getCachedAdminData<any>(`products:${user._id}:1`) : null;
@@ -202,7 +204,10 @@ export default function ManageProducts() {
  const handleCreateOrUpdateProduct = async (e: React.FormEvent) => {
  e.preventDefault();
  if (pending) return;
- if (!storeId) return alert(t('setup_store_first'));
+ if (!storeId) {
+   router.push('/admin/setup');
+   return;
+ }
 
  try {
   const parsedVariants = variants
@@ -374,32 +379,12 @@ export default function ManageProducts() {
    <div>
     <div className="flex justify-between items-center mb-1">
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('product_title')} (EN)</label>
-    {titleKm && (
-     <button
-     type="button"
-     onClick={titles.km.translate}
-     className="text-xs text-[#E84C3D] hover:underline font-semibold"
-     disabled={!!titles.busy}
-     >
-     {titles.busy === 'en' ? '...' : '✨ Translate from KM'}
-     </button>
-    )}
     </div>
     <input type="text" required {...titles.en.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
    </div>
    <div>
     <div className="flex justify-between items-center mb-1">
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('product_title')} (KM)</label>
-    {title && (
-     <button
-     type="button"
-     onClick={titles.en.translate}
-     className="text-xs text-[#E84C3D] hover:underline font-semibold"
-     disabled={!!titles.busy}
-     >
-     {titles.busy === 'km' ? '...' : '✨ បកប្រែពី EN'}
-     </button>
-    )}
     </div>
     <input type="text" {...titles.km.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
    </div>
@@ -467,32 +452,12 @@ export default function ManageProducts() {
    <div className="col-span-1 md:col-span-2">
     <div className="flex justify-between items-center mb-1">
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('description')} (EN)</label>
-    {descriptionKm && (
-     <button
-     type="button"
-     onClick={descriptions.km.translate}
-     className="text-xs text-[#E84C3D] hover:underline font-semibold"
-     disabled={!!descriptions.busy}
-     >
-     {descriptions.busy === 'en' ? '...' : '✨ Translate from KM'}
-     </button>
-    )}
     </div>
     <textarea rows={3} {...descriptions.en.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors"></textarea>
    </div>
    <div className="col-span-1 md:col-span-2">
     <div className="flex justify-between items-center mb-1">
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('description')} (KM)</label>
-    {description && (
-     <button
-     type="button"
-     onClick={descriptions.en.translate}
-     className="text-xs text-[#E84C3D] hover:underline font-semibold"
-     disabled={!!descriptions.busy}
-     >
-     {descriptions.busy === 'km' ? '...' : '✨ បកប្រែពី EN'}
-     </button>
-    )}
     </div>
     <textarea rows={3} {...descriptions.km.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors"></textarea>
    </div>
@@ -615,7 +580,7 @@ export default function ManageProducts() {
     setSearchQuery(e.target.value);
     setCurrentPage(1); // reset page on search
    }}
-   className="w-full pl-10 pr-10 py-2.5 bg-[#F4F7FE] dark:bg-gray-900 border border-none border-none rounded-none text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] outline-none transition-colors"
+   className="w-full pl-10 pr-10 py-2.5 bg-[#F4F7FE] dark:bg-gray-900 border border-gray-300 dark:border-white/15 rounded-none text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] outline-none transition-colors"
    />
    {searchQuery && (
    <button
@@ -642,7 +607,7 @@ export default function ManageProducts() {
     setFilterCategoryId(e.target.value);
     setCurrentPage(1); // reset page on filter
    }}
-   className="w-full md:w-48 px-3 py-2.5 bg-[#F4F7FE] dark:bg-gray-900 border border-none border-none rounded-none text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] outline-none transition-colors"
+   className="w-full md:w-48 px-3 py-2.5 bg-[#F4F7FE] dark:bg-gray-900 border border-gray-300 dark:border-white/15 rounded-none text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] outline-none transition-colors"
    >
    <option value="">{locale === 'km' ? 'ទាំងអស់' : 'All Categories'}</option>
    {categories.map((cat) => (

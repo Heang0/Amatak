@@ -15,7 +15,11 @@ type Entry = {
   status: string; billing_cycle: string; at: string;
 };
 
-export function MerchantPanel({kind, version=0}: {kind:'stock'|'dashboard'|'payments'|'sessions'; version?:number}) {
+export function MerchantPanel({kind, version=0, dayFilter='all'}: {
+  kind:'stock'|'dashboard'|'payments'|'sessions';
+  version?:number;
+  dayFilter?:'all'|'today'|'7'|'30';
+}) {
   const token = useAuthStore(s=>s.user?.token);
   const km = useLocale() === 'km';
   const t = (en:string,kh:string)=>km?kh:en;
@@ -55,6 +59,17 @@ export function MerchantPanel({kind, version=0}: {kind:'stock'|'dashboard'|'paym
     : failure === 403 ? t('This account cannot access this section.','គណនីនេះមិនមានសិទ្ធិចូលមើលផ្នែកនេះទេ។')
     : failure === 0 ? t('Cannot reach the server. Check your connection.','មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ។ សូមពិនិត្យការតភ្ជាប់។')
     : t('Unable to load. Please refresh.','មិនអាចផ្ទុកបាន។ សូមផ្ទុកឡើងវិញ។');
+  const filteredEntries = entries?.filter(entry => {
+    if (dayFilter === 'all') return true;
+    const rawDate = kind === 'stock' ? entry.changed_at : kind === 'sessions' ? entry.created : '';
+    if (!rawDate) return true;
+    const timestamp = new Date(rawDate).getTime();
+    if (!Number.isFinite(timestamp)) return true;
+    const start = new Date();
+    if (dayFilter === 'today') start.setHours(0, 0, 0, 0);
+    else start.setDate(start.getDate() - (dayFilter === '7' ? 7 : 30));
+    return timestamp >= start.getTime();
+  });
   return <div className={kind==='dashboard'?'grid gap-4 lg:grid-cols-2':''}>
     {kind==='dashboard' && entries && <section className={panel}>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -72,8 +87,8 @@ export function MerchantPanel({kind, version=0}: {kind:'stock'|'dashboard'|'paym
       </div>
       <div className="max-h-96 overflow-y-auto">
         {failure !== null ? <p role="alert">{problem}{failure ? ' ('+failure+')' : ''}</p> :
-          !entries ? <p aria-busy="true">…</p> : !entries.length ? <p className="mt-3">{empty}</p> :
-          entries.slice(0,kind==='stock'?20:entries.length).map((e,i)=>
+          !entries ? <p aria-busy="true">…</p> : !filteredEntries?.length ? <p className="mt-3">{empty}</p> :
+          filteredEntries.slice(0,kind==='stock'?20:filteredEntries.length).map((e,i)=>
             <div key={e.id || i} className={row}>
               {kind==='dashboard' && <><span>{e.amount==null?t('Product added','ទំនិញបានបន្ថែម')+' · '+e.status:
                 '#'+e.id.slice(-6)+' · '+e.status+' · '+e.amount+' '+e.currency}</span><small>{date(e.at)}</small></>}

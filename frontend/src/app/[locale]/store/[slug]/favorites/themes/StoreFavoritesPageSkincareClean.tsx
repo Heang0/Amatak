@@ -49,7 +49,7 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
   const { favorites } = useFavoritesStore();
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<any[]>([]);
-  const [primaryColor, setPrimaryColor] = useState('#000000');
+  const [primaryColor, setPrimaryColor] = useState('#111111');
   const [themeStyle, setThemeStyle] = useState('skincare-clean');
   const [toast, setToast] = useState<{ message: string; visible: boolean }>({ message: '', visible: false });
   const isKm = params.locale === 'km';
@@ -64,8 +64,8 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
         if (!storeRes.ok) throw new Error('Store not found');
         const store = await storeRes.json();
         
-        setPrimaryColor(store.branding?.primaryColor || '#000000');
-        setThemeStyle(store.branding?.themeStyle || 'fashion-editorial');
+        setPrimaryColor(store.branding?.primaryColor || '#111111');
+        setThemeStyle('skincare-clean');
 
         const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000&summary=1`);
         const prods = await prodRes.json();
@@ -214,13 +214,13 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
   // -------------------------------------------------------------
   if (themeStyle === 'skincare-clean') {
     return (
-      <div className="w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-[#FAF9F6] dark:bg-[#0C0C0C] font-sans">
+      <div className="w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-[#FAF9F6] dark:bg-[#0C0C0C] font-sans skin-favorites-page">
         <AddToCartToast message={toast.message} visible={toast.visible} themeStyle={themeStyle} primaryColor={primaryColor} />
         
         <div className="flex items-center justify-between py-4 border-b border-[#E5E5E5] dark:border-[#222] mb-8">
           <h1 className="text-sm font-medium text-[#333] dark:text-[#E5E5E5] uppercase tracking-widest flex items-center gap-3">
             <span>{text.title}</span>
-            <span className="text-[11px] bg-[#333] text-[#FAF9F6] dark:bg-[#E5E5E5] dark:text-[#0C0C0C] px-2 py-1 rounded-sm">{displayProducts.length} ITEMS</span>
+            <span className="text-[11px] px-2 py-1 rounded-sm" style={{ backgroundColor: primaryColor, color: 'white' }}>{displayProducts.length} ITEMS</span>
           </h1>
           <Link href={storeHomeHref} className="text-[11px] font-medium text-[#888] hover:text-[#333] dark:hover:text-[#E5E5E5] uppercase tracking-widest transition-colors border-b border-transparent hover:border-[#333] dark:hover:border-[#E5E5E5]">
             {text.continue}
@@ -228,7 +228,7 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
             {[1, 2, 3, 4].map(i => (
               <div key={i} className="animate-pulse flex flex-col space-y-3">
                 <div className="aspect-square bg-white dark:bg-[#111] border border-[#E5E5E5] dark:border-[#222] w-full" />
@@ -249,7 +249,7 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
             {displayProducts.map((product) => (
               <ProductCard key={product._id} product={product} primaryColor={primaryColor} themeStyle={themeStyle} onAddToCart={showToast} />
             ))}

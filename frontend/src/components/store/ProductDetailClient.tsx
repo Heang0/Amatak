@@ -35,7 +35,7 @@ export default function ProductDetailClient(props: ProductDetailClientProps) {
       }
     : props.product;
   const detailProps = { ...props, product };
-  const withBottomBanner = ['default', 'neo-brutalism', 'skincare-clean', 'tech-minimal'].includes(themeStyle);
+  const withBottomBanner = ['default', 'neo-brutalism', 'tech-minimal'].includes(themeStyle);
 
   let detail;
   switch (themeStyle) {

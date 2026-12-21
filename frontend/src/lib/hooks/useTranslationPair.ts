@@ -59,7 +59,7 @@ export function useTranslationPair(
           return;
         }
         if (res.status === 429) {
-          setError(message('Translation limit reached. Try later or enter the translation manually.', 'ដល់កំណត់ការបកប្រែហើយ។ សូមសាកល្បងពេលក្រោយ ឬបញ្ចូលការបកប្រែដោយខ្លួនឯង។'));
+          setError(message('Translation is temporarily unavailable due to provider limits. Try again shortly or enter the translation manually.', 'សេវាបកប្រែមិនអាចប្រើបានជាបណ្តោះអាសន្ន ដោយសារកំណត់របស់អ្នកផ្តល់សេវា។ សូមសាកល្បងម្ដងទៀត ឆាប់ៗ ឬបញ្ចូលការបកប្រែដោយខ្លួនឯង។'));
           return;
         }
         if (!res.ok) throw new Error();

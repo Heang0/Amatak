@@ -1,6 +1,5 @@
 'use client';
 
-import { MerchantPanel } from '@/components/dashboard/MerchantPanels';
 import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect, useCallback, useMemo } from 'react';
@@ -52,7 +51,6 @@ export default function InventoryPage() {
     setDraftStocks(next);
   };
 
-  const [stockVersion, setStockVersion] = useState(0);
   const fetchProducts = useCallback(async () => {
     if (!user?._id || !user?.token) return;
     try {
@@ -105,7 +103,9 @@ export default function InventoryPage() {
         body: JSON.stringify({ stock: newStock })
       });
 
-      if (res.ok) setStockVersion(n=>n+1);
+      if (res.ok) {
+        window.dispatchEvent(new Event('stockAdjusted'));
+      }
       if (res.ok && cacheKey) {
         const cached = getCachedAdminData<Product[]>(cacheKey);
         if (cached) setCachedAdminData(cacheKey, cached.map(p => p._id === productId ? { ...p, stock: newStock } : p));
@@ -189,8 +189,6 @@ export default function InventoryPage() {
           </p>
         </div>
       </div>
-      <MerchantPanel kind="stock" version={stockVersion} />
-
       {errorMsg && (
         <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-400 px-4 py-3 rounded-none text-sm flex items-center justify-between">
           <span>{errorMsg}</span>
@@ -309,7 +307,7 @@ export default function InventoryPage() {
             placeholder={isKm ? 'ស្វែងរកតាមឈ្មោះ SKU ឬ Barcode...' : 'Search by name, SKU, or barcode...'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="block w-full pl-10 pr-3 py-2.5 border-none rounded-none bg-[#F4F7FE] dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#E84C3D] outline-none"
+            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-white/15 rounded-none bg-[#F4F7FE] dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#E84C3D] outline-none"
           />
         </div>
       </div>

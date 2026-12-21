@@ -1,5 +1,6 @@
 'use client';
 
+import { use } from 'react';
 import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -8,7 +9,8 @@ import { Tag, Plus, Trash2, Edit2, CheckCircle2, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 
-export default function AdminPromotionsPage({ params }: { params: { locale: string } }) {
+export default function AdminPromotionsPage({ params: route }: { params: Promise<{ locale: string }> }) {
+  const params = use(route);
  const isKm = params.locale === 'km';
  const user = useAuthStore(state => state.user);
  const initialPromoCache = user?._id ? getCachedAdminData<any[]>(`promos:${user._id}`) : null;

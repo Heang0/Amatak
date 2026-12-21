@@ -10,7 +10,7 @@ const cache = new Map();
 const ttl = 7 * 86400000;
 const digest = value => createHash('sha256').update(value).digest('hex');
 const fresh = () => randomBytes(32).toString('base64url');
-const cookie = production ? '__Host-amatak-refresh' : 'amatak-refresh';
+const baseCookie = production ? '__Host-amatak-refresh' : 'amatak-refresh';
 const options = { httpOnly:true, secure:production, sameSite:'strict', path:'/' };
 const issuer = 'amatak-api';
 const sign = (userId,sid) => jwt.sign({ userId,sid },process.env.JWT_SECRET,{
@@ -57,6 +57,7 @@ export async function issueSession(req,res,user) {
     }
     cache.set(sid,{id,hash,expires,step,created:new Date()});
   }
+  const cookie = user.role === 'customer' ? baseCookie+'-customer' : baseCookie;
   res.cookie?.(cookie,raw,{...options,maxAge:ttl});
   if (production) console.info(JSON.stringify({event:'session_created',userId:id,role:user.role}));
   return sign(id,sid);
@@ -98,6 +99,8 @@ export async function revokeAll(id, tx = sql) {
 
 export async function rotateSession(req,res) {
   if (req.get('X-Amatak-Session') !== '1') return res.sendStatus(403);
+  const customer = req.get('X-Amatak-Session-Type') === 'customer';
+  const cookie = customer ? baseCookie+'-customer' : baseCookie;
   const logout = req.path === '/logout';
   const raw = req.get('cookie')?.split(/;\s*/).find(v=>v.startsWith(cookie+'='))?.slice(cookie.length+1);
   const next = fresh();
@@ -123,6 +126,12 @@ export async function rotateSession(req,res) {
     return res.sendStatus(204);
   }
   if (!session || disabled(session.id)) return res.sendStatus(401);
+  const user = await User.findById(session.id).select('-password');
+  if (!user || (user.role === 'customer') !== customer) return res.sendStatus(401);
   res.cookie(cookie,next,{...options,expires:session.expires});
-  res.json({_id:session.id,token:sign(session.id,session.sid)});
+  res.json({
+    _id:session.id,token:sign(session.id,session.sid),role:user.role,
+    name:user.name,email:user.email,phone:user.phone,address:user.address,profilePic:user.profilePic,
+    ...(customer && {addresses:user.addresses, favorites:user.favorites}),
+  });
 }

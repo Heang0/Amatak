@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { browserSession } from './browserSession';
 
 interface CustomerAddress {
   _id: string;
@@ -28,16 +28,11 @@ interface CustomerAuthState {
   logout: () => void;
 }
 
-export const useCustomerAuthStore = create<CustomerAuthState>()(
-  persist(
-    (set) => ({
-      customerInfo: null,
-      setCustomerInfo: (info) => set({ customerInfo: info }),
-      logout: () => set({ customerInfo: null }),
-    }),
-    {
-      name: 'customer-auth-storage', // unique name for storefront customers
-      storage: createJSONStorage(() => localStorage),
-    }
-  )
-);
+export const useCustomerAuthStore = create<CustomerAuthState>()(()=>({
+  customerInfo:null,
+  setCustomerInfo:info=>session.login(info),
+  logout:()=>session.logout(),
+}));
+
+const session=browserSession<CustomerInfo>('customer',()=>useCustomerAuthStore.getState().customerInfo,
+  customerInfo=>useCustomerAuthStore.setState({customerInfo}),()=>{});

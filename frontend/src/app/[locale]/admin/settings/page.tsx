@@ -9,6 +9,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
+import { useRouter } from '@/navigation';
 import { useBaseDomain, storeUrl as buildStoreUrl } from '@/lib/hooks/useBaseDomain';
 import { getMyStore } from '@/lib/cache/adminCache';
 import { User, Store as StoreIcon, Palette, CreditCard, Copy, Check, Save, X, ScrollText } from 'lucide-react';
@@ -66,6 +67,7 @@ function AdminToast({ message, visible }: { message: string; visible: boolean })
 
 export default function AdminSettings() {
  const user = useAuthStore((state) => state.user);
+ const router = useRouter();
  const setUser = useAuthStore((state) => state.setUser);
  const baseDomain = useBaseDomain();
  const t = useTranslations('AdminSettings');
@@ -73,6 +75,8 @@ export default function AdminSettings() {
  const isKm = locale === 'km';
  
  const [activeTab, setActiveTab] = useState<'profile' | 'store' | 'theme' | 'payment' | 'telegram' | 'audit'>('profile');
+ const [auditSection, setAuditSection] = useState<'all' | 'sessions' | 'stock'>('all');
+ const [auditDays, setAuditDays] = useState<'all' | 'today' | '7' | '30'>('all');
  
  // Profile Form
  const [profileData, setProfileData] = useState({
@@ -95,6 +99,7 @@ export default function AdminSettings() {
 
  // Store Form
  const [storeData, setStoreData] = useState<Store | null>(null);
+ const [storeLoading, setStoreLoading] = useState(true);
  
  const [loading, setLoading] = useState(false);
  const [uploading, setUploading] = useState(false);
@@ -142,14 +147,23 @@ export default function AdminSettings() {
 
  useEffect(() => {
  const fetchStore = async () => {
-  if (!user?.token || !user?._id) return;
+  if (!user?.token || !user?._id) {
+   setStoreLoading(false);
+   return;
+  }
+  setStoreLoading(true);
   try {
    const myStore = await getMyStore(user.token, user._id);
    if (myStore) {
     setStoreData(myStore);
+   } else {
+    setStoreData(null);
    }
   } catch (err) {
    console.error('Error fetching store', err);
+   setStoreData(null);
+  } finally {
+   setStoreLoading(false);
   }
  };
  if (user?.token) fetchStore();
@@ -353,9 +367,34 @@ export default function AdminSettings() {
     </button>
    ))}
   </nav>
-  {activeTab === 'audit' && <MerchantPanel kind="sessions" />}
-
-  <div hidden={activeTab === 'audit'} className="min-w-0 bg-white dark:bg-[#121212] dark:border dark:border-white/10 p-4 sm:p-6 lg:p-8 shadow-sm">
+  {activeTab === 'audit' ? (
+   <div key="audit-tab" className="grid min-h-64 gap-4">
+    <div className="flex flex-col gap-3 border border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-[#121212] sm:flex-row">
+     <label className="flex flex-1 items-center gap-2 text-sm font-semibold">
+      <span className="shrink-0">{isKm ? 'ប្រភេទកំណត់ហេតុ' : 'Audit type'}</span>
+      <select value={auditSection} onChange={(e) => setAuditSection(e.target.value as 'all' | 'sessions' | 'stock')}
+       className="min-w-0 flex-1 border border-gray-300 bg-white px-3 py-2 text-sm dark:border-white/15 dark:bg-[#080808]">
+       <option value="all">{isKm ? 'ទាំងអស់' : 'All'}</option>
+       <option value="sessions">{isKm ? 'សកម្មភាពចូលគណនី' : 'Account sessions'}</option>
+       <option value="stock">{isKm ? 'ប្រវត្តិកែប្រែស្តុក' : 'Stock adjustments'}</option>
+      </select>
+     </label>
+     <label className="flex flex-1 items-center gap-2 text-sm font-semibold">
+      <span className="shrink-0">{isKm ? 'រយៈពេល' : 'Period'}</span>
+      <select value={auditDays} onChange={(e) => setAuditDays(e.target.value as 'all' | 'today' | '7' | '30')}
+       className="min-w-0 flex-1 border border-gray-300 bg-white px-3 py-2 text-sm dark:border-white/15 dark:bg-[#080808]">
+       <option value="all">{isKm ? 'ទាំងអស់' : 'All time'}</option>
+       <option value="today">{isKm ? 'ថ្ងៃនេះ' : 'Today'}</option>
+       <option value="7">{isKm ? '៧ ថ្ងៃចុងក្រោយ' : 'Last 7 days'}</option>
+       <option value="30">{isKm ? '៣០ ថ្ងៃចុងក្រោយ' : 'Last 30 days'}</option>
+      </select>
+     </label>
+    </div>
+    {(auditSection === 'all' || auditSection === 'sessions') && <MerchantPanel kind="sessions" dayFilter={auditDays} />}
+    {(auditSection === 'all' || auditSection === 'stock') && <MerchantPanel kind="stock" dayFilter={auditDays} />}
+   </div>
+  ) : (
+  <div className="min-w-0 bg-white dark:bg-[#121212] dark:border dark:border-white/10 p-4 sm:p-6 lg:p-8 shadow-sm">
   <section hidden={activeTab !== 'telegram'} className="w-full min-w-0 max-w-3xl space-y-5 [overflow-wrap:anywhere]">
     <header>
      <h3 className="text-lg font-bold">{isKm ? 'ការជូនដំណឹងតាម Telegram' : 'Telegram order alerts'}</h3>
@@ -630,7 +669,12 @@ export default function AdminSettings() {
     </div>
    </form>
    ) : (
-   <p className="text-gray-600 dark:text-gray-400 py-8 text-center">{t('setup_store_first')}</p>
+   <div className="py-8 text-center space-y-4">
+    <p className="text-gray-600 dark:text-gray-400">{t('setup_store_first')}</p>
+    <Link href="/admin/setup" className="inline-flex items-center justify-center bg-[#E84C3D] px-5 py-3 text-sm font-bold text-white hover:bg-red-600">
+     {isKm ? 'ដំឡើងហាង' : 'Set up store'}
+    </Link>
+   </div>
    )
   )}
 
@@ -741,7 +785,12 @@ export default function AdminSettings() {
     </div>
    </form>
    ) : (
-   <p className="text-gray-600 dark:text-gray-400 py-8 text-center">{t('setup_store_first')}</p>
+   <div className="py-8 text-center space-y-4">
+    <p className="text-gray-600 dark:text-gray-400">{t('setup_store_first')}</p>
+    <Link href="/admin/setup" className="inline-flex items-center justify-center bg-[#E84C3D] px-5 py-3 text-sm font-bold text-white hover:bg-red-600">
+     {isKm ? 'ដំឡើងហាង' : 'Set up store'}
+    </Link>
+   </div>
    )
   )}
 
@@ -827,10 +876,22 @@ export default function AdminSettings() {
     </div>
    </form>
    ) : (
-   <p className="text-gray-600 dark:text-gray-400">Loading payment settings...</p>
+    <div className="py-10 text-center">
+     {storeLoading ? (
+      <p className="text-gray-600 dark:text-gray-400">Loading payment settings...</p>
+     ) : (
+      <div className="space-y-4">
+       <p className="text-gray-600 dark:text-gray-400">{t('setup_store_first')}</p>
+       <Link href="/admin/setup" className="inline-flex items-center justify-center bg-[#E84C3D] px-5 py-3 text-sm font-bold text-white hover:bg-red-600">
+        {isKm ? 'ដំឡើងហាង' : 'Set up store'}
+       </Link>
+      </div>
+     )}
+    </div>
    )
   )}
   </div>
+ )}
  </div>
  </>
  );

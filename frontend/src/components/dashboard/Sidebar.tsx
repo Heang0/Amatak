@@ -63,20 +63,20 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
 
       {/* Modern Sleek Charcoal Sidebar */}
       <aside 
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-full sm:w-[280px] lg:w-[224px] h-full bg-[#111622] text-white flex flex-col justify-between shrink-0 select-none transform transition-transform duration-200 ease-out border-r border-white/[0.06] overflow-hidden ${
+        className={`fixed lg:static inset-y-0 left-0 z-50 w-[82vw] max-w-[280px] sm:w-[280px] lg:w-[224px] h-full bg-[#111622] text-white flex flex-col justify-between shrink-0 select-none transform transition-transform duration-200 ease-out border-r border-white/[0.06] overflow-hidden ${
           isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
         {/* Top: Brand Header + Primary Nav */}
         <div className="flex flex-col min-h-0 flex-1">
-          <div className="h-16 lg:h-16 flex items-center justify-between px-4 border-b border-white/[0.06] shrink-0">
+          <div className="h-14 lg:h-16 flex items-center justify-between px-3 lg:px-4 border-b border-white/[0.06] shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
               <StoreLogo src={brand?.logo} name={brand?.name} />
               <div className="min-w-0">
-                <p className="text-[20px] lg:text-[13px] font-bold text-white truncate tracking-tight leading-tight">
+                <p className="text-[17px] lg:text-[13px] font-bold text-white truncate tracking-tight leading-tight">
                   {brand?.name || title || 'Amatak'}
                 </p>
-                <p className="text-[15px] lg:text-[11px] text-gray-300 font-medium truncate leading-relaxed">
+                <p className="text-[12px] lg:text-[11px] text-gray-300 font-medium truncate leading-relaxed">
                   {user?.role === 'superadmin' ? (isKm ? 'អ្នកគ្រប់គ្រងជាន់ខ្ពស់' : 'Super Admin') : (isKm ? 'ផ្ទាំងគ្រប់គ្រងហាង' : 'Merchant Hub')}
                 </p>
               </div>
@@ -111,7 +111,7 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
                     }
                     onClose();
                   }}
-                  className={`flex min-h-14 items-center justify-between gap-2 px-3 py-3.5 rounded-none text-[20px] font-semibold transition-colors duration-100 lg:min-h-0 lg:py-2 lg:text-[15px] ${
+                  className={`flex min-h-12 items-center justify-between gap-2 px-3 py-2.5 rounded-none text-[15px] font-semibold transition-colors duration-100 lg:min-h-0 lg:py-2 ${
                     isActive
                       ? "bg-white text-gray-900 shadow-md shadow-black/10 font-bold"
                       : "text-gray-400 hover:text-white hover:bg-white/[0.06]"
@@ -156,7 +156,7 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
                       }
                       onClose();
                     }}
-                    className={`flex min-h-14 items-center justify-between gap-2 px-3 py-3.5 rounded-none text-[20px] font-semibold transition-colors duration-100 lg:min-h-0 lg:py-2 lg:text-[15px] ${
+                    className={`flex min-h-12 items-center justify-between gap-2 px-3 py-2.5 rounded-none text-[15px] font-semibold transition-colors duration-100 lg:min-h-0 lg:py-2 ${
                       isActive
                         ? "bg-white text-gray-900 shadow-md shadow-black/10 font-bold"
                         : "text-gray-400 hover:text-white hover:bg-white/[0.06]"
@@ -180,7 +180,7 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
           {/* Clean Logout Button */}
           <button
             onClick={handleLogout}
-            className="w-full flex min-h-14 items-center gap-3 px-3 py-3.5 rounded-none text-[20px] font-semibold text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors group lg:min-h-0 lg:py-2 lg:text-[15px]"
+            className="w-full flex min-h-12 items-center gap-3 px-3 py-2.5 rounded-none text-[15px] font-semibold text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors group lg:min-h-0 lg:py-2"
           >
             <LogOut size={17} className="shrink-0 transition-transform group-hover:-translate-x-0.5" />
             <span>{isKm ? 'ចាកចេញ' : 'Log out'}</span>

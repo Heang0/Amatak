@@ -13,6 +13,7 @@ import StoreSidebarMenu from '../../StoreSidebarMenu';
 import StoreSearchModal from '../../StoreSearchModal';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
+import { getContrastTextColor } from '@/lib/hooks/useResolvedThemeStyle';
 
 interface Category {
   _id: string;
@@ -118,8 +119,8 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
       default:
         return {
           base: `text-xs font-bold ${loc === 'km' ? 'tracking-normal' : 'uppercase tracking-widest'} transition-colors`,
-          active: 'text-black dark:text-white font-extrabold',
-          inactive: 'text-gray-500 hover:text-black dark:hover:text-white'
+          active: 'font-extrabold',
+          inactive: 'text-gray-500'
         };
     }
   };
@@ -133,7 +134,7 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
 
   return (
     <>
-    <header className={headerClass}>
+    <header className={headerClass} style={{ borderBottomColor: primaryColor }}>
 
       {/* Top bar */}
       <div className="h-14 md:h-16 flex items-center px-4 md:px-8">
@@ -144,7 +145,7 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
             // eslint-disable-next-line @next/next/no-img-element
             <img src={getOptimizedImageUrl(logoUrl, 150)} alt="" className="h-7 sm:h-8 w-auto object-contain shrink-0" />
           ) : null}
-          <span className="text-base font-extrabold uppercase tracking-wider text-black dark:text-white truncate">
+          <span className="text-base font-extrabold uppercase tracking-wider truncate" style={{ color: primaryColor }}>
             {storeName}
           </span>
         </Link>
@@ -167,7 +168,8 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
             <ShoppingBag size={19} strokeWidth={1.5} />
             {mounted && totalItems > 0 && (
               <span 
-                className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 text-[8px] font-bold text-white bg-black dark:bg-white dark:text-black rounded-none flex items-center justify-center leading-none"
+                className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 text-[8px] font-bold text-white rounded-none flex items-center justify-center leading-none"
+                style={{ backgroundColor: primaryColor, color: getContrastTextColor(primaryColor) }}
               >
                 {totalItems > 99 ? '99+' : totalItems}
               </span>
@@ -189,7 +191,7 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
             // eslint-disable-next-line @next/next/no-img-element
             <img src={getOptimizedImageUrl(logoUrl, 150)} alt="" className="h-7 sm:h-8 w-auto object-contain shrink-0" />
           ) : null}
-          <span className="text-lg font-extrabold uppercase tracking-wider text-black dark:text-white whitespace-nowrap">
+          <span className="text-lg font-extrabold uppercase tracking-wider whitespace-nowrap" style={{ color: primaryColor }}>
             {storeName}
           </span>
         </Link>
@@ -199,6 +201,7 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
           <Link
             href={homeHref}
             className={`${navTheme.base} ${isHome ? navTheme.active : navTheme.inactive}`}
+            style={isHome ? { color: primaryColor } : undefined}
           >
             {locale === 'km' ? 'ទំព័រដើម' : 'Home'}
           </Link>
@@ -209,6 +212,7 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
                 ? navTheme.active 
                 : navTheme.inactive
             }`}
+            style={(pathname?.endsWith('/products') || pathname?.endsWith('/products/') || pathname?.includes('/product/')) ? { color: primaryColor } : undefined}
           >
             {locale === 'km' ? 'ផលិតផល' : 'Collection'}
           </Link>
@@ -219,6 +223,7 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
                 ? navTheme.active
                 : navTheme.inactive
             }`}
+            style={(pathname?.endsWith('/promotions') || pathname?.endsWith('/promotions/')) ? { color: primaryColor } : undefined}
           >
             {locale === 'km' ? 'ប្រូម៉ូសិន' : 'Offers'}
           </Link>

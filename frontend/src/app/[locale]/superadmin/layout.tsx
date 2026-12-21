@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter, usePathname } from '@/navigation';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
@@ -13,17 +13,12 @@ export default function SuperadminLayout({
 }) {
  const router = useRouter();
  const user = useAuthStore((state) => state.user);
- const [isHydrated, setIsHydrated] = useState(false);
+ const isHydrated = useAuthStore(state=>state._hasHydrated);
 
  const pathname = usePathname();
  const isLoginPage = pathname.includes('/superadmin/login');
 
- useEffect(() => {
-  const timer = setTimeout(() => {
-   setIsHydrated(true);
-  }, 100);
-  return () => clearTimeout(timer);
- }, []);
+
 
  useEffect(() => {
   if (isHydrated && !isLoginPage) {

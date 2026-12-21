@@ -10,7 +10,7 @@ import { Bookmark } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import { getBrandTextProps, appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
+import { getBrandTextProps, getContrastTextColor, appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
 
 export default function ProductCardFashionEditorial({ product, primaryColor, onAddToCart, isBestSeller = false }: {
   product: any;
@@ -19,7 +19,7 @@ export default function ProductCardFashionEditorial({ product, primaryColor, onA
   onAddToCart: (product: any) => void;
   isBestSeller?: boolean;
 }) {
-  const params = useParams();
+  const params = useParams<{locale:string;slug:string}>();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -145,7 +145,7 @@ export default function ProductCardFashionEditorial({ product, primaryColor, onA
         <div className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1">
           <DiscountBadge value={product.discountPercentage} km={isKm} />
           {badge && (
-            <span className="text-[9px] font-bold px-2 py-0.5 rounded-none uppercase tracking-wider bg-black text-white dark:bg-white dark:text-black shadow-2xs">
+            <span className="text-[9px] font-bold px-2 py-0.5 rounded-none uppercase tracking-wider text-white shadow-2xs" style={{ backgroundColor: primaryColor }}>
               {badge.text}
             </span>
           )}
@@ -179,7 +179,16 @@ export default function ProductCardFashionEditorial({ product, primaryColor, onA
         <button
           onClick={handleAdd}
           disabled={isOutOfStock}
-          className="w-full mt-auto py-2.5 sm:py-3 px-4 border border-black dark:border-white bg-transparent hover:bg-black dark:hover:bg-white text-black hover:text-white dark:text-white dark:hover:text-black text-[10px] sm:text-[11px] uppercase tracking-wider font-medium transition-colors rounded-none flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-black dark:disabled:hover:text-white"
+          className="w-full mt-auto py-2.5 sm:py-3 px-4 border text-[10px] sm:text-[11px] uppercase tracking-wider font-medium transition-colors rounded-none flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+          style={{ borderColor: primaryColor, color: primaryColor }}
+          onMouseEnter={(event) => {
+            event.currentTarget.style.backgroundColor = primaryColor;
+            event.currentTarget.style.color = getContrastTextColor(primaryColor);
+          }}
+          onMouseLeave={(event) => {
+            event.currentTarget.style.backgroundColor = 'transparent';
+            event.currentTarget.style.color = primaryColor;
+          }}
         >
           {isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'OUT OF STOCK') : 'ADD TO BAG'}
         </button>

@@ -6,6 +6,7 @@ import { planBenefits } from '@/lib/planBenefits';
 import { Check } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
+import { useRouter } from '@/navigation';
 import { useTranslations, useLocale } from 'next-intl';
 import { openPaymentPreparationWindow } from '@/lib/openPaymentPreparationWindow';
 import { clearAdminCache, getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
@@ -15,6 +16,7 @@ interface Plan {
   name: string;
   nameKm?: string;
   price: number;
+  annualDiscountPercentage?: number;
   durationDays: number;
   maxCategories?: number;
   maxProducts?: number;
@@ -22,6 +24,7 @@ interface Plan {
 }
 
 export default function UpgradePlan() {
+ const router = useRouter();
   const user = useAuthStore((state) => state.user);
   const t = useTranslations('AdminUpgrade');
   const locale = useLocale();
@@ -136,8 +139,12 @@ export default function UpgradePlan() {
   };
 
   const handleUpgrade = async (planId: string) => {
+    const plan = plans.find(p => p._id === planId);
+    if (plan && currentPlanId === planId && !expired) {
+      return;
+    }
     if (!storeId) {
-      alert(t('setup_store_first'));
+      router.push('/admin/setup');
       return;
     }
 
@@ -202,8 +209,10 @@ export default function UpgradePlan() {
     if (!plan || typeof plan.price !== 'number') return 0;
     if (plan.price === 0) return 0;
     if (billingCycle === 'annually') {
-      const discount = plan.name === 'Premium' ? 0.7 : (plan.name === 'Pro' ? 0.8 : 1);
-      return Number((plan.price * 12 * discount).toFixed(2));
+      const configured = Number(plan.annualDiscountPercentage);
+      const fallback = plan.name === 'Premium' ? 30 : (plan.name === 'Pro' ? 20 : 0);
+      const discountPercentage = Number.isFinite(configured) ? configured : fallback;
+      return Number((plan.price * 12 * (1 - discountPercentage / 100)).toFixed(2));
     }
     return plan.price;
   };
@@ -246,14 +255,16 @@ export default function UpgradePlan() {
           {storeData && <>
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0">
               <strong className="text-base [overflow-wrap:anywhere]">{storeData.name}</strong>
-              <span className={muted}>· {name(current)}</span>
-              <span className={expired ? 'text-red-700 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'}>
+              <span className="text-sm font-semibold text-gray-700 dark:text-gray-200">· {name(current)}</span>
+              <span className={expired
+                ? 'rounded-full bg-red-100 px-2.5 py-1 text-sm font-extrabold text-red-700 dark:bg-red-950/50 dark:text-red-300'
+                : 'rounded-full bg-emerald-100 px-2.5 py-1 text-sm font-extrabold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'}>
                 {expired ? (isKm ? 'ផុតកំណត់' : 'Expired') : (isKm ? 'កំពុងប្រើ' : 'Active')}
               </span>
             </div>
             {currentStorePlan?.expiresAt && <p className={muted + ' text-xs'}>
               {expired ? (isKm ? 'បានផុតកំណត់នៅ ' : 'Expired on ') : (isKm ? 'ផុតកំណត់នៅ ' : 'Expires on ')}
-              {new Date(currentStorePlan.expiresAt).toLocaleDateString(isKm ? 'km-KH' : 'en-US', {dateStyle:'medium'})}
+              {new Date(currentStorePlan.expiresAt).toLocaleDateString(isKm ? 'km-KH-u-nu-latn' : 'en-US', {year:'numeric', month:'short', day:'numeric'})}
             </p>}
           </>}
         </div>
@@ -281,7 +292,12 @@ export default function UpgradePlan() {
             const original = getOriginalPrice(plan);
             const savings = original && original > amount ? Math.round((1 - amount / original) * 100) : 0;
             return (
-              <article key={plan._id} className={panel + ' flex min-w-0 flex-col p-4 sm:p-5 ' + (selected && !expired ? 'relative before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[#E84C3D]' : '')}>
+              <article key={plan._id} className={panel + ' relative flex min-w-0 flex-col p-4 sm:p-5 ' + (plan.name === 'Pro' ? 'border-2 border-[#E84C3D]' : '') + (selected && !expired ? ' before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[#E84C3D]' : '')}>
+                {plan.name === 'Pro' && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[#E84C3D] px-4 py-1 text-xs font-bold uppercase tracking-wide text-white">
+                    {isKm ? 'ពេញនិយមបំផុត' : 'Most Popular'}
+                  </div>
+                )}
                 <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
                   <h2 className="text-lg font-bold [overflow-wrap:anywhere]">{name(plan)}</h2>
                   {selected && <span className="bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-300">
@@ -301,10 +317,11 @@ export default function UpgradePlan() {
                     <li key={benefit} className="flex gap-2"><Check aria-hidden className="mt-1 shrink-0 text-emerald-600" size={16}/>{benefit}</li>
                   ))}
                 </ul>
-                <button disabled={startingCheckout || (free && selected) || included} onClick={() => handleUpgrade(plan._id)}
+                <button disabled={startingCheckout || (free && selected) || included || (selected && !expired)} onClick={() => handleUpgrade(plan._id)}
                   className={'min-h-11 w-full rounded-none px-3 py-2 text-sm font-bold transition-colors disabled:cursor-default ' +
                     (free ? 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300' : 'bg-[#d93d30] text-white hover:bg-red-700 disabled:opacity-60')}>
-                  {selected ? (free ? (isKm ? 'កំពុងប្រើ' : 'Active') : (isKm ? 'បន្តគម្រោង' : 'Renew plan'))
+                  {selected && !expired ? (free ? (isKm ? 'កំពុងប្រើ' : 'Active') : (isKm ? 'កំពុងប្រើប្រាស់' : 'Currently active'))
+                    : selected ? (isKm ? 'បន្តគម្រោង' : 'Renew plan')
                     : included ? (isKm ? 'បានរួមបញ្ចូល' : 'Included')
                     : free ? (isKm ? 'ប្រើគម្រោងឥតគិតថ្លៃ' : 'Activate free plan') : t('upgrade_button')}
                 </button>
@@ -312,14 +329,23 @@ export default function UpgradePlan() {
             );
           })}
         </div>
-        <section className={panel + ' flex items-center gap-4 p-4 sm:px-5'}>
-          <img src="/logo/aba-khqr.png" width={56} height={56} alt="ABA KHQR" className="shrink-0 rounded-none"/>
-          <div>
-            <h2 className="text-sm font-bold">ABA KHQR</h2>
-            <p className={muted + ' mt-1 text-sm leading-6'}>
-              {isKm ? 'ស្កេន KHQR ជាមួយ ABA Mobile ឬកម្មវិធីធនាគារដែលគាំទ្រ KHQR។' : 'Scan the KHQR code with ABA Mobile or another KHQR-compatible banking app.'}
-            </p>
-          </div>
+        <section className={panel + ' p-5 sm:px-6'}>
+          <h2 className="mb-4 text-sm font-bold">{isKm ? 'វិធីទូទាត់' : 'Payment method'}</h2>
+          <label className="flex cursor-pointer items-center gap-4 rounded-2xl border border-[#E84C3D] bg-[#E84C3D]/[0.06] px-4 py-3 shadow-sm ring-1 ring-[#E84C3D] transition-all dark:border-[#E84C3D] dark:bg-[#E84C3D]/10 dark:ring-[#E84C3D]">
+            <input type="radio" checked readOnly className="hidden" />
+            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-[#E84C3D]">
+              <div className="h-2.5 w-2.5 rounded-full bg-[#E84C3D]" />
+            </div>
+            <div className="flex h-[59px] w-[88px] shrink-0 items-center justify-center rounded-xl bg-white shadow-sm">
+              <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="h-[51px] w-[80px] object-contain" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-gray-900 dark:text-white">ABA KHQR</h3>
+              <p className={muted + ' mt-1 text-xs leading-5'}>
+                {isKm ? 'ស្កេន KHQR ជាមួយ ABA Mobile ឬកម្មវិធីធនាគារដែលគាំទ្រ KHQR។' : 'Scan the KHQR code with ABA Mobile or another KHQR-compatible banking app.'}
+              </p>
+            </div>
+          </label>
         </section>
       </>}
       {storeData && <MerchantPanel kind="payments" version={Number(paid)} />}

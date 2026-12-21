@@ -41,10 +41,11 @@ async function getProductPageData(slug: string, productSlug: string) {
 }
 
 export async function generateMetadata({
-  params: { slug, productSlug, locale }
+  params
 }: {
-  params: { slug: string; productSlug: string; locale: string };
+  params: Promise<{ slug: string; productSlug: string; locale: string }>;
 }): Promise<Metadata> {
+  const { slug, productSlug, locale } = await params;
   const data = await getProductPageData(slug, productSlug);
   if (!data) return { title: 'Product Not Found' };
 
@@ -64,7 +65,8 @@ export async function generateMetadata({
   };
 }
 
-export default async function ProductDetailPage({ params }: { params: { slug: string; productSlug: string; locale: string } }) {
+export default async function ProductDetailPage({ params: route }: { params: Promise<{ slug: string; productSlug: string; locale: string }> }) {
+  const params = await route;
   const data = await getProductPageData(params.slug, params.productSlug);
   const isKm = params.locale === 'km';
 

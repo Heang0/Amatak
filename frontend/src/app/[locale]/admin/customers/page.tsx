@@ -279,7 +279,7 @@ export default function AdminCustomersPage() {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'spent' | 'orders' | 'recent')}
-              className="appearance-none w-full sm:w-48 bg-[#F4F7FE] dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-semibold pl-4 pr-9 py-2.5 rounded-none outline-none focus:ring-2 focus:ring-[#E84C3D] cursor-pointer"
+              className="appearance-none w-full sm:w-48 border border-gray-300 dark:border-white/15 bg-[#F4F7FE] dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-semibold pl-4 pr-9 py-2.5 rounded-none outline-none focus:ring-2 focus:ring-[#E84C3D] cursor-pointer"
             >
               <option value="spent">{isKm ? 'ចំណាយច្រើនបំផុត' : 'Highest Spent'}</option>
               <option value="orders">{isKm ? 'កុម្ម៉ង់ច្រើនបំផុត' : 'Most Orders'}</option>
@@ -295,7 +295,7 @@ export default function AdminCustomersPage() {
               placeholder={isKm ? 'ស្វែងរកឈ្មោះ លេខទូរស័ព្ទ អ៊ីមែល...' : 'Search name, phone, email, address...'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="block w-full pl-10 pr-3 py-2.5 border-none rounded-none bg-[#F4F7FE] dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#E84C3D] outline-none"
+              className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-white/15 rounded-none bg-[#F4F7FE] dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#E84C3D] outline-none"
             />
           </div>
         </div>

@@ -16,7 +16,7 @@ export default function CartDrawerFashionEditorial({}: {
 }) {
   const { items, isDrawerOpen, setDrawerOpen, removeItem, updateQuantity, getTotalPrice } = useCartStore();
   const favorites = useFavoritesStore(state => state.favorites);
-  const params = useParams();
+  const params = useParams<{locale:string;slug:string}>();
   const pathname = usePathname();
   const router = useRouter();
   const isKm = params.locale === 'km';

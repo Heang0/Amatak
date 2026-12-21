@@ -175,7 +175,7 @@ export default function Index() {
     {
       icon: Store,
       title: isKm ? 'ហាងរបស់អ្នកក្នុងរយៈពេលតែមួយ' : 'Your storefront, ready to sell',
-      text: isKm ? 'បង្កើតទំព័រផលិតផល និងម៉ាកហាងរបស់អ្នកដោយមិនចាំបាច់សរសេរកូដ។' : 'Create a polished storefront and product catalog without technical work.',
+      text: isKm ? 'បង្កើតវេបសាយសម្រាប់ផលិតផល និងកសាងម៉ាកហាងរបស់អ្នកដោយងាយស្រួល។' : 'Create a polished storefront and product catalog for your business.',
     },
     {
       icon: PackageCheck,
@@ -254,19 +254,89 @@ export default function Index() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-5 py-24 sm:px-6 lg:px-8">
-          <div className="grid gap-4 border-y border-slate-200 py-7 sm:grid-cols-3 dark:border-white/10">
-            {[
-              [isKm ? 'ហាង និងផ្ទាំងគ្រប់គ្រង' : 'Storefront + admin', <Store key="Store" className="h-5 w-5" />],
-              [isKm ? 'KHQR និង ABA' : 'KHQR + ABA', <CreditCard key="CreditCard" className="h-5 w-5" />],
-              [isKm ? 'Telegram ការជូនដំណឹង' : 'Telegram notifications', <Layers3 key="Layers3" className="h-5 w-5" />],
-            ].map(([label, icon]) => (
-              <div key={String(label)} className="flex items-center justify-center gap-3 text-sm font-bold text-slate-700 dark:text-slate-200">
-                <span className="text-[#e84c3d]">{icon}</span>
-                {label as string}
+        <section className="mx-auto max-w-7xl px-5 py-20 sm:px-6 lg:px-8">
+          <FadeIn>
+            <div className="grid gap-5 lg:grid-cols-3">
+              <div className="group overflow-hidden rounded-[28px] border border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/[0.025]">
+                <div className="h-52 overflow-hidden bg-[#f1f3f6] p-5 dark:bg-[#15171d]">
+                  <div className="grid h-full grid-cols-[54px_1fr] rounded-2xl border border-slate-200 bg-white shadow-[0_18px_45px_-28px_rgba(15,23,42,0.55)] transition-transform duration-500 group-hover:-translate-y-1 dark:border-white/10 dark:bg-[#111318]">
+                    <div className="border-r border-slate-100 p-3 dark:border-white/10">
+                      <img src="/logo/logo-website.png" alt="" className="h-7 w-7 object-contain" />
+                      <div className="mt-5 space-y-2">
+                        {[BarChart3, ShoppingBag, Box, Users].map((Icon, index) => (
+                          <div key={index} className={`flex h-7 items-center justify-center rounded-md ${index === 0 ? 'bg-[#e84c3d] text-white' : 'text-slate-400'}`}><Icon className="h-3.5 w-3.5" /></div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="p-4">
+                      <div className="h-2.5 w-20 rounded bg-slate-200 dark:bg-white/10" />
+                      <div className="mt-4 grid grid-cols-3 gap-2">
+                        {['$12.8k', '384', '126'].map(value => (
+                          <div key={value} className="rounded-lg border border-slate-100 p-2 dark:border-white/10"><div className="text-xs font-bold">{value}</div></div>
+                        ))}
+                      </div>
+                      <div className="mt-3 flex h-16 items-end gap-1.5 rounded-lg bg-slate-50 px-3 pb-2 dark:bg-white/[0.03]">
+                        {[35,55,42,70,58,82,72].map((height,index) => <div key={index} className="flex-1 rounded-t-sm bg-[#e84c3d]/70" style={{height:`${height}%`}} />)}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-6">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e84c3d]/10 text-[#e84c3d]"><Store className="h-5 w-5" /></span>
+                    <h3 className="text-lg font-bold">{isKm ? 'ហាង និងផ្ទាំងគ្រប់គ្រង' : 'Storefront + admin'}</h3>
+                  </div>
+                  <p className="mt-3 leading-7 text-slate-600 dark:text-slate-300">{isKm ? 'គ្រប់គ្រងផលិតផល ស្តុក ការបញ្ជាទិញ និងអតិថិជនពីកន្លែងតែមួយ។' : 'Manage products, inventory, orders, and customers from one workspace.'}</p>
+                </div>
               </div>
-            ))}
-          </div>
+
+              <div className="group overflow-hidden rounded-[28px] border border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/[0.025]">
+                <div className="flex h-52 items-center justify-center bg-[#edf7f6] p-5 dark:bg-[#14201f]">
+                  <div className="w-full max-w-[280px] rounded-[22px] border border-slate-200 bg-white p-5 shadow-[0_18px_45px_-28px_rgba(15,23,42,0.55)] transition-transform duration-500 group-hover:-translate-y-1 dark:border-white/10 dark:bg-[#111318]">
+                    <div className="flex items-center justify-between"><img src="/logo/khqr.png" alt="KHQR" className="h-7 w-auto" /><img src="/logo/aba.png" alt="ABA" className="h-7 w-auto" /></div>
+                    <div className="mt-5 flex items-center gap-4">
+                      <img src="/logo/QR-Code.svg" alt={isKm ? 'KHQR កូដទូទាត់' : 'KHQR payment code'} className="h-24 w-24 shrink-0 rounded-lg border border-slate-100 bg-white p-1 object-contain dark:border-white/10" />
+                      <div>
+                        <div className="text-[11px] text-slate-500">{isKm ? 'ចំនួនទូទាត់' : 'Amount'}</div>
+                        <div className="mt-1 text-2xl font-bold">$48.50</div>
+                        <div className="mt-3 rounded-full bg-emerald-100 px-3 py-1.5 text-center text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">{isKm ? 'រង់ចាំការស្កេន' : 'Ready to scan'}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-6">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600"><CreditCard className="h-5 w-5" /></span>
+                    <h3 className="text-lg font-bold">{isKm ? 'KHQR និង ABA' : 'KHQR + ABA'}</h3>
+                  </div>
+                  <p className="mt-3 leading-7 text-slate-600 dark:text-slate-300">{isKm ? 'ផ្តល់ជម្រើសទូទាត់ក្នុងស្រុក និងធ្វើការបញ្ជាទិញកាន់តែរលូន។' : 'Offer familiar local payments and keep checkout moving smoothly.'}</p>
+                </div>
+              </div>
+
+              <div className="group overflow-hidden rounded-[28px] border border-slate-200 bg-slate-50 dark:border-white/10 dark:bg-white/[0.025]">
+                <div className="flex h-52 items-center justify-center bg-[#edf4ff] p-5 dark:bg-[#121827]">
+                  <div className="w-full max-w-[290px] rounded-[22px] border border-slate-200 bg-white p-4 shadow-[0_18px_45px_-28px_rgba(15,23,42,0.55)] transition-transform duration-500 group-hover:-translate-y-1 dark:border-white/10 dark:bg-[#111318]">
+                    <div className="flex items-center gap-3 border-b border-slate-100 pb-3 dark:border-white/10">
+                      <img src="/logo/telegram.png" alt="Telegram" className="h-9 w-9 object-contain" />
+                      <div><div className="text-sm font-bold">Amatak Store</div><div className="text-[10px] text-slate-400">Bot</div></div>
+                    </div>
+                    <div className="mt-3 ml-7 rounded-2xl rounded-tl-sm bg-[#eef6ff] p-3 dark:bg-blue-500/10">
+                      <div className="text-xs font-bold">🛍 {isKm ? 'ការបញ្ជាទិញថ្មី' : 'New order received'}</div>
+                      <div className="mt-1 text-[11px] text-slate-600 dark:text-slate-300">Order #AM-1048 · $48.50</div>
+                      <div className="mt-2 flex gap-2"><span className="rounded-md bg-[#e84c3d] px-2 py-1 text-[9px] font-bold text-white">{isKm ? 'មើល' : 'View'}</span><span className="rounded-md bg-slate-100 px-2 py-1 text-[9px] font-bold dark:bg-white/10">{isKm ? 'អាប់ដេត' : 'Update'}</span></div>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-6">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600"><TelegramIcon /></span>
+                    <h3 className="text-lg font-bold">{isKm ? 'Telegram ការជូនដំណឹង' : 'Telegram notifications'}</h3>
+                  </div>
+                  <p className="mt-3 leading-7 text-slate-600 dark:text-slate-300">{isKm ? 'ទទួលការជូនដំណឹងការបញ្ជាទិញថ្មី ដើម្បីកុំខកខានអតិថិជន។' : 'Get order alerts instantly so no customer request gets missed.'}</p>
+                </div>
+              </div>
+            </div>
+          </FadeIn>
         </section>
 
         <section id="platform" className="bg-slate-50 py-24 dark:bg-white/[0.025]">

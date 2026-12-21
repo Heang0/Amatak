@@ -8,7 +8,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { useResolvedThemeStyle, appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
 
 export default function OrderTrackingPage() {
-  const params = useParams();
+  const params = useParams<{locale:string;slug:string;orderId:string}>();
   const searchParams = useSearchParams();
   const resolvedTheme = useResolvedThemeStyle(params.slug as string);
   const isSoftRounded = resolvedTheme === 'soft-rounded';

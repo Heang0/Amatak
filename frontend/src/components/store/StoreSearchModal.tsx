@@ -35,6 +35,7 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, themeS
   const searchParams = useSearchParams();
   const resolvedTheme = useResolvedThemeStyle(slug, themeStyle);
   const isSoftRounded = resolvedTheme === 'soft-rounded';
+  const isSkincareClean = resolvedTheme === 'skincare-clean';
 
   const isPathRouting = isStorePath(pathname, String(params?.slug || ''));
   const basePath = isPathRouting && params?.slug ? `/${locale}${storePath(params.slug)}` : `/${locale}`;
@@ -79,12 +80,12 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, themeS
 
   return (
     <div 
-      className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-2xs flex items-start justify-center pt-12 sm:pt-20 px-4 pb-4 animate-in fade-in duration-200" 
+      className={`fixed inset-0 z-[100] bg-black/60 backdrop-blur-2xs flex items-start justify-center pt-12 sm:pt-20 px-4 pb-4 animate-in fade-in duration-200 ${isSkincareClean ? 'skin-search-modal' : ''}`}
       onClick={onClose}
     >
       <div 
         className={`w-full max-w-2xl bg-white dark:bg-[#111318] border border-gray-200 dark:border-white/[0.1] overflow-hidden flex flex-col max-h-[80vh] animate-in slide-in-from-top-4 duration-300 ${
-          isSoftRounded ? 'rounded-[20px]' : 'rounded-none shadow-2xl'
+          isSkincareClean ? 'skin-search-panel rounded-2xl shadow-2xl' : isSoftRounded ? 'rounded-[20px]' : 'rounded-none shadow-2xl'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
@@ -114,7 +115,7 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, themeS
         <div className="flex-1 overflow-y-auto p-5">
           {loading ? (
             <div className="flex justify-center py-16">
-              <div className="w-6 h-6 border-2 border-gray-200 border-t-black dark:border-t-white rounded-none animate-spin"></div>
+              <div className={`w-7 h-7 border-2 border-gray-200 border-t-black dark:border-t-white animate-spin ${isSkincareClean ? 'rounded-full' : 'rounded-none'}`}></div>
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="text-center py-16 text-xs font-bold uppercase tracking-wider text-gray-400">
@@ -137,10 +138,10 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, themeS
                       key={product._id} 
                       href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)}
                       onClick={onClose}
-                      className={`flex items-center gap-4 py-3 group hover:bg-gray-50 dark:hover:bg-white/[0.03] px-2 transition-colors ${isSoftRounded ? 'rounded-2xl' : 'rounded-none'}`}
+                      className={`flex items-center gap-4 py-3 group hover:bg-gray-50 dark:hover:bg-white/[0.03] px-2 transition-colors ${isSkincareClean || isSoftRounded ? 'rounded-xl' : 'rounded-none'}`}
                     >
                       {/* Product Thumbnail */}
-                      <div className={`w-14 h-14 shrink-0 bg-stone-100 dark:bg-stone-900 overflow-hidden border border-gray-200 dark:border-white/[0.08] ${isSoftRounded ? 'rounded-xl' : 'rounded-none'}`}>
+                      <div className={`w-14 h-14 shrink-0 bg-stone-100 dark:bg-stone-900 overflow-hidden border border-gray-200 dark:border-white/[0.08] ${isSkincareClean || isSoftRounded ? 'rounded-xl' : 'rounded-none'}`}>
                         {product.imageUrl ? (
                           <img 
                             src={product.imageUrl.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} 

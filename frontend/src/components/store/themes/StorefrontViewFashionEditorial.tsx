@@ -10,7 +10,7 @@ import ProductCard from '@/components/store/ProductCard';
 import StoreBannerCarousel from '@/components/store/StoreBannerCarousel';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
-import { getBrandTextProps } from '@/lib/hooks/useResolvedThemeStyle';
+import { getBrandTextProps, getContrastTextColor } from '@/lib/hooks/useResolvedThemeStyle';
 import FreeDeliveryBanner from '@/components/store/FreeDeliveryBanner';
 
 // --- Toast Component ---
@@ -230,10 +230,14 @@ export default function StorefrontViewFashionEditorial({
   const getCategoryPillClass = (isActive: boolean) => {
     return `flex items-center gap-1.5 whitespace-nowrap text-xs ${isKm ? 'tracking-normal' : 'uppercase tracking-[0.12em]'} font-bold py-2 px-4 rounded-none transition-all ${
       isActive
-        ? 'bg-black text-white dark:bg-white dark:text-black border border-black dark:border-white shadow-xs'
+        ? 'border shadow-xs'
         : 'bg-white dark:bg-[#111] text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-white/10 hover:border-black dark:hover:border-white hover:text-black dark:hover:text-white'
     }`;
   };
+
+  const getCategoryPillStyle = (isActive: boolean) => isActive
+    ? { backgroundColor: primaryColor, borderColor: primaryColor, color: getContrastTextColor(primaryColor) }
+    : undefined;
 
   const getAppendParams = (href: string) => {
     if (!previewTheme && !previewColor) return href;
@@ -265,6 +269,7 @@ export default function StorefrontViewFashionEditorial({
                 <Link
                   href={getAppendParams(`/${params.locale}${storePath(params.slug)}/products`)}
                   className={getCategoryPillClass(activeCategorySlug === 'All')}
+                  style={getCategoryPillStyle(activeCategorySlug === 'All')}
                   data-category-active={activeCategorySlug === 'All' ? 'true' : 'false'}
                   onClick={(e) => {
                     e.preventDefault();
@@ -297,6 +302,7 @@ export default function StorefrontViewFashionEditorial({
                           key={cat._id}
                           href={href}
                           className={getCategoryPillClass(isActive)}
+                          style={getCategoryPillStyle(isActive)}
                           data-category-active={isActive ? 'true' : 'false'}
                           onClick={(e) => centerCategoryTab(e.currentTarget)}
                         >
@@ -315,6 +321,7 @@ export default function StorefrontViewFashionEditorial({
                           centerCategoryTab(e.currentTarget);
                         }}
                         className={getCategoryPillClass(isActive)}
+                        style={getCategoryPillStyle(isActive)}
                         data-category-active={isActive ? 'true' : 'false'}
                       >
                         {params.locale === 'km' && cat.nameKm ? cat.nameKm : cat.name}
@@ -343,7 +350,8 @@ export default function StorefrontViewFashionEditorial({
                      <Link
                         data-category-active={activeCategorySlug === activeMainCat.slug ? 'true' : 'false'}
                         href={getAppendParams(`/${params.locale}${storePath(params.slug)}/category/${activeMainCat.slug}`)}
-                        className={`text-xs px-3 py-1.5 rounded-none border transition-all ${activeCategorySlug === activeMainCat.slug ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white font-bold' : 'bg-transparent text-gray-600 border-gray-200 dark:border-gray-800 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900'}`}
+                        className={`text-xs px-3 py-1.5 rounded-none border transition-all ${activeCategorySlug === activeMainCat.slug ? 'font-bold' : 'bg-transparent text-gray-600 border-gray-200 dark:border-gray-800 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900'}`}
+                        style={activeCategorySlug === activeMainCat.slug ? { backgroundColor: primaryColor, borderColor: primaryColor, color: getContrastTextColor(primaryColor) } : undefined}
                         onClick={(e) => {
                           if (viewMode !== 'categories') {
                             e.preventDefault();
@@ -359,7 +367,8 @@ export default function StorefrontViewFashionEditorial({
                           key={subCat._id}
                           data-category-active={activeCategorySlug === subCat.slug ? 'true' : 'false'}
                           href={getAppendParams(`/${params.locale}${storePath(params.slug)}/category/${subCat.slug}`)}
-                          className={`text-xs px-3 py-1.5 rounded-none border transition-all ${activeCategorySlug === subCat.slug ? 'bg-black text-white border-black dark:bg-white dark:text-black dark:border-white font-bold' : 'bg-transparent text-gray-600 border-gray-200 dark:border-gray-800 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900'}`}
+                          className={`text-xs px-3 py-1.5 rounded-none border transition-all ${activeCategorySlug === subCat.slug ? 'font-bold' : 'bg-transparent text-gray-600 border-gray-200 dark:border-gray-800 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900'}`}
+                          style={activeCategorySlug === subCat.slug ? { backgroundColor: primaryColor, borderColor: primaryColor, color: getContrastTextColor(primaryColor) } : undefined}
                           onClick={(e) => {
                             if (viewMode !== 'categories') {
                               e.preventDefault();
@@ -435,22 +444,29 @@ export default function StorefrontViewFashionEditorial({
             {(viewMode === 'catalog' || categorySlug || activeCategorySlug !== 'All') && (
               <div className="mb-4 sm:mb-6">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">
+                  <div className="min-w-0 border-l-4 pl-3" style={{ borderLeftColor: primaryColor }}>
+                    <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: primaryColor }}>
+                      {isKm ? 'បណ្ដុំផលិតផល' : 'Collection'}
+                    </p>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">
                       {selectedCategory
                         ? (isKm && selectedCategory.nameKm ? selectedCategory.nameKm : selectedCategory.name)
                         : isKm ? 'ផលិតផលទាំងអស់' : 'All Products'}
-                    </h2>
+                    </h1>
+                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                      {visibleProductList.length} {isKm ? 'ផលិតផលដែលបានបង្ហាញ' : 'products shown'}
+                    </p>
                   </div>
 
                   <div className="flex items-center justify-end w-full sm:w-auto">
-                    <div className="relative w-full sm:w-40">
+                    <div className="relative w-full sm:w-44">
                       <label htmlFor="store-sort" className="sr-only">{isKm ? 'តម្រៀប' : 'Sort'}</label>
                       <select
                         id="store-sort"
                         value={sortOption}
                         onChange={(e) => setSortOption(e.target.value as 'name-asc' | 'name-desc')}
-                        className="w-full rounded-none appearance-none border border-gray-200 bg-white py-3 px-4 pr-8 text-sm text-gray-900 shadow-sm outline-none transition focus:border-black"
+                        className="w-full rounded-none appearance-none border bg-white py-3 px-4 pr-8 text-sm text-gray-900 shadow-sm outline-none transition"
+                        style={{ borderColor: primaryColor }}
                       >
                         <option value="name-asc">{isKm ? 'ឈ្មោះ (A-Z)' : 'Name (A-Z)'}</option>
                         <option value="name-desc">{isKm ? 'ឈ្មោះ (Z-A)' : 'Name (Z-A)'}</option>
@@ -541,7 +557,7 @@ export default function StorefrontViewFashionEditorial({
                 <p className="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase tracking-wider">{viewMode === 'promotions' ? (isKm ? 'មិនមានផលិតផលបញ្ចុះតម្លៃនៅពេលនេះទេ។' : 'No promotions right now.') : (isKm ? 'មិនមានផលិតផលទេ។' : 'No products found.')}</p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4 xl:grid-cols-5">
                 {visibleProductList.map((product) => (
                   <ProductCard
                     key={product._id}
@@ -555,8 +571,10 @@ export default function StorefrontViewFashionEditorial({
               </div>
             )}
             {productList.length > visibleProductCount && (
-              <div className="mt-8 flex justify-center">
-                <button type="button" onClick={() => setVisibleProductCount(count => Math.min(count + 24, productList.length))} className="px-5 py-3 border border-gray-300 dark:border-white/20 text-sm font-semibold text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-white/5">
+              <div className="mt-10 flex justify-center">
+                <button type="button" onClick={() => setVisibleProductCount(count => Math.min(count + 24, productList.length))}
+                  className="min-w-44 px-5 py-3 border text-sm font-bold transition-colors"
+                  style={{ borderColor: primaryColor, color: primaryColor }}>
                   {isKm ? 'មើលបន្ថែម' : 'Load more'}
                 </button>
               </div>

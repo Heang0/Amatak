@@ -73,6 +73,32 @@ test('MFA, refresh rotation and password revocation',async t=>{
   assert.equal(await authenticate(refreshed.data.token),null);
 });
 
+test('customer and merchant sessions rotate and log out independently',async t=>{
+  const merchant={_id:'merchant-session',role:'store_admin'};
+  const customer={_id:'customer-session',role:'customer',name:'Shopper',password:'never return'};
+  t.mock.method(User,'findById',id=>({select:()=>id===customer._id?customer:merchant}));
+  const a=response(), b=response();
+  const adminToken=await issueSession({},a,merchant);
+  const shopperToken=await issueSession({},b,customer);
+  assert.notEqual(a.header.split('=')[0],b.header.split('=')[0]);
+  const req={path:'/refresh',get:k=>({
+    'X-Amatak-Session':'1','X-Amatak-Session-Type':'customer',
+    cookie:a.header+'; '+b.header,
+  })[k]};
+  const refreshed=response();
+  await rotateSession(req,refreshed);
+  assert.equal(refreshed.data._id,customer._id);
+  assert.equal(refreshed.data.password,undefined);
+  b.header=refreshed.header;
+  req.path='/logout';
+  const out=response();
+  await rotateSession(req,out);
+  assert.equal(out.code,204);
+  assert.equal(await authenticate(shopperToken),null);
+  assert.equal(await authenticate(adminToken),merchant);
+  await revokeAll(merchant._id);
+});
+
 test('PostgreSQL migration, password updates, tenant filters and payment replay',async t=>{
   const client=new PGlite();
   t.after(()=>client.close());

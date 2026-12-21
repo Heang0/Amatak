@@ -9,13 +9,13 @@ import { X, Minus, Plus, ShoppingBag, Bookmark } from 'lucide-react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-export default function CartDrawerSkincareClean({}: {
+export default function CartDrawerSkincareClean({ primaryColor = '#333333' }: {
   primaryColor?: string;
   themeStyle?: string;
 }) {
   const { items, isDrawerOpen, setDrawerOpen, removeItem, updateQuantity, getTotalPrice } = useCartStore();
   const favorites = useFavoritesStore(state => state.favorites);
-  const params = useParams();
+  const params = useParams<{locale:string;slug:string}>();
   const pathname = usePathname();
   const router = useRouter();
   const isKm = params.locale === 'km';
@@ -46,7 +46,7 @@ export default function CartDrawerSkincareClean({}: {
   return (
     <>
       <div className="cart-backdrop fixed inset-0 bg-[#333]/20 z-[100] transition-opacity backdrop-blur-md" onClick={() => setDrawerOpen(false)} />
-      <div className="cart-panel fixed inset-y-0 right-0 w-full sm:w-[420px] bg-[#FAF9F6] dark:bg-[#0C0C0C] z-[101] shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out">
+      <div className="cart-panel skin-cart-panel fixed inset-y-0 right-0 w-full sm:w-[420px] bg-[#FAF9F6] dark:bg-[#0C0C0C] z-[101] shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out">
         <div className="h-16 flex items-center justify-between px-6 border-b border-[#E5E5E5] dark:border-[#222] shrink-0">
           <span className="text-xs font-medium uppercase tracking-widest text-[#333] dark:text-[#E5E5E5]">
             {isKm ? 'កន្ត្រករបស់អ្នក' : 'APOTHECARY BAG'}
@@ -57,9 +57,9 @@ export default function CartDrawerSkincareClean({}: {
         </div>
 
         <div className="flex items-center gap-6 px-6 border-b border-[#E5E5E5] dark:border-[#222] text-xs uppercase tracking-widest">
-          <button onClick={() => setActiveTab('bag')} className={`flex items-center gap-2 py-4 transition-colors ${activeTab === 'bag' ? 'text-[#333] dark:text-[#E5E5E5] border-b border-[#333] dark:border-[#E5E5E5]' : 'text-[#888] hover:text-[#333] dark:hover:text-[#E5E5E5] border-b border-transparent'}`}>
+          <button onClick={() => setActiveTab('bag')} className={`flex items-center gap-2 py-4 transition-colors ${activeTab === 'bag' ? 'border-b' : 'text-[#888] border-b border-transparent'}`} style={activeTab === 'bag' ? { color: primaryColor, borderBottomColor: primaryColor } : undefined}>
             <span>{isKm ? 'កន្ត្រក' : 'BAG'}</span>
-            <span className="text-[10px] bg-[#333] text-[#FAF9F6] dark:bg-[#E5E5E5] dark:text-[#0C0C0C] px-1.5 py-0.5 rounded-sm">{items.length}</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-sm" style={{ backgroundColor: primaryColor, color: 'white' }}>{items.length}</span>
           </button>
           <button onClick={() => setActiveTab('fav')} className={`flex items-center gap-2 py-4 transition-colors ${activeTab === 'fav' ? 'text-[#333] dark:text-[#E5E5E5] border-b border-[#333] dark:border-[#E5E5E5]' : 'text-[#888] hover:text-[#333] dark:hover:text-[#E5E5E5] border-b border-transparent'}`}>
             <span>{isKm ? 'ចំណូលចិត្ត' : 'SAVED'}</span>
@@ -75,7 +75,7 @@ export default function CartDrawerSkincareClean({}: {
                 <p className="text-xs font-medium text-[#333] dark:text-[#E5E5E5] uppercase tracking-widest mb-4">
                   {isKm ? 'កន្ត្រករបស់អ្នកទទេ' : 'Your bag is empty'}
                 </p>
-                <button onClick={() => setDrawerOpen(false)} className="px-8 py-3 bg-[#333] text-[#FAF9F6] dark:bg-[#E5E5E5] dark:text-[#0C0C0C] text-xs uppercase tracking-widest hover:opacity-80 transition-opacity">
+                <button onClick={() => setDrawerOpen(false)} className="px-8 py-3 text-xs uppercase tracking-widest hover:opacity-80 transition-opacity rounded-lg" style={{ backgroundColor: primaryColor, color: 'white' }}>
                   {isKm ? 'បន្តការទិញ' : 'DISCOVER'}
                 </button>
               </div>
@@ -111,7 +111,7 @@ export default function CartDrawerSkincareClean({}: {
               <p className="text-xs font-medium text-[#333] dark:text-[#E5E5E5] uppercase tracking-widest mb-4">
                 {isKm ? `អ្នកមាន ${favorites.length} ចំណូលចិត្ត` : `${favorites.length} SAVED ITEMS`}
               </p>
-              <button onClick={() => { setDrawerOpen(false); router.push(isPathRouting ? `/${params.locale}${storePath(params.slug)}/favorites` : `/${params.locale}/favorites`); }} className="px-8 py-3 bg-[#333] text-[#FAF9F6] dark:bg-[#E5E5E5] dark:text-[#0C0C0C] text-xs uppercase tracking-widest hover:opacity-80 transition-opacity">
+              <button onClick={() => { setDrawerOpen(false); router.push(isPathRouting ? `/${params.locale}${storePath(params.slug)}/favorites` : `/${params.locale}/favorites`); }} className="px-8 py-3 text-xs uppercase tracking-widest hover:opacity-80 transition-opacity rounded-lg" style={{ backgroundColor: primaryColor, color: 'white' }}>
                 {isKm ? 'មើលចំណូលចិត្ត' : 'VIEW SAVED'}
               </button>
             </div>
@@ -124,7 +124,7 @@ export default function CartDrawerSkincareClean({}: {
               <div className="flex justify-between text-[#888]"><span>{isKm ? 'សរុបបណ្ដោះអាសន្ន' : 'SUBTOTAL'}</span><span className="font-mono text-[#333] dark:text-[#E5E5E5]">${subtotal.toFixed(2)}</span></div>
               <div className="flex justify-between pt-3 border-t border-[#E5E5E5] dark:border-[#222] text-[#333] dark:text-[#E5E5E5]"><span>{isKm ? 'សរុបរួម' : 'TOTAL'}</span><span className="font-mono">${subtotal.toFixed(2)}</span></div>
             </div>
-            <button onClick={(e) => { e.preventDefault(); setIsCheckoutLoading(true); router.push(checkoutHref); }} disabled={isCheckoutLoading} className="w-full py-4 bg-[#333] text-[#FAF9F6] dark:bg-[#E5E5E5] dark:text-[#0C0C0C] text-xs font-medium uppercase tracking-widest flex items-center justify-center gap-2 hover:opacity-80 transition-opacity">
+            <button onClick={(e) => { e.preventDefault(); setIsCheckoutLoading(true); router.push(checkoutHref); }} disabled={isCheckoutLoading} className="w-full py-4 text-xs font-medium uppercase tracking-widest flex items-center justify-center gap-2 hover:opacity-80 transition-opacity rounded-xl" style={{ backgroundColor: primaryColor, color: 'white' }}>
               <span>{isKm ? 'បន្តការទូទាត់' : 'CHECKOUT'}</span>
             </button>
           </div>

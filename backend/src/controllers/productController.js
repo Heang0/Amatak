@@ -82,7 +82,7 @@ const getProductsByStore = async (req, res) => {
       return res.status(400).json({ message: 'Invalid product filters' });
     }
     const { products, total } = await productPage(req.params.storeId, {
-      page, limit, search, categoryId, excludeId, summary: req.query.summary === '1',
+      page, limit, search, categoryId, excludeId, summary: req.query.summary === '1', discounted: req.query.discounted === '1',
     });
     for (const product of products) {
       displayPhotos(product);

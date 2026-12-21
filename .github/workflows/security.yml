@@ -1,0 +1,36 @@
+name: Security checks
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  schedule:
+    - cron: '20 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [backend, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.24.0
+      - run: npm ci --no-audit --no-fund
+      - run: npm audit --audit-level=high
+      - if: matrix.project == 'backend'
+        run: npm test
+      - if: matrix.project == 'frontend'
+        run: npm run build

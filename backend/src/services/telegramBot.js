@@ -1,5 +1,5 @@
 import { pairPurchaseChat } from './purchaseAlerts.js';
-import TelegramBot from "node-telegram-bot-api";
+import { Bot } from "node-telegram-bot-api";
 import Store from "../models/Store.js";
 import User from "../models/User.js";
 import TelegramSession from "../models/TelegramSession.js";
@@ -164,40 +164,17 @@ export const processTelegramUpdate = async (update, botClient = bot) => {
 // Use webhook ONLY if TELEGRAM_WEBHOOK_URL is explicitly set (e.g. on Vercel/Cloudflare)
 // Render, Railway, DigitalOcean = always-on → polling works great
 if (token) {
+  const client = new Bot(token);
+  bot = {
+    sendMessage: (chat_id, text, options = {}) => client.api.sendMessage({ ...options, chat_id, text }),
+  };
   if (webhookUrl) {
-    // WEBHOOK MODE: Telegram POSTs updates to our backend URL
-    bot = new TelegramBot(token, { webHook: false });
-    bot
-      .setWebHook(`${webhookUrl}/api/auth/telegram/webhook`, { secret_token: webhookSecret })
-      .then(() =>
-        console.log(
-          `✅ Telegram webhook set: ${webhookUrl}/api/auth/telegram/webhook`,
-        ),
-      )
-      .catch((err) =>
-        console.error("Failed to set Telegram webhook:", err.message),
-      );
-  } else if (process.env.TELEGRAM_POLLING === "false") {
-    bot = new TelegramBot(token, { polling: false });
-    console.log("Telegram polling disabled");
-  } else {
-    // POLLING MODE: works on Render, Railway, local dev — any always-on process
-    bot = new TelegramBot(token, { polling: true });
-
-    bot.on("message", (msg) => {
-      processTelegramUpdate({ message: msg }).catch(console.error);
-    });
-
-    bot.on("polling_error", (error) => {
-      if (
-        error?.message?.includes("409 Conflict") ||
-        error?.code === "ETELEGRAM"
-      )
-        return;
-      console.warn("Telegram Polling Warning:", error.message);
-    });
-
-    console.log("✅ Telegram bot polling started");
+    client.api.setWebhook({url: webhookUrl + '/api/auth/telegram/webhook', secret_token: webhookSecret})
+      .catch(() => console.error('Telegram webhook setup failed'));
+  } else if (process.env.TELEGRAM_POLLING !== 'false') {
+    client.on('message', ctx => processTelegramUpdate({message: ctx.message})
+      .catch(() => console.error('Telegram update failed')));
+    client.startPolling().catch(() => console.error('Telegram polling stopped'));
   }
 } else {
   console.log("⚠️  TELEGRAM_BOT_TOKEN not set. Telegram Bot disabled.");

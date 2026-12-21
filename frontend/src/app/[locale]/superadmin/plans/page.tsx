@@ -7,6 +7,7 @@ interface Plan {
  _id: string;
  name: string;
  price: number;
+ annualDiscountPercentage?: number;
  durationDays: number;
  hasAnalytics: boolean;
  hasCustomDomain: boolean;
@@ -41,6 +42,7 @@ export default function PlansManagement() {
   hasAnalytics: false, hasCustomDomain: false, hasPrioritySupport: false,
   name: '',
   price: 0,
+  annualDiscountPercentage: 0,
   durationDays: 30,
   maxCategories: 5,
   maxProducts: 20,
@@ -76,12 +78,13 @@ export default function PlansManagement() {
     hasAnalytics: plan.hasAnalytics, hasCustomDomain: plan.hasCustomDomain, hasPrioritySupport: plan.hasPrioritySupport,
     name: plan.name,
     price: plan.price,
+    annualDiscountPercentage: Number(plan.annualDiscountPercentage) || 0,
     durationDays: plan.durationDays,
     ...limits
    });
   } else {
    setEditingPlan(null);
-   setFormData({ hasAnalytics: false, hasCustomDomain: false, hasPrioritySupport: false, name: '', price: 0, durationDays: 30, maxCategories: 5, maxProducts: 20, maxOrders: 50 });
+   setFormData({ hasAnalytics: false, hasCustomDomain: false, hasPrioritySupport: false, name: '', price: 0, annualDiscountPercentage: 0, durationDays: 30, maxCategories: 5, maxProducts: 20, maxOrders: 50 });
   }
   setIsModalOpen(true);
  };
@@ -135,6 +138,7 @@ export default function PlansManagement() {
        <tr>
         <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Plan Name</th>
         <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Price (USD)</th>
+         <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Annual Discount</th>
         <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Duration</th>
         <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Limits</th>
         <th className="px-6 py-4 text-left text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Actions</th>
@@ -145,9 +149,10 @@ export default function PlansManagement() {
         <tr key={plan._id} className="hover:bg-[#F4F7FE] dark:hover:bg-gray-800/50 transition-colors">
          <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900 dark:text-white">{plan.name}</td>
          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-[#a1a1aa] dark:text-gray-300 font-medium">${plan.price.toFixed(2)}</td>
+         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-[#a1a1aa] dark:text-gray-300">{Number(plan.annualDiscountPercentage) || 0}%</td>
          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-[#a1a1aa] dark:text-gray-300">{plan.durationDays} Days</td>
          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-[#a1a1aa] dark:text-gray-300">
-          {getPlanLimits(plan).maxCategories} Categories · {getPlanLimits(plan).maxProducts} Products · {getPlanLimits(plan).maxOrders} paid orders/month
+          {getPlanLimits(plan).maxCategories} Categories · {getPlanLimits(plan).maxProducts} Products · {plan.price === 0 ? '0 online orders/month' : `${getPlanLimits(plan).maxOrders} paid transactions/month`}
          </td>
          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
           <button onClick={() => handleOpenModal(plan)} className="text-gray-600 dark:text-gray-400 hover:text-[#E84C3D] mr-4 transition-colors">Edit Plan</button>
@@ -156,7 +161,7 @@ export default function PlansManagement() {
        ))}
        {plans.length === 0 && (
         <tr>
-         <td colSpan={5} className="px-6 py-8 text-center text-sm text-gray-600 dark:text-gray-400">
+         <td colSpan={6} className="px-6 py-8 text-center text-sm text-gray-600 dark:text-gray-400">
           No plans found. Create one to get started.
          </td>
         </tr>
@@ -207,6 +212,20 @@ export default function PlansManagement() {
           className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
          />
         </div>
+        </div>
+        <div>
+         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Annual Discount (%)</label>
+         <input
+          type="number"
+          min="0"
+          max="100"
+          step="0.01"
+          required
+          value={formData.annualDiscountPercentage}
+          onChange={(e) => setFormData({ ...formData, annualDiscountPercentage: Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)) })}
+          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
+         />
+         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Applied to the annual 12-month price.</p>
        </div>
        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
@@ -234,7 +253,7 @@ export default function PlansManagement() {
         />
         </div>
         <div>
-         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Transactions / Month</label>
+         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Monthly Sales / Transactions</label>
          <input
           type="number"
           min="0"
@@ -247,7 +266,7 @@ export default function PlansManagement() {
         </div>
        </div>
        
-       <p className="text-xs text-gray-500 dark:text-gray-400">Transactions count paid orders created this calendar month (UTC), excluding cancellations.</p>
+       <p className="text-xs text-gray-500 dark:text-gray-400">Free plans show 0 online orders and do not accept ABA/KHQR online checkout. Paid-plan limits count paid transactions created this calendar month (UTC), excluding cancellations.</p>
        <fieldset className="space-y-2">
         <legend className="text-sm font-semibold mb-2">Included features</legend>
         {([['hasAnalytics', 'Advanced analytics'], ['hasCustomDomain', 'Custom domain'], ['hasPrioritySupport', 'Priority support']] as const).map(([key, label]) => (

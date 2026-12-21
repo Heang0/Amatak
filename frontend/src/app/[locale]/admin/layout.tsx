@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from '@/navigation';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
@@ -16,18 +16,11 @@ export default function StoreAdminLayout({
 }) {
  const router = useRouter();
  const user = useAuthStore((state) => state.user);
- const hasHydrated = useAuthStore((state) => state._hasHydrated);
- const [fallbackHydrated, setFallbackHydrated] = useState(false);
+ const isHydrated = useAuthStore((state) => state._hasHydrated);
  const t = useTranslations('Dashboard');
  const locale = useLocale();
 
- useEffect(() => {
-  if (hasHydrated) return;
-  const timer = setTimeout(() => setFallbackHydrated(true), 50);
-  return () => clearTimeout(timer);
- }, [hasHydrated]);
 
- const isHydrated = hasHydrated || fallbackHydrated;
 
  useEffect(() => {
  if (isHydrated) {

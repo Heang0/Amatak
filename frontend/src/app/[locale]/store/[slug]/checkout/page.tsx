@@ -10,22 +10,24 @@ const CheckoutPageDefault = dynamic(() => import('./themes/CheckoutPageDefault')
 const CheckoutPageFashionEditorial = dynamic(() => import('./themes/CheckoutPageFashionEditorial'), { loading });
 const CheckoutPageTechMinimal = dynamic(() => import('./themes/CheckoutPageTechMinimal'), { loading });
 
+import { useParams } from 'next/navigation';
 export default function CheckoutPageRouter(props: any) {
-  const slug = props.params?.slug || props.slug || '';
+  const params = useParams<{ slug:string; locale:string }>();
+  const slug = params.slug;
   const themeStyle = useResolvedThemeStyle(slug);
 
   switch (themeStyle) {
     case 'neo-brutalism':
-      return <CheckoutPageNeoBrutalism {...props} />;
+      return <CheckoutPageNeoBrutalism {...props} params={params} />;
     case 'skincare-clean':
-      return <CheckoutPageSkincareClean {...props} />;
+      return <CheckoutPageSkincareClean {...props} params={params} />;
     case 'soft-rounded':
     case 'default':
-      return <CheckoutPageDefault {...props} />;
+      return <CheckoutPageDefault {...props} params={params} />;
     case 'tech-minimal':
-      return <CheckoutPageTechMinimal {...props} />;
+      return <CheckoutPageTechMinimal {...props} params={params} />;
     case 'fashion-editorial':
     default:
-      return <CheckoutPageFashionEditorial {...props} />;
+      return <CheckoutPageFashionEditorial {...props} params={params} />;
   }
 }

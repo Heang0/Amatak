@@ -35,20 +35,15 @@ function CustomGoogleButton({
   useEffect(() => {
     const element = container.current;
     if (!element) return;
-    let timer: number | undefined;
     const measure = () => {
-      const next = Math.min(400, element.clientWidth);
-      if (next > 0) setWidth(next);
+      const next = Math.round(Math.min(400, Math.max(200, element.clientWidth)));
+      setWidth(current => current === next ? current : next);
     };
     measure();
-    const observer = new ResizeObserver(([entry]) => {
-      window.clearTimeout(timer);
-      if (entry.contentRect.width > 0) timer = window.setTimeout(measure, 150);
-    });
+    const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => {
       observer.disconnect();
-      window.clearTimeout(timer);
     };
   }, []);
 
@@ -83,7 +78,7 @@ function CustomGoogleButton({
   };
 
   return (
-    <div ref={container} className="relative flex h-10 w-full min-w-0 items-center justify-center" aria-busy={loading}>
+    <div ref={container} className="relative flex h-11 w-full min-w-0 items-center justify-center overflow-hidden rounded-xl [&>div]:w-full [&>div]:rounded-xl [&>div>div]:rounded-xl [&_iframe]:rounded-xl" aria-busy={loading}>
       {loading && (
         <span role="status" className="absolute inset-0 flex items-center justify-center gap-2 text-sm">
           <span className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />

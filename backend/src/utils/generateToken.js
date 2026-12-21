@@ -97,6 +97,11 @@ export async function revokeAll(id, tx = sql) {
   else for (const row of cache.values()) if (row.id === id) row.revoked=true;
 }
 
+export function setRotatedCookie(res, cookie, next, expires) {
+  // Drizzle returns PostgreSQL timestamps as text, while the memory cache uses Date.
+  res.cookie(cookie, next, { ...options, expires: new Date(expires) });
+}
+
 export async function rotateSession(req,res) {
   if (req.get('X-Amatak-Session') !== '1') return res.sendStatus(403);
   const customer = req.get('X-Amatak-Session-Type') === 'customer';
@@ -128,7 +133,7 @@ export async function rotateSession(req,res) {
   if (!session || disabled(session.id)) return res.sendStatus(401);
   const user = await User.findById(session.id).select('-password');
   if (!user || (user.role === 'customer') !== customer) return res.sendStatus(401);
-  res.cookie(cookie,next,{...options,expires:session.expires});
+  setRotatedCookie(res,cookie,next,session.expires);
   res.json({
     _id:session.id,token:sign(session.id,session.sid),role:user.role,
     name:user.name,email:user.email,phone:user.phone,address:user.address,profilePic:user.profilePic,

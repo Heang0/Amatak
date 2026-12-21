@@ -1,6 +1,6 @@
 'use client';
 
-import { isStorePath, storePath } from '@/lib/storePath';
+import { activeStoreSection, isStorePath, storeNavPath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -12,7 +12,7 @@ import Link from 'next/link';
 import StoreSidebarMenu from '../../StoreSidebarMenu';
 import StoreSearchModal from '../../StoreSearchModal';
 import { useCartStore } from '@/lib/store/useCartStore';
-import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
+import Image from 'next/image';
 
 interface Category {
   _id: string;
@@ -34,19 +34,17 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const cartReady = useCartStore(state => state._hasHydrated);
+  const [open, setOpen] = useState('');
+  const isSidebarOpen = open === 'mobile';
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const themeStyle: string = 'skincare-clean';
   const logoUrl = storeLogo || '';
 
+  const drawerOpen = useCartStore(state => state.isDrawerOpen);
   const items = useCartStore(state => state.items);
   const totalItems = items.reduce((acc, item) => acc + item.quantity, 0);
   const setDrawerOpen = useCartStore(state => state.setDrawerOpen);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // Clean paths — middleware rewrites subdomain paths automatically
   const previewTheme = searchParams.get('theme');
@@ -60,6 +58,8 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
     return `${url.pathname}${url.search}`;
   };
 
+  const route = storeNavPath(pathname, slug);
+  const section = activeStoreSection(route);
   const isPathRouting = isStorePath(pathname, slug);
   const basePath = isPathRouting ? `/${locale}${storePath(slug)}` : `/${locale}`;
 
@@ -86,7 +86,6 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
   const km = locale === 'km';
 
   const [discounts, setDiscounts] = useState(0);
-  const [open, setOpen] = useState('');
   const bar = useRef<HTMLElement>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -98,60 +97,77 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
     return () => controller.abort();
   }, [storeId]);
   useEffect(() => {
-    const outside = (e: PointerEvent) => {
-      if (!bar.current?.contains(e.target as Node)) setOpen('');
+    if (!open || open === 'mobile') return;
+    const outside = (event: Event) => {
+      const panel = bar.current?.querySelector('[data-open-dropdown]');
+      if (!panel?.contains(event.target as Node)) setOpen('');
     };
+    const breakpoint = window.matchMedia('(min-width: 1024px)');
+    const close = () => setOpen('');
+    breakpoint.addEventListener('change', close);
     document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
-  }, []);
+    document.addEventListener('focusin', outside);
+    return () => {
+      breakpoint.removeEventListener('change', close);
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+    };
+  }, [open]);
+  const current = (name: string) => section === name ? 'page' as const : undefined;
   const dropdown = (id: string, label: string, icon: React.ReactNode, content: React.ReactNode) => (
-    <div className="relative" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(''); }}>
-      <button aria-label={label} aria-expanded={open === id} onClick={() => setOpen(open === id ? '' : id)}>
+    <div className="relative" data-open-dropdown={open === id || undefined}>
+      <button aria-label={label} aria-controls={open === id ? 'skin-dropdown-' + id : undefined} aria-current={id === 'categories' ? current('categories') : undefined} aria-expanded={open === id} onClick={() => setOpen(open === id ? '' : id)}>
         {icon}{id !== 'language' && <>{label}<ChevronDown className="!size-3" /></>}
       </button>
-      {open === id && <div className="skin-menu" onClick={() => setOpen('')}>{content}</div>}
+      {open === id && <div id={'skin-dropdown-' + id}
+        className="skin-menu absolute right-0 top-full z-10 mt-1 w-max min-w-40 max-w-[min(18rem,calc(100vw-2rem))] max-h-[60vh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl border border-[var(--line)] bg-[var(--paper)] p-1 text-sm shadow-lg [&_svg]:shrink-0"
+        onClick={e => { if ((e.target as Element).closest('a,button')) setOpen(''); }}>{content}</div>}
     </div>
   );
   const categoriesLabel = km ? 'ប្រភេទ' : 'Categories';
   return (<>
-    <header ref={bar} onKeyDown={e => { if (e.key === 'Escape') setOpen(''); }}
+    <header ref={bar} onKeyDown={e => { if (e.key === 'Escape') {
+        bar.current?.querySelector<HTMLButtonElement>('[data-open-dropdown] > button')?.focus();
+        setOpen('');
+      } }}
       className="skin-nav sticky top-0 z-50 flex items-center justify-between gap-2 h-16 md:h-20"
       style={{ borderBottomColor: primaryColor }}>
       <div className="flex items-center gap-1">
-        <button aria-label="Menu" className="lg:!hidden" onClick={() => setIsSidebarOpen(true)}><Menu /></button>
+        <button aria-label={km ? 'ម៉ឺនុយ' : 'Menu'} aria-haspopup="dialog" aria-expanded={isSidebarOpen}
+          aria-controls={isSidebarOpen ? 'skin-mobile-menu' : undefined} className="size-10 -ml-2 rounded-xl hover:bg-[var(--wash)] lg:!hidden" onClick={() => setOpen('mobile')}><Menu /></button>
         <Link href={homeHref} aria-label={storeName} className="skin-logo">
-          {logoUrl ? <img src={getOptimizedImageUrl(logoUrl, 150)} alt={storeName} className="size-full object-contain" /> : storeName.slice(0, 2)}
+          {logoUrl ? <Image width={52} height={52} unoptimized src={getOptimizedImageUrl(logoUrl, 150)} alt={storeName} className="size-full object-contain" /> : storeName.slice(0, 2)}
         </Link>
       </div>
-      <nav className="hidden lg:flex items-center gap-4 xl:gap-6 text-sm font-medium">
-        <Link href={homeHref}><House />{km ? 'ទំព័រដើម' : 'Home'}</Link>
-        <Link href={appendParams(basePath + '/products')}><LayoutGrid />{km ? 'ផលិតផល' : 'Products'}</Link>
-        <Link href={appendParams(basePath + '/promotions')}><Tags />{km ? 'បញ្ចុះតម្លៃ' : 'Discounts'}{discounts > 0 && <small>{discounts}</small>}</Link>
+      <nav className="hidden lg:flex items-center gap-3 xl:gap-4 2xl:gap-6 text-sm font-medium lg:max-xl:[&>a>svg]:hidden lg:max-xl:[&>div>button>svg:first-child:not(:last-child)]:hidden">
+        <Link aria-current={current('home')} href={homeHref}><House />{km ? 'ទំព័រដើម' : 'Home'}</Link>
+        <Link aria-current={current('products')} href={appendParams(basePath + '/products')}><LayoutGrid />{km ? 'ផលិតផល' : 'Products'}</Link>
+        <Link aria-current={current('promotions')} href={appendParams(basePath + '/promotions')}><Tags />{km ? 'បញ្ចុះតម្លៃ' : 'Discounts'}{discounts > 0 && <small>{discounts}</small>}</Link>
         {dropdown('categories', categoriesLabel, <Shapes />, <>
-          <Link href={appendParams(basePath + '/categories')}>{km ? 'ប្រភេទទាំងអស់' : 'All categories'}</Link>
-          {categories.map(cat => <Link key={cat._id} href={appendParams(basePath + '/category/' + cat.slug)}>{km && cat.nameKm || cat.name}</Link>)}
+          <Link aria-current={route === '/categories' ? 'page' : undefined} href={appendParams(basePath + '/categories')}>{km ? 'ប្រភេទទាំងអស់' : 'All categories'}</Link>
+          {categories.map(cat => <Link aria-current={route === '/category/' + cat.slug ? 'page' : undefined} key={cat._id} href={appendParams(basePath + '/category/' + cat.slug)}>{km && cat.nameKm || cat.name}</Link>)}
         </>)}
         {dropdown('more', km ? 'ផ្សេងៗ' : 'More', null, <>
           <Link href={appendParams(basePath + '/products?sort=newest')}>{km ? 'មកដល់ថ្មី' : 'New arrivals'}</Link>
           <Link href={appendParams(basePath + '/products?sort=best-seller')}>{km ? 'លក់ដាច់' : 'Best sellers'}</Link>
-          <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{mounted && theme === 'dark' ? <Sun /> : <Moon />}{km ? 'ប្តូរពន្លឺ' : 'Toggle theme'}</button>
+          <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun /> : <Moon />}{km ? 'ប្តូរពន្លឺ' : 'Toggle theme'}</button>
         </>)}
       </nav>
       <div className="skin-tools flex items-center">
-        <button aria-label="Search" onClick={() => setIsSearchOpen(true)}><Search /></button>
+        <button aria-expanded={isSearchOpen} aria-label="Search" onClick={() => setIsSearchOpen(true)}><Search /></button>
         {dropdown('language', 'Language', <Languages />, <>
           <span aria-current="true">{km ? 'ខ្មែរ' : 'English'}</span>
           <a href={langHref} onClick={event => navigateStoreLocale(event, locale)}>{km ? 'English' : 'ខ្មែរ'}</a>
         </>)}
-        <Link href={favoritesHref} aria-label="Wishlist"><Heart /></Link>
-        <button className="relative" onClick={() => setDrawerOpen(true)} aria-label="Cart"><ShoppingBag />{mounted && totalItems > 0 && <small>{totalItems}</small>}</button>
-        <Link href={profileHref} aria-label="Profile"><User /></Link>
+        <Link aria-current={current('favorites')} href={favoritesHref} aria-label="Wishlist"><Heart /></Link>
+        <button className="relative" onClick={() => setDrawerOpen(true)} aria-expanded={drawerOpen} aria-current={current('cart')} aria-label="Cart"><ShoppingBag />{cartReady && totalItems > 0 && <small>{totalItems}</small>}</button>
+        <Link aria-current={current('profile')} href={profileHref} aria-label="Profile"><User /></Link>
       </div>
     </header>
     {/* Sidebar */}
-    <StoreSidebarMenu
+    {isSidebarOpen && <StoreSidebarMenu
       isOpen={isSidebarOpen}
-      onClose={() => setIsSidebarOpen(false)}
+      onClose={() => setOpen('')}
       storeName={storeName}
       storeLogo={logoUrl}
       primaryColor={primaryColor}
@@ -159,10 +175,11 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
       slug={slug}
       categories={categories}
       themeStyle={themeStyle}
-    />
+    />}
 
-    {mounted && (
+    {isSearchOpen && (
       <StoreSearchModal
+        storeId={storeId}
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
         slug={slug}

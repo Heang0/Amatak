@@ -50,7 +50,8 @@ export default function StorefrontViewSkincareClean({
   const previewTheme = searchParams.get('theme');
   const previewColor = searchParams.get('color');
 
-  const cacheKey = `${params.slug}-${previewTheme || ''}-${previewColor || ''}`;
+  const promotions = viewMode === 'promotions';
+  const cacheKey = `${promotions ? "promotions:" : ""}${params.slug}-${previewTheme || ''}-${previewColor || ''}`;
   const cached = storeCache[cacheKey];
 
   const [products, setProducts] = useState<any[]>(initialProducts || cached?.products || []);
@@ -139,10 +140,16 @@ export default function StorefrontViewSkincareClean({
         setPrimaryColor(pColor);
         setBannerUrls(bUrls);
 
-        // Fetch up to 1000 items to cover the storefront list properly
-        const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000&summary=1`);
-        const prods = await prodRes.json();
-        const loadedProducts = prods.products || [];
+        const url = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') +
+          '/api/products/store/' + store._id + '?limit=1000&summary=1';
+        const loadedProducts = [];
+        for (let page = 1; ; page++) {
+          const response = await fetch(url + (promotions ? '&discounted=1&page=' + page : ''));
+          if (!response.ok) throw new Error('Could not load products');
+          const data = await response.json();
+          loadedProducts.push(...data.products);
+          if (!promotions || !data.products.length || !(page < data.totalPages)) break;
+        }
         setProducts(loadedProducts);
 
         let loadedCategories = [];
@@ -167,7 +174,7 @@ export default function StorefrontViewSkincareClean({
       }
     };
     loadProducts();
-  }, [params.slug, previewColor, previewTheme, cacheKey, initialProducts, initialCategories, initialStore]);
+  }, [params.slug, previewColor, previewTheme, promotions, cacheKey, initialProducts, initialCategories, initialStore]);
 
   const showToast = useCallback(() => {
     const isKm = params.locale === 'km';
@@ -175,17 +182,32 @@ export default function StorefrontViewSkincareClean({
     setTimeout(() => setToast(t => ({ ...t, visible: false })), 1500);
   }, [params.locale]);
 
+  // Keep promotion tabs independent of the selected tab and search results.
+  const discountedProducts = promotions ? products.filter(p => Number(p.discountPercentage) > 0) : products;
+  const categoryIds = new Set(promotions
+    ? discountedProducts.map(p => String(p.category?._id ?? p.category ?? p.categoryId))
+    : []);
+  const parentIds = new Set(promotions
+    ? categories.filter(c => categoryIds.has(String(c._id)) && c.parentCategory)
+      .map(c => String(c.parentCategory._id ?? c.parentCategory))
+    : []);
+  const tabCategories = promotions
+    ? categories.filter(c => categoryIds.has(String(c._id)) || (!c.parentCategory && parentIds.has(String(c._id))))
+    : categories;
+  const selectedSlug = promotions && !tabCategories.some(c => c.slug === activeCategorySlug)
+    ? 'All' : activeCategorySlug;
+
   const keyword = search.trim().toLowerCase();
-  const filteredProducts = products.filter(p => {
+  const filteredProducts = discountedProducts.filter(p => {
     if (applied.brands.length && !productBrands(p).some(brand => applied.brands.includes(brand))) return false;
     const price = getDiscountedPrice(p.price, p.discountPercentage);
     if (applied.min && price < Number(applied.min)) return false;
     if (applied.max && price > Number(applied.max)) return false;
     if (keyword && ![p.title, p.titleKm, p.sku].some(v => v?.toLowerCase().includes(keyword))) return false;
-    if (viewMode === 'promotions' && !(Number(p.discountPercentage) > 0)) return false;
 
-    if (activeCategorySlug !== 'All') {
-      const cat = categories.find(c => c.slug === activeCategorySlug);
+
+    if (selectedSlug !== 'All') {
+      const cat = categories.find(c => c.slug === selectedSlug);
       if (!cat) return false;
 
       const pCat = p.category?._id ?? p.category ?? p.categoryId;
@@ -193,7 +215,7 @@ export default function StorefrontViewSkincareClean({
 
       // If the active category is a Main Category, also allow products in its subcategories
       if (!matches && !cat.parentCategory) {
-        const subCatIds = categories.filter(c => c.parentCategory === cat._id).map(c => String(c._id));
+        const subCatIds = categories.filter(c => String(c.parentCategory?._id ?? c.parentCategory) === String(cat._id)).map(c => String(c._id));
         if (subCatIds.includes(String(pCat))) {
           matches = true;
         }
@@ -288,19 +310,7 @@ export default function StorefrontViewSkincareClean({
   );
   const tabs = [
     {slug: 'All', label: isKm ? 'ទាំងអស់' : 'All', Icon: LayoutGrid},
-    ...categories.map(cat => ({slug: cat.slug, label: categoryName(cat), Icon: Tag})),
-  ];
-  const promotionCategoryTabs = [
-    {slug: 'All', label: isKm ? 'ទាំងអស់' : 'All', Icon: LayoutGrid},
-    ...categories
-      .filter(cat => filteredProducts.some(product => {
-        const productCategory = String(product.category?._id ?? product.category ?? product.categoryId);
-        if (String(cat._id) === productCategory) return true;
-        return !cat.parentCategory && categories
-          .filter(child => child.parentCategory === cat._id)
-          .some(child => String(child._id) === productCategory);
-      }))
-      .map(cat => ({slug: cat.slug, label: categoryName(cat), Icon: Tag})),
+    ...tabCategories.map(cat => ({slug: cat.slug, label: categoryName(cat), Icon: Tag})),
   ];
   const empty = <p className="py-12 text-center">{isKm ? 'មិនទាន់មានផលិតផល' : 'No products yet'}</p>;
   return (
@@ -332,10 +342,10 @@ export default function StorefrontViewSkincareClean({
           {viewMode === 'promotions' ? discounts : categorySlug && selected ? categoryName(selected) : all}
         </h1>
         <div className="flex items-center gap-2.5 md:gap-3 mb-4">
-          <label className="catalog-control flex flex-1 min-w-0 items-center gap-2 h-11 rounded-xl border px-3.5">
+          <label className="catalog-control skin-search-field flex flex-1 min-w-0 items-center gap-2 h-11 rounded-xl border px-3.5">
             <Search size={18} className="shrink-0" />
-            <input type="search" value={search} onChange={e => setSearch(e.target.value)}
-              className="min-w-0 w-full h-full bg-transparent text-sm rounded-xl"
+            <input type="search" enterKeyHint="search" value={search} onChange={e => setSearch(e.target.value)}
+              className="min-w-0 w-full h-full bg-transparent text-base sm:text-sm rounded-xl"
               placeholder={isKm ? 'ស្វែងរកផលិតផល' : 'Search products'} aria-label={isKm ? 'ស្វែងរក' : 'Search products'} />
           </label>
           <CatalogFilterDrawer km={isKm} brands={brands} value={applied} apply={setApplied}
@@ -355,8 +365,8 @@ export default function StorefrontViewSkincareClean({
           </label>
         </div>
         <div ref={categoryTabsRef} className="flex items-center gap-2.5 overflow-x-auto py-1.5 mb-6">
-          {(viewMode === 'promotions' ? promotionCategoryTabs : tabs).map(({slug, label, Icon}) => {
-            const active = activeCategorySlug === slug;
+          {tabs.map(({slug, label, Icon}) => {
+            const active = selectedSlug === slug;
             return <button key={slug} type="button" aria-pressed={active} data-category-active={active}
               className="catalog-control rounded-md border border-transparent px-3.5 py-2 text-sm font-medium whitespace-nowrap inline-flex items-center gap-2 outline-none focus:outline-none focus-visible:ring-0"
               onClick={() => setActiveCategorySlug(slug)}>

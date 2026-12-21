@@ -1,13 +1,15 @@
 'use client';
 
-import { isStorePath, storePath } from '@/lib/storePath';
+import { activeStoreSection, isStorePath, storeNavPath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
-import { X, Moon, Sun, Bookmark, ChevronDown, ShoppingBag, User, ArrowRight } from 'lucide-react';
+import Image from 'next/image';
+import { appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
+import { X, Moon, Sun, Heart, ChevronDown, ShoppingBag, User, House, LayoutGrid, Tags, Shapes, Languages, Ellipsis } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTheme } from 'next-themes';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { navigateStoreLocale } from '@/lib/localeNavigation';
 
 interface Category {
@@ -18,7 +20,7 @@ interface Category {
   parentCategory?: string | null;
 }
 
-export default function StoreSidebarMenuSkincareClean({ isOpen, onClose, storeName, storeLogo, primaryColor, locale, slug, categories = [] }: {
+export default function StoreSidebarMenuSkincareClean({ isOpen, onClose, storeName, storeLogo, locale, slug, categories = [] }: {
   isOpen: boolean;
   onClose: () => void;
   storeName: string;
@@ -31,128 +33,127 @@ export default function StoreSidebarMenuSkincareClean({ isOpen, onClose, storeNa
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
-  const isKm = locale === 'km';
-
-  useEffect(() => { setMounted(true); }, []);
+  const { resolvedTheme, setTheme } = useTheme();
+  const dark = resolvedTheme === 'dark';
+  const modal = useRef<HTMLDialogElement>(null);
+  const [expanded, setExpanded] = useState<'categories' | 'more' | null>(null);
+  const categoriesOpen = expanded === 'categories';
+  const moreOpen = expanded === 'more';
+  const km = locale === 'km';
+  const route = storeNavPath(pathname, slug);
+  const section = activeStoreSection(route);
+  const base = '/' + locale + (isStorePath(pathname, slug) ? storePath(slug) : '');
+  const href = (path: string) => appendThemeParams(base + path, searchParams);
+  const langPath = pathname.replace(/^\/(en|km)(?=\/|$)/, '') || '/';
+  const langHref = (km ? '/en' : '') + langPath + (searchParams.size ? '?' + searchParams.toString() : '');
 
   useEffect(() => {
-    document.body.style.overflow = isOpen ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
+    if (!isOpen || !modal.current) return;
+    const dialog = modal.current;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      document.body.style.overflow = previous;
+    };
   }, [isOpen]);
 
-  const appendParams = (basePath: string) => {
-    if (!searchParams) return basePath;
-    const url = new URL(basePath, 'http://localhost');
-    searchParams.forEach((val, key) => url.searchParams.set(key, val));
-    return url.pathname + url.search;
-  };
+  useEffect(() => {
+    if (!isOpen) return;
+    const wide = window.matchMedia('(min-width: 1024px)');
+    const closeOnDesktop = () => { if (wide.matches) onClose(); };
+    wide.addEventListener('change', closeOnDesktop);
+    return () => wide.removeEventListener('change', closeOnDesktop);
+  }, [isOpen, onClose]);
 
-  const isPathRouting = isStorePath(pathname, slug);
-  const basePath = isPathRouting ? `/${locale}${storePath(slug)}` : `/${locale}`;
+  useEffect(() => {
+    const panel = modal.current;
+    if (!expanded || !panel) return;
+    const trigger = panel.querySelector<HTMLButtonElement>('button[aria-expanded="true"]');
+    if (!trigger) return;
+    // Keep the newly opened choices visible when the previous list collapses.
+    panel.scrollTop += trigger.getBoundingClientRect().top - panel.getBoundingClientRect().top - 8;
+  }, [expanded]);
 
-  const homeHref = appendParams(basePath);
-  const cartHref = appendParams(`${basePath}/cart`);
-  const profileHref = appendParams(`${basePath}/profile`);
-  const favoritesHref = appendParams(`${basePath}/favorites`);
-  const homeLabel = isKm ? 'ទំព័រដើម' : 'HOME';
-  const productsLabel = isKm ? 'ផលិតផល' : 'COLLECTION';
-  const promotionsLabel = isKm ? 'ប្រូម៉ូសិន' : 'OFFERS & PROMOTIONS';
-  const allCategoriesLabel = isKm ? 'ប្រភេទទាំងអស់' : 'CATEGORIES';
-  const cartLabel = isKm ? 'កន្ត្រក' : 'SHOPPING BAG';
-  const accountLabel = isKm ? 'គណនី' : 'ACCOUNT';
-  const favoritesLabel = isKm ? 'ចំណូលចិត្ត' : 'SAVED ITEMS';
+  if (!isOpen) return null;
 
+  const row = 'flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors hover:bg-[var(--wash)]';
+  const link = (path: string, label: string, Icon: typeof House) => (
+    <Link href={href(path)} onClick={onClose} className={row}
+      aria-current={section === activeStoreSection(path) ? (route === path ? 'page' : 'location') : undefined}>
+      <Icon size={19} strokeWidth={1.75} />{label}
+    </Link>
+  );
+  const categoryLink = (path: string, label: string, child = false) => (
+    <Link key={path} href={href(path)} onClick={onClose} aria-current={route === path ? 'page' : undefined}
+      className={row + ' [overflow-wrap:anywhere]' + (child ? ' pl-7' : '')}>
+      {child && <span aria-hidden className="size-1 shrink-0 rounded-full bg-current opacity-50" />}
+      {label}
+    </Link>
+  );
+  const name = (category: Category) => km && category.nameKm || category.name;
 
-  const langHref = (() => {
-    let base = `/${locale === 'en' ? 'km' : 'en'}`;
-    if (pathname && pathname.startsWith(`/${locale}`)) {
-      base = pathname.replace(`/${locale}`, `/${locale === 'en' ? 'km' : 'en'}`);
-    }
-    return appendParams(base);
-  })();
-
-  // 3. ⚡ NEO-BRUTALISM (Bold Urban Pop)
-
-
-  // 4. 🧴 SKINCARE & BEAUTY (Clean Apothecary)
   return (
-    <div
-      className={`fixed inset-0 z-[100] flex flex-col transform transition-all duration-500 ease-in-out bg-[#FAF9F6] dark:bg-[#0C0C0C] ${
-        isOpen ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0 pointer-events-none'
-      }`}
-    >
-      <div className="flex items-center justify-between px-6 py-5 shrink-0 border-b border-[#E5E5E5] dark:border-[#222]">
-        <div className="flex items-center gap-3 min-w-0">
-          {storeLogo ? (
-            <img src={getOptimizedImageUrl(storeLogo, 150)} alt={storeName} className="h-8 w-auto object-contain shrink-0 mix-blend-multiply dark:mix-blend-normal" />
-          ) : (
-            <span className="text-xl font-light text-black dark:text-white tracking-widest uppercase">{storeName}</span>
-          )}
+    <dialog ref={modal} id="skin-mobile-menu" aria-label={km ? 'ម៉ឺនុយ' : 'Menu'} onCancel={onClose}
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+      className="fixed bottom-auto left-4 right-auto top-[4.5rem] m-0 w-[calc(100%-2rem)] max-w-sm max-h-[60vh] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] shadow-xl backdrop:bg-black/25 md:top-[5.5rem]">
+      <div className="flex flex-col">
+        <div className="flex shrink-0 items-center gap-3 border-b border-[var(--line)] px-4 py-3">
+          <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--wash)] text-sm font-bold text-[var(--skin-accent)]">
+            {storeLogo ? <Image unoptimized src={getOptimizedImageUrl(storeLogo, 150)} width={40} height={40} alt="" className="size-full object-contain" /> : storeName.slice(0, 2)}
+          </div>
+          <span className="flex-1 truncate font-semibold">{storeName}</span>
+          <button type="button" aria-label={km ? 'បិទម៉ឺនុយ' : 'Close menu'} onClick={onClose}
+            className="grid size-10 place-items-center rounded-full bg-[var(--wash)]"><X size={18} /></button>
         </div>
-        <button onClick={onClose} className="p-2 text-[#666] dark:text-[#999] hover:text-[#000] dark:hover:text-[#FFF] transition-all">
-          <X size={24} strokeWidth={1.5} />
-        </button>
-      </div>
-
-      <nav className="flex-1 overflow-y-auto flex flex-col px-8 py-10 space-y-8">
-        {[
-          { label: homeLabel, href: homeHref },
-          { label: productsLabel, href: appendParams(`${basePath}/products`) },
-          { label: promotionsLabel, href: appendParams(`${basePath}/promotions`) },
-        ].map((item, idx) => (
-          <Link key={idx} href={item.href} onClick={onClose} className="group flex items-center justify-between text-2xl font-light text-[#444] dark:text-[#CCC] hover:text-[#000] dark:hover:text-[#FFF] transition-colors">
-            <span className="tracking-wide">{item.label}</span>
-            <ArrowRight size={18} className="opacity-0 group-hover:opacity-100 transition-opacity" strokeWidth={1} />
-          </Link>
-        ))}
-
-        {categories.length > 0 && (
-          <div className="flex flex-col pt-2">
-            <button onClick={() => setIsCategoriesOpen(!isCategoriesOpen)} className="flex items-center justify-between text-2xl font-light text-[#444] dark:text-[#CCC] hover:text-[#000] dark:hover:text-[#FFF] w-full text-left transition-colors">
-              <span className="tracking-wide">{allCategoriesLabel}</span>
-              <ChevronDown size={20} className={`transition-transform duration-300 ${isCategoriesOpen ? 'rotate-180' : ''}`} strokeWidth={1.5} />
+        <nav className="p-2">
+          {link('', km ? 'ទំព័រដើម' : 'Home', House)}
+          {link('/products', km ? 'ផលិតផល' : 'Products', LayoutGrid)}
+          {link('/promotions', km ? 'បញ្ចុះតម្លៃ' : 'Discounts', Tags)}
+          {categories.length > 0 && <>
+            <button type="button" className={row} aria-controls="skin-menu-categories" aria-expanded={categoriesOpen}
+              aria-current={section === 'categories' ? 'location' : undefined} onClick={() => setExpanded(categoriesOpen ? null : 'categories')}>
+              <Shapes size={19} strokeWidth={1.75} />{km ? 'ប្រភេទផលិតផល' : 'Categories'}
+              <ChevronDown size={16} className={'ml-auto motion-safe:transition-transform ' + (categoriesOpen ? 'rotate-180' : '')} />
             </button>
-            <div className={`flex flex-col transition-all duration-500 ease-in-out ${isCategoriesOpen ? 'max-h-[800px] opacity-100 mt-6 space-y-4' : 'max-h-0 opacity-0'}`}>
-              {categories.filter(c => !c.parentCategory).map(mainCat => (
-                <Link key={mainCat._id} href={appendParams(`${basePath}/category/${mainCat.slug}`)} onClick={onClose} className="block text-lg font-light text-[#888] dark:text-[#777] hover:text-[#000] dark:hover:text-[#FFF] transition-colors pl-4 border-l border-[#E5E5E5] dark:border-[#333]">
-                  {isKm && mainCat.nameKm ? mainCat.nameKm : mainCat.name}
-                </Link>
+            <div id="skin-menu-categories" hidden={!categoriesOpen} className="my-1 ml-5 border-l border-[var(--line)] pl-3">
+              {categoryLink('/categories', km ? 'ប្រភេទទាំងអស់' : 'All categories')}
+              {categories.filter(c => !c.parentCategory).map(parent => (
+                <div key={parent._id}>
+                  {categoryLink('/category/' + parent.slug, name(parent))}
+                  {categories.filter(c => c.parentCategory === parent._id).map(child =>
+                    categoryLink('/category/' + child.slug, name(child), true))}
+                </div>
               ))}
             </div>
+          </>}
+          <button type="button" className={row} aria-controls="skin-mobile-more" aria-expanded={moreOpen}
+            onClick={() => setExpanded(moreOpen ? null : 'more')}>
+            <Ellipsis size={19} />{km ? 'ផ្សេងៗ' : 'More'}
+            <ChevronDown size={16} className={'ml-auto motion-safe:transition-transform ' + (moreOpen ? 'rotate-180' : '')} />
+          </button>
+          <div id="skin-mobile-more" hidden={!moreOpen} className="my-1 ml-5 border-l border-[var(--line)] pl-3">
+            <Link className={row} href={href('/products?sort=newest')} onClick={onClose}>{km ? 'មកដល់ថ្មី' : 'New arrivals'}</Link>
+            <Link className={row} href={href('/products?sort=best-seller')} onClick={onClose}>{km ? 'លក់ដាច់' : 'Best sellers'}</Link>
           </div>
-        )}
-
-        <div className="pt-8 mt-auto grid grid-cols-2 gap-4 border-t border-[#E5E5E5] dark:border-[#222]">
-          <Link href={cartHref} onClick={onClose} className="flex flex-col items-center justify-center gap-3 p-4 hover:bg-[#F2F0EB] dark:hover:bg-[#1A1A1A] rounded-xl transition-all">
-            <ShoppingBag size={24} className="text-[#333] dark:text-[#DDD]" strokeWidth={1.5} />
-            <span className="text-base sm:text-sm font-light tracking-widest uppercase text-[#555] dark:text-[#BBB]">{cartLabel}</span>
-          </Link>
-          <Link href={favoritesHref} onClick={onClose} className="flex flex-col items-center justify-center gap-3 p-4 hover:bg-[#F2F0EB] dark:hover:bg-[#1A1A1A] rounded-xl transition-all">
-            <Bookmark size={24} className="text-[#333] dark:text-[#DDD]" strokeWidth={1.5} />
-            <span className="text-base sm:text-sm font-light tracking-widest uppercase text-[#555] dark:text-[#BBB]">{favoritesLabel}</span>
+          <div className="mx-3 my-2 border-t border-[var(--line)]" />
+          {link('/favorites', km ? 'ចំណូលចិត្ត' : 'Favorites', Heart)}
+          {link('/cart', km ? 'កន្ត្រក' : 'Shopping bag', ShoppingBag)}
+          {link('/profile', km ? 'គណនី' : 'Account', User)}
+        </nav>
+        <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-[var(--line)] p-3 text-sm font-medium">
+          <button type="button" onClick={() => setTheme(dark ? 'light' : 'dark')}
+            className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--wash)]">
+            {dark ? <Sun size={17} /> : <Moon size={17} />}
+            {dark ? (km ? 'របៀបភ្លឺ' : 'Light mode') : (km ? 'របៀបងងឹត' : 'Dark mode')}
+          </button>
+          <Link href={langHref} onClick={event => navigateStoreLocale(event, locale)}
+            className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--wash)]">
+            <Languages size={17} />{km ? 'English' : 'ខ្មែរ'}
           </Link>
         </div>
-
-        <Link href={profileHref} onClick={onClose} className="flex items-center justify-center gap-3 p-4 border border-[#DDD] dark:border-[#333] text-[#000] dark:text-[#FFF] hover:bg-[#000] hover:text-[#FFF] dark:hover:bg-[#FFF] dark:hover:text-[#000] rounded-none transition-all w-full" style={{ borderColor: primaryColor || undefined }}>
-          <User size={18} strokeWidth={1.5} />
-          <span className="text-base font-medium tracking-widest uppercase">{accountLabel}</span>
-        </Link>
-      </nav>
-
-      <div className="p-6 flex items-center justify-between shrink-0 bg-[#FAF9F6] dark:bg-[#0C0C0C] border-t border-[#E5E5E5] dark:border-[#222]">
-        {mounted && (
-          <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="flex items-center gap-2 text-[#555] dark:text-[#AAA] hover:text-[#000] dark:hover:text-[#FFF] text-base sm:text-sm font-light tracking-widest uppercase transition-all">
-            {theme === 'dark' ? <Sun size={16} strokeWidth={1.5} /> : <Moon size={16} strokeWidth={1.5} />}
-            <span>{theme === 'dark' ? 'LIGHT' : 'DARK'}</span>
-          </button>
-        )}
-        <Link href={langHref} onClick={(event) => navigateStoreLocale(event, locale)} className="p-2 hover:opacity-70 transition-all">
-          <img src={locale === 'en' ? 'https://flagcdn.com/w40/kh.png' : 'https://flagcdn.com/w40/us.png'} alt={locale} className="w-6 h-auto opacity-80" />
-        </Link>
       </div>
-    </div>
+    </dialog>
   );
 }

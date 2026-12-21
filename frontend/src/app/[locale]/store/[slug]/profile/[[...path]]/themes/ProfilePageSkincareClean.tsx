@@ -1,6 +1,6 @@
 'use client';
 
-import { storePath } from '@/lib/storePath';
+import { isStorePath, storePath } from '@/lib/storePath';
 import { useState, useEffect } from 'react';
 import { getProfileTabClass, getProfileTabsContainerClass } from '@/lib/profileThemeStyles';
 import { createPortal } from 'react-dom';
@@ -10,9 +10,9 @@ import StoreCustomerAuth from '@/components/store/StoreCustomerAuth';
 import StoreEditProfileModal from '@/components/store/StoreEditProfileModal';
 import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { LogOut, Package, Clock, CheckCircle2, Truck, XCircle, Camera, Edit2, Hash, Link2, Activity, CreditCard, Tag, Percent, MapPin, Calendar, FileText, RefreshCcw, X, Plus, Star, Bookmark } from 'lucide-react';
-import Select from 'react-select';
+import AddressSelect from '@/components/store/themes/AddressSelect';
 import ProductCard from '@/components/store/ProductCard';
 import { appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
 
@@ -40,13 +40,13 @@ const getThemeClasses = (themeStyle: string, primaryColor: string) => {
         bg: 'bg-[#FAF9F6] dark:bg-[#0C0C0C] font-sans text-[#333] dark:text-[#E5E5E5]',
         container: 'max-w-5xl',
         header: 'py-8 border-b border-[#E5E5E5] dark:border-[#222] mb-8 text-center',
-        title: 'text-2xl sm:text-3xl font-light uppercase tracking-widest text-[#222] dark:text-[#FFF]',
-        card: 'bg-white dark:bg-[#111] border border-[#E5E5E5] dark:border-[#222] p-6 md:p-8 rounded-2xl',
-        input: 'w-full px-0 py-3 bg-transparent border-b border-[#CCC] dark:border-[#444] focus:border-[#000] dark:focus:border-[#FFF] focus:outline-none text-[#222] dark:text-[#FFF] placeholder-[#999]',
-        label: 'block text-xs font-medium uppercase tracking-widest text-[#888] mb-1',
-        buttonPrimary: 'w-full py-3.5 px-4 font-medium uppercase tracking-widest transition-opacity mt-6 rounded-xl',
-        buttonSecondary: 'inline-block font-medium px-5 py-2.5 text-xs uppercase tracking-widest transition-all border border-[#CCC] dark:border-[#444] rounded-lg text-[#333] dark:text-[#DDD] hover:bg-[#F9F9F9] dark:hover:bg-[#222]',
-        buttonDanger: 'inline-block font-medium px-5 py-2.5 text-xs uppercase tracking-widest transition-all text-[#D00] border border-[#D00] rounded-lg hover:bg-[#FFF0F0] dark:hover:bg-[#311]',
+        title: 'text-lg sm:text-xl font-semibold leading-8 [overflow-wrap:anywhere]',
+        card: 'bg-[var(--paper)] border border-[var(--line)] p-5 md:p-8 rounded-2xl',
+        input: 'w-full rounded-xl border border-[var(--line)] bg-[var(--paper)] px-4 py-3 text-base focus:border-[var(--skin-accent)]',
+        label: 'block text-sm font-medium mb-2',
+        buttonPrimary: 'skin-cta w-full py-3.5 px-4 text-sm font-semibold mt-4 rounded-xl',
+        buttonSecondary: 'inline-flex items-center justify-center font-medium px-4 py-2.5 text-sm transition-colors border border-[#CCC] dark:border-[#444] rounded-lg text-[#333] dark:text-[#DDD] hover:bg-[#F9F9F9] dark:hover:bg-[#222]',
+        buttonDanger: 'inline-flex items-center justify-center font-medium px-4 py-2.5 text-sm transition-colors text-[#D00] border border-[#D00] rounded-lg hover:bg-[#FFF0F0] dark:hover:bg-[#311]',
         tableHeader: 'border-b border-[#E5E5E5] dark:border-[#222]',
         tableCell: 'px-4 py-5 text-sm font-light border-b border-[#F0F0F0] dark:border-[#1A1A1A]',
         navTab: 'flex items-center gap-3 w-full p-4 text-[#555] dark:text-[#AAA] font-medium tracking-widest uppercase hover:text-[#000] dark:hover:text-[#FFF] hover:bg-[#F2F0EB] dark:hover:bg-[#1A1A1A] rounded-xl mb-2',
@@ -95,7 +95,7 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
   const searchParams = useSearchParams();
   const addItem = useCartStore((state) => state.addItem);
 
-  const basePath = `/${params.locale}${storePath(params.slug)}`;
+  const basePath = "/" + params.locale + (isStorePath(usePathname(), params.slug) ? storePath(params.slug) : "");
 
   const handleReorder = (order: any) => {
     order.items.forEach((item: any) => {
@@ -414,7 +414,7 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
               {/* Loading Overlay */}
               {uploadingAvatar && (
                 <div className="absolute inset-0 bg-black/60 flex items-center justify-center z-10">
-                  <div className="animate-spin rounded-none h-5 w-5 border-2 border-white border-t-transparent"></div>
+                  <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
                 </div>
               )}
             </div>
@@ -475,14 +475,13 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
         <div>
 
           {orders.length === 0 ? (
-            <div className={`text-center py-16 ${t.card}`}>
-              <Package className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
+            <div className={`${t.card} text-center !py-7 sm:!py-12`}>
+              <Package className="size-10 text-[var(--skin-accent)] mx-auto mb-3" />
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-1">{params.locale === 'km' ? 'មិនមានការបញ្ជាទិញនៅឡើយទេ' : 'No Orders Yet'}</h3>
               <p className="text-gray-500 dark:text-gray-400 mb-6 text-sm">{params.locale === 'km' ? 'អ្នកមិនទាន់បានបញ្ជាទិញអ្វីនៅហាងនេះទេ' : "You haven't placed any orders at this store."}</p>
               <Link
-                href={`/${params.locale}`}
-                className={`inline-block font-bold px-8 py-3 transition-all text-white ${t.buttonPrimary}`}
-                style={{ backgroundColor: primaryColor || '#000' }}
+                href={appendThemeParams(basePath, searchParams)}
+                className="skin-cta inline-flex min-h-12 items-center justify-center rounded-xl px-6 text-sm font-semibold"
               >
                 {params.locale === 'km' ? 'ចាប់ផ្តើមទិញទំនិញ' : 'Start Shopping'}
               </Link>
@@ -623,7 +622,7 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
                         <tr key={idx} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                           <td className="py-4 px-4 text-sm text-gray-900 dark:text-white">{idx + 1}</td>
                           <td className="py-4 px-4">
-                            <div className="w-12 h-12 bg-stone-100 dark:bg-stone-900 rounded-none overflow-hidden border border-gray-200 dark:border-white/[0.08]">
+                            <div className="w-12 h-12 bg-stone-100 dark:bg-stone-900 rounded-xl overflow-hidden border border-gray-200 dark:border-white/[0.08]">
                               {item.productId?.imageUrl ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={item.productId.imageUrl} alt="Product" className="w-full h-full object-cover" />
@@ -663,7 +662,7 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
                     return acc;
                   }, {})).map((item: any, idx: number) => (
                     <div key={idx} className={`flex gap-4 p-4 ${t.card}`}>
-                      <div className={`w-16 h-16 shrink-0 bg-stone-100 dark:bg-stone-900 rounded-none overflow-hidden ${t.card.includes('border-[4px]') ? 'border-[4px] border-black dark:border-white' : 'border border-gray-200 dark:border-white/[0.08]'}`}>
+                      <div className={`w-16 h-16 shrink-0 bg-stone-100 dark:bg-stone-900 rounded-xl overflow-hidden ${t.card.includes('border-[4px]') ? 'border-[4px] border-black dark:border-white' : 'border border-gray-200 dark:border-white/[0.08]'}`}>
                         {item.productId?.imageUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={item.productId.imageUrl} alt="Product" className="w-full h-full object-cover" />
@@ -680,7 +679,7 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
                       </div>
                     </div>
                   ))}
-                  <div className="flex items-center justify-between p-4 bg-gray-100 dark:bg-[#1A1D27] rounded-none mt-4">
+                  <div className="flex items-center justify-between p-4 bg-gray-100 dark:bg-[#1A1D27] rounded-xl mt-4">
                     <span className="font-bold text-gray-900 dark:text-white">{params.locale === 'km' ? 'តម្លៃសរុប' : 'Total'}</span>
                     <span className="font-bold text-lg text-gray-900 dark:text-white">${selectedOrder.subtotal?.toFixed(2) || (selectedOrder.totalAmount - (selectedOrder.deliveryFee || 0)).toFixed(2)}</span>
                   </div>
@@ -785,7 +784,7 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
 
                       <button
                         onClick={() => handleSelectOrder(order)}
-                        className={`w-full py-2.5 text-xs font-bold uppercase tracking-wider text-center transition-all rounded-none ${t.buttonSecondary}`}
+                        className={`w-full py-2.5 text-xs font-bold uppercase tracking-wider text-center transition-all rounded-xl ${t.buttonSecondary}`}
                       >
                         {params.locale === 'km' ? 'មើលព័ត៌មានលម្អិត' : 'View Details'}
                       </button>
@@ -875,19 +874,18 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 className={t.title}>
-              {params.locale === 'km' ? 'សំណព្វ / Favorites' : 'Favorites'}
+              {params.locale === 'km' ? 'សំណព្វ' : 'Favorites'}
             </h2>
           </div>
 
           {!user?.favorites || user.favorites.length === 0 ? (
-            <div className={`text-center py-16 ${t.card}`}>
+            <div className={`${t.card} text-center !py-7 sm:!py-12`}>
               <Bookmark className="w-10 h-10 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-1">{params.locale === 'km' ? 'មិនមានសំណព្វនៅឡើយទេ' : 'No Favorites Yet'}</h3>
               <p className="text-gray-500 dark:text-gray-400 mb-6 text-sm">{params.locale === 'km' ? 'អ្នកមិនទាន់បានរក្សាទុកផលិតផលណាមួយជាសំណព្វទេ' : "You haven't saved any products to your favorites yet."}</p>
               <Link
-                href={`/${params.locale}${storePath(params.slug)}`}
-                className="inline-block font-bold px-6 py-2.5 text-xs uppercase tracking-widest transition-all rounded-none text-white hover:opacity-80"
-                style={{ backgroundColor: primaryColor || '#000' }}
+                href={appendThemeParams(basePath + '/products', searchParams)}
+                className="skin-cta inline-flex min-h-12 items-center justify-center rounded-xl px-6 text-sm font-semibold"
               >
                 {params.locale === 'km' ? 'ស្វែងរកផលិតផល' : 'Browse Products'}
               </Link>
@@ -922,7 +920,8 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
             </div>
           )}
         </div>
-      ) : null}      <StoreEditProfileModal
+      ) : null}
+      <StoreEditProfileModal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
         primaryColor={primaryColor}
@@ -932,7 +931,7 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
 
       {isAddressModalOpen && typeof window !== 'undefined' && createPortal(
         <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xs ${params.locale === 'km' ? 'font-khmer' : ''}`}>
-          <div className="w-full max-w-lg bg-white dark:bg-[#111318] max-h-[90vh] flex flex-col rounded-none border border-gray-200 dark:border-white/[0.1] shadow-2xl relative">
+          <div className="w-full max-w-lg bg-white dark:bg-[#111318] max-h-[90dvh] flex flex-col rounded-2xl border border-gray-200 dark:border-white/[0.1] shadow-2xl relative">
 
             <div className="flex-shrink-0 flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-800">
               <h2 className="text-xl font-bold text-gray-900 dark:text-white">
@@ -971,7 +970,7 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
 
               <div>
                 <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{params.locale === 'km' ? 'ខេត្ត ក្រុង / Province' : 'Province'}</label>
-                <Select menuPosition='fixed'
+                <AddressSelect
                   options={geoData.map(p => ({ value: p.code, label: params.locale === 'km' ? p.name_km : p.name_en }))}
                   value={tempProvince}
                   onChange={(val) => {
@@ -980,14 +979,13 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
                     setTempCommune(null);
                   }}
                   placeholder={params.locale === 'km' ? 'ជ្រើសរើសខេត្ត ក្រុង' : 'Select Province'}
-                  className="text-sm text-black"
                 />
               </div>
 
               {tempProvince && (
                 <div>
                   <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{params.locale === 'km' ? 'ស្រុក ខណ្ឌ / District' : 'District'}</label>
-                  <Select menuPosition='fixed'
+                  <AddressSelect
                     options={geoData.find(p => p.code === tempProvince.value)?.districts.map((d: any) => ({ value: d.code, label: params.locale === 'km' ? d.name_km : d.name_en })) || []}
                     value={tempDistrict}
                     onChange={(val) => {
@@ -995,7 +993,6 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
                       setTempCommune(null);
                     }}
                     placeholder={params.locale === 'km' ? 'ជ្រើសរើសស្រុក ខណ្ឌ' : 'Select District'}
-                    className="text-sm text-black"
                   />
                 </div>
               )}
@@ -1003,12 +1000,11 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
               {tempDistrict && (
                 <div>
                   <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{params.locale === 'km' ? 'ឃុំ សង្កាត់ / Commune' : 'Commune'}</label>
-                  <Select menuPosition='fixed'
+                  <AddressSelect
                     options={geoData.find(p => p.code === tempProvince.value)?.districts.find((d: any) => d.code === tempDistrict.value)?.communes.map((c: any) => ({ value: c.code, label: params.locale === 'km' ? c.name_km : c.name_en })) || []}
                     value={tempCommune}
                     onChange={setTempCommune}
                     placeholder={params.locale === 'km' ? 'ជ្រើសរើសឃុំ សង្កាត់' : 'Select Commune'}
-                    className="text-sm text-black"
                   />
                 </div>
               )}
@@ -1030,14 +1026,13 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
                 onClick={handleSaveModalAddress}
                 disabled={isSavingAddress || !tempName || !tempPhone || !tempProvince || !tempDistrict || !tempCommune || !tempStreet}
                 className={t.buttonPrimary}
-                style={{ backgroundColor: primaryColor || undefined, borderColor: themeStyle === 'neo-brutalism' ? '#000' : (primaryColor || undefined) }}
               >
                 {isSavingAddress ? (params.locale === 'km' ? 'កំពុងរក្សាទុក...' : 'Saving...') : (params.locale === 'km' ? 'បញ្ជាក់អាសយដ្ឋាន' : 'Confirm Address')}
               </button>
             </div>
           </div>
         </div>,
-        document.getElementById('app-root') || document.body
+        document.getElementById('store-dialogs') || document.getElementById('app-root') || document.body
       )}
     
       {showPayModal && selectedOrder && selectedOrder.qrString && (

@@ -6,7 +6,7 @@ export function getProfileTabsContainerClass(themeStyle: string) {
     return 'flex items-center gap-2 overflow-x-auto border-b border-[#333] pb-2 mb-6';
   }
   if (themeStyle === 'skincare-clean') {
-    return 'flex items-center gap-4 overflow-x-auto border-b border-[#E5E5E5] dark:border-[#222] pb-1 mb-6';
+    return 'skin-profile-tabs grid items-stretch gap-1 rounded-2xl border border-[var(--line)] bg-[var(--wash)] p-1 mb-6';
   }
   if (themeStyle === 'soft-rounded') {
     return 'flex items-center gap-2 overflow-x-auto bg-gray-100 dark:bg-white/5 rounded-full p-1 mb-6';
@@ -32,9 +32,8 @@ export function getProfileTabClass(themeStyle: string, active: boolean, isKhmer:
     }`;
   }
   if (themeStyle === 'skincare-clean') {
-    return `${base} border-b ${
-      active ? 'border-[#333] dark:border-[#E5E5E5] text-[#222] dark:text-white' : 'border-transparent text-[#888] dark:text-gray-400'
-    }`;
+    return 'min-h-11 rounded-xl px-1 sm:px-4 py-2 text-xs sm:text-sm font-semibold leading-5 transition-colors ' +
+      (active ? 'skin-cta' : 'hover:bg-[var(--paper)]');
   }
   if (themeStyle === 'soft-rounded') {
     return `${base} rounded-full ${

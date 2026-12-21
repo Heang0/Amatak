@@ -120,7 +120,7 @@ export default async function StorefrontLayout({
       </footer>
 
       {/* Bottom Navigation (Mobile Only) */}
-      <StoreBottomNav locale={locale} primaryColor={primaryColor} slug={slug} initialThemeStyle={themeStyle} />
+      <StoreBottomNav storeId={store._id} locale={locale} primaryColor={primaryColor} slug={slug} initialThemeStyle={themeStyle} />
 
       {/* Cart Drawer */}
       <CartDrawer primaryColor={primaryColor} themeStyle={themeStyle} />

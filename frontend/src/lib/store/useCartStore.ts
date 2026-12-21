@@ -16,6 +16,7 @@ export interface CartItem {
 interface CartState {
   items: CartItem[];
   addItem: (item: Omit<CartItem, 'cartItemId'>) => boolean;
+  editItem: (id: string, quantity: number, variants: Record<string, string>, stock?: number) => boolean;
   removeItem: (cartItemId: string) => void;
   updateQuantity: (cartItemId: string, quantity: number) => void;
   clearCart: () => void;
@@ -72,6 +73,22 @@ export const useCartStore = create<CartState>()(
         } else {
           set({ items: [...items, { ...item, cartItemId }] });
         }
+        return true;
+      },
+      editItem: (id, quantity, variants, stock) => {
+        const items = get().items;
+        const current = items.find(item => item.cartItemId === id);
+        if (!current || !Number.isSafeInteger(quantity) || quantity < 1) return false;
+        const limit = stock ?? current.stock;
+        const otherQty = items.reduce((sum, item) =>
+          item.productId === current.productId && item !== current ? sum + item.quantity : sum, 0);
+        if (limit !== undefined && otherQty + quantity > limit) return false;
+        const cartItemId = generateCartItemId(current.productId, variants);
+        const match = items.find(item => item !== current && item.cartItemId === cartItemId);
+        const updated = { ...current, selectedVariants: variants, cartItemId, quantity: quantity + (match?.quantity ?? 0), stock: limit };
+        set({ items: items.filter(item => item !== match).map(item =>
+          item === current ? updated : item.productId === current.productId ? { ...item, stock: limit } : item
+        ) });
         return true;
       },
       removeItem: (cartItemId) => {

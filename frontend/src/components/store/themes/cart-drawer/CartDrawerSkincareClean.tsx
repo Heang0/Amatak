@@ -1,135 +1,130 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useParams, usePathname, useSearchParams } from 'next/navigation';
+import { ArrowRight, Heart, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
 import { isStorePath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
-
 import { useCartStore } from '@/lib/store/useCartStore';
-import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
-import { X, Minus, Plus, ShoppingBag, Bookmark } from 'lucide-react';
-import { useParams, usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
 
-export default function CartDrawerSkincareClean({ primaryColor = '#333333' }: {
-  primaryColor?: string;
-  themeStyle?: string;
-}) {
-  const { items, isDrawerOpen, setDrawerOpen, removeItem, updateQuantity, getTotalPrice } = useCartStore();
-  const favorites = useFavoritesStore(state => state.favorites);
-  const params = useParams<{locale:string;slug:string}>();
+export default function CartDrawerSkincareClean() {
+  const { items, setDrawerOpen, removeItem, updateQuantity, getTotalPrice } = useCartStore();
+  const { locale, slug } = useParams<{ locale: string; slug: string }>();
   const pathname = usePathname();
-  const router = useRouter();
-  const isKm = params.locale === 'km';
-  const [activeTab, setActiveTab] = useState<'bag' | 'fav'>('bag');
-  const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
-
-  const isPathRouting = isStorePath(pathname, params.slug);
-  const checkoutHref = isPathRouting ? `/${params.locale}${storePath(params.slug)}/checkout` : `/${params.locale}/checkout`;
+  const query = useSearchParams();
+  const base = '/' + locale + (isStorePath(pathname, slug) ? storePath(slug) : '');
+  const href = (path: string) => appendThemeParams(base + path, query);
+  const tr = (en: string, km: string) => locale === 'km' ? km : en;
+  const money = (amount: number) => '$' + amount.toFixed(2);
+  const close = () => setDrawerOpen(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const quantities = new Map<string, number>();
+  let count = 0;
+  for (const item of items) {
+    count += item.quantity;
+    quantities.set(item.productId, (quantities.get(item.productId) ?? 0) + item.quantity);
+  }
 
   useEffect(() => {
-    if (isCheckoutLoading) {
-      setIsCheckoutLoading(false);
-      setDrawerOpen(false);
-    }
-  }, [pathname, isCheckoutLoading, setDrawerOpen]);
+    const panel = dialog.current!;
+    panel.showModal();
+    return () => panel.close();
+  }, []);
 
-  if (!isDrawerOpen) return null;
-  const subtotal = getTotalPrice();
-
-  // -------------------------------------------------------------
-  // THEME 4: DEFAULT MODERN RETAIL (Glassmorphism & Soft Radii)
-  // -------------------------------------------------------------
-
-
-  // -------------------------------------------------------------
-  // THEME 5: SKINCARE & BEAUTY (Clean Apothecary)
-  // -------------------------------------------------------------
+  const action = 'skin-cta flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold';
   return (
-    <>
-      <div className="cart-backdrop fixed inset-0 bg-[#333]/20 z-[100] transition-opacity backdrop-blur-md" onClick={() => setDrawerOpen(false)} />
-      <div className="cart-panel skin-cart-panel fixed inset-y-0 right-0 w-full sm:w-[420px] bg-[#FAF9F6] dark:bg-[#0C0C0C] z-[101] shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out">
-        <div className="h-16 flex items-center justify-between px-6 border-b border-[#E5E5E5] dark:border-[#222] shrink-0">
-          <span className="text-xs font-medium uppercase tracking-widest text-[#333] dark:text-[#E5E5E5]">
-            {isKm ? 'កន្ត្រករបស់អ្នក' : 'APOTHECARY BAG'}
-          </span>
-          <button onClick={() => setDrawerOpen(false)} className="p-2 -mr-2 text-[#333] dark:text-[#E5E5E5] hover:opacity-70 transition-opacity">
-            <X size={20} strokeWidth={1.5} />
-          </button>
-        </div>
-
-        <div className="flex items-center gap-6 px-6 border-b border-[#E5E5E5] dark:border-[#222] text-xs uppercase tracking-widest">
-          <button onClick={() => setActiveTab('bag')} className={`flex items-center gap-2 py-4 transition-colors ${activeTab === 'bag' ? 'border-b' : 'text-[#888] border-b border-transparent'}`} style={activeTab === 'bag' ? { color: primaryColor, borderBottomColor: primaryColor } : undefined}>
-            <span>{isKm ? 'កន្ត្រក' : 'BAG'}</span>
-            <span className="text-[10px] px-1.5 py-0.5 rounded-sm" style={{ backgroundColor: primaryColor, color: 'white' }}>{items.length}</span>
-          </button>
-          <button onClick={() => setActiveTab('fav')} className={`flex items-center gap-2 py-4 transition-colors ${activeTab === 'fav' ? 'text-[#333] dark:text-[#E5E5E5] border-b border-[#333] dark:border-[#E5E5E5]' : 'text-[#888] hover:text-[#333] dark:hover:text-[#E5E5E5] border-b border-transparent'}`}>
-            <span>{isKm ? 'ចំណូលចិត្ត' : 'SAVED'}</span>
-            <span className="text-[10px] bg-[#E5E5E5] text-[#333] dark:bg-[#222] dark:text-[#E5E5E5] px-1.5 py-0.5 rounded-sm">{favorites.length}</span>
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-6 py-6 space-y-4">
-          {activeTab === 'bag' ? (
-            items.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full text-center">
-                <ShoppingBag size={24} strokeWidth={1} className="text-[#888] mb-4" />
-                <p className="text-xs font-medium text-[#333] dark:text-[#E5E5E5] uppercase tracking-widest mb-4">
-                  {isKm ? 'កន្ត្រករបស់អ្នកទទេ' : 'Your bag is empty'}
-                </p>
-                <button onClick={() => setDrawerOpen(false)} className="px-8 py-3 text-xs uppercase tracking-widest hover:opacity-80 transition-opacity rounded-lg" style={{ backgroundColor: primaryColor, color: 'white' }}>
-                  {isKm ? 'បន្តការទិញ' : 'DISCOVER'}
-                </button>
-              </div>
-            ) : (
-              items.map((item) => (
-                <div key={item.cartItemId} className="flex gap-4 pb-4 border-b border-[#E5E5E5] dark:border-[#222] last:border-0">
-                  <div className="w-20 h-20 shrink-0 bg-white dark:bg-[#111] p-2 border border-[#E5E5E5] dark:border-[#222]">
-                    {item.imageUrl ? <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-contain" /> : <div className="w-full h-full flex items-center justify-center"><ShoppingBag size={16} className="text-[#E5E5E5]" /></div>}
-                  </div>
-                  <div className="flex-1 flex flex-col">
-                    <div className="flex justify-between items-start gap-2">
-                      <h3 className="font-medium text-xs text-[#333] dark:text-[#E5E5E5] line-clamp-1">{isKm && item.titleKm ? item.titleKm : item.title}</h3>
-                      <button onClick={() => removeItem(item.cartItemId)} className="p-1 text-[#888] hover:text-[#333] dark:hover:text-white transition-colors"><X size={14} strokeWidth={1.5} /></button>
-                    </div>
-                    <p className="text-xs font-mono text-[#333] dark:text-[#E5E5E5] mt-1">${item.price.toFixed(2)}</p>
-                    {item.selectedVariants && Object.keys(item.selectedVariants).length > 0 && (
-                      <p className="text-[10px] text-[#888] mt-1 uppercase tracking-widest">{Object.entries(item.selectedVariants).map(([k, v]) => `${k}: ${v}`).join(', ')}</p>
-                    )}
-                    <div className="mt-auto pt-2 flex items-center gap-4">
-                      <div className="flex items-center gap-3">
-                        <button onClick={() => updateQuantity(item.cartItemId, Math.max(1, item.quantity - 1))} className="text-[#888] hover:text-[#333] dark:hover:text-white"><Minus size={12} strokeWidth={1.5} /></button>
-                        <span className="w-4 text-center font-mono text-xs">{item.quantity}</span>
-                        <button onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)} className="text-[#888] hover:text-[#333] dark:hover:text-white"><Plus size={12} strokeWidth={1.5} /></button>
+    <dialog ref={dialog} id="skin-cart" aria-labelledby="skin-cart-heading" onCancel={close}
+      onClick={e => { if (e.target === e.currentTarget) close(); }}
+      className="cart-panel skin-cart-panel fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-full rounded-none md:w-[26rem] md:rounded-l-[18px] max-w-none overflow-hidden text-[var(--ink)] shadow-2xl backdrop:bg-black/35">
+      <div className="flex h-full flex-col">
+        <header className="flex shrink-0 items-center gap-3 border-b border-[var(--line)] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <ShoppingBag size={21} className="text-[var(--skin-accent)]" />
+          <h2 className="text-base font-semibold" id="skin-cart-heading">{tr('Shopping bag', 'កន្ត្រករបស់អ្នក')}</h2>
+          <span aria-live="polite" className="skin-badge rounded-full px-2 py-0.5 text-xs font-semibold">{count}</span>
+          <button type="button" onClick={close} aria-label={tr('Close bag', 'បិទកន្ត្រក')}
+            className="ml-auto grid size-10 shrink-0 place-items-center rounded-full bg-[var(--wash)]"><X size={18} /></button>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
+          {items.length ? (
+            <ul className="divide-y divide-[var(--line)]">
+              {items.map(item => {
+                const name = locale === 'km' && item.titleKm || item.title;
+                const atLimit = item.stock !== undefined && (quantities.get(item.productId) ?? 0) >= item.stock;
+                const variants = Object.entries(item.selectedVariants || {}).map(([key, value]) => key + ': ' + value);
+                const product = href('/product/' + encodeURIComponent(item.productId));
+                return (
+                  <li key={item.cartItemId} className="flex items-start gap-3 py-4">
+                    <Link href={product} onClick={close} aria-label={name} prefetch={false}
+                      className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--wash)] min-[375px]:size-20">
+                      {item.imageUrl ? <Image unoptimized width={80} height={80} src={getOptimizedImageUrl(item.imageUrl, 150)}
+                        alt="" className="size-full object-cover" /> : <ShoppingBag size={22} className="opacity-40" />}
+                    </Link>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start gap-1">
+                        <Link href={product} onClick={close} prefetch={false}
+                          className="flex-1 text-sm font-semibold leading-6 [overflow-wrap:anywhere]">{name}</Link>
+                        <button type="button" aria-label={tr('Remove ', 'លុប ') + name} onClick={() => removeItem(item.cartItemId)}
+                          className="-mr-2 -mt-2 grid size-10 shrink-0 place-items-center rounded-full opacity-65 hover:bg-[var(--wash)] hover:text-red-600 hover:opacity-100">
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                      {variants.length > 0 && <p className="text-xs leading-5 opacity-70 [overflow-wrap:anywhere]">{variants.join(' · ')}</p>}
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center rounded-xl border border-[var(--line)] bg-[var(--wash)]">
+                          <button type="button" aria-label={tr('Decrease quantity', 'បន្ថយចំនួន') + ' ' + name}
+                            disabled={item.quantity <= 1} onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}
+                            className="grid size-9 place-items-center disabled:opacity-30"><Minus size={15} /></button>
+                          <output className="min-w-6 text-center text-sm font-semibold tabular-nums">{item.quantity}</output>
+                          <button type="button" aria-label={tr('Increase quantity', 'បង្កើនចំនួន') + ' ' + name}
+                            disabled={atLimit} onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}
+                            className="grid size-9 place-items-center disabled:opacity-30"><Plus size={15} /></button>
+                        </div>
+                        <strong className="text-sm tabular-nums text-[var(--skin-accent)]">{money(item.price * item.quantity)}</strong>
                       </div>
                     </div>
-                  </div>
-                </div>
-              ))
-            )
+                  </li>
+                );
+              })}
+            </ul>
           ) : (
-            <div className="flex flex-col items-center justify-center h-full text-center">
-              <Bookmark size={24} strokeWidth={1} className="text-[#888] mb-4" />
-              <p className="text-xs font-medium text-[#333] dark:text-[#E5E5E5] uppercase tracking-widest mb-4">
-                {isKm ? `អ្នកមាន ${favorites.length} ចំណូលចិត្ត` : `${favorites.length} SAVED ITEMS`}
-              </p>
-              <button onClick={() => { setDrawerOpen(false); router.push(isPathRouting ? `/${params.locale}${storePath(params.slug)}/favorites` : `/${params.locale}/favorites`); }} className="px-8 py-3 text-xs uppercase tracking-widest hover:opacity-80 transition-opacity rounded-lg" style={{ backgroundColor: primaryColor, color: 'white' }}>
-                {isKm ? 'មើលចំណូលចិត្ត' : 'VIEW SAVED'}
-              </button>
+            <div className="flex min-h-full flex-col items-center justify-center py-8 text-center">
+              <div className="mb-4 grid size-20 place-items-center rounded-full bg-[var(--wash)] text-[var(--skin-accent)]">
+                <ShoppingBag size={32} strokeWidth={1.5} />
+              </div>
+              <p className="mb-5 text-lg font-semibold">{tr('Your bag is empty', 'កន្ត្រករបស់អ្នកទទេ')}</p>
+              <Link href={href('/products')} onClick={close} className={action}>
+                {tr('Browse products', 'មើលផលិតផល')} <ArrowRight size={17} />
+              </Link>
             </div>
           )}
         </div>
-
-        {items.length > 0 && (
-          <div className="p-6 border-t border-[#E5E5E5] dark:border-[#222] bg-[#FAF9F6] dark:bg-[#0C0C0C] space-y-4">
-            <div className="space-y-2 text-xs uppercase tracking-widest font-medium">
-              <div className="flex justify-between text-[#888]"><span>{isKm ? 'សរុបបណ្ដោះអាសន្ន' : 'SUBTOTAL'}</span><span className="font-mono text-[#333] dark:text-[#E5E5E5]">${subtotal.toFixed(2)}</span></div>
-              <div className="flex justify-between pt-3 border-t border-[#E5E5E5] dark:border-[#222] text-[#333] dark:text-[#E5E5E5]"><span>{isKm ? 'សរុបរួម' : 'TOTAL'}</span><span className="font-mono">${subtotal.toFixed(2)}</span></div>
+        <footer className="shrink-0 border-t border-[var(--line)] px-4 pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {items.length > 0 && <>
+            <div className="flex items-center justify-between gap-2 font-semibold">
+              <span>{tr('Subtotal', 'សរុបបណ្ដោះអាសន្ន')}</span>
+              <output className="text-lg tabular-nums">{money(getTotalPrice())}</output>
             </div>
-            <button onClick={(e) => { e.preventDefault(); setIsCheckoutLoading(true); router.push(checkoutHref); }} disabled={isCheckoutLoading} className="w-full py-4 text-xs font-medium uppercase tracking-widest flex items-center justify-center gap-2 hover:opacity-80 transition-opacity rounded-xl" style={{ backgroundColor: primaryColor, color: 'white' }}>
-              <span>{isKm ? 'បន្តការទូទាត់' : 'CHECKOUT'}</span>
-            </button>
+            <p className="mb-4 mt-1 text-xs leading-5 opacity-70">{tr('Delivery is calculated at checkout.', 'ថ្លៃដឹកជញ្ជូននឹងត្រូវគណនានៅពេលទូទាត់។')}</p>
+            <Link href={href('/checkout')} onClick={close} className={action}>
+              {tr('Checkout', 'បន្តការទូទាត់')} <ArrowRight size={17} />
+            </Link>
+          </>}
+          <div className="flex items-center justify-center gap-3 text-sm font-medium">
+            {items.length > 0 && <>
+              <Link href={href('/cart')} onClick={close} className="flex min-h-11 items-center gap-2">
+                <ShoppingBag size={16} />{tr('View bag', 'មើលកន្ត្រក')}
+              </Link>
+              <span className="h-4 w-px bg-[var(--line)]" />
+            </>}
+            <Link href={href('/favorites')} onClick={close} className="flex min-h-11 items-center gap-2">
+              <Heart size={16} />{tr('Favorites', 'ចំណូលចិត្ត')}
+            </Link>
           </div>
-        )}
+        </footer>
       </div>
-    </>
+    </dialog>
   );
 }

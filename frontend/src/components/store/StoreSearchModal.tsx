@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { usePathname, useParams, useSearchParams } from 'next/navigation';
 import { useResolvedThemeStyle, appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
 import { getDiscountedPrice } from '@/lib/productPricing';
+import SkincareSearch from './themes/SkincareSearch';
 import ProductSalePrice from '@/components/store/ProductSalePrice';
 
 interface Product {
@@ -19,11 +20,12 @@ interface Product {
   discountPercentage?: number;
 }
 
-export default function StoreSearchModal({ isOpen, onClose, slug, locale, themeStyle }: { 
+export default function StoreSearchModal({ isOpen, onClose, slug, locale, themeStyle, storeId }: {
   isOpen: boolean; 
   onClose: () => void; 
   slug: string; 
   locale: string; 
+  storeId?: string;
   primaryColor: string;
   themeStyle?: string;
 }) {
@@ -41,6 +43,7 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, themeS
   const basePath = isPathRouting && params?.slug ? `/${locale}${storePath(params.slug)}` : `/${locale}`;
 
   useEffect(() => {
+    if (isSkincareClean && storeId) return;
     if (isOpen) {
       const fetchProducts = async () => {
         setLoading(true);
@@ -65,9 +68,13 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, themeS
       setQuery('');
     }
     return () => { document.body.style.overflow = 'unset'; };
-  }, [isOpen, slug]);
+  }, [isOpen, slug, isSkincareClean, storeId]);
 
   if (!isOpen) return null;
+
+  if (isSkincareClean && storeId) {
+    return <SkincareSearch key={storeId} storeId={storeId} locale={locale} basePath={basePath} onClose={onClose} />;
+  }
 
   const isKm = locale === 'km';
 

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import express from 'express';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
@@ -19,7 +20,7 @@ const {default:Store} = await import('../src/models/Store.js');
 const {default:Product} = await import('../src/models/Product.js');
 const {default:Order} = await import('../src/models/Order.js');
 const {confirmPaidOrder} = await import('../src/services/orderNotifications.js');
-const {authenticate,issueSession,rotateSession,revokeAll,validPassword} = await import('../src/utils/generateToken.js');
+const {authenticate,issueSession,rotateSession,revokeAll,validPassword,setRotatedCookie} = await import('../src/utils/generateToken.js');
 const {allowedOrigin,redact} = await import('../src/middleware/httpSecurity.js');
 const {sealKey,openKey} = await import('../src/utils/merchantKeys.js');
 
@@ -48,6 +49,17 @@ function response(){
     json(data){this.data=data;}
   };
 }
+
+test('Express accepts a rotated cookie with the original PostgreSQL expiration',()=>{
+  const res = Object.create(express.response);
+  res.req = {};
+  let header;
+  res.append = (key,value) => { header = value; };
+  setRotatedCookie(res,'amatak-refresh','test','2026-12-28 12:36:17.504+00');
+  assert.match(header,/Expires=Mon, 28 Dec 2026 12:36:17 GMT/);
+  assert.match(header,/HttpOnly/);
+  assert.match(header,/SameSite=Strict/);
+});
 
 test('MFA, refresh rotation and password revocation',async t=>{
   const user={_id:'admin',role:'superadmin'};

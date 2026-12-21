@@ -3,18 +3,21 @@
 import TelegramIcon from '@/components/ui/TelegramIcon';
 import { startSocialLogin } from '@/lib/startSocialLogin';
 
-import { useEffect, useRef, useState } from 'react';
+import { StoreThemeContext } from '@/lib/hooks/useResolvedThemeStyle';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Loader2, X, ExternalLink } from 'lucide-react';
 import { createPortal } from 'react-dom';
 
 interface TelegramWidgetProps {
   botUsername?: string;
-  onAuth: (user: any) => void;
+  onAuth: (user: { _id: string; token: string; name: string; role: string; email?: string }) => void;
   isKm?: boolean;
 }
 
 export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: TelegramWidgetProps) {
-  const [mounted, setMounted] = useState(false);
+  const skin = useContext(StoreThemeContext) === 'skincare-clean';
+  const dialog = useRef<HTMLDialogElement>(null);
+  const active = useRef(false);
   const [isWaiting, setIsWaiting] = useState(false);
   const [deepLink, setDeepLink] = useState('');
   const [loading, setLoading] = useState(false);
@@ -24,8 +27,9 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
   const activeBotUsername = botUsername || process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || 'amatakshop_bot';
 
   useEffect(() => {
-    setMounted(true);
+    active.current = true;
     return () => {
+      active.current = false;
       if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
       pollIntervalRef.current = null;
     };
@@ -39,6 +43,7 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
       const res = await startSocialLogin('telegram/session');
 
       const data = await res.json();
+      if (!active.current) return;
       if (!res.ok || !data.sessionId) {
         throw new Error(data.message || 'Failed to initialize Telegram login session');
       }
@@ -92,9 +97,9 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
       }, 1000);
       pollIntervalRef.current = timer;
 
-    } catch (err: any) {
+    } catch (err) {
       console.error('Telegram session login error:', err);
-      setError(err.message || 'Unable to connect with Telegram');
+      setError(err instanceof Error ? err.message : 'Unable to connect with Telegram');
       setLoading(false);
     }
   };
@@ -105,7 +110,12 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
     setIsWaiting(false);
   };
 
-  if (!mounted) return null;
+  useEffect(() => {
+    const modal = dialog.current;
+    if (!skin || !isWaiting || !modal) return;
+    modal.showModal();
+    return () => modal.close();
+  }, [skin, isWaiting]);
 
   return (
     <>
@@ -133,7 +143,33 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
 
       {/* Waiting for Telegram Confirmation Modal */}
       {isWaiting && typeof window !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
+        skin ? (
+          <dialog ref={dialog} onCancel={handleCloseModal} aria-labelledby="telegram-heading"
+            className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-3xl border border-[var(--line)] bg-[var(--paper)] p-6 text-center text-[var(--ink)] shadow-xl backdrop:bg-black/45 backdrop:backdrop-blur-sm">
+            <button type="button" onClick={handleCloseModal} aria-label={isKm ? 'បោះបង់' : 'Cancel'}
+              className="absolute right-3 top-3 grid size-10 place-items-center rounded-full hover:bg-[var(--wash)]">
+              <X size={18} />
+            </button>
+            <div className="mx-auto mb-4 grid size-20 place-items-center rounded-full bg-[var(--wash)]">
+              <TelegramIcon size={52} />
+            </div>
+            <h3 id="telegram-heading" className="text-lg font-semibold leading-8">
+              {isKm ? 'កំពុងរង់ចាំការបញ្ជាក់' : 'Confirm in Telegram'}
+            </h3>
+            <p className="mt-2 text-sm leading-6 opacity-75">
+              {isKm ? 'ចុចប៊ូតុងខាងក្រោម រួចចុច «Start» ក្នុង Telegram។ បន្ទាប់មកត្រឡប់មកទំព័រនេះវិញ។'
+                : 'Open Telegram using the button below, tap Start, then return to this page.'}
+            </p>
+            <a href={deepLink} target="_blank" rel="noopener noreferrer"
+              className="skin-cta mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold">
+              {isKm ? 'បើកកម្មវិធី Telegram' : 'Open Telegram'} <ExternalLink size={16} />
+            </a>
+            <button type="button" onClick={handleCloseModal}
+              className="mt-3 min-h-12 w-full rounded-xl border border-[var(--line)] text-sm font-medium hover:bg-[var(--wash)]">
+              {isKm ? 'បោះបង់' : 'Cancel'}
+            </button>
+          </dialog>
+        ) : <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="w-full max-w-sm bg-white dark:bg-[#111318] border border-gray-200 dark:border-white/10 rounded-none shadow-2xl p-6 relative text-center space-y-4">
             
             <button

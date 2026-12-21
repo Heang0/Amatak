@@ -13,7 +13,7 @@ interface StoreEditProfileModalProps {
   isKm: boolean;
 }
 
-export default function StoreEditProfileModal({ isOpen, onClose, isKm }: StoreEditProfileModalProps) {
+export default function StoreEditProfileModal({ isOpen, onClose, isKm, themeStyle }: StoreEditProfileModalProps) {
   const user = useCustomerAuthStore(state => state.customerInfo);
   const setCustomerInfo = useCustomerAuthStore(state => state.setCustomerInfo);
   
@@ -32,7 +32,7 @@ export default function StoreEditProfileModal({ isOpen, onClose, isKm }: StoreEd
     setLoading(true);
 
     try {
-      const body: any = { name };
+      const body: { name: string; password?: string } = { name };
       if (password) body.password = password;
 
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/users/profile`, {
@@ -57,48 +57,49 @@ export default function StoreEditProfileModal({ isOpen, onClose, isKm }: StoreEd
         setSuccess('');
         onClose();
       }, 1500);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update profile');
     } finally {
       setLoading(false);
     }
   };
 
-  const inputClass = "w-full px-4 py-2.5 text-xs sm:text-sm font-medium bg-white dark:bg-[#111318] text-gray-900 dark:text-white border border-gray-300 dark:border-white/15 focus:border-black dark:focus:border-white rounded-none outline-none transition-all";
+  const skin = themeStyle === 'skincare-clean';
+  const inputClass = skin ? 'w-full rounded-xl border border-[var(--line)] bg-[var(--paper)] px-4 py-3 text-base focus:border-[var(--skin-accent)]' : "w-full px-4 py-2.5 text-xs sm:text-sm font-medium bg-white dark:bg-[#111318] text-gray-900 dark:text-white border border-gray-300 dark:border-white/15 focus:border-black dark:focus:border-white rounded-none outline-none transition-all";
 
-  const buttonClass = `w-full py-3.5 px-4 text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-center transition-all bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-black rounded-none shadow-xs`;
+  const buttonClass = skin ? 'skin-cta min-h-12 w-full rounded-xl px-4 text-sm font-semibold disabled:opacity-60' : `w-full py-3.5 px-4 text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-center transition-all bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-black rounded-none shadow-xs`;
 
   if (typeof window === 'undefined') return null;
 
   return createPortal(
     <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xs ${isKm ? 'font-khmer' : ''}`}>
-      <div className="w-full max-w-md bg-white dark:bg-[#111318] rounded-none border border-gray-200 dark:border-white/10 shadow-2xl overflow-hidden space-y-5">
+      <div role="dialog" aria-modal="true" aria-labelledby="edit-profile-heading" className={skin ? "w-full max-w-md rounded-2xl border border-[var(--line)] bg-[var(--paper)] max-h-[90dvh] overflow-y-auto shadow-xl space-y-5" : "w-full max-w-md bg-white dark:bg-[#111318] rounded-none border border-gray-200 dark:border-white/10 shadow-2xl overflow-hidden space-y-5"}>
         
         <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-white/[0.06]">
-          <h2 className={`text-xs font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white`}>
+          <h2 id="edit-profile-heading" className={skin ? "text-lg font-semibold" : `text-xs font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white`}>
             {isKm ? 'កែប្រែគណនី' : 'EDIT PROFILE'}
           </h2>
-          <button onClick={onClose} className="p-1 -mr-1 text-gray-400 hover:text-black dark:hover:text-white transition-colors">
+          <button aria-label={isKm ? "បិទ" : "Close"} onClick={onClose} className={skin ? "grid size-10 place-items-center rounded-full bg-[var(--wash)]" : "p-1 -mr-1 text-gray-400 hover:text-black dark:hover:text-white transition-colors"}>
             <X size={18} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4 pt-0">
           {error && (
-            <div className="p-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-none text-xs font-medium border border-red-200 dark:border-red-900/30">
+            <div className="p-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-xl text-xs font-medium border border-red-200 dark:border-red-900/30">
               {error}
             </div>
           )}
           {success && (
-            <div className="p-3 bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 rounded-none text-xs font-medium border border-green-200 dark:border-green-900/30">
+            <div className="p-3 bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400 rounded-xl text-xs font-medium border border-green-200 dark:border-green-900/30">
               {success}
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'ឈ្មោះ' : 'Name'}</label>
+            <label htmlFor="edit-profile-name" className={skin ? "block text-sm font-medium mb-2" : "block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5"}>{isKm ? 'ឈ្មោះ' : 'Name'}</label>
             <input 
-              type="text" 
+              id="edit-profile-name" type="text"
               value={name}
               onChange={e => setName(e.target.value)}
               className={inputClass}
@@ -107,9 +108,9 @@ export default function StoreEditProfileModal({ isOpen, onClose, isKm }: StoreEd
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'លេខសម្ងាត់ថ្មី (ស្រេចចិត្ត)' : 'New Password (Optional)'}</label>
+            <label htmlFor="edit-profile-password" className={skin ? "block text-sm font-medium mb-2" : "block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5"}>{isKm ? 'លេខសម្ងាត់ថ្មី (ស្រេចចិត្ត)' : 'New Password (Optional)'}</label>
             <input 
-              type="password" 
+              id="edit-profile-password" autoComplete="new-password" type="password"
               value={password}
               onChange={e => setPassword(e.target.value)}
               className={inputClass}
@@ -125,7 +126,7 @@ export default function StoreEditProfileModal({ isOpen, onClose, isKm }: StoreEd
               disabled={loading}
               className={buttonClass}
             >
-              {loading ? <Loader2 className="w-4 h-4 mx-auto animate-spin" /> : (isKm ? 'រក្សាទុកការផ្លាស់ប្តូរ' : 'SAVE CHANGES')}
+              {loading ? <Loader2 className="w-4 h-4 mx-auto animate-spin" /> : (isKm ? 'រក្សាទុកការផ្លាស់ប្តូរ' : skin ? 'Save changes' : 'SAVE CHANGES')}
             </button>
           </div>
         </form>

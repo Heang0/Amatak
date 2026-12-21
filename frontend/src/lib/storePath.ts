@@ -13,3 +13,19 @@ export function isStorePath(pathname: string | null, slug: string | string[]) {
   const base = storePath(slug);
   return path.startsWith('/store/') || path === base || path.startsWith(base + '/');
 }
+
+// Match store navigation across custom domains, localized links and legacy store URLs.
+export function storeNavPath(url: string, slug: string) {
+  const path = url.split('?')[0].replace(/^\/(en|km)(?=\/|$)/, '').replace(/\/+$/, '');
+  for (const base of [storePath(slug), '/store/' + encodeURIComponent(slug)]) {
+    if (path === base || path.startsWith(base + '/')) return path.slice(base.length);
+  }
+  return path;
+}
+
+export function activeStoreSection(path: string) {
+  const section = path.split('/')[1] || 'home';
+  if (section === 'product') return 'products';
+  if (section === 'category') return 'categories';
+  return section;
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import { isStorePath, storePath } from '@/lib/storePath';
+import { activeStoreSection, isStorePath, storeNavPath, storePath } from '@/lib/storePath';
 import Link from 'next/link';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import { Home, User, Search, ShoppingBag, Tag } from 'lucide-react';
@@ -8,9 +8,10 @@ import { useEffect, useState, useRef } from 'react';
 import StoreSearchModal from './StoreSearchModal';
 import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 
-export default function StoreBottomNav({ locale, primaryColor, slug, initialThemeStyle }: {
+export default function StoreBottomNav({ storeId, locale, primaryColor, slug, initialThemeStyle }: {
   locale: string;
   primaryColor: string;
+  storeId: string;
   slug: string;
   initialThemeStyle?: string;
 }) {
@@ -76,6 +77,8 @@ export default function StoreBottomNav({ locale, primaryColor, slug, initialThem
     return `${url.pathname}${url.search}`;
   };
 
+  const route = storeNavPath(pathname, slug);
+  const section = activeStoreSection(route);
   const isPathRouting = isStorePath(pathname, slug);
   const basePath = isPathRouting ? `/${locale}${storePath(slug)}` : `/${locale}`;
 
@@ -93,7 +96,7 @@ export default function StoreBottomNav({ locale, primaryColor, slug, initialThem
     label: string;
     href?: string;
     onClick?: () => void;
-    icon: any;
+    icon: typeof Home;
     isActive: boolean;
     badge?: number;
   }[] = [
@@ -135,13 +138,18 @@ export default function StoreBottomNav({ locale, primaryColor, slug, initialThem
   return (
     <>
       <nav 
-        className={navClass} 
+        className={navClass}
+        data-skin-bottom={themeStyle === 'skincare-clean' || undefined}
         onDoubleClick={scrollToTop}
         style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 4px)' }}
       >
         <div className="grid grid-cols-5 h-14 w-full max-w-md mx-auto items-stretch px-1">
           {navItems.map((item) => {
-            const isItemActive = item.isActive;
+            const skin = themeStyle === 'skincare-clean';
+            const target = item.href ? storeNavPath(item.href, slug) : null;
+            const isItemActive = skin
+              ? (isSearchOpen ? !!item.onClick : target !== null && activeStoreSection(target) === section)
+              : item.isActive;
             const itemClass = `flex flex-col items-center justify-center relative w-full h-full py-1 text-center transition-all touch-manipulation active:scale-95 select-none ${
               isItemActive 
                 ? 'text-black dark:text-white font-bold' 
@@ -153,6 +161,7 @@ export default function StoreBottomNav({ locale, primaryColor, slug, initialThem
                 key={item.label}
                 onClick={(e) => handleItemClick(e, isItemActive, item.onClick)}
                 className={itemClass}
+                aria-expanded={isSearchOpen}
                 type="button"
               >
                 <div className="relative flex items-center justify-center">
@@ -171,7 +180,8 @@ export default function StoreBottomNav({ locale, primaryColor, slug, initialThem
               <Link
                 key={item.label}
                 href={item.href!}
-                onClick={(e) => handleItemClick(e, isItemActive)}
+                aria-current={isItemActive ? (route === target ? "page" : "location") : undefined}
+                onClick={(e) => handleItemClick(e, skin ? route === target : isItemActive)}
                 className={itemClass}
               >
                 <div className="relative flex items-center justify-center">
@@ -193,6 +203,7 @@ export default function StoreBottomNav({ locale, primaryColor, slug, initialThem
 
       {mounted && (
         <StoreSearchModal
+          storeId={storeId}
           isOpen={isSearchOpen}
           onClose={() => setIsSearchOpen(false)}
           slug={slug}

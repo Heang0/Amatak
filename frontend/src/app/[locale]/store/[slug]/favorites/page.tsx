@@ -9,24 +9,24 @@ import StoreFavoritesPageSoftRounded from './themes/StoreFavoritesPageSoftRounde
 import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 
 import { useParams } from 'next/navigation';
-export default function StoreFavoritesPageRouter(props: any) {
+export default function StoreFavoritesPageRouter() {
   const params = useParams<{ slug:string; locale:string }>();
   const slug = params.slug;
   const themeStyle = useResolvedThemeStyle(slug);
 
   switch (themeStyle) {
     case 'soft-rounded':
-      return <StoreFavoritesPageSoftRounded {...props} params={params} />;
+      return <StoreFavoritesPageSoftRounded params={params} />;
     case 'neo-brutalism':
-      return <StoreFavoritesPageNeoBrutalism {...props} params={params} />;
+      return <StoreFavoritesPageNeoBrutalism params={params} />;
     case 'skincare-clean':
-      return <StoreFavoritesPageSkincareClean {...props} params={params} />;
+      return <StoreFavoritesPageSkincareClean params={params} />;
     case 'default':
-      return <StoreFavoritesPageDefault {...props} params={params} />;
+      return <StoreFavoritesPageDefault params={params} />;
     case 'tech-minimal':
-      return <StoreFavoritesPageTechMinimal {...props} params={params} />;
+      return <StoreFavoritesPageTechMinimal params={params} />;
     case 'fashion-editorial':
     default:
-      return <StoreFavoritesPageFashionEditorial {...props} params={params} />;
+      return <StoreFavoritesPageFashionEditorial params={params} />;
   }
 }

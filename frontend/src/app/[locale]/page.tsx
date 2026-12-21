@@ -77,7 +77,7 @@ const DashboardPreview = ({ isKm }: { isKm: boolean }) => {
       </div>
       <div className="grid min-h-[430px] grid-cols-[68px_1fr] md:grid-cols-[190px_1fr]">
         <aside className="border-r border-slate-200 bg-slate-50 p-3 md:p-5 dark:border-white/10 dark:bg-white/[0.025]">
-          <img src="/logo/logo-website.png" alt="Amatak" className="mx-auto h-8 w-8 object-contain md:mx-0 md:h-9 md:w-auto" />
+          <img src="/logo/logo-website.png" alt={isKm ? 'អមតៈ' : 'Amatak'} className="mx-auto h-8 w-8 object-contain md:mx-0 md:h-9 md:w-auto" />
           <div className="mt-8 space-y-3">
             {[
               [BarChart3, isKm ? 'ទិដ្ឋភាព' : 'Overview'],
@@ -185,7 +185,7 @@ export default function Index() {
     {
       icon: CreditCard,
       title: isKm ? 'ទូទាត់ក្នុងស្រុកបានភ្លាមៗ' : 'Payments built for Cambodia',
-      text: isKm ? 'ភ្ជាប់ KHQR និង Bakong ដើម្បីធ្វើឱ្យការទូទាត់មានភាពរលូន។' : 'Accept local payments through KHQR and Bakong with automatic order updates.',
+      text: isKm ? 'ភ្ជាប់ KHQR និង ABA ដើម្បីធ្វើឱ្យការទូទាត់មានភាពរលូន។' : 'Accept local payments through KHQR and ABA with automatic order updates.',
     },
   ];
 
@@ -205,7 +205,7 @@ export default function Index() {
                 </h1>
                 <p className="mx-auto mt-7 max-w-2xl text-lg leading-8 text-slate-600 sm:text-xl dark:text-slate-300">
                   {isKm
-                    ? 'Amatak ជួយអ្នកលក់គ្រប់គ្រងហាង ផលិតផល ស្តុក ការបញ្ជាទិញ និងការទូទាត់ដោយងាយស្រួល។'
+                    ? 'អមតៈ ជួយអ្នកលក់គ្រប់គ្រងហាង ផលិតផល ស្តុក ការបញ្ជាទិញ និងការទូទាត់ដោយងាយស្រួល។'
                     : 'Amatak gives merchants a professional storefront and one simple place to manage products, inventory, orders, customers, and payments.'}
                 </p>
                 <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -258,7 +258,7 @@ export default function Index() {
           <div className="grid gap-4 border-y border-slate-200 py-7 sm:grid-cols-3 dark:border-white/10">
             {[
               [isKm ? 'ហាង និងផ្ទាំងគ្រប់គ្រង' : 'Storefront + admin', <Store key="Store" className="h-5 w-5" />],
-              [isKm ? 'KHQR និង Bakong' : 'KHQR + Bakong', <CreditCard key="CreditCard" className="h-5 w-5" />],
+              [isKm ? 'KHQR និង ABA' : 'KHQR + ABA', <CreditCard key="CreditCard" className="h-5 w-5" />],
               [isKm ? 'Telegram ការជូនដំណឹង' : 'Telegram notifications', <Layers3 key="Layers3" className="h-5 w-5" />],
             ].map(([label, icon]) => (
               <div key={String(label)} className="flex items-center justify-center gap-3 text-sm font-bold text-slate-700 dark:text-slate-200">
@@ -359,7 +359,7 @@ export default function Index() {
               <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#e84c3d]">{isKm ? 'ទំនាក់ទំនង' : 'Talk to us'}</p>
               <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">{isKm ? 'តើយើងអាចជួយអ្វីដែរ?' : 'How can we help?'}</h2>
               <p className="mt-5 text-lg leading-8 text-slate-600 dark:text-slate-300">
-                {isKm ? 'ទាក់ទងក្រុម Amatak សម្រាប់សំណួរ ការបញ្ចាក់គម្រោង ឬការជួយចាប់ផ្តើម។' : 'Contact the Amatak team for setup help, plan questions, or a quick product walkthrough.'}
+                {isKm ? 'ទាក់ទងក្រុម អមតៈ សម្រាប់សំណួរ ការបញ្ចាក់គម្រោង ឬការជួយចាប់ផ្តើម។' : 'Contact the Amatak team for setup help, plan questions, or a quick product walkthrough.'}
               </p>
               <div className="mt-8 space-y-3 text-sm font-semibold">
                 <p>support@amatak.com</p>
@@ -376,13 +376,13 @@ export default function Index() {
 
       <footer className="border-t border-slate-200 bg-white dark:border-white/10 dark:bg-[#090a0c]">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-5 py-10 sm:px-6 md:flex-row lg:px-8">
-          <Link href="/" className="opacity-90 hover:opacity-100"><img src="/logo/logo-website.png" alt="Amatak" className="h-9 w-auto" /></Link>
+          <Link href="/" className="opacity-90 hover:opacity-100"><img src="/logo/logo-website.png" alt={isKm ? 'អមតៈ' : 'Amatak'} className="h-9 w-auto" /></Link>
           <div className="flex flex-wrap justify-center gap-6 text-sm font-semibold text-slate-500 dark:text-slate-400">
             <a href="#platform" className="hover:text-[#e84c3d]">{isKm ? 'មុខងារ' : 'Platform'}</a>
             <a href="#pricing" className="hover:text-[#e84c3d]">{isKm ? 'តម្លៃ' : 'Pricing'}</a>
             <a href="#contact" className="hover:text-[#e84c3d]">{isKm ? 'ទំនាក់ទំនង' : 'Contact'}</a>
           </div>
-          <p className="text-center text-sm text-slate-400 md:text-right">© {new Date().getFullYear()} Amatak.</p>
+          <p className="text-center text-sm text-slate-400 md:text-right">© {new Date().getFullYear()} {isKm ? 'អមតៈ' : 'Amatak'}.</p>
         </div>
       </footer>
     </div>

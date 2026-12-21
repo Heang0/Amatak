@@ -33,7 +33,7 @@ export function Navbar() {
               <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
                 <img
                   src="/logo/logo-website.png"
-                  alt="Amatak Logo"
+                  alt={locale === 'km' ? 'ឡូហ្គោ អមតៈ' : 'Amatak Logo'}
                   className="h-10 sm:h-12 w-auto object-contain"
                 />
               </Link>
@@ -60,7 +60,7 @@ export function Navbar() {
                 <button
                   onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
                   className="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 transition-colors hidden sm:flex items-center justify-center"
-                  aria-label="Toggle Dark Mode"
+                  aria-label={locale === 'km' ? 'ប្តូររបៀបពន្លឺ ឬងងឹត' : 'Toggle dark mode'}
                 >
                   {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
                 </button>
@@ -72,12 +72,12 @@ export function Navbar() {
                 href={pathname}
                 locale={locale === 'en' ? 'km' : 'en'}
                 className="flex items-center justify-center hover:opacity-80 transition-opacity"
-                title="Toggle Language"
+                title={locale === 'km' ? 'ប្តូរភាសាទៅ English' : 'Switch language to Khmer'}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img 
                   src={locale === 'en' ? 'https://flagcdn.com/w40/us.png' : 'https://flagcdn.com/w40/kh.png'} 
-                  alt={locale} 
+                  alt={locale === 'en' ? 'English' : 'ភាសាខ្មែរ'}
                   className="w-6 h-auto rounded-sm ring-1 ring-gray-900/5 dark:ring-white/10" 
                 />
               </Link>
@@ -93,7 +93,7 @@ export function Navbar() {
               <button
                 onClick={() => setIsMobileMenuOpen(true)}
                 className="md:hidden p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 transition-colors"
-                aria-label="Open Mobile Menu"
+                aria-label={locale === 'km' ? 'បើកម៉ឺនុយ' : 'Open menu'}
               >
                 <Menu size={22} />
               </button>
@@ -120,12 +120,13 @@ export function Navbar() {
                 <Link href="/" onClick={() => setIsMobileMenuOpen(false)}>
                   <img
                     src="/logo/logo-website.png"
-                    alt="Amatak Logo"
+                    alt={locale === 'km' ? 'ឡូហ្គោ អមតៈ' : 'Amatak Logo'}
                     className="h-8 w-auto object-contain"
                   />
                 </Link>
                 <button
                   onClick={() => setIsMobileMenuOpen(false)}
+                  aria-label={locale === 'km' ? 'បិទម៉ឺនុយ' : 'Close menu'}
                   className="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
                 >
                   <X size={20} />
@@ -179,7 +180,7 @@ export function Navbar() {
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img 
                         src={locale === 'en' ? 'https://flagcdn.com/w40/us.png' : 'https://flagcdn.com/w40/kh.png'} 
-                        alt={locale} 
+                        alt={locale === 'en' ? 'English' : 'ភាសាខ្មែរ'}
                         className="w-5 h-auto rounded-sm ring-1 ring-gray-900/5 dark:ring-white/10" 
                       />
                       <span className="text-sm font-bold text-gray-700 dark:text-gray-300">
@@ -198,7 +199,7 @@ export function Navbar() {
                   
                   <div className="text-center mt-6">
                     <span className="text-[10px] font-black text-gray-400 dark:text-gray-600 tracking-[0.2em] uppercase">
-                      Amatak &copy; {new Date().getFullYear()}
+                      {locale === 'km' ? 'អមតៈ' : 'Amatak'} &copy; {new Date().getFullYear()}
                     </span>
                   </div>
                 </div>

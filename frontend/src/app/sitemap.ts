@@ -7,7 +7,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [
     { url: `${siteUrl}/`, changeFrequency: 'weekly', priority: 1 },
     { url: `${siteUrl}/en`, changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${siteUrl}/km`, changeFrequency: 'weekly', priority: 0.9 },
   ];
 
   try {
@@ -15,9 +14,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (!response.ok) return entries;
     const data = await response.json();
     for (const locale of ['en', 'km']) {
+      const localePrefix = locale === 'km' ? '' : `/${locale}`;
       for (const store of data.stores || []) {
         entries.push({
-          url: `${siteUrl}/${locale}/store/${encodeURIComponent(store.slug)}`,
+          url: `${siteUrl}${localePrefix}/store/${encodeURIComponent(store.slug)}`,
           lastModified: store.updatedAt ? new Date(store.updatedAt) : undefined,
           changeFrequency: 'daily',
           priority: 0.8,
@@ -25,7 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
       for (const category of data.categories || []) {
         entries.push({
-          url: `${siteUrl}/${locale}/store/${encodeURIComponent(category.storeSlug)}/category/${encodeURIComponent(category.slug)}`,
+          url: `${siteUrl}${localePrefix}/store/${encodeURIComponent(category.storeSlug)}/category/${encodeURIComponent(category.slug)}`,
           lastModified: category.updatedAt ? new Date(category.updatedAt) : undefined,
           changeFrequency: 'weekly',
           priority: 0.6,
@@ -33,7 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
       for (const product of data.products || []) {
         entries.push({
-          url: `${siteUrl}/${locale}/store/${encodeURIComponent(product.storeSlug)}/product/${encodeURIComponent(product.slug)}`,
+          url: `${siteUrl}${localePrefix}/store/${encodeURIComponent(product.storeSlug)}/product/${encodeURIComponent(product.slug)}`,
           lastModified: product.updatedAt ? new Date(product.updatedAt) : undefined,
           changeFrequency: 'weekly',
           priority: 0.7,

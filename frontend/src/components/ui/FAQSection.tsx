@@ -45,9 +45,9 @@ export default function FAQSection({ isKm }: { isKm: boolean }) {
 
   const faqs = [
     {
-      question: isKm ? "តើអ្វីទៅជា Amatak?" : "What is Amatak?",
+      question: isKm ? "តើអ្វីទៅជា អមតៈ?" : "What is Amatak?",
       answer: isKm 
-        ? "Amatak គឺជាប្រព័ន្ធពាណិជ្ជកម្មអេឡិចត្រូនិក (E-commerce Platform) ដ៏ទំនើបមួយដែលអនុញ្ញាតឱ្យអ្នកលក់អាចបង្កើតហាងអនឡាញផ្ទាល់ខ្លួន គ្រប់គ្រងស្តុក និងទទួលការទូទាត់ប្រាក់តាមរយៈ KHQR និង Telegram យ៉ាងងាយស្រួល។" 
+        ? "អមតៈ គឺជាប្រព័ន្ធពាណិជ្ជកម្មអេឡិចត្រូនិក (E-commerce Platform) ដ៏ទំនើបមួយដែលអនុញ្ញាតឱ្យអ្នកលក់អាចបង្កើតហាងអនឡាញផ្ទាល់ខ្លួន គ្រប់គ្រងស្តុក និងទទួលការទូទាត់ប្រាក់តាមរយៈ KHQR និង Telegram យ៉ាងងាយស្រួល។"
         : "Amatak is an ultimate multi-vendor e-commerce platform that allows merchants to easily create their own online store, manage inventory, and seamlessly accept payments via KHQR and Telegram integrations."
     },
     {

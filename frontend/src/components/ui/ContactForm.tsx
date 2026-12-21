@@ -52,11 +52,11 @@ export default function ContactForm({ isKm }: { isKm: boolean }) {
       <div className="grid grid-cols-2 gap-6">
         <div className="space-y-2">
           <label className="text-sm font-bold text-gray-700 dark:text-gray-300">{isKm ? "ឈ្មោះរបស់អ្នក" : "First Name"}</label>
-          <input type="text" name="First Name" required className="w-full px-4 py-3 rounded-xl bg-white dark:bg-black border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-[#E84C3D] transition-all" placeholder="John" />
+          <input type="text" name="First Name" required className="w-full px-4 py-3 rounded-xl bg-white dark:bg-black border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-[#E84C3D] transition-all" placeholder={isKm ? "ឧ. ដារ៉ា" : "John"} />
         </div>
         <div className="space-y-2">
           <label className="text-sm font-bold text-gray-700 dark:text-gray-300">{isKm ? "ត្រកូលរបស់អ្នក" : "Last Name"}</label>
-          <input type="text" name="Last Name" required className="w-full px-4 py-3 rounded-xl bg-white dark:bg-black border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-[#E84C3D] transition-all" placeholder="Doe" />
+          <input type="text" name="Last Name" required className="w-full px-4 py-3 rounded-xl bg-white dark:bg-black border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-[#E84C3D] transition-all" placeholder={isKm ? "ឧ. សុខា" : "Doe"} />
         </div>
       </div>
       <div className="space-y-2">

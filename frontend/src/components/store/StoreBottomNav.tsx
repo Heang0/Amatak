@@ -155,7 +155,7 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
           ? { bottom: 'max(env(safe-area-inset-bottom, 0px), 8px)' }
           : { paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 4px)' }}
       >
-        <div className={`grid grid-cols-5 ${skin ? 'h-12' : 'h-14'} w-full max-w-md mx-auto items-stretch ${soft || skin ? 'px-2' : 'px-1'}`}>
+        <div className={`grid grid-cols-5 ${skin ? 'h-[52px]' : 'h-14'} w-full max-w-md mx-auto items-stretch ${soft || skin ? 'px-2' : 'px-1'}`}>
           {navItems.map((item) => {
             const target = item.href ? storeNavPath(item.href, slug) : null;
             const isItemActive = skin || fashion

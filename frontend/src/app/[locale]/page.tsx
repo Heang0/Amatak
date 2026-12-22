@@ -1,4 +1,4 @@
- 'use client';
+'use client';
 
 import TelegramIcon from '@/components/ui/TelegramIcon';
 import { StoreDemo } from '@/components/ui/StoreDemo';
@@ -66,76 +66,76 @@ const DashboardPreview = ({ isKm }: { isKm: boolean }) => {
   ];
 
   return (
-  <div className="relative mx-auto w-full max-w-5xl">
-    <div className="absolute -inset-12 -z-10 rounded-full bg-[#e84c3d]/10 blur-3xl" />
-    <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_32px_90px_-35px_rgba(15,23,42,0.35)] dark:border-white/10 dark:bg-[#111318]">
-      <div className="flex h-12 items-center gap-2 border-b border-slate-200 px-5 dark:border-white/10">
-        <div className="h-2.5 w-2.5 rounded-full bg-rose-400" />
-        <div className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-        <div className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-        <div className="mx-auto h-6 w-40 rounded-md bg-slate-100 dark:bg-white/[0.06]" />
-      </div>
-      <div className="grid min-h-[430px] grid-cols-[68px_1fr] md:grid-cols-[190px_1fr]">
-        <aside className="border-r border-slate-200 bg-slate-50 p-3 md:p-5 dark:border-white/10 dark:bg-white/[0.025]">
-          <img src="/logo/logo-website.png" alt={isKm ? 'អមតៈ' : 'Amatak'} className="mx-auto h-8 w-8 object-contain md:mx-0 md:h-9 md:w-auto" />
-          <div className="mt-8 space-y-3">
-            {[
-              [BarChart3, isKm ? 'ទិដ្ឋភាព' : 'Overview'],
-              [ShoppingBag, isKm ? 'ការបញ្ជាទិញ' : 'Orders'],
-              [PackageCheck, isKm ? 'ផលិតផល' : 'Products'],
-              [Users, isKm ? 'អតិថិជន' : 'Customers'],
-            ].map(([Icon, label], index) => (
-              <button
-                key={String(label)}
-                type="button"
-                onClick={() => setActive(index)}
-                aria-pressed={active === index}
-                className={`flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-xs font-semibold transition-colors ${active === index ? 'bg-[#e84c3d] text-white' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white'}`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span className="hidden md:inline">{label as string}</span>
-              </button>
-            ))}
-          </div>
-        </aside>
-        <main className="p-4 md:p-7">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="h-3 w-20 rounded bg-slate-200 dark:bg-white/10" />
-              <div className="mt-3 text-lg font-bold text-slate-900 md:text-xl dark:text-white">{sections[active].label}</div>
+    <div className="relative mx-auto w-full max-w-5xl">
+      <div className="absolute -inset-12 -z-10 rounded-full bg-[#e84c3d]/10 blur-3xl" />
+      <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_32px_90px_-35px_rgba(15,23,42,0.35)] dark:border-white/10 dark:bg-[#111318]">
+        <div className="flex h-12 items-center gap-2 border-b border-slate-200 px-5 dark:border-white/10">
+          <div className="h-2.5 w-2.5 rounded-full bg-rose-400" />
+          <div className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+          <div className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+          <div className="mx-auto h-6 w-40 rounded-md bg-slate-100 dark:bg-white/[0.06]" />
+        </div>
+        <div className="grid min-h-[430px] grid-cols-[68px_1fr] md:grid-cols-[190px_1fr]">
+          <aside className="border-r border-slate-200 bg-slate-50 p-3 md:p-5 dark:border-white/10 dark:bg-white/[0.025]">
+            <img src="/logo/logo-website.png" alt={isKm ? 'អមតៈ' : 'Amatak'} className="mx-auto h-8 w-8 object-contain md:mx-0 md:h-9 md:w-auto" />
+            <div className="mt-8 space-y-3">
+              {[
+                [BarChart3, isKm ? 'ទិដ្ឋភាព' : 'Overview'],
+                [ShoppingBag, isKm ? 'ការបញ្ជាទិញ' : 'Orders'],
+                [PackageCheck, isKm ? 'ផលិតផល' : 'Products'],
+                [Users, isKm ? 'អតិថិជន' : 'Customers'],
+              ].map(([Icon, label], index) => (
+                <button
+                  key={String(label)}
+                  type="button"
+                  onClick={() => setActive(index)}
+                  aria-pressed={active === index}
+                  className={`flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-xs font-semibold transition-colors ${active === index ? 'bg-[#e84c3d] text-white' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white'}`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="hidden md:inline">{label as string}</span>
+                </button>
+              ))}
             </div>
-            <div className="h-9 w-9 rounded-full bg-slate-100 ring-4 ring-slate-50 dark:bg-white/10 dark:ring-white/[0.03]" />
-          </div>
-          <div className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {sections[active].cards.map(([label, value, change, Icon]) => (
-              <div key={String(label)} className="rounded-xl border border-slate-200 p-3 md:p-4 dark:border-white/10">
-                <div className="flex items-center justify-between">
-                  <span className="truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">{label as string}</span>
-                  <Icon className="h-4 w-4 text-[#e84c3d]" />
+          </aside>
+          <main className="p-4 md:p-7">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="h-3 w-20 rounded bg-slate-200 dark:bg-white/10" />
+                <div className="mt-3 text-lg font-bold text-slate-900 md:text-xl dark:text-white">{sections[active].label}</div>
+              </div>
+              <div className="h-9 w-9 rounded-full bg-slate-100 ring-4 ring-slate-50 dark:bg-white/10 dark:ring-white/[0.03]" />
+            </div>
+            <div className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {sections[active].cards.map(([label, value, change, Icon]) => (
+                <div key={String(label)} className="rounded-xl border border-slate-200 p-3 md:p-4 dark:border-white/10">
+                  <div className="flex items-center justify-between">
+                    <span className="truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">{label as string}</span>
+                    <Icon className="h-4 w-4 text-[#e84c3d]" />
+                  </div>
+                  <div className="mt-3 text-lg font-bold text-slate-900 md:text-xl dark:text-white">{value as string}</div>
+                  <div className="mt-1 text-[10px] font-semibold text-emerald-600">{change as string}</div>
                 </div>
-                <div className="mt-3 text-lg font-bold text-slate-900 md:text-xl dark:text-white">{value as string}</div>
-                <div className="mt-1 text-[10px] font-semibold text-emerald-600">{change as string}</div>
+              ))}
+            </div>
+            <div className="mt-4 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+              <div className="rounded-xl border border-slate-200 p-4 dark:border-white/10">
+                <div className="h-3 w-28 rounded bg-slate-200 dark:bg-white/10" />
+                <div className="mt-5 flex h-28 items-end gap-2">
+                  {[35, 52, 43, 68, 58, 82, 74, 92, 78, 100].map((height, index) => (
+                    <div key={index} className="flex-1 rounded-t-sm bg-[#e84c3d]/80" style={{ height: `${height}%`, opacity: 0.45 + index * 0.05 }} />
+                  ))}
+                </div>
               </div>
-            ))}
-          </div>
-          <div className="mt-4 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-            <div className="rounded-xl border border-slate-200 p-4 dark:border-white/10">
-              <div className="h-3 w-28 rounded bg-slate-200 dark:bg-white/10" />
-              <div className="mt-5 flex h-28 items-end gap-2">
-                {[35, 52, 43, 68, 58, 82, 74, 92, 78, 100].map((height, index) => (
-                  <div key={index} className="flex-1 rounded-t-sm bg-[#e84c3d]/80" style={{ height: `${height}%`, opacity: 0.45 + index * 0.05 }} />
-                ))}
+              <div className="hidden rounded-xl border border-slate-200 p-4 lg:block dark:border-white/10">
+                <div className="h-3 w-24 rounded bg-slate-200 dark:bg-white/10" />
+                <div className="mx-auto mt-5 aspect-square w-28 rounded-full border-[18px] border-[#e84c3d]/85 border-r-slate-100 dark:border-r-white/10" />
               </div>
             </div>
-            <div className="hidden rounded-xl border border-slate-200 p-4 lg:block dark:border-white/10">
-              <div className="h-3 w-24 rounded bg-slate-200 dark:bg-white/10" />
-              <div className="mx-auto mt-5 aspect-square w-28 rounded-full border-[18px] border-[#e84c3d]/85 border-r-slate-100 dark:border-r-white/10" />
-            </div>
-          </div>
-        </main>
+          </main>
+        </div>
       </div>
     </div>
-  </div>
   );
 };
 
@@ -158,7 +158,7 @@ const StorefrontPhoneDemo = ({ isKm }: { isKm: boolean }) => (
         title={isKm ? 'JebJob - ហាង' : 'JebJob live storefront'}
         src={isKm ? '/jebjob' : '/en/jebjob'}
       />
-      <a href="https://amatak-kh.site/jebjob" target="_blank" rel="noopener noreferrer"
+      <a href="https://amatak-kh.site/jong-sart" target="_blank" rel="noopener noreferrer"
         className="flex items-center justify-center gap-1 py-2 text-xs font-semibold text-slate-700 hover:underline">
         amatak-kh.site/jebjob <ArrowRight size={13} />
       </a>
@@ -276,7 +276,7 @@ export default function Index() {
                         ))}
                       </div>
                       <div className="mt-3 flex h-16 items-end gap-1.5 rounded-lg bg-slate-50 px-3 pb-2 dark:bg-white/[0.03]">
-                        {[35,55,42,70,58,82,72].map((height,index) => <div key={index} className="flex-1 rounded-t-sm bg-[#e84c3d]/70" style={{height:`${height}%`}} />)}
+                        {[35, 55, 42, 70, 58, 82, 72].map((height, index) => <div key={index} className="flex-1 rounded-t-sm bg-[#e84c3d]/70" style={{ height: `${height}%` }} />)}
                       </div>
                     </div>
                   </div>

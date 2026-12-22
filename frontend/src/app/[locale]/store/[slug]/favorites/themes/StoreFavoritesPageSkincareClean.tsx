@@ -6,8 +6,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import ProductCard from '@/components/store/ProductCard';
 import { appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
-import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
-import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
+import { useFavoriteIds } from '@/lib/hooks/useFavoriteIds';
 import { isStorePath, storePath } from '@/lib/storePath';
 
 type Product = { _id: string };
@@ -35,13 +34,7 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
   const path = isStorePath(usePathname(), slug) ? storePath(slug) : '';
   const home = appendThemeParams('/' + locale + path, query);
   const km = locale === 'km';
-  const local = useFavoritesStore(state => state.favorites);
-  const account = useCustomerAuthStore(state => state.customerInfo?.favorites);
-  const ids = new Set(local.map(item => item.productId));
-  for (const item of account || []) {
-    const id = typeof item === 'string' ? item : item?._id;
-    if (id) ids.add(id);
-  }
+  const ids = useFavoriteIds();
 
   const [attempt, retry] = useState(0);
   const key = slug + ':' + attempt;

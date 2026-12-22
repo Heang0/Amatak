@@ -17,7 +17,7 @@ export function slugConflict(error) {
     (cause.constraint_name ?? cause.constraint) === 'stores_slug_unique';
 }
 
-export async function availableSlug(base) {
+export async function availableSlug(base, currentSlug) {
   if (!base) throw new Error('Missing store URL');
   for (let start = 1; ; start += 32) {
     const candidates = Array.from({length: 32}, (_, i) =>
@@ -25,15 +25,15 @@ export async function availableSlug(base) {
     const rows = await db.select({slug: stores.slug}).from(stores)
       .where(inArray(stores.slug, candidates));
     const taken = new Set(rows.map(row => row.slug));
-    const free = candidates.find(slug => !reserved.has(slug) && !taken.has(slug));
+    const free = candidates.find(slug => !reserved.has(slug) && (slug === currentSlug || !taken.has(slug)));
     if (free) return free;
   }
 }
 
-// A preview is not a reservation. PostgreSQL decides which concurrent insert wins.
-export async function createWithSlug(base, create) {
+// A preview is not a reservation. PostgreSQL decides which concurrent write wins.
+export async function createWithSlug(base, create, currentSlug) {
   for (;;) {
-    const slug = await availableSlug(base);
+    const slug = await availableSlug(base, currentSlug);
     try {
       return await create(slug);
     } catch (error) {

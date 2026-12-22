@@ -1,4 +1,6 @@
 import StoreTheme from '@/components/store/StoreTheme';
+import { ArrowUpRight, MapPin, Phone } from 'lucide-react';
+import { socialUrl, storeSocials } from '@/lib/storeSocials';
 import StoreBottomNav from '@/components/store/StoreBottomNav';
 import StoreTopNav from '@/components/store/StoreTopNav';
 import CartDrawer from '@/components/store/CartDrawer';
@@ -76,6 +78,9 @@ export default async function StorefrontLayout({
   const primaryColor = store.branding?.primaryColor || '#E84C3D';
 
   const themeStyle = store.branding?.themeStyle || 'fashion-editorial';
+  const socialLinks = storeSocials.map(({ key, label, domain }) => ({
+    label, href: socialUrl(store.contact?.[key], domain),
+  })).filter(link => link.href);
 
   const splashKey = `splash_shown_${slug}`;
   const hasSeenSplash = (await cookies()).get(splashKey)?.value === '1';
@@ -103,17 +108,35 @@ export default async function StorefrontLayout({
 
       {/* Powered By Footer */}
       <footer className="w-full py-6 md:py-8 bg-[#F8F9FA] dark:bg-[#0A0A0A] text-center border-t border-gray-100 dark:border-gray-800 pb-28 md:pb-8 flex flex-col items-center justify-center">
-        <div className="skin-contact hidden w-full flex-wrap items-center justify-between gap-4 px-4 pb-6 mb-5 border-b border-current/10 text-left">
-          <div className="flex items-center gap-3">
-            {store.branding?.logoUrl && <img className="size-12 object-contain" src={store.branding.logoUrl} alt="" />}
-            <strong className="text-lg">{store.name}</strong>
+        <div className="skin-contact hidden w-full flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-8 pb-5 mb-5 border-b border-[var(--line)] text-left [overflow-wrap:anywhere]">
+          <div className="flex min-w-0 items-center gap-3">
+            {store.branding?.logoUrl && <img className="size-12 shrink-0 rounded-xl border border-[var(--line)] bg-[var(--paper)] object-contain" src={store.branding.logoUrl} alt="" />}
+            <strong className="text-lg font-semibold">{store.name}</strong>
           </div>
-          <address className="text-sm not-italic">
-            {store.contact?.phone && <a className="block underline" href={'tel:' + store.contact.phone}>{store.contact.phone}</a>}
-            {store.contact?.address}
-          </address>
+          {(store.contact?.phone || store.contact?.address) && (
+            <address className="min-w-0 space-y-2 text-sm leading-6 not-italic">
+              {store.contact.phone && <a className="flex items-center gap-3 font-medium hover:underline underline-offset-4" href={'tel:' + store.contact.phone}>
+                <Phone size={16} aria-hidden="true" className="shrink-0 text-[var(--skin-accent)]" />
+                {store.contact.phone}
+              </a>}
+              {store.contact.address && <p className="flex items-start gap-3">
+                <MapPin size={16} aria-hidden="true" className="mt-1 shrink-0 text-[var(--skin-accent)]" />
+                {store.contact.address}
+              </p>}
+            </address>
+          )}
         </div>
-        <a href={process.env.NEXT_PUBLIC_BASE_URL || 'http://amatak-kh.site'} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors group">
+        {socialLinks.length > 0 && (
+          <nav aria-label={locale === 'km' ? 'បណ្ដាញសង្គម' : 'Social links'} className="mb-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-1">
+            {socialLinks.map(({ label, href }) => (
+              <a key={label} href={href} target="_blank" rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline">
+                {label}<ArrowUpRight size={15} aria-hidden="true" className="text-[var(--skin-accent,currentColor)]" />
+              </a>
+            ))}
+          </nav>
+        )}
+        <a href={process.env.NEXT_PUBLIC_BASE_URL || 'https://amatak-kh.site'} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors group">
           <span>{locale === 'km' ? 'ដំណើរការដោយ' : 'Powered by'}</span>
           <img src="/logo/logo-website.png" alt="Amatak Logo" className="h-5 sm:h-6 object-contain grayscale group-hover:grayscale-0 transition-all duration-300 opacity-80 group-hover:opacity-100" />
         </a>

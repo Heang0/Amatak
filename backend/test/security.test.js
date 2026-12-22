@@ -316,6 +316,11 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   const validUpdate=response();
   await updateProduct({user:owner,params:{id:product.id},body:{stock:2,expectedStock:3}},validUpdate);
   assert.equal(validUpdate.data.stock,2);
+  for (const isBestSeller of [true, false]) {
+    const flagUpdate = response();
+    await updateProduct({user:owner,params:{id:product.id},body:{isBestSeller}},flagUpdate);
+    assert.equal((await Product.findById(product.id)).isBestSeller,isBestSeller);
+  }
   const {translationCache}=await import('../src/controllers/translateController.js');
   const translations=translationCache(query);
   await translations.put(owner.id,'sample','សៀវភៅ');

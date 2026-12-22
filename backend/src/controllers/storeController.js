@@ -74,7 +74,9 @@ export async function checkStoreSlug(req, res) {
   const base = slugBase(req.query.slug);
   if (!base) return res.status(400).json({message: 'Enter a store URL'});
   try {
-    const slug = await availableSlug(base);
+    const current = req.query.storeId ? await Store.findById(req.query.storeId) : null;
+    const ownSlug = current && String(current.ownerId) === String(req.user._id) ? current.slug : undefined;
+    const slug = await availableSlug(base, ownSlug);
     res.set('Cache-Control', 'no-store').json({ slug, available: slug === base });
   } catch {
     res.status(503).json({message: 'Unable to check store URL'});
@@ -252,9 +254,16 @@ const updateStore = async (req, res) => {
         return res.status(403).json({ message: 'Not authorized to update this store' });
       }
 
-      if ((name !== undefined && name !== store.name) || (slug !== undefined && slug !== store.slug)) {
-        return res.status(409).json({ message: 'Store name and URL cannot be changed after setup.' });
+      if (slug !== undefined && slug !== store.slug) {
+        return res.status(409).json({ message: 'The URL is generated from the store name.' });
       }
+      if (name !== undefined && (typeof name !== 'string' || !name.trim() || name.trim().length > 120)) {
+        return res.status(400).json({ message: 'Enter a store name of up to 120 characters.' });
+      }
+      const nextName = name?.trim() ?? store.name;
+      const base = slugBase(nextName) || 'shop';
+      const renameUrl = nextName !== store.name && base !== (slugBase(store.name) || 'shop');
+      store.name = nextName;
 
       if (customDomain !== undefined && customDomain !== store.customDomain) {
         if (customDomain && !(await storePlan(store)).plan.hasCustomDomain) {
@@ -295,6 +304,15 @@ const updateStore = async (req, res) => {
         }
       }
       if (contact) {
+        for (const [key, domain] of [['facebookUrl', 'facebook.com'], ['tiktokUrl', 'tiktok.com']]) {
+          if (contact[key] === undefined || contact[key] === '') continue;
+          const value = contact[key];
+          const url = typeof value === 'string' && value.length <= 512 && URL.canParse(value) ? new URL(value) : null;
+          if (!url || url.protocol !== 'https:' || url.username || url.password || url.port ||
+              url.pathname === '/' || ![domain, 'www.' + domain, 'm.' + domain].includes(url.hostname)) {
+            return res.status(400).json({ message: `Enter a valid HTTPS profile link for ${domain}.` });
+          }
+        }
         store.contact = {
           ...(store.contact?.toObject ? store.contact.toObject() : store.contact),
           ...contact,
@@ -310,8 +328,13 @@ const updateStore = async (req, res) => {
         store.predefinedVariants = predefinedVariants;
       }
 
-      const updatedStore = await store.save();
-      res.json(updatedStore);
+      const updatedStore = renameUrl
+        ? await createWithSlug(base, candidate => {
+            store.slug = candidate;
+            return store.save();
+          }, store.slug)
+        : await store.save();
+      res.json(sanitizeStorePaymentSettings(updatedStore));
     } else {
       res.status(404).json({ message: 'Store not found' });
     }

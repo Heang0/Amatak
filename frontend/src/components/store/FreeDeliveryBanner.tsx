@@ -31,6 +31,7 @@ export default function FreeDeliveryBanner({
 
   const isKm = locale === 'km';
   const isSoftRounded = themeStyle === 'soft-rounded';
+  const skin = themeStyle === 'skincare-clean';
   const validThreshold = Number.isFinite(threshold) && threshold >= 0;
   const thresholdDisplay = Number.isInteger(threshold) ? threshold.toString() : threshold.toFixed(2);
   const brandText = getBrandTextProps(primaryColor);
@@ -41,7 +42,7 @@ export default function FreeDeliveryBanner({
 
   return (
     <div
-      className={`flex items-center justify-center gap-3 sm:gap-4 px-4 py-4 sm:py-5 border ${
+      className={skin ? `flex min-w-0 items-center gap-3 ${className}` : `flex items-center justify-center gap-3 sm:gap-4 px-4 py-4 sm:py-5 border ${
         isSoftRounded
           ? 'rounded-[18px] bg-gray-50/80 dark:bg-white/[0.04] border-gray-200/80 dark:border-white/10'
           : 'rounded-none bg-stone-50/80 dark:bg-[#13161F] border-gray-200 dark:border-white/10'
@@ -49,15 +50,15 @@ export default function FreeDeliveryBanner({
     >
       <div
         className={`w-10 h-10 shrink-0 flex items-center justify-center ${
-          isSoftRounded ? 'rounded-full' : 'rounded-none'
+          skin ? 'rounded-lg bg-[var(--wash)] text-[var(--skin-accent)]' : isSoftRounded ? 'rounded-full' : 'rounded-none'
         }`}
-        style={{ backgroundColor: primaryColor || '#111111', color: contrastText }}
+        style={skin ? undefined : { backgroundColor: primaryColor || '#111111', color: contrastText }}
       >
         <Truck size={22} strokeWidth={1.8} aria-hidden="true" />
       </div>
 
       <div className="min-w-0">
-        <p className="text-sm sm:text-base font-semibold leading-relaxed text-gray-900 dark:text-white">
+        <p className={skin ? 'text-sm font-semibold leading-6' : 'text-sm sm:text-base font-semibold leading-relaxed text-gray-900 dark:text-white'}>
           {showFreeAll ? (
             isKm ? 'ដឹកជញ្ជូនឥតគិតថ្លៃគ្រប់ការបញ្ជាទិញ' : 'Free delivery on all orders'
           ) : showFreeThreshold ? (

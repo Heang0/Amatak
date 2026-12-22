@@ -1,5 +1,7 @@
 'use client';
 
+import CustomerAvatar from '@/components/store/CustomerAvatar';
+
 import { isStorePath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
@@ -183,7 +185,7 @@ export default function StoreSidebarMenuSoftRounded({
           </Link>
 
           <Link href={profileHref} onClick={onClose} className={navItemClass}>
-            <User size={18} />
+            <CustomerAvatar><User size={18} /></CustomerAvatar>
             <span>{isKm ? 'គណនីរបស់ខ្ញុំ' : 'Account'}</span>
           </Link>
         </nav>

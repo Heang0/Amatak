@@ -1,5 +1,7 @@
 'use client';
 
+import CustomerAvatar from '@/components/store/CustomerAvatar';
+
 import { isStorePath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
@@ -232,7 +234,7 @@ export default function StoreTopNavSoftRounded({
               className="hidden lg:flex w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
               aria-label="Account"
             >
-              <User size={18} strokeWidth={1.9} />
+              <CustomerAvatar><User size={18} strokeWidth={1.9} /></CustomerAvatar>
             </Link>
 
             {mounted && (

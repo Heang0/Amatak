@@ -1,3 +1,4 @@
+import { syncTelegramPhoto } from './socialPhoto.js';
 import { pairPurchaseChat } from './purchaseAlerts.js';
 import { Bot } from "node-telegram-bot-api";
 import Store from "../models/Store.js";
@@ -41,7 +42,6 @@ const resolveUserByTelegram = async (from) => {
     from.username ||
     "User";
 
-  // Avoid two Telegram API calls and never expose bot credentials in avatar URLs.
   const result = await User.findOneAndUpdate(
     { telegramId },
     { $setOnInsert: { name, telegramId, role: "customer" } },
@@ -93,6 +93,8 @@ export const processTelegramUpdate = async (update, botClient = bot) => {
       if (user.role !== "customer") {
         return botClient?.sendMessage(chatId, "Telegram sign-in is for customer accounts only.");
       }
+
+      await syncTelegramPhoto(user, undefined, token);
 
       // Update session to authenticated in DB
       const confirmed = await TelegramSession.findOneAndUpdate(

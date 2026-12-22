@@ -1,4 +1,4 @@
-// Run from backend with node --import tsx src/scripts/seedSkincare.js [--apply]
+// Run from backend with node --import tsx src/scripts/seedSkincare.js [--collection-2] [--apply]
 import sharp from 'sharp';
 import { and, eq, inArray } from 'drizzle-orm';
 import { db, sql } from '../db/index.ts';
@@ -28,6 +28,50 @@ const samples = [
     'A silky peach serum with a dewy finish for a morning routine.', 'សេរ៉ូមផ្លែប៉េសសាច់រលោង សម្រាប់ការថែរក្សាស្បែកពេលព្រឹក។'],
   ['moisturizer', 'Nami', 'Night Silk Cream', 'ក្រែមផ្តល់សំណើមពេលយប់', '60 g', 26, 0, 20, false, 'jar', '#c5bde9', '#4b3879',
     'A rich, velvety cream for the last step of your evening routine.', 'ក្រែមសាច់ទន់ក្រាស់សម្រាប់ជំហានចុងក្រោយនៃការថែរក្សាស្បែកពេលយប់។'],
+];
+
+// SKUs 008–027. Keep the original seven separate so removed samples stay removed.
+const collectionTwo = [
+  ['cleanser', 'Mori', 'Matcha Foam', 'ហ្វូមលាងមុខម៉ាចា', '100 ml', 13, 15, 32, true, 'tube', '#a5c797', '#284632',
+    'A soft matcha foam in a sage green tube.', 'ហ្វូមម៉ាចាសាច់ទន់ក្នុងបំពង់ពណ៌បៃតង។'],
+  ['serum', 'Nami', 'Pearl Dew', 'សេរ៉ូមគុជខ្យង', '30 ml', 21, 0, 17, false, 'dropper', '#c8dcea', '#30445d',
+    'A silky pearl serum with a light finish.', 'សេរ៉ូមគុជខ្យងសាច់ស្រាលរលោង។'],
+  ['sunscreen', 'Solae', 'Sun Veil', 'ឡេការពារកម្ដៅថ្ងៃសាច់ស្រាល', '50 ml', 18, 20, 27, true, 'tube', '#f9cd86', '#814323',
+    'A sheer sun lotion in a pocket-sized tube.', 'ឡេការពារកម្ដៅថ្ងៃសាច់ស្តើងក្នុងបំពង់តូច។'],
+  ['toner', 'Lumi', 'Rose Mist', 'ទឹកបាញ់មុខកុលាប', '100 ml', 15, 0, 29, false, 'bottle', '#edbacb', '#79314c',
+    'A delicate rose face mist in a blush bottle.', 'ទឹកបាញ់មុខក្លិនកុលាបស្រាលក្នុងដបពណ៌ផ្កាឈូក។'],
+  ['moisturizer', 'Sena', 'Oat Cream', 'ក្រែមផ្តល់សំណើមអូត', '60 g', 17, 10, 22, false, 'jar', '#e6ccab', '#644329',
+    'A rich oat cream with a velvety texture.', 'ក្រែមអូតផ្តល់សំណើមសាច់ទន់រលោង។'],
+  ['toner', 'Mori', 'Bamboo Water', 'ទឹកថែរក្សាស្បែកឫស្សី', '150 ml', 16, 0, 31, false, 'bottle', '#bbd9bc', '#345843',
+    'A watery bamboo toner with a fresh finish.', 'ទឹកថែរក្សាស្បែកឫស្សីផ្តល់អារម្មណ៍ស្រស់ស្រាយ។'],
+  ['cleanser', 'Nami', 'Sea Gel Wash', 'ជែលលាងមុខសារាយសមុទ្រ', '120 ml', 12, 25, 45, true, 'tube', '#94ced8', '#1b5060',
+    'A clear seaweed gel cleanser with a soft lather.', 'ជែលលាងមុខសារាយសមុទ្រមានពពុះទន់។'],
+  ['serum', 'Solae', 'Citrus Drops', 'សេរ៉ូមក្រូច', '30 ml', 24, 0, 14, false, 'dropper', '#ffc37d', '#873916',
+    'A light citrus serum in an amber dropper bottle.', 'សេរ៉ូមក្រូចសាច់ស្រាលក្នុងដបមានបំពង់បន្តក់។'],
+  ['moisturizer', 'Lumi', 'Petal Cream', 'ក្រែមផ្តល់សំណើមកុលាប', '50 g', 23, 20, 25, true, 'jar', '#efc4d4', '#7f3751',
+    'A soft pink cream with a subtle rose scent.', 'ក្រែមពណ៌ផ្កាឈូកសាច់ទន់មានក្លិនកុលាបស្រាល។'],
+  ['sunscreen', 'Sena', 'Silk Sun Gel', 'ជែលការពារកម្ដៅថ្ងៃ', '45 ml', 15, 0, 33, false, 'tube', '#ebd9b8', '#73502d',
+    'A smooth sun gel in a sand-colored tube.', 'ជែលការពារកម្ដៅថ្ងៃសាច់រលោងក្នុងបំពង់ពណ៌ខ្សាច់។'],
+  ['serum', 'Mori', 'Cica Dew', 'សេរ៉ូមស្លឹកត្រចៀកក្រាញ់', '35 ml', 19, 10, 16, false, 'dropper', '#94cbb4', '#23513c',
+    'A light cica serum with a dewy finish.', 'សេរ៉ូមស្លឹកត្រចៀកក្រាញ់សាច់ស្រាលផ្តល់ភាពរលោង។'],
+  ['moisturizer', 'Nami', 'Aqua Jelly', 'ជែលផ្តល់សំណើម', '55 g', 18, 0, 42, true, 'jar', '#addbec', '#235972',
+    'A translucent water gel with a jelly texture.', 'ជែលផ្តល់សំណើមសាច់ថ្លាទន់ដូចចាហួយ។'],
+  ['toner', 'Solae', 'Honey Essence', 'ទឹកថែរក្សាស្បែកទឹកឃ្មុំ', '120 ml', 20, 30, 21, false, 'bottle', '#eed090', '#724015',
+    'A golden honey essence with a silky texture.', 'ទឹកថែរក្សាស្បែកទឹកឃ្មុំពណ៌មាសសាច់រលោង។'],
+  ['cleanser', 'Lumi', 'Milk Wash', 'ហ្វូមលាងមុខទឹកដោះគោ', '90 ml', 11, 0, 36, false, 'tube', '#e1cde6', '#654066',
+    'A milky cleanser with a creamy finish.', 'ហ្វូមទឹកដោះគោសម្រាប់លាងមុខមានសាច់ដូចក្រែម។'],
+  ['serum', 'Sena', 'Plum Nectar', 'សេរ៉ូមផ្លែព្រូន', '30 ml', 25, 20, 13, true, 'dropper', '#c5a8ce', '#523056',
+    'A plum serum in a violet glass bottle.', 'សេរ៉ូមផ្លែព្រូនក្នុងដបកែវពណ៌ស្វាយ។'],
+  ['moisturizer', 'Mori', 'Tea Balm', 'ក្រែមតែបៃតង', '45 g', 22, 0, 19, false, 'jar', '#c3d4a6', '#394d2b',
+    'A green tea balm with a buttery texture.', 'ក្រែមតែបៃតងសាច់ទន់ដូចប៊ឺ។'],
+  ['toner', 'Nami', 'Rice Water', 'ទឹកថែរក្សាស្បែកអង្ករ', '180 ml', 14, 15, 28, false, 'bottle', '#d2dae8', '#394962',
+    'A milky rice toner in a tall bottle.', 'ទឹកថែរក្សាស្បែកអង្ករពណ៌សទឹកដោះគោក្នុងដបខ្ពស់។'],
+  ['cleanser', 'Solae', 'Apricot Wash', 'ជែលលាងមុខផ្លែអាព្រីខត', '110 ml', 13, 0, 26, false, 'tube', '#f4b28e', '#7d3928',
+    'A soft apricot gel with a delicate fruity scent.', 'ជែលលាងមុខផ្លែអាព្រីខតមានក្លិនផ្លែឈើស្រាល។'],
+  ['sunscreen', 'Lumi', 'Day Shield', 'ឡេការពារកម្ដៅថ្ងៃប្រចាំថ្ងៃ', '50 ml', 20, 25, 37, true, 'tube', '#efbfc0', '#7c3544',
+    'A lightweight daily sun cream in a rose tube.', 'ក្រែមការពារកម្ដៅថ្ងៃសាច់ស្រាលក្នុងបំពង់ពណ៌កុលាប។'],
+  ['toner', 'Sena', 'Fig Essence', 'ទឹកថែរក្សាស្បែកផ្លែល្វា', '130 ml', 18, 0, 23, false, 'bottle', '#cfb7cc', '#583753',
+    'A fig essence with a smooth, fluid texture.', 'ទឹកថែរក្សាស្បែកផ្លែល្វាមានសាច់រាវរលោង។'],
 ];
 
 // Self-contained WebP pack shots keep the sample catalog independent of external image hosts.
@@ -65,9 +109,11 @@ async function packshot(brand, title, size, shape, tint, ink) {
 }
 
 async function seed() {
-  const rows = await Promise.all(samples.map(async ([category, brand, name, km, size, price, discountPercentage, stock, isBestSeller, shape, tint, ink, description, descriptionKm], index) => ({
+  const second = process.argv.includes('--collection-2');
+  const batch = second ? collectionTwo : samples;
+  const rows = await Promise.all(batch.map(async ([category, brand, name, km, size, price, discountPercentage, stock, isBestSeller, shape, tint, ink, description, descriptionKm], index) => ({
     category,
-    sku: 'JEB-SKIN-00' + (index + 1),
+    sku: 'JEB-SKIN-' + String(index + (second ? 8 : 1)).padStart(3, '0'),
     slug: 'jebjob-sample-' + name.toLowerCase().replaceAll(' ', '-'),
     title: brand + ' ' + name + ' · ' + size,
     titleKm: km + ' ' + brand + ' · ' + size,

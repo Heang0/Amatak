@@ -1,5 +1,7 @@
 'use client';
 
+import CustomerAvatar from '@/components/store/CustomerAvatar';
+
 import { activeStoreSection, isStorePath, storeNavPath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
@@ -82,7 +84,7 @@ export default function StoreSidebarMenuSkincareClean({ isOpen, onClose, storeNa
   const link = (path: string, label: string, Icon: typeof House) => (
     <Link href={href(path)} onClick={onClose} className={row}
       aria-current={section === activeStoreSection(path) ? (route === path ? 'page' : 'location') : undefined}>
-      <Icon size={19} strokeWidth={1.75} />{label}
+      {path === '/profile' ? <CustomerAvatar><Icon size={19} /></CustomerAvatar> : <Icon size={19} strokeWidth={1.75} />}{label}
     </Link>
   );
   const categoryLink = (path: string, label: string, child = false) => (

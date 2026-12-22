@@ -4,22 +4,27 @@ import { useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, usePathname, useSearchParams } from 'next/navigation';
-import { ArrowRight, Heart, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { ArrowRight, Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
 import { isStorePath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useCartStore } from '@/lib/store/useCartStore';
+import { prepareSkincareCheckout } from '@/lib/checkoutStore';
 
 export default function CartDrawerSkincareClean() {
   const { items, setDrawerOpen, removeItem, updateQuantity, getTotalPrice } = useCartStore();
   const { locale, slug } = useParams<{ locale: string; slug: string }>();
   const pathname = usePathname();
   const query = useSearchParams();
-  const base = '/' + locale + (isStorePath(pathname, slug) ? storePath(slug) : '');
+  const base = (locale === 'km' ? '' : '/' + locale) + (isStorePath(pathname, slug) ? storePath(slug) : '');
   const href = (path: string) => appendThemeParams(base + path, query);
   const tr = (en: string, km: string) => locale === 'km' ? km : en;
   const money = (amount: number) => '$' + amount.toFixed(2);
   const close = () => setDrawerOpen(false);
+  const hasItems = items.length > 0;
+  useEffect(() => {
+    if (hasItems) prepareSkincareCheckout(slug);
+  }, [hasItems, slug]);
   const dialog = useRef<HTMLDialogElement>(null);
   const quantities = new Map<string, number>();
   let count = 0;
@@ -76,11 +81,11 @@ export default function CartDrawerSkincareClean() {
                         <div className="flex items-center rounded-xl border border-[var(--line)] bg-[var(--wash)]">
                           <button type="button" aria-label={tr('Decrease quantity', 'បន្ថយចំនួន') + ' ' + name}
                             disabled={item.quantity <= 1} onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}
-                            className="grid size-9 place-items-center disabled:opacity-30"><Minus size={15} /></button>
+                            className="grid h-8 w-9 place-items-center disabled:opacity-30"><Minus size={15} /></button>
                           <output className="min-w-6 text-center text-sm font-semibold tabular-nums">{item.quantity}</output>
                           <button type="button" aria-label={tr('Increase quantity', 'បង្កើនចំនួន') + ' ' + name}
                             disabled={atLimit} onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}
-                            className="grid size-9 place-items-center disabled:opacity-30"><Plus size={15} /></button>
+                            className="grid h-8 w-9 place-items-center disabled:opacity-30"><Plus size={15} /></button>
                         </div>
                         <strong className="text-sm tabular-nums text-[var(--skin-accent)]">{money(item.price * item.quantity)}</strong>
                       </div>
@@ -101,29 +106,18 @@ export default function CartDrawerSkincareClean() {
             </div>
           )}
         </div>
-        <footer className="shrink-0 border-t border-[var(--line)] px-4 pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          {items.length > 0 && <>
+        {items.length > 0 && (
+          <footer className="shrink-0 border-t border-[var(--line)] px-4 pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <div className="flex items-center justify-between gap-2 font-semibold">
               <span>{tr('Subtotal', 'សរុបបណ្ដោះអាសន្ន')}</span>
               <output className="text-lg tabular-nums">{money(getTotalPrice())}</output>
             </div>
             <p className="mb-4 mt-1 text-xs leading-5 opacity-70">{tr('Delivery is calculated at checkout.', 'ថ្លៃដឹកជញ្ជូននឹងត្រូវគណនានៅពេលទូទាត់។')}</p>
-            <Link href={href('/checkout')} onClick={close} className={action}>
+            <Link href={href('/checkout')} prefetch={true} onNavigate={close} className={action}>
               {tr('Checkout', 'បន្តការទូទាត់')} <ArrowRight size={17} />
             </Link>
-          </>}
-          <div className="flex items-center justify-center gap-3 text-sm font-medium">
-            {items.length > 0 && <>
-              <Link href={href('/cart')} onClick={close} className="flex min-h-11 items-center gap-2">
-                <ShoppingBag size={16} />{tr('View bag', 'មើលកន្ត្រក')}
-              </Link>
-              <span className="h-4 w-px bg-[var(--line)]" />
-            </>}
-            <Link href={href('/favorites')} onClick={close} className="flex min-h-11 items-center gap-2">
-              <Heart size={16} />{tr('Favorites', 'ចំណូលចិត្ត')}
-            </Link>
-          </div>
-        </footer>
+          </footer>
+        )}
       </div>
     </dialog>
   );

@@ -10,7 +10,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useRouter } from '@/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Plus, X } from 'lucide-react';
+import { LockKeyhole, Plus, X } from 'lucide-react';
 import { getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 import { getDiscountedPrice } from '@/lib/productPricing';
 
@@ -47,6 +47,19 @@ export default function ManageProducts() {
  // Form State
  const [showForm, setShowForm] = useState(false);
  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+ const productForm = useRef<HTMLFormElement>(null);
+ const [editRequest, setEditRequest] = useState(0);
+
+ useEffect(() => {
+  if (!editRequest) return;
+  const form = productForm.current;
+  if (!form) return;
+  form.focus({ preventScroll: true });
+  form.scrollIntoView({
+   block: 'start',
+   behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+  });
+ }, [editRequest]);
  const [title, setTitle] = useState('');
  const [titleKm, setTitleKm] = useState('');
  const [description, setDescription] = useState('');
@@ -54,7 +67,6 @@ export default function ManageProducts() {
  const [price, setPrice] = useState('');
  const [discountPercentage, setDiscountPercentage] = useState('0');
  const [stock, setStock] = useState('');
- const [sku, setSku] = useState('');
  const [categoryId, setCategoryId] = useState('');
  const [categories, setCategories] = useState<any[]>([]);
  const [imageUrl, setImageUrl] = useState('');
@@ -128,6 +140,7 @@ export default function ManageProducts() {
 
  const productRequest = useRef<AbortController | null>(null);
  useEffect(()=>setChecked([]),[currentPage,searchQuery,filterCategoryId]);
+ const searchInput = useRef<HTMLInputElement>(null);
  const previousSearch = useRef(searchQuery);
  const fetchProducts = async (sid: string, page: number = 1, search: string = searchQuery, catId: string = filterCategoryId) => {
  productRequest.current?.abort();
@@ -252,7 +265,7 @@ export default function ManageProducts() {
   if (res.ok) {
   setShowForm(false);
   setEditingProduct(null);
-  setTitle(''); setTitleKm(''); setDescription(''); setDescriptionKm(''); setPrice(''); setDiscountPercentage('0'); setStock(''); setSku(''); setImageUrl(''); setImages([]); setCategoryId(''); setVariants([]); setIsBestSeller(false);
+  setTitle(''); setTitleKm(''); setDescription(''); setDescriptionKm(''); setPrice(''); setDiscountPercentage('0'); setStock(''); setImageUrl(''); setImages([]); setCategoryId(''); setVariants([]); setIsBestSeller(false);
   fetchProducts(storeId, currentPage);
   window.dispatchEvent(new Event('storeUpdated'));
   fetchMyStore(); // Refresh predefined variants
@@ -314,7 +327,6 @@ export default function ManageProducts() {
   setPrice((product.price || 0).toString());
   setDiscountPercentage((product.discountPercentage || 0).toString());
   setStock((product.stock || 0).toString());
-  setSku(product.sku || '');
   setImageUrl(product.imageUrl === '/product-placeholder.svg' ? '' : product.imageUrl || '');
   setImages(product.images || []);
   setIsBestSeller(product.isBestSeller || false);
@@ -331,7 +343,7 @@ export default function ManageProducts() {
   }
 
   setShowForm(true);
-  document.getElementById('dashboard-main')?.scrollTo({ top: 0, behavior: 'smooth' });
+  setEditRequest(request => request + 1);
  } catch (err) {
   console.error(err);
  }
@@ -342,7 +354,7 @@ export default function ManageProducts() {
  if (!showForm) {
   // Clear form when opening for a new product
   setEditingProduct(null);
-  setTitle(''); setTitleKm(''); setDescription(''); setDescriptionKm(''); setPrice(''); setDiscountPercentage('0'); setStock(''); setSku(''); setImageUrl(''); setImages([]); setCategoryId(''); setIsBestSeller(false);
+  setTitle(''); setTitleKm(''); setDescription(''); setDescriptionKm(''); setPrice(''); setDiscountPercentage('0'); setStock(''); setImageUrl(''); setImages([]); setCategoryId(''); setIsBestSeller(false);
 
   setVariants([]);
  } else {
@@ -371,9 +383,9 @@ export default function ManageProducts() {
     selected={products.filter(p=>checked.includes(p._id)).map(p=>p._id)}
     onSaved={()=>{setChecked([]);fetchProducts(storeId,currentPage)}}/>}
   {showForm && (
-  <form onSubmit={handleCreateOrUpdateProduct} className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 p-4 sm:p-5 rounded-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none border-none space-y-4">
+  <form ref={productForm} tabIndex={-1} aria-labelledby="product-form-title" onSubmit={handleCreateOrUpdateProduct} className="scroll-mt-4 bg-white dark:bg-[#121212] dark:border dark:border-white/10 p-4 sm:p-5 rounded-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none border-none space-y-4">
    <div className="flex items-center gap-3 mb-2">
-   <h3 className="text-xl font-bold text-gray-900 dark:text-white">{editingProduct ? t('edit_product') : t('create_product')}</h3>
+   <h3 id="product-form-title" className="text-xl font-bold text-gray-900 dark:text-white">{editingProduct ? t('edit_product') : t('create_product')}</h3>
    </div>
    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
    <div>
@@ -402,8 +414,13 @@ export default function ManageProducts() {
     <input type="number" min="0" required value={stock} onChange={e => setStock(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
    </div>
    <div>
-    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{locale === 'km' ? 'កូដទំនិញ (SKU)' : 'SKU'}</label>
-    <input type="text" value={sku} readOnly placeholder={locale === "km" ? "បង្កើតដោយស្វ័យប្រវត្តិពេលរក្សាទុក" : "Assigned automatically when saved"} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
+    <label htmlFor="product-sku" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{km ? 'កូដទំនិញ (SKU)' : 'SKU'}</label>
+    <output id="product-sku" className="flex min-h-10 items-center gap-2 px-4 py-2 text-sm bg-gray-50 text-gray-600 dark:bg-gray-900 dark:text-gray-300">
+     <LockKeyhole size={15} aria-hidden="true" className="shrink-0" />
+     <span className="break-all">{editingProduct
+      ? editingProduct.sku || '—'
+      : km ? 'បង្កើតដោយស្វ័យប្រវត្តិពេលរក្សាទុក' : 'Assigned automatically when saved'}</span>
+    </output>
    </div>
    <div>
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('custom_category')}</label>
@@ -575,17 +592,19 @@ export default function ManageProducts() {
    <input
    type="text"
    placeholder={locale === 'km' ? 'ស្វែងរកផលិតផល...' : 'Search products by name...'}
+   ref={searchInput}
    value={searchQuery}
    onChange={(e) => {
     setSearchQuery(e.target.value);
     setCurrentPage(1); // reset page on search
    }}
-   className="w-full pl-10 pr-10 py-2.5 bg-[#F4F7FE] dark:bg-gray-900 border border-gray-300 dark:border-white/15 rounded-none text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] outline-none transition-colors"
+   className="block h-11 w-full pl-10 pr-10 bg-[#F4F7FE] dark:bg-gray-900 border border-gray-300 dark:border-white/15 rounded-none text-[16px] md:text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#E84C3D] focus-visible:ring-1 focus-visible:ring-[#E84C3D] outline-none transition-colors"
    />
    {searchQuery && (
    <button
     type="button"
     onClick={() => {
+    searchInput.current?.focus({ preventScroll: true });
     setSearchQuery('');
     setCurrentPage(1);
     }}

@@ -2,6 +2,7 @@
 import { MerchantPanel } from '@/components/dashboard/MerchantPanels';
 import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
 import { passwordError, passwordHint } from '@/lib/passwordPolicy';
+import { socialUrl, storeSocials } from '@/lib/storeSocials';
 
 import TelegramIcon from '@/components/ui/TelegramIcon';
 import TelegramGroup from './TelegramGroup';
@@ -11,6 +12,7 @@ import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useRouter } from '@/navigation';
 import { useBaseDomain, storeUrl as buildStoreUrl } from '@/lib/hooks/useBaseDomain';
+import { slugFromName } from '@/components/dashboard/StoreUrlField';
 import { getMyStore } from '@/lib/cache/adminCache';
 import { User, Store as StoreIcon, Palette, CreditCard, Copy, Check, Save, X, ScrollText } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
@@ -51,6 +53,8 @@ interface Store {
  phone?: string;
  address?: string;
  telegramUsername?: string;
+ facebookUrl?: string;
+ tiktokUrl?: string;
  };
 }
 
@@ -99,6 +103,33 @@ export default function AdminSettings() {
 
  // Store Form
  const [storeData, setStoreData] = useState<Store | null>(null);
+ const [draftName, setDraftName] = useState('');
+ const [preview, setPreview] = useState<{base: string; slug: string} | null>(null);
+ const storeId = storeData?._id;
+ const draftBase = slugFromName(draftName);
+ const changingUrl = !!storeData && !!draftBase && draftBase !== slugFromName(storeData.name);
+ const previewSlug = changingUrl && preview?.base === draftBase ? preview.slug : '';
+
+ useEffect(() => {
+  if (!changingUrl || !storeId || !user?.token) return;
+  const controller = new AbortController();
+  const timer = setTimeout(async () => {
+   try {
+    const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+    const query = new URLSearchParams({ slug: draftBase, storeId });
+    const response = await fetch(api + '/api/stores/slug/availability?' + query, {
+     signal: controller.signal, cache: 'no-store', headers: { Authorization: 'Bearer ' + user.token },
+    });
+    if (!response.ok) throw new Error();
+    const result = await response.json();
+    if (!controller.signal.aborted) setPreview({base: draftBase, slug: result.slug});
+   } catch {
+    if (!controller.signal.aborted) setPreview({base: draftBase, slug: ''});
+   }
+  }, 300);
+  return () => { clearTimeout(timer); controller.abort(); };
+ }, [changingUrl, draftBase, storeId, user?.token]);
+
  const [storeLoading, setStoreLoading] = useState(true);
  
  const [loading, setLoading] = useState(false);
@@ -156,6 +187,7 @@ export default function AdminSettings() {
    const myStore = await getMyStore(user.token, user._id);
    if (myStore) {
     setStoreData(myStore);
+    setDraftName(myStore.name);
    } else {
     setStoreData(null);
    }
@@ -215,6 +247,7 @@ export default function AdminSettings() {
     cutluyPaymentLink: storeData.paymentSettings?.cutluyPaymentLink || '',
     currency: storeData.paymentSettings?.currency || 'USD',
   } : activeTab === 'theme' ? { branding: storeData.branding } : {
+    ...(activeTab === 'store' && draftName.trim() !== storeData.name ? { name: draftName.trim() } : {}),
     category: storeData.category || 'General Retail',
     contact: storeData.contact,
     deliverySettings: storeData.deliverySettings,
@@ -229,6 +262,12 @@ export default function AdminSettings() {
   if (!res.ok) throw new Error(updated.message || 'Failed to update settings');
   if (payment) {
     setStoreData(prev => prev ? { ...prev, paymentSettings: updated.paymentSettings } : prev);
+  }
+  if (activeTab === 'store') {
+    setStoreData(prev => prev ? { ...prev, name: updated.name, slug: updated.slug } : prev);
+    setDraftName(updated.name);
+    setPreview(null);
+    setCopied(false);
   }
   setSuccessMsg(t('store_success'));
   setLogoUploaded(false);
@@ -484,22 +523,31 @@ export default function AdminSettings() {
    <form onSubmit={handleStoreSubmit} className="space-y-6">
     <div>
     <label htmlFor="store-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('store_name')}</label>
-    <input id="store-name" type="text" readOnly value={storeData.name}
-     className="w-full rounded-none border border-gray-300 bg-[#F4F7FE] px-4 py-3 text-gray-900 dark:border-gray-700 dark:bg-[#080808] dark:text-white" />
+    <input id="store-name" type="text" required maxLength={120} pattern=".*\S.*" value={draftName} disabled={loading}
+     onChange={e => setDraftName(e.target.value)}
+     className="w-full rounded-none border border-gray-300 bg-white px-4 py-3 text-gray-900 dark:border-gray-700 dark:bg-[#080808] dark:text-white" />
     </div>
 
     <div>
     <label htmlFor="store-slug" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('store_full_url')}</label>
     <div className="flex min-w-0 items-center border border-gray-300 bg-[#F4F7FE] text-gray-900 dark:border-gray-700 dark:bg-[#080808] dark:text-white">
-     <output id="store-slug" dir="ltr" className="min-w-0 flex-1 select-all py-3 pl-4 pr-2 break-all text-sm [overflow-wrap:anywhere]">{getStoreUrl()}</output>
-     <button aria-label={isKm ? 'ចម្លងតំណបច្ចុប្បន្ន' : 'Copy current URL'} type="button" onClick={handleCopyUrl}
-      className="inline-flex h-12 w-12 shrink-0 items-center justify-center hover:text-[#E84C3D]">
+     <output id="store-slug" dir="ltr" className="min-w-0 flex-1 select-all py-3 pl-4 pr-2 break-all text-sm [overflow-wrap:anywhere]" aria-live="polite">{changingUrl ? previewSlug ? buildStoreUrl(baseDomain, previewSlug) :
+      preview?.base === draftBase ? (isKm ? 'តំណនឹងត្រូវពិនិត្យពេលរក្សាទុក។' : 'The URL will be checked on save.') :
+      (isKm ? 'កំពុងពិនិត្យតំណ…' : 'Checking URL…') : getStoreUrl()}</output>
+     <button aria-label={isKm ? 'ចម្លងតំណបច្ចុប្បន្ន' : 'Copy current URL'} type="button" hidden={changingUrl} disabled={changingUrl} onClick={handleCopyUrl}
+      className="inline-flex disabled:hidden h-12 w-12 shrink-0 items-center justify-center hover:text-[#E84C3D]">
       {copied ? <Check size={18} className="text-green-500" /> : <Copy size={18} />}
      </button>
     </div>
     </div>
 
-    {getStoreUrl() && (
+    {changingUrl && previewSlug !== storeData.slug && (
+     <p className="text-sm text-amber-700 dark:text-amber-300">
+      {isKm ? 'ពេលរក្សាទុក តំណនិង QR ចាស់នឹងលែងបើកហាងរបស់អ្នក។ សូមចែករំលែកតំណនិង QR ថ្មី។' :
+       'Saving changes your store URL. The old link and QR code will stop opening your store. Share the new ones after saving.'}
+     </p>
+    )}
+    {!changingUrl && getStoreUrl() && (
     <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
      <div id="store-url-qr" className="inline-flex w-fit max-w-full rounded-none border border-gray-200 bg-white p-2 sm:p-3 dark:border-white/10 dark:bg-white">
       <QRCodeSVG value={getStoreUrl()} size={160} level="H" includeMargin className="h-auto max-w-full" />
@@ -585,6 +633,29 @@ export default function AdminSettings() {
      />
      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('telegram_username_help')}</p>
     </div>
+
+    <fieldset className="min-w-0">
+     <legend className="text-sm font-semibold">{isKm ? 'បណ្ដាញសង្គម' : 'Social links'}</legend>
+     <p className="mt-1 mb-3 text-xs text-gray-500 dark:text-gray-400">
+      {isKm ? 'តំណទាំងនេះនឹងបង្ហាញនៅផ្នែកខាងក្រោមនៃហាង។ ទុកចន្លោះទំនេរដើម្បីលាក់។' : 'These links appear in your store footer. Leave a field blank to hide it.'}
+     </p>
+     <div className="grid gap-4 md:grid-cols-2">
+      {storeSocials.map(({ key, label, domain, example }) => (
+       <label key={key} className="min-w-0 text-sm font-medium">
+        {label}
+        <input type="url" dir="ltr" maxLength={512} placeholder={example}
+         value={storeData.contact?.[key] || ''}
+         onChange={e => {
+          const value = e.currentTarget.value;
+          e.currentTarget.setCustomValidity(!value || socialUrl(value, domain) ? '' :
+           (isKm ? 'សូមបញ្ចូលតំណត្រឹមត្រូវ ដូចជា ' : 'Enter a profile link such as ') + example);
+          setStoreData({ ...storeData, contact: { ...storeData.contact, [key]: value } });
+         }}
+         className="mt-1 block w-full rounded-none border border-gray-300 bg-white px-4 py-2 font-normal text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
+       </label>
+      ))}
+     </div>
+    </fieldset>
 
     <div>
      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('store_address')}</label>

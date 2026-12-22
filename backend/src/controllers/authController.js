@@ -1,3 +1,4 @@
+import { socialPhoto, syncTelegramPhoto } from '../services/socialPhoto.js';
 import User from '../models/User.js';
 import { issueSession, passwordRequirements, validPassword } from '../utils/generateToken.js';
 import crypto from 'crypto';
@@ -147,7 +148,7 @@ const telegramLogin = async (req, res) => {
       user = await User.create({
         name: data.first_name + (data.last_name ? ` ${data.last_name}` : ''),
         telegramId: data.id.toString(),
-        profilePic: data.photo_url || '',
+        profilePic: socialPhoto('', data.photo_url, 'telegram'),
         role: 'customer',
       });
     }
@@ -155,6 +156,8 @@ const telegramLogin = async (req, res) => {
     if (user.role !== 'customer') {
       return res.status(403).json({ message: 'Telegram login is for customers only' });
     }
+
+    await syncTelegramPhoto(user, data.photo_url, botToken);
 
     // 4. Send Telegram Notification
     try {
@@ -233,6 +236,7 @@ const linkTelegramAccount = async (req, res) => {
     }
 
     user.telegramId = data.id.toString();
+    user.profilePic = socialPhoto(user.profilePic, data.photo_url, 'telegram');
     await user.save();
 
     res.json({ message: 'Telegram account linked successfully', telegramId: user.telegramId });
@@ -305,8 +309,9 @@ const googleLogin = async (req, res) => {
         user.googleId = googleId;
         changed = true;
       }
-      if (picture && picture !== user.profilePic && (!user.profilePic || user.profilePic.includes('googleusercontent.com'))) {
-        user.profilePic = picture;
+      const photo = socialPhoto(user.profilePic, picture, 'google');
+      if (photo && photo !== user.profilePic) {
+        user.profilePic = photo;
         changed = true;
       }
       if (changed) {
@@ -319,7 +324,7 @@ const googleLogin = async (req, res) => {
         name: name || 'Google User',
         email: email.toLowerCase(),
         googleId,
-        profilePic: picture || '',
+        profilePic: socialPhoto('', picture, 'google'),
         role: userRole,
       });
     }

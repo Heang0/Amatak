@@ -1,5 +1,7 @@
 'use client';
 
+import CustomerAvatar from '@/components/store/CustomerAvatar';
+
 import { activeStoreSection, isStorePath, storeNavPath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
@@ -7,11 +9,12 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { navigateStoreLocale } from '@/lib/localeNavigation';
 import { useTheme } from 'next-themes';
 import { Moon, Sun, Menu, ShoppingBag, Search, Heart, House, LayoutGrid, User, Tags, Shapes, ChevronDown, Languages } from 'lucide-react';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useLayoutEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import StoreSidebarMenu from '../../StoreSidebarMenu';
 import StoreSearchModal from '../../StoreSearchModal';
 import { useCartStore } from '@/lib/store/useCartStore';
+import { useFavoriteIds } from '@/lib/hooks/useFavoriteIds';
 import Image from 'next/image';
 
 interface Category {
@@ -35,6 +38,10 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
   const searchParams = useSearchParams();
   const { theme, setTheme } = useTheme();
   const cartReady = useCartStore(state => state._hasHydrated);
+  const favoriteIds = useFavoriteIds();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const favoriteCount = mounted ? favoriteIds.size : 0;
   const [open, setOpen] = useState('');
   const isSidebarOpen = open === 'mobile';
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -87,6 +94,43 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
 
   const [discounts, setDiscounts] = useState(0);
   const bar = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const trigger = bar.current?.querySelector<HTMLElement>('[data-open-dropdown] > button');
+    const panel = bar.current?.querySelector<HTMLElement>('[data-open-dropdown] > .skin-menu');
+    if (!trigger || !panel) return;
+
+    const viewport = window.visualViewport;
+    const position = () => {
+      const root = document.documentElement;
+      const rem = parseFloat(getComputedStyle(root).fontSize);
+      const leftEdge = (viewport?.offsetLeft ?? 0) + rem;
+      const rightEdge = Math.min(root.clientWidth, (viewport?.offsetLeft ?? 0) + (viewport?.width ?? root.clientWidth)) - rem;
+      panel.style.maxWidth = Math.max(0, rightEdge - leftEdge) + 'px';
+      // Measure the rendered card without the previous correction after zoom or resize.
+      panel.style.marginLeft = '0px';
+      const rect = trigger.getBoundingClientRect();
+      const card = panel.getBoundingClientRect();
+      const centered = rect.left + (rect.width - card.width) / 2;
+      const left = Math.max(leftEdge, Math.min(centered, rightEdge - card.width));
+      panel.style.marginLeft = (left - card.left) + 'px';
+      const bottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight);
+      panel.style.maxHeight = 'min(20rem, ' + Math.max(0, bottom - card.top - rem) + 'px)';
+    };
+    position();
+    const observer = new ResizeObserver(position);
+    observer.observe(bar.current!);
+    observer.observe(trigger);
+    observer.observe(panel);
+    window.addEventListener('resize', position);
+    viewport?.addEventListener('resize', position);
+    viewport?.addEventListener('scroll', position);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', position);
+      viewport?.removeEventListener('resize', position);
+      viewport?.removeEventListener('scroll', position);
+    };
+  }, [open, discounts]);
   useEffect(() => {
     const controller = new AbortController();
     const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
@@ -120,7 +164,7 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
         {icon}{id !== 'language' && <>{label}<ChevronDown className="!size-3" /></>}
       </button>
       {open === id && <div id={'skin-dropdown-' + id}
-        className="skin-menu absolute right-0 top-full z-10 mt-1 w-max min-w-40 max-w-[min(18rem,calc(100vw-2rem))] max-h-[60vh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-xl border border-[var(--line)] bg-[var(--paper)] p-1 text-sm shadow-lg [&_svg]:shrink-0"
+        className={`skin-menu absolute left-1/2 -translate-x-1/2 top-full z-50 mt-2 max-w-[calc(100vw-2rem)] max-h-80 overflow-y-auto overflow-x-hidden overscroll-contain rounded-2xl border border-[var(--line)] bg-[var(--paper)] py-2 text-sm shadow-lg [&_svg]:shrink-0 ${id === 'language' ? 'w-40' : 'w-60'}`}
         onClick={e => { if ((e.target as Element).closest('a,button')) setOpen(''); }}>{content}</div>}
     </div>
   );
@@ -130,8 +174,7 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
         bar.current?.querySelector<HTMLButtonElement>('[data-open-dropdown] > button')?.focus();
         setOpen('');
       } }}
-      className="skin-nav sticky top-0 z-50 flex items-center justify-between gap-2 h-16 md:h-20"
-      style={{ borderBottomColor: primaryColor }}>
+      className="skin-nav sticky top-0 z-50 flex items-center justify-between gap-2 h-16 md:h-20">
       <div className="flex items-center gap-1">
         <button aria-label={km ? 'ម៉ឺនុយ' : 'Menu'} aria-haspopup="dialog" aria-expanded={isSidebarOpen}
           aria-controls={isSidebarOpen ? 'skin-mobile-menu' : undefined} className="size-10 rounded-xl hover:bg-[var(--wash)] lg:!hidden flex items-center justify-center" onClick={() => setOpen('mobile')}><Menu /></button>
@@ -159,9 +202,13 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
           <span aria-current="true">{km ? 'ខ្មែរ' : 'English'}</span>
           <a href={langHref} onClick={event => navigateStoreLocale(event, locale)}>{km ? 'English' : 'ខ្មែរ'}</a>
         </>)}
-        <Link aria-current={current('favorites')} href={favoritesHref} aria-label="Wishlist"><Heart /></Link>
+        <Link className="relative" aria-current={current('favorites')} href={favoritesHref}
+          aria-label={`${km ? 'សំណព្វ' : 'Wishlist'} (${favoriteCount})`}>
+          <Heart />
+          {favoriteCount > 0 && <small>{favoriteCount}</small>}
+        </Link>
         <button className="relative" onClick={() => setDrawerOpen(true)} aria-expanded={drawerOpen} aria-current={current('cart')} aria-label="Cart"><ShoppingBag />{cartReady && totalItems > 0 && <small>{totalItems}</small>}</button>
-        <Link aria-current={current('profile')} href={profileHref} aria-label="Profile"><User /></Link>
+        <Link aria-current={current('profile')} href={profileHref} aria-label="Profile"><CustomerAvatar><User /></CustomerAvatar></Link>
       </div>
     </header>
     {/* Sidebar */}

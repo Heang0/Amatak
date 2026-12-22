@@ -1,5 +1,6 @@
 'use client';
 
+import ProfileSectionHeading from '@/components/store/ProfileSectionHeading';
 import { storePath } from '@/lib/storePath';
 import { useState, useEffect } from 'react';
 import { getProfileTabClass, getProfileTabsContainerClass } from '@/lib/profileThemeStyles';
@@ -13,7 +14,7 @@ import Link from 'next/link';
 import { appendThemeParams, useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { LogOut, Package, Clock, CheckCircle2, Truck, XCircle, Camera, Edit2, Hash, Link2, Activity, CreditCard, Tag, Percent, MapPin, Calendar, FileText, RefreshCcw, X, Plus, Star, Bookmark } from 'lucide-react';
-import Select from 'react-select';
+import ProfileLocationSelect, { geoData, savedLocation } from '@/components/store/ProfileLocationSelect';
 import ProductCard from '@/components/store/ProductCard';
 
 
@@ -134,7 +135,6 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
   const [isSavingAddress, setIsSavingAddress] = useState(false);
 
   // Geo Data & Modal Form State
-  const [geoData, setGeoData] = useState<any[]>([]);
   const [tempName, setTempName] = useState('');
   const [tempPhone, setTempPhone] = useState('');
   const [tempProvince, setTempProvince] = useState<any>(null);
@@ -142,12 +142,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
   const [tempCommune, setTempCommune] = useState<any>(null);
   const [tempStreet, setTempStreet] = useState('');
 
-  useEffect(() => {
-    fetch('/data/cambodia_geo.json')
-      .then(res => res.json())
-      .then(data => setGeoData(data))
-      .catch(console.error);
-  }, []);
+
 
   useEffect(() => {
     const fetchStoreAndOrders = async () => {
@@ -329,33 +324,11 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
     setTempName(addr.recipientName || '');
     setTempPhone(addr.phoneNumber || '');
     
-    // Attempt to reverse-map the addressString
-    // Format: Street, Commune, District, Province
-    if (addr.addressString) {
-      const parts = addr.addressString.split(',').map((p: string) => p.trim());
-      if (parts.length >= 4) {
-        setTempStreet(parts.slice(0, parts.length - 3).join(', '));
-        const cLabel = parts[parts.length - 3];
-        const dLabel = parts[parts.length - 2];
-        const pLabel = parts[parts.length - 1];
-        
-        const pMatch = geoData.find(p => (params.locale === 'km' ? p.name_km : p.name_en) === pLabel);
-        if (pMatch) {
-          setTempProvince({ value: pMatch.code, label: pLabel });
-          const dMatch = pMatch.districts?.find((d: any) => (params.locale === 'km' ? d.name_km : d.name_en) === dLabel);
-          if (dMatch) {
-            setTempDistrict({ value: dMatch.code, label: dLabel });
-            const cMatch = dMatch.communes?.find((c: any) => (params.locale === 'km' ? c.name_km : c.name_en) === cLabel);
-            if (cMatch) {
-              setTempCommune({ value: cMatch.code, label: cLabel });
-            }
-          }
-        }
-      } else {
-        setTempStreet(addr.addressString);
-      }
-    }
-    
+    const location = savedLocation(addr.addressString || '', params.locale);
+    setTempStreet(location.street);
+    setTempProvince(location.province);
+    setTempDistrict(location.district);
+    setTempCommune(location.commune);
     setIsAddressModalOpen(true);
   };
 
@@ -400,13 +373,13 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
   return (
     <div className={`w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-32 ${t.bg}`}>
       {/* Profile Header */}
-      <div className={`flex flex-col md:flex-row md:items-center md:justify-between gap-6 ${t.header}`}>
-        <div className="flex items-center gap-5">
+      <div className={`flex flex-col gap-3 max-md:!pt-2 max-md:!pb-0 max-md:!border-b-0 max-md:!mb-2 md:flex-row md:items-center md:justify-between md:gap-6 ${t.header}`}>
+        <div className="flex min-w-0 items-center gap-3 md:gap-5">
           <label className="relative cursor-pointer group block w-fit">
             <div className={avatarClass}>
               {user.profilePic ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={user.profilePic} alt="Profile" className="w-full h-full object-cover group-hover:opacity-80 transition-opacity" />
+                <img src={user.profilePic} referrerPolicy="no-referrer" alt="Profile" className="w-full h-full object-cover group-hover:opacity-80 transition-opacity" />
               ) : (
                 user.name?.charAt(0).toUpperCase() || 'U'
               )}
@@ -427,7 +400,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
             <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} disabled={uploadingAvatar} />
           </label>
 
-          <div>
+          <div className="min-w-0 max-md:[overflow-wrap:anywhere]">
             <h1 className={t.title}>{user.name}</h1>
             <p className="text-gray-500 dark:text-gray-400 text-xs mt-0.5 mb-2">{user.email}</p>
             <button
@@ -442,7 +415,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
 
         <button
           onClick={handleLogout}
-          className={`flex items-center gap-2 px-4 py-2 text-xs w-full md:w-auto justify-center transition-all ${t.buttonDanger}`}
+          className={`flex items-center gap-2 px-4 py-2 text-xs w-full max-md:!flex max-md:min-h-11 md:w-auto justify-center transition-all ${t.buttonDanger}`}
         >
           <LogOut size={16} />
           {params.locale === 'km' ? 'ចាកចេញ' : 'Sign Out'}
@@ -472,8 +445,8 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
       </div>
 
       {activeTab === 'orders' ? (
-        <div>
-
+        <div className="space-y-6">
+          {!selectedOrder && <ProfileSectionHeading title={params.locale === 'km' ? 'ប្រវត្តិការបញ្ជាទិញ' : 'Order History'} />}
           {orders.length === 0 ? (
             <div className={`text-center py-16 ${t.card}`}>
               <Package className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
@@ -798,10 +771,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
         </div>
       ) : activeTab === 'address' ? (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 min-h-[44px]">
-            <h2 className={`text-base sm:text-lg ${t.title} leading-snug`}>
-              {params.locale === 'km' ? 'អាសយដ្ឋាន' : 'SAVED ADDRESSES'}
-            </h2>
+          <ProfileSectionHeading title={params.locale === 'km' ? 'អាសយដ្ឋាន' : 'Saved Addresses'}>
             <button
               onClick={() => {
                 setEditingAddressId(null);
@@ -813,12 +783,12 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
                 setTempStreet('');
                 setIsAddressModalOpen(true);
               }}
-              className={`${t.buttonSecondary} !flex items-center justify-center gap-2 w-full sm:w-auto !px-4 !py-2.5`}>
+              className={`${t.buttonSecondary} !inline-flex !h-11 !w-auto shrink-0 items-center justify-center gap-1.5 !px-3 sm:!px-4 !py-0`}>
 
               <Plus size={14} />
               {params.locale === 'km' ? 'បន្ថែមអាសយដ្ឋាន' : 'Add Address'}
             </button>
-          </div>
+          </ProfileSectionHeading>
 
           <div className="grid gap-4 sm:grid-cols-2">
             {user?.addresses && user.addresses.length > 0 ? user.addresses.map((addr: any, idx: number) => (
@@ -873,11 +843,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
         </div>
       ) : activeTab === 'favorites' ? (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 className={t.title}>
-              {params.locale === 'km' ? 'សំណព្វ / Favorites' : 'Favorites'}
-            </h2>
-          </div>
+          <ProfileSectionHeading title={params.locale === 'km' ? 'សំណព្វ' : 'Favorites'} />
 
           {!user?.favorites || user.favorites.length === 0 ? (
             <div className={`text-center py-16 ${t.card}`}>
@@ -971,7 +937,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
 
               <div>
                 <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{params.locale === 'km' ? 'ខេត្ត ក្រុង / Province' : 'Province'}</label>
-                <Select menuPosition='fixed'
+                <ProfileLocationSelect
                   options={geoData.map(p => ({ value: p.code, label: params.locale === 'km' ? p.name_km : p.name_en }))}
                   value={tempProvince}
                   onChange={(val) => {
@@ -980,14 +946,13 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
                     setTempCommune(null);
                   }}
                   placeholder={params.locale === 'km' ? 'ជ្រើសរើសខេត្ត ក្រុង' : 'Select Province'}
-                  className="text-sm text-black"
                 />
               </div>
 
               {tempProvince && (
                 <div>
                   <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{params.locale === 'km' ? 'ស្រុក ខណ្ឌ / District' : 'District'}</label>
-                  <Select menuPosition='fixed'
+                  <ProfileLocationSelect
                     options={geoData.find(p => p.code === tempProvince.value)?.districts.map((d: any) => ({ value: d.code, label: params.locale === 'km' ? d.name_km : d.name_en })) || []}
                     value={tempDistrict}
                     onChange={(val) => {
@@ -995,7 +960,6 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
                       setTempCommune(null);
                     }}
                     placeholder={params.locale === 'km' ? 'ជ្រើសរើសស្រុក ខណ្ឌ' : 'Select District'}
-                    className="text-sm text-black"
                   />
                 </div>
               )}
@@ -1003,12 +967,11 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
               {tempDistrict && (
                 <div>
                   <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{params.locale === 'km' ? 'ឃុំ សង្កាត់ / Commune' : 'Commune'}</label>
-                  <Select menuPosition='fixed'
+                  <ProfileLocationSelect
                     options={geoData.find(p => p.code === tempProvince.value)?.districts.find((d: any) => d.code === tempDistrict.value)?.communes.map((c: any) => ({ value: c.code, label: params.locale === 'km' ? c.name_km : c.name_en })) || []}
                     value={tempCommune}
                     onChange={setTempCommune}
                     placeholder={params.locale === 'km' ? 'ជ្រើសរើសឃុំ សង្កាត់' : 'Select Commune'}
-                    className="text-sm text-black"
                   />
                 </div>
               )}

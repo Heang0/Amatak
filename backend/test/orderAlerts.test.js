@@ -80,6 +80,12 @@ test('product creation ignores submitted SKU and skips existing store codes', as
   await createProduct({ body: { storeId, title: 'Watch', sku: 'manual' }, user: { _id: 'owner' } },
     { status: () => ({ json: product => { result = product; } }) });
   assert.equal(result.sku, 'SKU-00002');
+  assert.equal(result.isBestSeller, false);
+  for (const isBestSeller of [true, false]) {
+    await createProduct({ body: { storeId, title: 'Serum', isBestSeller }, user: { _id: 'owner' } },
+      { status: () => ({ json: product => { result = product; } }) });
+    assert.equal(result.isBestSeller, isBestSeller);
+  }
 });
 
 test('only a group with a valid one-time code can claim alerts', async t => {

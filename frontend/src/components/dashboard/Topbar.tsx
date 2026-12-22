@@ -39,7 +39,9 @@ export function Topbar({ onMenuClick }: TopbarProps) {
 
   // Search State
   const [searchQuery, setSearchQuery] = useState('');
-  const [isSearching, setIsSearching] = useState(false);
+  const [completedQuery, setCompletedQuery] = useState('');
+  const [searchFailed, setSearchFailed] = useState(false);
+  const isSearching = !!searchQuery.trim() && searchQuery !== completedQuery;
   const [searchResults, setSearchResults] = useState<{ products: any[], categories: any[], orders: any[] }>({ products: [], categories: [], orders: [] });
   const [showSearchResults, setShowSearchResults] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
@@ -109,32 +111,37 @@ export function Topbar({ onMenuClick }: TopbarProps) {
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchSearchResults = async () => {
       if (!debouncedSearchQuery.trim()) {
+        setCompletedQuery('');
         setSearchResults({ products: [], categories: [], orders: [] });
         return;
       }
 
-      setIsSearching(true);
+      setCompletedQuery('');
+      setSearchFailed(false);
       try {
         const token = useAuthStore.getState().user?.token;
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/search?q=${encodeURIComponent(debouncedSearchQuery)}`, {
+          signal: controller.signal,
           headers: {
             'Authorization': `Bearer ${token}`
           }
         });
         const data = await res.json();
-        if (data.success) {
-          setSearchResults(data.data);
-        }
-      } catch (error) {
-        console.error('Search failed', error);
+        if (controller.signal.aborted) return;
+        if (!res.ok || !data.success) throw new Error('Search failed');
+        setSearchResults(data.data);
+      } catch {
+        if (!controller.signal.aborted) setSearchFailed(true);
       } finally {
-        setIsSearching(false);
+        if (!controller.signal.aborted) setCompletedQuery(debouncedSearchQuery);
       }
     };
 
     fetchSearchResults();
+    return () => controller.abort();
   }, [debouncedSearchQuery]);
 
   const handleSearchResultClick = (path: string) => {
@@ -201,23 +208,25 @@ export function Topbar({ onMenuClick }: TopbarProps) {
           </button>
           
           <div ref={searchRef} className="hidden md:flex flex-col relative w-56 lg:w-64 xl:w-80">
-            <div className="flex items-center gap-2.5 h-10 px-3.5 bg-gray-50 dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.08] rounded-none w-full text-gray-600 dark:text-gray-400 focus-within:border-gray-400 dark:focus-within:border-white/20 focus-within:ring-2 focus-within:ring-gray-200 dark:focus-within:ring-white/5 transition-all">
+            <label className="flex items-center gap-2.5 h-10 px-3.5 bg-gray-50 dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.08] rounded-none w-full text-gray-600 dark:text-gray-400 focus-within:border-gray-400 dark:focus-within:border-white/20 focus-within:ring-2 focus-within:ring-gray-200 dark:focus-within:ring-white/5 transition-colors">
               <Search size={16} className="text-gray-400 shrink-0" />
               <input 
                 type="text" 
                 placeholder={locale === 'km' ? 'ស្វែងរកផលិតផល ឬការបញ្ជាទិញ...' : 'Search anything...'}
-                className="bg-transparent border-none outline-none w-full text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 font-medium"
+                className="bg-transparent border-none outline-none min-w-0 flex-1 text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 font-medium"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => { setSearchQuery(e.target.value); setShowSearchResults(true); }}
+                onKeyDown={e => { if (e.key === "Escape") setShowSearchResults(false); }}
                 onFocus={() => setShowSearchResults(true)}
               />
-              {isSearching && <Loader2 size={14} className="animate-spin text-gray-400" />}
-            </div>
+              <span className="size-3.5 shrink-0">{isSearching && <Loader2 size={14} className="animate-spin text-gray-400" />}</span>
+            </label>
 
             {/* Dropdown Results */}
-            {showSearchResults && searchQuery.trim() !== '' && (
+            {showSearchResults && !isSearching && searchQuery.trim() !== '' && (
               <div className="absolute top-12 left-0 w-full md:w-[420px] bg-white dark:bg-[#161922] rounded-none shadow-2xl border border-gray-100 dark:border-white/[0.08] overflow-hidden z-50">
                 <div className="max-h-[60vh] overflow-y-auto py-2">
+                  {searchFailed ? <p role="status" className="p-4 text-sm">{isKm ? 'មិនអាចស្វែងរកបាន។ សូមព្យាយាមម្ដងទៀត។' : 'Search failed. Please try again.'}</p> : <>
                   {/* Products */}
                   {searchResults.products.length > 0 && (
                     <div className="mb-2">
@@ -270,6 +279,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
                       No results found for &quot;{searchQuery}&quot;
                     </div>
                   )}
+                  </>}
                 </div>
               </div>
             )}
@@ -476,7 +486,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
               >
                 <div className="w-8 h-8 rounded-none bg-gradient-to-tr from-[#E84C3D] to-red-400 overflow-hidden flex items-center justify-center text-white text-xs font-black shadow-sm ring-1 ring-gray-200 dark:ring-white/10 shrink-0">
                   {user.profilePic ? (
-                    <img src={user.profilePic} alt="Profile" className="w-full h-full object-cover" />
+                    <img src={user.profilePic} referrerPolicy="no-referrer" alt="Profile" className="w-full h-full object-cover" />
                   ) : (
                     user.name?.charAt(0).toUpperCase() || <UserIcon size={14} />
                   )}

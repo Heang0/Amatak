@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 
-const loading = () => <div aria-busy="true" className="mx-auto my-6 h-80 max-w-3xl animate-pulse rounded-xl bg-gray-100 dark:bg-white/5" />;
+import loading from './loading';
 const CheckoutPageNeoBrutalism = dynamic(() => import('./themes/CheckoutPageNeoBrutalism'), { loading });
 const CheckoutPageSkincareClean = dynamic(() => import('./themes/CheckoutPageSkincareClean'), { loading });
 const CheckoutPageDefault = dynamic(() => import('./themes/CheckoutPageDefault'), { loading });
@@ -20,7 +20,7 @@ export default function CheckoutPageRouter() {
     case 'neo-brutalism':
       return <CheckoutPageNeoBrutalism params={params} />;
     case 'skincare-clean':
-      return <CheckoutPageSkincareClean params={params} />;
+      return <CheckoutPageSkincareClean key={slug} params={params} />;
     case 'soft-rounded':
     case 'default':
       return <CheckoutPageDefault params={params} />;

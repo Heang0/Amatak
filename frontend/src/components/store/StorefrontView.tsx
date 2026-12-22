@@ -57,8 +57,9 @@ export default function StorefrontViewRouter(props: any) {
     <>
       {view}
       {withBottomBanner && (
-        <div className="px-3 sm:px-5 lg:px-6 pb-6">
+        <div className={themeStyle === 'skincare-clean' ? 'skin-content mt-8 empty:hidden' : 'px-3 sm:px-5 lg:px-6 pb-6'}>
           <FreeDeliveryBanner
+            className={themeStyle === 'skincare-clean' ? 'justify-center rounded-xl border border-[var(--line)] p-4' : ''}
             deliverySettings={props.initialStore?.deliverySettings}
             locale={locale}
             primaryColor={primaryColor}

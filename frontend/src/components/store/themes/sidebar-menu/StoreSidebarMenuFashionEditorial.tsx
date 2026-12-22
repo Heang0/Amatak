@@ -1,5 +1,7 @@
 'use client';
 
+import CustomerAvatar from '@/components/store/CustomerAvatar';
+
 import { isStorePath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
@@ -142,7 +144,8 @@ export default function StoreSidebarMenuFashionEditorial({ isOpen, onClose, stor
           <Link href={favoritesHref} onClick={onClose} className={`text-base sm:text-sm font-bold text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
             {favoritesLabel}
           </Link>
-          <Link href={profileHref} onClick={onClose} className={`text-base sm:text-sm font-bold text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
+          <Link href={profileHref} onClick={onClose} className={`inline-flex items-center gap-2 text-base sm:text-sm font-bold text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
+            <CustomerAvatar>{null}</CustomerAvatar>
             {accountLabel}
           </Link>
         </nav>

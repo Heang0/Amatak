@@ -80,7 +80,7 @@ export const stores = pgTable('stores', {
   plan: jsonb('plan').$type<{ planId?: string; expiresAt?: string; isActive?: boolean }>(),
   paymentSettings: jsonb('payment_settings').$type<Record<string, unknown>>().notNull().default({}),
   branding: jsonb('branding').$type<Record<string, unknown>>().notNull().default({}),
-  contact: jsonb('contact').$type<{ phone?: string; address?: string; telegramUsername?: string }>().notNull().default({}),
+  contact: jsonb('contact').$type<{ phone?: string; address?: string; telegramUsername?: string; facebookUrl?: string; tiktokUrl?: string }>().notNull().default({}),
   deliverySettings: jsonb('delivery_settings').$type<Record<string, unknown>>().notNull().default({}),
   skuSequence: integer('sku_sequence'),
   telegramLinkCode: text('telegram_link_code'),

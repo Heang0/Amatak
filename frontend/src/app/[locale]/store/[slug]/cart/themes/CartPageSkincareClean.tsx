@@ -6,19 +6,24 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { useCartStore } from '@/lib/store/useCartStore';
 import Link from 'next/link';
-import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { useEffect } from 'react';
+import { prepareSkincareCheckout } from '@/lib/checkoutStore';
+import { useSearchParams, usePathname } from 'next/navigation';
 import { ShoppingBag, X, Minus, Plus } from 'lucide-react';
 
 export default function CartPageSkincareClean({ params }: { params: { slug: string, locale: string } }) {
   const { _hasHydrated, items, removeItem, updateQuantity, getTotalPrice } = useCartStore();
-  const router = useRouter();
+  const hasItems = items.length > 0;
+  useEffect(() => {
+    if (hasItems) prepareSkincareCheckout(params.slug);
+  }, [hasItems, params.slug]);
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const isKm = params.locale === 'km';
   const isPathRouting = isStorePath(pathname, params.slug);
   const storeHomeHref = appendThemeParams(isPathRouting ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`, searchParams);
-  const checkoutHref = appendThemeParams(isPathRouting ? `/${params.locale}${storePath(params.slug)}/checkout` : `/${params.locale}/checkout`, searchParams);
+  const checkoutHref = appendThemeParams((isKm ? '' : '/en') + (isPathRouting ? storePath(params.slug) : '') + '/checkout', searchParams);
 
   const text = {
     shoppingBag: isKm ? 'កន្ត្រកទំនិញ' : 'SHOPPING BAG',
@@ -106,9 +111,9 @@ export default function CartPageSkincareClean({ params }: { params: { slug: stri
             <span className="text-xs font-medium uppercase tracking-widest">Total</span>
             <span className="text-2xl font-mono">${getTotalPrice().toFixed(2)}</span>
           </div>
-          <button onClick={() => router.push(checkoutHref)} className="w-full py-4 mt-2 rounded-xl text-xs font-medium uppercase tracking-widest hover:opacity-80 transition-opacity" style={{ backgroundColor: 'var(--skin-accent)', color: 'var(--skin-contrast)' }}>
+          <Link href={checkoutHref} prefetch={true} className="block text-center w-full py-4 mt-2 rounded-xl text-xs font-medium uppercase tracking-widest hover:opacity-80 transition-opacity" style={{ backgroundColor: 'var(--skin-accent)', color: 'var(--skin-contrast)' }}>
             {text.proceedCheckout}
-          </button>
+          </Link>
         </div>
       </div>
     </div>

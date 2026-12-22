@@ -1,5 +1,7 @@
 'use client';
 
+import CustomerAvatar from '@/components/store/CustomerAvatar';
+
 import { isStorePath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
@@ -295,7 +297,7 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
           </button>
 
           <Link href={profileHref} className="relative p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity" title="Account">
-            <User size={18} strokeWidth={1.5} />
+            <CustomerAvatar><User size={18} strokeWidth={1.5} /></CustomerAvatar>
           </Link>
 
           <div className="flex items-center gap-2 pl-3 ml-1 border-l border-gray-200 dark:border-white/10">

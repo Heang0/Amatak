@@ -1,5 +1,6 @@
 'use client';
 
+import ProfileSectionHeading from '@/components/store/ProfileSectionHeading';
 import { storePath } from '@/lib/storePath';
 import { useState, useEffect } from 'react';
 import { getProfileTabClass, getProfileTabsContainerClass } from '@/lib/profileThemeStyles';
@@ -400,8 +401,8 @@ export default function ProfilePageNeoBrutalism({ params }: { params: { slug: st
   return (
     <div className={`w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-32 ${t.bg}`}>
       {/* Profile Header */}
-      <div className={`flex flex-col md:flex-row md:items-center md:justify-between gap-6 ${t.header}`}>
-        <div className="flex items-center gap-5">
+      <div className={`flex flex-col gap-3 max-md:!pt-2 max-md:!pb-0 max-md:!border-b-0 max-md:!mb-2 md:flex-row md:items-center md:justify-between md:gap-6 ${t.header}`}>
+        <div className="flex min-w-0 items-center gap-3 md:gap-5">
           <label className="relative cursor-pointer group block w-fit">
             <div className={avatarClass}>
               {user.profilePic ? (
@@ -427,7 +428,7 @@ export default function ProfilePageNeoBrutalism({ params }: { params: { slug: st
             <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} disabled={uploadingAvatar} />
           </label>
 
-          <div>
+          <div className="min-w-0 max-md:[overflow-wrap:anywhere]">
             <h1 className={t.title}>{user.name}</h1>
             <p className="text-gray-500 dark:text-gray-400 text-xs mt-0.5 mb-2">{user.email}</p>
             <button
@@ -442,7 +443,7 @@ export default function ProfilePageNeoBrutalism({ params }: { params: { slug: st
 
         <button
           onClick={handleLogout}
-          className={`flex items-center gap-2 px-4 py-2 text-xs w-full md:w-auto justify-center transition-all ${t.buttonDanger}`}
+          className={`flex items-center gap-2 px-4 py-2 text-xs w-full max-md:!flex max-md:min-h-11 md:w-auto justify-center transition-all ${t.buttonDanger}`}
         >
           <LogOut size={16} />
           {params.locale === 'km' ? 'ចាកចេញ' : 'Sign Out'}
@@ -472,8 +473,8 @@ export default function ProfilePageNeoBrutalism({ params }: { params: { slug: st
       </div>
 
       {activeTab === 'orders' ? (
-        <div>
-
+        <div className="space-y-6">
+          {!selectedOrder && <ProfileSectionHeading title={params.locale === 'km' ? 'ប្រវត្តិការបញ្ជាទិញ' : 'Order History'} />}
           {orders.length === 0 ? (
             <div className={`text-center py-16 ${t.card}`}>
               <Package className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
@@ -798,10 +799,7 @@ export default function ProfilePageNeoBrutalism({ params }: { params: { slug: st
         </div>
       ) : activeTab === 'address' ? (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 min-h-[44px]">
-            <h2 className={`text-base sm:text-lg ${t.title} leading-snug`}>
-              {params.locale === 'km' ? 'អាសយដ្ឋាន' : 'SAVED ADDRESSES'}
-            </h2>
+          <ProfileSectionHeading title={params.locale === 'km' ? 'អាសយដ្ឋាន' : 'Saved Addresses'}>
             <button
               onClick={() => {
                 setEditingAddressId(null);
@@ -813,12 +811,12 @@ export default function ProfilePageNeoBrutalism({ params }: { params: { slug: st
                 setTempStreet('');
                 setIsAddressModalOpen(true);
               }}
-              className={`${t.buttonSecondary} !flex items-center justify-center gap-2 w-full sm:w-auto !px-4 !py-2.5`}>
+              className={`${t.buttonSecondary} !inline-flex !h-11 !w-auto shrink-0 items-center justify-center gap-1.5 !px-3 sm:!px-4 !py-0`}>
 
               <Plus size={14} />
               {params.locale === 'km' ? 'បន្ថែមអាសយដ្ឋាន' : 'Add Address'}
             </button>
-          </div>
+          </ProfileSectionHeading>
 
           <div className="grid gap-4 sm:grid-cols-2">
             {user?.addresses && user.addresses.length > 0 ? user.addresses.map((addr: any, idx: number) => (
@@ -873,11 +871,7 @@ export default function ProfilePageNeoBrutalism({ params }: { params: { slug: st
         </div>
       ) : activeTab === 'favorites' ? (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 className={t.title}>
-              {params.locale === 'km' ? 'សំណព្វ / Favorites' : 'Favorites'}
-            </h2>
-          </div>
+          <ProfileSectionHeading title={params.locale === 'km' ? 'សំណព្វ' : 'Favorites'} />
 
           {!user?.favorites || user.favorites.length === 0 ? (
             <div className={`text-center py-16 ${t.card}`}>

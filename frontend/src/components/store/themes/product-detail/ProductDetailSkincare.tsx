@@ -8,9 +8,9 @@ export default function ProductDetailSkincare(props: DetailProps) {
       key={props.product._id}
       {...props}
       themeStyle="skincare-clean"
-      heading="text-xl md:text-2xl font-semibold"
+      heading="text-xl md:text-2xl font-semibold text-pretty"
       frame="rounded-sm border border-gray-200 dark:border-white/10 shadow-sm"
-      panel="md:pt-1"
+      panel="skin-product-info [overflow-wrap:anywhere] md:pt-1"
     />
   );
 }

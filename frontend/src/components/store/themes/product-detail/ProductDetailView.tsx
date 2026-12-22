@@ -5,7 +5,7 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
-import { ArrowLeft, Bookmark, ImageIcon, ShoppingCart, Heart, Share2, ShoppingBag, Plus, Minus, ChevronDown, CheckCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Bookmark, ImageIcon, ShoppingCart, Heart, Share2, ShoppingBag, Plus, Minus, ChevronDown, CheckCircle, ChevronLeft, ChevronRight, Truck } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import ProductCard from '../../ProductCard';
 import ProductSalePrice from '../../ProductSalePrice';
@@ -152,7 +152,7 @@ export default function ProductDetailView({
     setToastVisible(true);
     setTimeout(() => setToastVisible(false), 1500);
   };
-  const quantityButton = 'flex h-full w-10 items-center justify-center disabled:opacity-30';
+  const quantityButton = 'flex h-full items-center justify-center disabled:opacity-30 ' + (skin ? 'w-11' : 'w-10');
   const related = relatedProducts.filter(item => item._id !== product._id);
   const title = isKm ? 'ផលិតផលស្រដៀងគ្នា' : 'You may also like';
   const options = product.variants || [];
@@ -163,7 +163,7 @@ export default function ProductDetailView({
   const catalog = appendThemeParams(basePath + '/products', searchParams);
 
   return (
-    <div className={'min-w-0 pb-20 md:pb-6 ' + (skin ? 'skin-content' : 'px-4 sm:px-6 lg:px-8 text-gray-900 dark:text-white')}>
+    <div className={'min-w-0 ' + (skin ? 'skin-content' : 'pb-20 md:pb-6 px-4 sm:px-6 lg:px-8 text-gray-900 dark:text-white')}>
       {toastVisible && <div role="status" className={'fixed top-4 left-1/2 -translate-x-1/2 z-[200] flex items-center gap-2 px-4 py-3 text-sm whitespace-nowrap shadow-lg ' + style} style={selected}>
         <CheckCircle size={16} />{isKm ? 'បានបញ្ចូលទៅកន្ត្រក!' : 'Added to cart'}
       </div>}
@@ -182,8 +182,8 @@ export default function ProductDetailView({
           </button>
         </div>
       </div>
-      <div className={'grid md:grid-cols-2 items-start gap-5 ' + (fashion ? 'md:gap-10 lg:gap-14' : 'md:gap-7 lg:gap-10')}>
-        <div className="min-w-0 md:sticky md:top-24">
+      <div className={skin ? 'skin-detail-grid grid items-start gap-4 md:gap-7 lg:gap-10' : 'grid grid-cols-1 md:grid-cols-2 items-start gap-5 ' + (fashion ? 'md:gap-10 lg:gap-14' : 'md:gap-7 lg:gap-10')}>
+        <div className={skin ? 'skin-product-gallery min-w-0' : 'min-w-0 md:sticky md:top-24'}>
           <div className={'relative aspect-square overflow-hidden touch-pan-y ' + frame}
             onTouchStart={e => {
               const point = e.touches[0];
@@ -223,26 +223,26 @@ export default function ProductDetailView({
             ))}
           </div>}
         </div>
-        <div className={'min-w-0 space-y-5 ' + panel}>
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium">
-              {product.sku && <span className="opacity-60 break-all">SKU {product.sku}</span>}
-              <span className={'inline-flex items-center gap-1.5 ' + (soft ? 'rounded-full px-3 py-1 ' + border : '')}>
-                <span className="size-1.5 rounded-full bg-current" />
+        <div className={'min-w-0 ' + (skin ? 'space-y-4 md:space-y-5 ' : 'space-y-5 ') + panel}>
+          <div className={skin ? 'space-y-2' : 'space-y-3'}>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs font-medium">
+              {product.sku && <span dir="ltr" className="min-w-0 max-w-full opacity-70 [overflow-wrap:anywhere]">SKU {product.sku}</span>}
+              <span className={'inline-flex items-center gap-1.5 ' + (skin ? 'max-w-full rounded-md bg-[var(--wash)] px-2 py-1 leading-5' : soft ? 'rounded-full px-3 py-1 ' + border : '')}>
+                <span className="size-1.5 shrink-0 rounded-full bg-current" />
                 {isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'Sold out') : (isKm ? 'មានក្នុងស្តុក' : 'In stock') + ' · ' + stock}
               </span>
             </div>
             <h1 className={'break-words leading-snug ' + heading}>{productTitle}</h1>
-            {skin ? <div className="flex items-baseline gap-2">
-              <strong className="text-xl">${Number(product.price).toFixed(2)}</strong>
+            {skin ? <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 tabular-nums">
+              <strong className="text-2xl">${Number(product.price).toFixed(2)}</strong>
               {product.originalPrice > product.price && <del className="text-sm opacity-60">${Number(product.originalPrice).toFixed(2)}</del>}
             </div> : <ProductSalePrice price={product.price} originalPrice={product.originalPrice}
               discountPercentage={product.discountPercentage} priceClassName={soft ? 'text-2xl font-bold' : 'text-xl font-medium'} locale={locale} />}
           </div>
           {options.map((variant: {name:string; options:string[]}) => (
-            <fieldset key={variant.name} className="min-w-0">
-              <legend className="mb-2 text-sm font-semibold break-words">{variant.name}</legend>
-              <div className="flex flex-wrap gap-2">
+            <fieldset key={variant.name} className="min-w-0 max-w-full">
+              <legend className="mb-2 max-w-full text-sm font-semibold break-words">{variant.name}</legend>
+              <div className="flex min-w-0 flex-wrap gap-2">
                 {variant.options.map(option => {
                   const active = selectedVariants[variant.name] === option;
                   return <button type="button" key={option} aria-pressed={active}
@@ -263,24 +263,28 @@ export default function ProductDetailView({
                 onClick={() => setQuantity(q => Math.min(stock, q+1))}><Plus size={16} /></button>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className={skin ? 'grid grid-cols-[minmax(0,1fr)_3rem] gap-2' : 'flex gap-2'}>
             <button onClick={handleAddToCart} disabled={isOutOfStock} style={selected}
               className={'flex flex-1 items-center justify-center gap-2 min-h-12 px-3 py-3 font-semibold text-sm disabled:opacity-50 ' + style + (fashion && !isKm ? ' uppercase tracking-widest' : '')}>
-              <CartIcon size={18} />
+              <CartIcon className="shrink-0" size={18} />
               {isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'Sold out') : isKm ? 'ដាក់ក្នុងកន្ត្រក' : fashion ? 'Add to bag' : 'Add to cart'}
             </button>
-            {skin && <button className="catalog-active grid size-12 place-items-center rounded-xl" onClick={handleToggleWishlist}
+            {skin && <button className="catalog-active grid min-h-12 place-items-center rounded-xl" onClick={handleToggleWishlist}
               aria-pressed={favorite} aria-label={isKm ? 'ចំណូលចិត្ត' : 'Wishlist'}>
               <Heart size={19} fill={favorite ? 'currentColor' : 'none'} />
             </button>}
           </div>
           {productDesc && <details open className={'group pt-4 border-t border-gray-200 dark:border-white/10 ' + (soft ? 'pb-1' : '')}>
-            <summary className="flex items-center justify-between cursor-pointer text-sm font-semibold list-none">
+            <summary className="flex min-h-8 items-center justify-between gap-2 cursor-pointer text-sm leading-6 font-semibold list-none">
               {isKm ? 'ព័ត៌មានលម្អិតអំពីផលិតផល' : 'Product details'}
-              <ChevronDown className="transition-transform group-open:rotate-180" size={17} />
+              <ChevronDown className="shrink-0 transition-transform group-open:rotate-180" size={17} />
             </summary>
             <p className="mt-3 text-sm leading-7 opacity-80 whitespace-pre-line break-words">{productDesc}</p>
           </details>}
+          {skin && <p className="flex items-center gap-2 border-t border-[var(--line)] pt-4 text-sm leading-6">
+            <Truck size={18} aria-hidden="true" className="shrink-0 text-[var(--skin-accent)]" />
+            {isKm ? 'មានសេវាដឹកជញ្ជូនទូទាំង ២៥ រាជធានី-ខេត្ត' : 'Delivery across Phnom Penh and all 24 provinces'}
+          </p>}
         </div>
       </div>
       {related.length > 0 && <section className="mt-10 md:mt-14">
@@ -292,8 +296,9 @@ export default function ProductDetailView({
             themeStyle={themeStyle} isBestSeller={item.isBestSeller} onAddToCart={notify} />)}
         </div>
       </section>}
-      <div className="mt-8 md:mt-10">
-        <FreeDeliveryBanner deliverySettings={store?.deliverySettings} locale={locale} primaryColor={primaryColor} themeStyle={themeStyle} />
+      <div className="mt-8 md:mt-10 empty:hidden">
+        <FreeDeliveryBanner deliverySettings={store?.deliverySettings} locale={locale} primaryColor={primaryColor} themeStyle={themeStyle}
+          className={skin ? 'justify-center rounded-xl border border-[var(--line)] p-4' : ''} />
       </div>
     </div>
   );

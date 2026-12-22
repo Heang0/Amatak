@@ -1,5 +1,7 @@
 'use client';
 
+import CustomerAvatar from '@/components/store/CustomerAvatar';
+
 import { activeStoreSection, isStorePath, storeNavPath, storePath } from '@/lib/storePath';
 import Link from 'next/link';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';
@@ -185,7 +187,7 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
                 className={itemClass}
               >
                 <div className="relative flex items-center justify-center">
-                  <item.icon size={19} strokeWidth={isItemActive ? 2.3 : 1.6} />
+                  {item.href === profileHref ? <CustomerAvatar size={20}><item.icon size={19} strokeWidth={isItemActive ? 2.3 : 1.6} /></CustomerAvatar> : <item.icon size={19} strokeWidth={isItemActive ? 2.3 : 1.6} />}
                   {mounted && (item.badge ?? 0) > 0 && (
                     <span className="absolute -top-1.5 -right-3 min-w-[14px] h-3.5 px-0.5 text-[8px] font-bold bg-black text-white dark:bg-white dark:text-black flex items-center justify-center rounded-none shadow-xs">
                       {item.badge}

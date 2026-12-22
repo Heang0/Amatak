@@ -21,7 +21,7 @@ test('Google creates separate profiles and returns the right one on repeat login
   const users = [];
   t.mock.method(OAuth2Client.prototype, 'getTokenInfo', async () => ({ aud: 'test-client' }));
   t.mock.method(globalThis, 'fetch', async () => Response.json({
-    email: 'person@example.org', sub: '123', email_verified: true,
+    email: 'person@example.org', sub: '123', email_verified: true, picture: 'https://lh3.googleusercontent.com/avatar',
   }));
   t.mock.method(User, 'findOne', async filter => users.find(u => u.role === filter.role && u.googleId === filter.$or[0].googleId));
   t.mock.method(User, 'create', async fields => {
@@ -36,6 +36,7 @@ test('Google creates separate profiles and returns the right one on repeat login
     if (role === 'superadmin') assert.equal(res.code, 400);
     else {
       assert.equal(res.data.role, role);
+      assert.equal(res.data.profilePic, 'https://lh3.googleusercontent.com/avatar');
       assert.ok(res.data.token);
     }
   }

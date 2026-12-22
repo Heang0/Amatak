@@ -5,7 +5,7 @@ export const getPublicStore = cache(
   async (slug: string) => {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
     const response = await fetch(`${apiUrl}/api/stores/${slug}`, {
-      next: { revalidate: 300 },
+      cache: 'no-store',
     });
 
     if (!response.ok) return null;

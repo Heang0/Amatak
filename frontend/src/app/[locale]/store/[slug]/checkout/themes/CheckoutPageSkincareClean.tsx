@@ -10,18 +10,18 @@ import { type CartItem, useCartStore } from '@/lib/store/useCartStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
 import Link from 'next/link';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
+import dynamic from 'next/dynamic';
+import CheckoutLoading from '../loading';
+import { loadCheckoutStore, type CheckoutStore } from '@/lib/checkoutStore';
 import { ChevronLeft, Truck, ShoppingBag, MapPin, LockKeyhole, Pencil, Minus, Plus, Trash2 } from 'lucide-react';
-import AddressSelect from '@/components/store/themes/AddressSelect';
+import type AddressSelectComponent from '@/components/store/themes/AddressSelect';
 import { appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
 import { openPaymentPreparationWindow } from '@/lib/openPaymentPreparationWindow';
 
-interface CheckoutStore {
-  _id: string;
-  name: string;
-  deliverySettings?: { standardDeliveryFee?: number; isFreeDeliveryEnabled?: boolean; freeDeliveryThreshold?: number };
-  plan?: { planId?: { price?: number } };
-}
+const BakongKHQRModal = dynamic(() => import('@/components/payment/BakongKHQRModal'));
+const AddressSelect = dynamic(() => import('@/components/store/themes/AddressSelect'), {
+  loading: () => <div className="h-11 animate-pulse rounded border" />,
+}) as typeof AddressSelectComponent;
 interface Commune { name_en: string; name_km: string }
 interface District extends Commune { communes: Commune[] }
 interface Province extends Commune { districts: District[] }
@@ -222,15 +222,14 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
   const grandTotal = totalAfterDiscount + currentDeliveryFee;
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`, { signal: controller.signal })
-      .then(res => { if (!res.ok) throw new Error(); return res.json(); })
-      .then(data => {
-        setStoreId(data._id);
-        setStore(data);
-      })
-      .catch(() => { if (!controller.signal.aborted) setStoreFailed(true); });
-    return () => controller.abort();
+    let current = true;
+    setStoreFailed(false);
+    loadCheckoutStore(params.slug).then(data => {
+      if (!current) return;
+      setStoreId(data._id);
+      setStore(data);
+    }).catch(() => { if (current) setStoreFailed(true); });
+    return () => { current = false; };
   }, [params.slug]);
 
   useEffect(() => {
@@ -455,7 +454,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
     return () => cancelAnimationFrame(frame);
   }, [params.slug, searchParams]);
 
-  if (!_hasHydrated) return null;
+  if (!_hasHydrated) return <CheckoutLoading />;
   if (!qrData && (checkoutBlocked || store?.plan?.planId?.price === 0)) return <CheckoutUnavailable km={isKm} />;
 
   if (_hasHydrated && items.length === 0 && !sessionStorage.getItem('pendingCartQR')) {

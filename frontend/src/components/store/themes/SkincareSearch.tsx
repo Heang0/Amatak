@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight, CircleX, Search, SearchX, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -47,7 +47,7 @@ function Matches({ term, storeId, basePath, locale, onClose }: {
   }, [term, storeId, page, attempt]);
 
   return (
-    <div className="min-h-0 overflow-y-auto overscroll-contain px-3 pb-4 sm:px-5">
+    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 sm:px-5 [scrollbar-gutter:stable]">
       {data && data.products.length > 0 && <>
         <div role="status" className="mb-1 flex items-center justify-between gap-2 px-2 text-sm font-semibold">
           {term ? (km ? 'លទ្ធផលស្វែងរក' : 'Search results') : (km ? 'ផលិតផលថ្មីៗ' : 'New arrivals')}
@@ -101,27 +101,35 @@ export default function SkincareSearch(props: { storeId: string; basePath: strin
   const [value, setValue] = useState('');
   const km = props.locale === 'km';
   const label = km ? 'ស្វែងរកផលិតផល' : 'Search products';
-  useEffect(() => {
+  useLayoutEffect(() => {
     const modal = dialog.current!;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const root = document.documentElement;
+    const { overflow, scrollbarGutter, paddingRight } = root.style;
+    const gap = window.innerWidth - root.clientWidth;
+    if (gap > 0) {
+      if (CSS.supports('scrollbar-gutter: stable')) root.style.scrollbarGutter = 'stable';
+      else root.style.paddingRight = (parseFloat(getComputedStyle(root).paddingRight) + gap) + 'px';
+    }
+    root.style.overflow = 'hidden';
     modal.showModal();
-    input.current?.focus();
-    return () => { modal.close(); document.body.style.overflow = previous; };
+    return () => {
+      modal.close();
+      Object.assign(root.style, { overflow, scrollbarGutter, paddingRight });
+    };
   }, []);
 
   return (
     <dialog ref={dialog} aria-label={label} onCancel={props.onClose}
       onClick={e => { if (e.target === e.currentTarget) props.onClose(); }}
-      className="fixed inset-x-0 bottom-auto top-[4dvh] mx-auto my-0 w-[calc(100%-1.5rem)] max-w-xl overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm sm:top-[10dvh]">
-      <div className="flex max-h-[88dvh] flex-col sm:max-h-[76dvh]">
+      className="fixed inset-x-0 bottom-auto top-[4svh] mx-auto my-0 w-[calc(100%-1.5rem)] max-w-xl overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm sm:top-[10svh]">
+      <div className="flex h-[min(36rem,80svh)] max-h-[88dvh] flex-col sm:max-h-[76dvh]">
         <div className="flex shrink-0 items-center gap-2 p-4 sm:p-5">
           <div className="skin-search-field flex h-12 min-w-0 flex-1 items-center gap-2 rounded-xl border pl-3 pr-1">
             <Search size={19} />
             <input ref={input} type="search" aria-label={label} placeholder={label} value={value} enterKeyHint="search"
-              onChange={e => setValue(e.target.value)} className="min-w-0 flex-1 bg-transparent text-base outline-none" />
-            {value && <button aria-label={km ? 'សម្អាត' : 'Clear search'} className="grid size-10 shrink-0 place-items-center"
-              onClick={() => { setValue(''); input.current?.focus(); }}><CircleX size={17} className="opacity-60" /></button>}
+              onChange={e => setValue(e.target.value)} className="min-w-0 flex-1 bg-transparent text-[16px] outline-none" />
+            <button disabled={!value} aria-label={km ? 'សម្អាត' : 'Clear search'} className="grid size-10 shrink-0 place-items-center disabled:invisible"
+              onClick={() => { setValue(''); input.current?.focus({ preventScroll: true }); }}><CircleX size={17} className="opacity-60" /></button>
           </div>
           <button onClick={props.onClose} aria-label={km ? 'បិទ' : 'Close search'}
             className="grid size-10 shrink-0 place-items-center rounded-full border border-[var(--line)] hover:bg-[var(--wash)]"><X size={19} /></button>

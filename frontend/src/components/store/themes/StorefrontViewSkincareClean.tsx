@@ -71,11 +71,13 @@ export default function StorefrontViewSkincareClean({
   const [search, setSearch] = useState('');
   const [applied, setApplied] = useState(emptyFilters);
   const brands = useMemo(() => Array.from(new Set(products.flatMap(productBrands))).sort((a,b) => a.localeCompare(b)), [products]);
-  const sortParam = searchParams.get('sort');
-  useEffect(() => {
-    setSortOption(viewMode === 'catalog' && sortParam === 'best-seller' ? 'best-seller' : 'newest');
-  }, [sortParam, viewMode]);
-  const [sortOption, setSortOption] = useState<'name-asc' | 'name-desc' | 'price-asc' | 'price-desc' | 'newest' | 'best-seller'>(viewMode === 'catalog' && searchParams.get('sort') === 'best-seller' ? 'best-seller' : 'newest');
+  const sortOption = searchParams.get('sort') || '';
+  const setSortOption = (value: string) => {
+    const url = new URL(window.location.href);
+    if (value) url.searchParams.set('sort', value);
+    else url.searchParams.delete('sort');
+    window.history.replaceState(null, '', url);
+  };
   const [visibleProductCount, setVisibleProductCount] = useState(24);
   const isKm = params.locale === 'km';
 
@@ -228,7 +230,7 @@ export default function StorefrontViewSkincareClean({
   });
 
   const sortedProducts = [...filteredProducts].sort((a, b) => {
-    switch (sortOption) {
+    switch (sortOption || 'newest') {
       case 'name-desc':
         return String(b.title || '').localeCompare(String(a.title || ''));
       case 'price-asc': {
@@ -269,6 +271,7 @@ export default function StorefrontViewSkincareClean({
   const popular = isKm ? 'ផលិតផលលក់ដាច់' : 'Best sellers';
   const arrivals = isKm ? 'ផលិតផលនាំចូលថ្មីៗ' : 'New arrivals';
   const all = isKm ? 'ផលិតផលទាំងអស់' : 'All products';
+  const catalogTitle = sortOption === 'newest' ? arrivals : sortOption === 'best-seller' ? popular : all;
   const heading = (label: string) => (
     <h2 className="skin-heading flex items-center gap-4">
       <span aria-hidden="true" className="flex-1 h-px bg-current opacity-15" />
@@ -276,9 +279,10 @@ export default function StorefrontViewSkincareClean({
       <span aria-hidden="true" className="flex-1 h-px bg-current opacity-15" />
     </h2>
   );
+  const productActionClass = "skin-cta rounded-lg px-5 py-2.5 text-sm font-medium inline-flex items-center gap-2";
   const viewAll = (path: string) => (
     <div className="mt-6 flex justify-center">
-      <Link className="skin-cta rounded-lg px-5 py-2.5 text-sm font-medium inline-flex items-center gap-2" href={link(path)}>{isKm ? 'មើលទាំងអស់' : 'View All'}<ArrowRight size={16} /></Link>
+      <Link className={productActionClass} href={link(path)}>{isKm ? 'មើលទាំងអស់' : 'View All'}<ArrowRight size={16} /></Link>
     </div>
   );
   const grid = (items: any[]) => (
@@ -314,9 +318,9 @@ export default function StorefrontViewSkincareClean({
   ];
   const empty = <p className="py-12 text-center">{isKm ? 'មិនទាន់មានផលិតផល' : 'No products yet'}</p>;
   return (
-    <div className={home || viewMode === 'categories' ? "skin-content pt-4 md:pt-6 space-y-10 md:space-y-14" : "skin-catalog max-w-7xl mx-auto px-4"}>
+    <div className={home ? "skin-content pt-3 md:pt-4" : viewMode === 'categories' ? "skin-content pt-4 md:pt-6 space-y-10 md:space-y-14" : "skin-catalog max-w-7xl mx-auto px-4"}>
       <AddToCartToast {...toast} />
-      {home ? <>
+      {home ? <div className="space-y-10 md:space-y-14">
         {bannerUrls.length > 0 ? <StoreBannerCarousel images={bannerUrls.slice(0, 3)} wrapperClassName="w-full"
           containerClassName="relative rounded-2xl aspect-[2/1] md:aspect-[3/1] overflow-hidden w-full"
           activeDotColor={primaryColor} />
@@ -330,22 +334,24 @@ export default function StorefrontViewSkincareClean({
               {sortedProducts.length > 0 && <span className="skin-badge absolute right-3 bottom-3 text-sm font-semibold">{arrivals}</span>}
             </div>
           </Link>}
-        {collection(discounts, 'promotions', products.filter(p => Number(p.discountPercentage) > 0))}
-        {collection(popular, 'products?sort=best-seller', products.filter(p => p.isBestSeller))}
-        {collection(arrivals, 'products', products)}
-        {!products.length && empty}
-      </> : viewMode === 'categories' ? <>
+        <div className="space-y-6 md:space-y-8">
+          {collection(discounts, 'promotions', products.filter(p => Number(p.discountPercentage) > 0))}
+          {collection(popular, 'products?sort=best-seller', products.filter(p => p.isBestSeller))}
+          {collection(arrivals, 'products?sort=newest', products)}
+          {!products.length && empty}
+        </div>
+      </div> : viewMode === 'categories' ? <>
         {tiles}
         {!roots.length && <Link className="block text-center" href={link('products')}>{all}</Link>}
       </> : <section>
         <h1 className="text-2xl md:text-3xl font-bold text-center my-6 md:my-8">
-          {viewMode === 'promotions' ? discounts : categorySlug && selected ? categoryName(selected) : all}
+          {viewMode === 'promotions' ? discounts : categorySlug && selected ? categoryName(selected) : catalogTitle}
         </h1>
         <div className="flex items-center gap-2.5 md:gap-3 mb-4">
           <label className="catalog-control skin-search-field flex flex-1 min-w-0 items-center gap-2 h-11 rounded-xl border px-3.5">
             <Search size={18} className="shrink-0" />
             <input type="search" enterKeyHint="search" value={search} onChange={e => setSearch(e.target.value)}
-              className="min-w-0 w-full h-full bg-transparent text-base sm:text-sm rounded-xl"
+              className="min-w-0 w-full h-full bg-transparent text-[16px] rounded-xl"
               placeholder={isKm ? 'ស្វែងរកផលិតផល' : 'Search products'} aria-label={isKm ? 'ស្វែងរក' : 'Search products'} />
           </label>
           <CatalogFilterDrawer km={isKm} brands={brands} value={applied} apply={setApplied}
@@ -353,9 +359,8 @@ export default function StorefrontViewSkincareClean({
           <label className="catalog-control relative shrink-0 h-11 px-3.5 md:px-4 rounded-xl border inline-flex items-center gap-2 text-sm font-medium">
             <ArrowUpDown size={17} /><span className="hidden min-[375px]:inline">{isKm ? 'តម្រៀប' : 'Sort'}</span><ChevronDown size={15} />
             <select className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label={isKm ? 'តម្រៀប' : 'Sort'}
-              value={sortOption} onChange={e => {
-                setSortOption(e.target.value as typeof sortOption);
-              }}>
+              value={sortOption} onChange={e => setSortOption(e.target.value)}>
+              <option value="">{isKm ? 'លំនាំដើម' : 'Default'}</option>
               <option value="newest">{arrivals}</option>
               <option value="best-seller">{popular}</option>
               <option value="price-asc">{isKm ? 'តម្លៃទាបទៅខ្ពស់' : 'Price ↑'}</option>
@@ -385,8 +390,13 @@ export default function StorefrontViewSkincareClean({
             ))}
           </div>
         ) : sortedProducts.length ? grid(sortedProducts.slice(0,visibleProductCount)) : empty}
-        {sortedProducts.length > visibleProductCount && <button onClick={() => setVisibleProductCount(n => n+24)}
-          className="skin-filter block mx-auto mt-8">{isKm ? 'មើលបន្ថែម' : 'Load more'}</button>}
+        {sortedProducts.length > visibleProductCount && (
+          <div className="mt-6 flex justify-center">
+            <button type="button" className={productActionClass} onClick={() => setVisibleProductCount(n => n + 24)}>
+              {isKm ? 'មើលបន្ថែម' : 'Load more'}<ChevronDown size={16} aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </section>}
     </div>
   );

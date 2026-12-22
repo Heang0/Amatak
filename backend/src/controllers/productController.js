@@ -131,7 +131,7 @@ const getProductByIdOrSlug = async (req, res) => {
 // @route   POST /api/products
 // @access  Private (Store Admin)
 const createProduct = async (req, res) => {
-  const { storeId, title, titleKm, description, descriptionKm, price, discountPercentage, imageUrl, images, stock, variants, categoryId } = req.body;
+  const { storeId, title, titleKm, description, descriptionKm, price, discountPercentage, imageUrl, images, stock, variants, categoryId, isBestSeller = false } = req.body;
 
   try {
     const store = await Store.findById(storeId).populate('plan.planId');
@@ -144,6 +144,9 @@ const createProduct = async (req, res) => {
       return res.status(403).json({ message: 'Not authorized to add products to this store' });
     }
 
+    if (typeof isBestSeller !== 'boolean') {
+      return res.status(400).json({ message: 'Best Seller must be true or false' });
+    }
     const normalizedDiscountPercentage = Number(discountPercentage ?? 0);
     if (!Number.isFinite(normalizedDiscountPercentage) || normalizedDiscountPercentage < 0 || normalizedDiscountPercentage > 100) {
       return res.status(400).json({ message: 'Discount percentage must be between 0 and 100' });
@@ -176,6 +179,7 @@ const createProduct = async (req, res) => {
       descriptionKm,
       price,
       discountPercentage: normalizedDiscountPercentage,
+      isBestSeller,
       ...productPhotos(imageUrl, images),
       stock: normalizedStock,
       barcode: normalizedBarcode,
@@ -215,6 +219,9 @@ const updateProduct = async (req, res) => {
     }
 
     const { categoryId, storeId, category, expectedStock, ...updates } = req.body;
+    if ('isBestSeller' in updates && typeof updates.isBestSeller !== 'boolean') {
+      return res.status(400).json({ message: 'Best Seller must be true or false' });
+    }
     const unsetUpdates = {};
 
     if (Object.prototype.hasOwnProperty.call(updates, 'stock')) {

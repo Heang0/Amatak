@@ -13,9 +13,7 @@ export default function StoreTheme({ saved, color, children }: { color?: string;
     <StoreThemeContext.Provider value={theme}>
       <div data-store-theme={theme}
         style={theme === 'skincare-clean' ? { '--skin-accent': accent, '--skin-contrast': getContrastTextColor(accent) } as React.CSSProperties : undefined}
-        className={theme === 'skincare-clean'
-          ? 'mx-auto min-h-screen w-full lg:w-[70%] selection:bg-black/10 dark:selection:bg-white/10'
-          : 'mx-auto min-h-screen w-full lg:w-[70%] selection:bg-black/10 dark:selection:bg-white/10'}>
+        className="mx-auto min-h-screen w-full selection:bg-black/10 dark:selection:bg-white/10">
         {children}
         <div id="store-dialogs" />
       </div>

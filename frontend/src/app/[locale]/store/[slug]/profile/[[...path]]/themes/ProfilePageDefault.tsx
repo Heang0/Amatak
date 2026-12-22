@@ -57,17 +57,17 @@ const getThemeClasses = (themeStyle: string, primaryColor: string) => {
       return {
         bg: 'bg-white dark:bg-[#0D0F14] font-sans text-gray-900 dark:text-white',
         container: 'max-w-6xl',
-        header: 'py-8 border-b border-gray-200/80 dark:border-white/10 mb-8',
-        title: 'text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white',
-        card: 'bg-white dark:bg-white/[0.04] border border-gray-200/80 dark:border-white/10 p-6 md:p-8 rounded-[20px]',
-        input: 'w-full px-4 py-3 bg-gray-50 dark:bg-white/[0.04] border border-gray-200 dark:border-white/15 rounded-2xl focus:border-gray-900 dark:focus:border-white focus:outline-none text-gray-900 dark:text-white',
-        label: 'block text-xs font-bold text-gray-700 dark:text-gray-300 mb-2',
-        buttonPrimary: 'w-full py-3.5 px-4 font-bold text-center transition-opacity mt-4 text-white dark:text-gray-900 bg-gray-900 dark:bg-white rounded-full hover:opacity-90',
-        buttonSecondary: 'inline-block font-bold px-6 py-2.5 text-sm transition-colors border border-gray-200 dark:border-white/15 text-gray-700 dark:text-white bg-white dark:bg-white/[0.04] rounded-full hover:bg-gray-50 dark:hover:bg-white/10',
+        header: 'py-6 border-b border-gray-200/80 dark:border-white/10 mb-8',
+        title: 'text-2xl sm:text-3xl font-semibold tracking-tight text-gray-900 dark:text-white',
+        card: 'bg-white dark:bg-white/[0.03] border border-gray-200/80 dark:border-white/10 p-6 md:p-8 rounded-[18px]',
+        input: 'w-full px-4 py-3 bg-gray-50 dark:bg-white/[0.04] border border-gray-200 dark:border-white/15 rounded-xl focus:border-current focus:outline-none text-gray-900 dark:text-white',
+        label: 'block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2',
+        buttonPrimary: 'w-full py-3.5 px-4 text-sm font-bold text-center transition-opacity mt-4 text-white dark:text-gray-900 bg-gray-900 dark:bg-white rounded-full hover:opacity-90',
+        buttonSecondary: 'inline-block font-semibold px-6 py-2.5 text-sm transition-colors border border-gray-200 dark:border-white/15 text-gray-700 dark:text-white bg-white dark:bg-white/[0.04] rounded-xl hover:bg-gray-50 dark:hover:bg-white/10',
         buttonDanger: 'inline-block font-bold px-6 py-2.5 text-sm transition-colors bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 rounded-full hover:bg-rose-100 dark:hover:bg-rose-500/20',
         tableHeader: 'border-b border-gray-200/80 dark:border-white/10',
         tableCell: 'px-4 py-4 text-sm font-medium border-b border-gray-100 dark:border-white/10',
-        navTab: 'flex items-center gap-3 w-full p-3.5 font-semibold text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/10 rounded-2xl mb-2',
+        navTab: 'flex items-center gap-3 w-full p-3.5 text-sm font-semibold text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/10 rounded-xl mb-2',
       };
     case 'default':
       return {
@@ -135,7 +135,9 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
   const [primaryColor, setPrimaryColor] = useState('#000000');
   const searchParams = useSearchParams();
   const themeStyle = useResolvedThemeStyle(params.slug);
+  const softRounded = themeStyle === 'soft-rounded';
   const t = getThemeClasses(themeStyle, primaryColor);
+  const primaryContrast = getContrastTextColor(primaryColor);
   const [orders, setOrders] = useState<any[]>([]);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -418,10 +420,11 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
 
           <div className="min-w-0 max-md:[overflow-wrap:anywhere]">
             <h1 className={t.title}>{user.name}</h1>
-            <p className="text-gray-500 dark:text-gray-400 text-xs mt-0.5 mb-2">{user.email}</p>
+            <p className={`text-gray-500 dark:text-gray-400 mt-0.5 mb-2 ${softRounded ? 'text-sm' : 'text-xs'}`}>{user.email}</p>
             <button
               onClick={() => setIsEditModalOpen(true)}
-              className={`mt-1 flex items-center gap-1.5 text-xs w-fit ${t.buttonSecondary}`}
+              className={`mt-1 flex items-center gap-1.5 w-fit ${softRounded ? 'text-sm' : 'text-xs'} ${t.buttonSecondary}`}
+              style={softRounded ? { color: primaryColor } : undefined}
             >
               <Edit2 size={13} />
               {params.locale === 'km' ? 'កែប្រែគណនី' : 'Edit Profile'}
@@ -431,7 +434,7 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
 
         <button
           onClick={handleLogout}
-          className={`flex items-center gap-2 px-4 py-2 text-xs w-full max-md:!flex max-md:min-h-11 md:w-auto justify-center transition-all ${t.buttonDanger}`}
+          className={`flex items-center gap-2 px-4 py-2 w-full max-md:!flex max-md:min-h-11 md:w-auto justify-center transition-all ${softRounded ? 'text-sm' : 'text-xs'} ${t.buttonDanger}`}
         >
           <LogOut size={16} />
           {params.locale === 'km' ? 'ចាកចេញ' : 'Sign Out'}
@@ -443,18 +446,21 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
         <button
           onClick={() => setActiveTab('orders')}
           className={getProfileTabClass(themeStyle, activeTab === 'orders', params.locale === 'km')}
+          style={softRounded && activeTab === 'orders' ? { backgroundColor: primaryColor, color: primaryContrast } : undefined}
           aria-pressed={activeTab === 'orders'}>
           {params.locale === 'km' ? 'ប្រវត្តិការបញ្ជាទិញ' : 'Order History'}
         </button>
         <button
           onClick={() => setActiveTab('address')}
           className={getProfileTabClass(themeStyle, activeTab === 'address', params.locale === 'km')}
+          style={softRounded && activeTab === 'address' ? { backgroundColor: primaryColor, color: primaryContrast } : undefined}
           aria-pressed={activeTab === 'address'}>
           {params.locale === 'km' ? 'អាសយដ្ឋាន' : 'Address'}
         </button>
         <button
           onClick={() => setActiveTab('favorites')}
           className={getProfileTabClass(themeStyle, activeTab === 'favorites', params.locale === 'km')}
+          style={softRounded && activeTab === 'favorites' ? { backgroundColor: primaryColor, color: primaryContrast } : undefined}
           aria-pressed={activeTab === 'favorites'}>
           {params.locale === 'km' ? 'សំណព្វ' : 'Favorites'}
         </button>
@@ -799,7 +805,8 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
                 setTempStreet('');
                 setIsAddressModalOpen(true);
               }}
-              className={`${t.buttonSecondary} !inline-flex !h-11 !w-auto shrink-0 items-center justify-center gap-1.5 !px-3 sm:!px-4 !py-0`}>
+              className={`${t.buttonSecondary} !inline-flex !h-11 !w-auto shrink-0 items-center justify-center gap-1.5 !px-3 sm:!px-4 !py-0`}
+              style={softRounded ? { color: primaryColor } : undefined}>
 
               <Plus size={14} />
               {params.locale === 'km' ? 'បន្ថែមអាសយដ្ឋាន' : 'Add Address'}
@@ -812,19 +819,21 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
                    style={addr.isDefault ? { boxShadow: `0 0 0 2px ${primaryColor || '#000'}` } : {}}>
                 
                 {addr.isDefault && (
-                  <div className="absolute top-4 right-4 text-black dark:text-white">
+                  <div className={`absolute top-4 right-4 ${softRounded ? '' : 'text-black dark:text-white'}`}
+                    style={softRounded ? { color: primaryColor } : undefined}>
                     <Star size={16} fill="currentColor" />
                   </div>
                 )}
 
                 <p className="font-bold text-gray-900 dark:text-white text-sm flex items-center gap-2 uppercase tracking-wide">
                   {addr.recipientName}
-                  {addr.isDefault && <span className="text-[9px] bg-black text-white dark:bg-white dark:text-black px-1.5 py-0.5 rounded-none uppercase tracking-wider font-bold">Default</span>}
+                  {addr.isDefault && <span className={`${softRounded ? 'text-[10px]' : 'text-[9px]'} px-1.5 py-0.5 rounded-none uppercase tracking-wider font-bold ${softRounded ? '' : 'bg-black text-white dark:bg-white dark:text-black'}`}
+                    style={softRounded ? { backgroundColor: primaryColor, color: primaryContrast } : undefined}>Default</span>}
                 </p>
-                <p className="text-xs text-gray-500 font-mono mt-1">{addr.phoneNumber}</p>
-                <p className="text-xs text-gray-600 dark:text-gray-400 mt-3 leading-relaxed">{addr.addressString}</p>
+                <p className={`${softRounded ? 'text-sm' : 'text-xs'} text-gray-500 font-mono mt-1`}>{addr.phoneNumber}</p>
+                <p className={`${softRounded ? 'text-sm' : 'text-xs'} text-gray-600 dark:text-gray-400 mt-3 leading-relaxed`}>{addr.addressString}</p>
 
-                <div className="flex gap-4 mt-5 pt-4 border-t border-gray-100 dark:border-white/[0.06] text-xs font-bold uppercase tracking-wider">
+                <div className={`flex gap-4 mt-5 pt-4 border-t border-gray-100 dark:border-white/[0.06] font-bold uppercase tracking-wider ${softRounded ? 'text-sm' : 'text-xs'}`}>
                   <button 
                     onClick={() => handleEditAddress(addr)} 
                     className={`${t.buttonSecondary} !px-3 !py-1.5`}
@@ -850,7 +859,7 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
             )) : (
               <div className={`col-span-2 text-center py-12 ${t.card}`}>
                 <MapPin className="w-8 h-8 mx-auto text-gray-300 dark:text-gray-600 mb-3" />
-                <p className={`text-gray-500 dark:text-gray-400 text-xs font-medium uppercase tracking-wider`}>
+                <p className={`text-gray-500 dark:text-gray-400 font-medium uppercase tracking-wider ${softRounded ? 'text-sm' : 'text-xs'}`}>
                   {params.locale === 'km' ? 'អ្នកមិនទាន់មានអាសយដ្ឋានណាមួយនៅឡើយទេ។' : 'You do not have any saved addresses yet.'}
                 </p>
               </div>

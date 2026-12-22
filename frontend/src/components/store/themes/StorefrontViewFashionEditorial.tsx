@@ -221,7 +221,7 @@ export default function StorefrontViewFashionEditorial({
   const visibleProductList = productList.slice(0, visibleProductCount);
   const selectedCategory = categories.find(cat => cat.slug === activeCategorySlug);
 
-  let bannerContainerClass = "w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 mb-4 md:mb-6 ";
+  let bannerContainerClass = "w-full mx-auto px-3 pt-4 sm:pt-6 mb-4 md:mb-6 ";
   {
     bannerContainerClass += "overflow-hidden";
   }
@@ -259,7 +259,7 @@ export default function StorefrontViewFashionEditorial({
         />
       ) : null}
 
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-4 space-y-6 sm:space-y-8">
+      <div className="w-full mx-auto px-3 py-2 sm:py-4 space-y-6 sm:space-y-8">
 
         {categories.length > 0 && (viewMode === 'home' || viewMode === 'catalog' || viewMode === 'categories') && (
           <div className="mb-6 md:mb-10 flex flex-col gap-3" ref={categoryTabsRef}>
@@ -542,7 +542,7 @@ export default function StorefrontViewFashionEditorial({
             )}
 
             {loading ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => (
                   <div key={i} className="animate-pulse flex flex-col">
                     <div className="aspect-square bg-gray-100 dark:bg-[#1a1a1a] rounded-none mb-4 w-full" />
@@ -557,7 +557,7 @@ export default function StorefrontViewFashionEditorial({
                 <p className="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase tracking-wider">{viewMode === 'promotions' ? (isKm ? 'មិនមានផលិតផលបញ្ចុះតម្លៃនៅពេលនេះទេ។' : 'No promotions right now.') : (isKm ? 'មិនមានផលិតផលទេ។' : 'No products found.')}</p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-4 xl:grid-cols-5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                 {visibleProductList.map((product) => (
                   <ProductCard
                     key={product._id}
@@ -597,7 +597,7 @@ export default function StorefrontViewFashionEditorial({
                     </button>
                   )}
                 </div>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                   {visibleBestSellers.map(product => (
                     <ProductCard
                       key={product._id}
@@ -623,7 +623,7 @@ export default function StorefrontViewFashionEditorial({
                     <span className="ml-1 inline-block transition-transform group-hover:translate-x-1">→</span>
                   </Link>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-8 sm:gap-x-5 sm:gap-y-10">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                   {newArrivals.map(product => (
                     <ProductCard
                       key={product._id}

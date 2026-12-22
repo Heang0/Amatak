@@ -286,7 +286,7 @@ export default function StorefrontViewSkincareClean({
     </div>
   );
   const grid = (items: any[]) => (
-    <div className={home ? "grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-5" : "grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5"}>
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
       {items.map(product => <ProductCard key={product._id} product={product} primaryColor={primaryColor}
         themeStyle={themeStyle} onAddToCart={showToast} isBestSeller={product.isBestSeller} />)}
     </div>
@@ -297,7 +297,7 @@ export default function StorefrontViewSkincareClean({
   const tiles = viewMode === 'categories' && (
     <section>
       {heading(isKm ? 'ប្រភេទផលិតផល' : 'Product categories')}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {roots.map(cat => {
           const ids = new Set([cat._id, ...categories.filter(c => c.parentCategory === cat._id).map(c => c._id)]);
           const photo = cat.imageUrl || products.find(p => ids.has(p.category?._id ?? p.category ?? p.categoryId) && p.imageUrl)?.imageUrl;
@@ -380,7 +380,7 @@ export default function StorefrontViewSkincareClean({
           })}
         </div>
         {loading ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {Array.from({length: 8}).map((_, index) => (
               <div key={index} className="animate-pulse">
                 <div className="aspect-square rounded-xl bg-stone-200/60 dark:bg-white/10" />

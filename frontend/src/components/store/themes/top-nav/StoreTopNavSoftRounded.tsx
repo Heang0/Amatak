@@ -2,14 +2,14 @@
 
 import CustomerAvatar from '@/components/store/CustomerAvatar';
 
-import { isStorePath, storePath } from '@/lib/storePath';
+import { activeStoreSection, isStorePath, storeNavPath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { usePathname, useSearchParams } from 'next/navigation';
 import { navigateStoreLocale } from '@/lib/localeNavigation';
 import { Menu, Search, Heart, ShoppingBag, ChevronDown, User, Sun, Moon } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import StoreSidebarMenu from '../../StoreSidebarMenu';
 import StoreSearchModal from '../../StoreSearchModal';
@@ -48,6 +48,7 @@ export default function StoreTopNavSoftRounded({
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const logoUrl = storeLogo || '';
+  const closeSidebar = useCallback(() => setIsSidebarOpen(false), []);
 
   const items = useCartStore((state) => state.items);
   const totalItems = items.reduce((acc, item) => acc + item.quantity, 0);
@@ -71,19 +72,12 @@ export default function StoreTopNavSoftRounded({
   const accentColor = searchParams?.get('color') || primaryColor || '#111111';
   const contrastText = getContrastTextColor(accentColor);
 
-  const isCategoryPage = pathname?.includes('/category/');
-  const isHome =
-    (pathname === `/${locale}` ||
-      pathname === '/' ||
-      pathname === `/${locale}/` ||
-      pathname === basePath ||
-      pathname === `${basePath}/`) &&
-    !isCategoryPage;
-  const isProductsActive =
-    pathname?.endsWith('/products') || pathname?.endsWith('/products/') || pathname?.includes('/product/');
-  const isPromotionsActive = pathname?.endsWith('/promotions') || pathname?.endsWith('/promotions/');
-  const isCategoriesActive =
-    pathname?.endsWith('/categories') || pathname?.endsWith('/categories/') || isCategoryPage;
+  const route = storeNavPath(pathname || '', slug);
+  const section = activeStoreSection(route);
+  const isHome = section === 'home';
+  const isProductsActive = section === 'products';
+  const isPromotionsActive = section === 'promotions';
+  const isCategoriesActive = section === 'categories';
 
   const langHref = (() => {
     const newLocale = locale === 'en' ? 'km' : 'en';
@@ -95,21 +89,24 @@ export default function StoreTopNavSoftRounded({
   })();
 
   const desktopLinkClass = (active: boolean) =>
-    `px-3.5 py-2 rounded-full text-sm font-semibold transition-colors whitespace-nowrap ${
+    `px-3 py-2 text-sm font-semibold transition-colors whitespace-nowrap border-b-2 ${
       active
-        ? 'bg-gray-100 dark:bg-white/10 text-gray-900 dark:text-white'
-        : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/[0.05]'
+        ? 'border-current'
+        : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'
     }`;
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-white dark:bg-[#0D0F14] border-b border-gray-200/80 dark:border-white/10">
-        <div className="max-w-7xl mx-auto h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-50 w-full bg-white/95 dark:bg-[#0D0F14]/95 backdrop-blur-md border-b border-gray-200/70 dark:border-white/10">
+        <div className="grid w-full mx-auto h-16 px-4 lg:w-[68%] lg:px-0 grid-cols-[1fr_auto_1fr] items-center gap-2">
           {/* Left: Mobile Circular Hamburger + Brand Logo & Title */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="col-start-1 flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
-              onClick={() => setIsSidebarOpen(true)}
+              data-soft-menu-trigger
+              onClick={() => setIsSidebarOpen((open) => !open)}
+              aria-expanded={isSidebarOpen}
+              aria-controls={isSidebarOpen ? 'soft-rounded-mobile-menu' : undefined}
               className="lg:hidden w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] flex items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors shrink-0"
               aria-label="Open menu"
             >
@@ -132,21 +129,21 @@ export default function StoreTopNavSoftRounded({
                   {storeName.charAt(0).toUpperCase()}
                 </div>
               )}
-              <span className="text-base md:text-lg font-bold tracking-tight text-black dark:text-white truncate">
+              <span className="hidden sm:inline text-base md:text-lg font-semibold tracking-tight text-black dark:text-white truncate">
                 {storeName}
               </span>
             </Link>
           </div>
 
           {/* Center: Laptop / Desktop Pill Navigation */}
-          <nav className="hidden lg:flex items-center gap-1.5">
-            <Link href={homeHref} className={desktopLinkClass(isHome)}>
+          <nav className="col-start-2 hidden lg:flex items-center gap-1 xl:gap-5">
+            <Link href={homeHref} className={desktopLinkClass(isHome)} style={isHome ? { color: accentColor, borderColor: accentColor } : undefined}>
               {isKm ? 'ទំព័រដើម' : 'Home'}
             </Link>
-            <Link href={productsHref} className={desktopLinkClass(Boolean(isProductsActive))}>
+            <Link href={productsHref} className={desktopLinkClass(Boolean(isProductsActive))} style={isProductsActive ? { color: accentColor, borderColor: accentColor } : undefined}>
               {isKm ? 'ផលិតផលទាំងអស់' : 'All Products'}
             </Link>
-            <Link href={promotionsHref} className={desktopLinkClass(Boolean(isPromotionsActive))}>
+            <Link href={promotionsHref} className={desktopLinkClass(Boolean(isPromotionsActive))} style={isPromotionsActive ? { color: accentColor, borderColor: accentColor } : undefined}>
               {isKm ? 'ប្រូម៉ូសិន' : 'Promotions'}
             </Link>
 
@@ -155,28 +152,42 @@ export default function StoreTopNavSoftRounded({
                 <Link
                   href={categoriesHref}
                   className={`${desktopLinkClass(Boolean(isCategoriesActive))} inline-flex items-center gap-1`}
+                  style={isCategoriesActive ? { color: accentColor, borderColor: accentColor } : undefined}
                 >
                   <span>{isKm ? 'ប្រភេទ' : 'Categories'}</span>
                   <ChevronDown size={14} className="transition-transform duration-200 group-hover:rotate-180" />
                 </Link>
                 <div className="absolute top-full left-1/2 -translate-x-1/2 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-150 z-50">
-                  <div className="bg-white dark:bg-[#14171F] border border-gray-200/80 dark:border-white/10 rounded-[20px] p-2 min-w-[220px] flex flex-col gap-0.5">
+                  <div className="bg-white dark:bg-[#14171F] border border-gray-200/80 dark:border-white/10 rounded-2xl p-2 min-w-[220px] flex flex-col gap-0.5 shadow-lg">
                     {categories
                       .filter((c) => !c.parentCategory)
                       .map((cat) => {
                         const isCatActive = pathname?.includes(`/category/${cat.slug}`);
                         return (
-                          <Link
-                            key={cat._id}
-                            href={appendThemeParams(`${basePath}/category/${cat.slug}`, searchParams)}
-                            className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                              isCatActive
-                                ? 'bg-gray-100 dark:bg-white/10 text-gray-900 dark:text-white font-bold'
-                                : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/[0.05] hover:text-gray-900 dark:hover:text-white'
-                            }`}
-                          >
-                            {isKm && cat.nameKm ? cat.nameKm : cat.name}
-                          </Link>
+                          <div key={cat._id}>
+                            <Link
+                              href={appendThemeParams(`${basePath}/category/${cat.slug}`, searchParams)}
+                              className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                                isCatActive
+                                  ? 'bg-gray-100 dark:bg-white/10 text-gray-900 dark:text-white'
+                                  : 'text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/[0.05] hover:text-gray-900 dark:hover:text-white'
+                              }`}
+                              style={isCatActive ? { color: accentColor } : undefined}
+                            >
+                              {isKm && cat.nameKm ? cat.nameKm : cat.name}
+                            </Link>
+                            {categories
+                              .filter((child) => child.parentCategory === cat._id)
+                              .map((child) => (
+                                <Link
+                                  key={child._id}
+                                  href={appendThemeParams(`${basePath}/category/${child.slug}`, searchParams)}
+                                  className="block px-3.5 py-1.5 pl-7 rounded-xl text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/[0.05] hover:text-gray-900 dark:hover:text-white"
+                                >
+                                  {isKm && child.nameKm ? child.nameKm : child.name}
+                                </Link>
+                              ))}
+                          </div>
                         );
                       })}
                   </div>
@@ -186,7 +197,7 @@ export default function StoreTopNavSoftRounded({
           </nav>
 
           {/* Right: Circular Outline Icon Buttons (Search, Wishlist, Bag with badge + desktop Account/Theme/Lang) */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="col-start-3 justify-self-end flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setIsSearchOpen(true)}
@@ -204,7 +215,7 @@ export default function StoreTopNavSoftRounded({
               <Heart size={18} strokeWidth={1.9} style={{ color: accentColor }} />
               {mounted && totalFavorites > 0 && (
                 <span
-                  className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center"
+                  className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[11px] font-bold flex items-center justify-center"
                   style={{ backgroundColor: accentColor, color: contrastText }}
                 >
                   {totalFavorites}
@@ -221,7 +232,7 @@ export default function StoreTopNavSoftRounded({
               <ShoppingBag size={18} strokeWidth={1.9} />
               {mounted && totalItems > 0 && (
                 <span
-                  className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center"
+                  className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[11px] font-bold flex items-center justify-center"
                   style={{ backgroundColor: accentColor, color: contrastText }}
                 >
                   {totalItems}
@@ -231,7 +242,7 @@ export default function StoreTopNavSoftRounded({
 
             <Link
               href={profileHref}
-              className="hidden lg:flex w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
+              className="hidden xl:flex w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
               aria-label="Account"
             >
               <CustomerAvatar><User size={18} strokeWidth={1.9} /></CustomerAvatar>
@@ -241,7 +252,7 @@ export default function StoreTopNavSoftRounded({
               <button
                 type="button"
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                className="hidden lg:flex w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
+                className="hidden xl:flex w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
                 aria-label="Toggle theme"
               >
                 {theme === 'dark' ? <Sun size={17} strokeWidth={1.9} /> : <Moon size={17} strokeWidth={1.9} />}
@@ -251,17 +262,25 @@ export default function StoreTopNavSoftRounded({
             <Link
               href={langHref}
               onClick={(event) => navigateStoreLocale(event, locale)}
-              className="hidden lg:flex h-10 px-3.5 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] items-center justify-center text-xs font-bold text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
+              className="hidden xl:flex w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] items-center justify-center hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
+              aria-label={locale === 'en' ? 'Switch to Khmer' : 'Switch to English'}
+              title={locale === 'en' ? 'Switch to Khmer' : 'Switch to English'}
             >
-              {locale === 'en' ? 'KM' : 'EN'}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={locale === 'en' ? 'https://flagcdn.com/w40/us.png' : 'https://flagcdn.com/w40/kh.png'}
+                alt={locale === 'en' ? 'English' : 'Khmer'}
+                className="w-5 h-auto rounded-sm"
+              />
             </Link>
           </div>
         </div>
       </header>
 
       <StoreSidebarMenu
+        id="soft-rounded-mobile-menu"
         isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
+        onClose={closeSidebar}
         storeName={storeName}
         storeLogo={logoUrl}
         primaryColor={accentColor}

@@ -32,10 +32,10 @@ export default function CartPageSoftRounded({ params }: { params: { slug: string
 
   return (
     <div className="bg-white dark:bg-[#0D0F14] min-h-[75vh] pb-16 lg:pb-24">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 space-y-8">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
-            {isKm ? 'កន្ត្រកទំនិញ' : 'Your Bag'} ({items.length})
+          <h1 className="text-2xl lg:text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">
+            {isKm ? 'កន្ត្រកទំនិញ' : 'Your Bag'} ({items.reduce((sum, item) => sum + item.quantity, 0)})
           </h1>
           <Link href={storeHomeHref} className="text-sm font-semibold text-gray-700 dark:text-gray-300 hover:opacity-75">
             {isKm ? 'បន្តការទិញទំនិញ' : 'Continue Shopping'}
@@ -43,7 +43,7 @@ export default function CartPageSoftRounded({ params }: { params: { slug: string
         </div>
 
         {items.length === 0 ? (
-          <div className="py-16 px-6 rounded-[20px] border border-gray-200/80 dark:border-white/10 text-center space-y-4">
+          <div className="py-16 px-6 rounded-[18px] border border-gray-200/80 dark:border-white/10 text-center space-y-4">
             <div className="w-16 h-16 rounded-full border border-gray-200 dark:border-white/15 mx-auto flex items-center justify-center bg-gray-50 dark:bg-white/[0.04]">
               <ShoppingBag size={24} className="text-gray-400" />
             </div>
@@ -63,7 +63,7 @@ export default function CartPageSoftRounded({ params }: { params: { slug: string
               {items.map((item) => (
                 <div
                   key={item.cartItemId}
-                  className="flex gap-4 p-4 rounded-2xl border border-gray-200/80 dark:border-white/10 bg-gray-50/40 dark:bg-white/[0.03]"
+                  className="flex gap-4 p-4 rounded-2xl border border-gray-200/80 dark:border-white/10 bg-white dark:bg-white/[0.02]"
                 >
                   <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-gray-200/60 dark:border-white/10 bg-white dark:bg-white/[0.04] shrink-0">
                     {item.imageUrl && <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-cover" />}
@@ -109,7 +109,7 @@ export default function CartPageSoftRounded({ params }: { params: { slug: string
               ))}
             </div>
 
-            <div className="lg:col-span-4 lg:sticky lg:top-24 p-5 lg:p-6 rounded-[20px] border border-gray-200/80 dark:border-white/10 space-y-4">
+            <div className="lg:col-span-4 lg:sticky lg:top-24 p-5 lg:p-6 rounded-[18px] border border-gray-200/80 dark:border-white/10 space-y-4">
               <div className="flex justify-between text-base font-bold text-gray-900 dark:text-white">
                 <span>{isKm ? 'តម្លៃសរុប' : 'Subtotal'}</span>
                 <span className="text-gray-900 dark:text-white">${getTotalPrice().toFixed(2)}</span>

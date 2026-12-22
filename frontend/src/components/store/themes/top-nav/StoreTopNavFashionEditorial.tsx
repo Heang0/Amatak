@@ -2,7 +2,7 @@
 
 import CustomerAvatar from '@/components/store/CustomerAvatar';
 
-import { isStorePath, storePath } from '@/lib/storePath';
+import { activeStoreSection, isStorePath, storeNavPath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -71,8 +71,12 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
   const profileHref = appendParams(`${basePath}/profile`);
   const favoritesHref = appendParams(`${basePath}/favorites`);
   // isHome: either the root, /km, or the store path
-  const isCategoryPage = pathname?.includes('/category/');
-  const isHome = (pathname === `/${locale}` || pathname === '/' || pathname === `/${locale}/` || pathname === basePath || pathname === `${basePath}/`) && !isCategoryPage;
+  const route = storeNavPath(pathname || '', slug);
+  const section = activeStoreSection(route);
+  const isHome = section === 'home';
+  const isProductsActive = section === 'products';
+  const isPromotionsActive = section === 'promotions';
+  const isCategoriesActive = section === 'categories';
 
   // Language toggle — swap locale prefix
   const langHref = (() => {
@@ -139,10 +143,10 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
     <header className={headerClass} style={{ borderBottomColor: primaryColor }}>
 
       {/* Top bar */}
-      <div className="h-14 md:h-16 flex items-center px-4 md:px-8">
+      <div className="w-full lg:w-[68%] mx-auto h-14 md:h-16 px-4 lg:px-0 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
 
         {/* MOBILE Left: logo + store name */}
-        <Link href={homeHref} className="flex-1 flex justify-start items-center gap-2.5 md:hidden overflow-hidden py-1">
+        <Link href={homeHref} className="col-start-1 flex justify-start items-center gap-2.5 md:hidden overflow-hidden py-1">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={getOptimizedImageUrl(logoUrl, 150)} alt="" className="h-7 sm:h-8 w-auto object-contain shrink-0" />
@@ -153,7 +157,7 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
         </Link>
 
         {/* MOBILE Right: search + cart + hamburger */}
-        <div className="flex md:hidden shrink-0 items-center justify-end gap-1.5">
+        <div className="col-start-3 justify-self-end flex md:hidden shrink-0 items-center justify-end gap-1.5">
           <button 
             onClick={() => setIsSearchOpen(true)} 
             className="p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity"
@@ -188,7 +192,7 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
         </div>
 
         {/* DESKTOP Left: logo */}
-        <Link href={homeHref} className="hidden md:flex items-center gap-2.5 shrink-0 mr-8">
+        <Link href={homeHref} className="col-start-1 hidden md:flex items-center gap-2.5 shrink-0">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={getOptimizedImageUrl(logoUrl, 150)} alt="" className="h-7 sm:h-8 w-auto object-contain shrink-0" />
@@ -199,7 +203,7 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
         </Link>
 
         {/* DESKTOP Center: main nav */}
-        <nav className="hidden md:flex items-center gap-8 flex-1 justify-center">
+        <nav className="col-start-2 hidden md:flex items-center gap-4 xl:gap-8 justify-center">
           <Link
             href={homeHref}
             className={`${navTheme.base} ${isHome ? navTheme.active : navTheme.inactive}`}
@@ -210,22 +214,22 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
           <Link
             href={appendParams(`${basePath}/products`)}
             className={`${navTheme.base} ${
-              pathname?.endsWith('/products') || pathname?.endsWith('/products/') || pathname?.includes('/product/') 
+              isProductsActive
                 ? navTheme.active 
                 : navTheme.inactive
             }`}
-            style={(pathname?.endsWith('/products') || pathname?.endsWith('/products/') || pathname?.includes('/product/')) ? { color: primaryColor } : undefined}
+            style={isProductsActive ? { color: primaryColor } : undefined}
           >
             {locale === 'km' ? 'ផលិតផល' : 'Collection'}
           </Link>
           <Link
             href={appendParams(`${basePath}/promotions`)}
             className={`${navTheme.base} ${
-              pathname?.endsWith('/promotions') || pathname?.endsWith('/promotions/')
+              isPromotionsActive
                 ? navTheme.active
                 : navTheme.inactive
             }`}
-            style={(pathname?.endsWith('/promotions') || pathname?.endsWith('/promotions/')) ? { color: primaryColor } : undefined}
+            style={isPromotionsActive ? { color: primaryColor } : undefined}
           >
             {locale === 'km' ? 'ប្រូម៉ូសិន' : 'Offers'}
           </Link>
@@ -235,10 +239,11 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
             <Link
               href={appendParams(`${basePath}/categories`)}
               className={`flex items-center gap-1 py-2 ${navTheme.base} ${
-                pathname?.endsWith('/categories') || pathname?.endsWith('/categories/') || pathname?.includes('/category/')
+                isCategoriesActive
                   ? navTheme.active
                   : navTheme.inactive
               }`}
+              style={isCategoriesActive ? { color: primaryColor } : undefined}
             >
               <span>{locale === 'km' ? 'ប្រភេទ' : 'Categories'}</span>
               <ChevronDown size={13} className="group-hover:rotate-180 transition-transform duration-200" />
@@ -271,7 +276,7 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
         </nav>
 
         {/* DESKTOP Right: search + favorites + cart + account + theme + language */}
-        <div className="hidden md:flex items-center gap-1.5 ml-4 shrink-0">
+        <div className="col-start-3 justify-self-end hidden md:flex items-center gap-1.5 shrink-0">
           <button onClick={() => setIsSearchOpen(true)} className="p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity" title="Search">
             <Search size={18} strokeWidth={1.5} />
           </button>

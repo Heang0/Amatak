@@ -52,6 +52,7 @@ export default function ProductDetailView({
   const [quantity, setQuantity] = useState(1);
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
   const [toastVisible, setToastVisible] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -62,6 +63,7 @@ export default function ProductDetailView({
   const imagesList = Array.from(new Set<string>([product.imageUrl, ...(product.images || [])].filter(Boolean)));
   const productTitle = isKm && product.titleKm ? product.titleKm : product.title;
   const productDesc = isKm && product.descriptionKm ? product.descriptionKm : product.description || '';
+  const productBrand = product.brand?.name || product.brand?.title || product.brandName || product.brand || '';
   const stock = Number(product.stock ?? 0);
   const isOutOfStock = stock <= 0;
   const totalCartItems = mounted ? items.reduce((sum, i) => sum + i.quantity, 0) : 0;
@@ -152,7 +154,7 @@ export default function ProductDetailView({
     setToastVisible(true);
     setTimeout(() => setToastVisible(false), 1500);
   };
-  const quantityButton = 'flex h-full items-center justify-center disabled:opacity-30 ' + (skin ? 'w-11' : 'w-10');
+  const quantityButton = 'flex h-full items-center justify-center disabled:opacity-30 ' + (soft ? 'w-9' : skin ? 'w-11' : 'w-10');
   const related = relatedProducts.filter(item => item._id !== product._id);
   const title = isKm ? 'ផលិតផលស្រដៀងគ្នា' : 'You may also like';
   const options = product.variants || [];
@@ -163,13 +165,18 @@ export default function ProductDetailView({
   const catalog = appendThemeParams(basePath + '/products', searchParams);
 
   return (
-    <div className={'min-w-0 ' + (skin ? 'skin-content' : 'pb-20 md:pb-6 px-4 sm:px-6 lg:px-8 text-gray-900 dark:text-white')}>
+    <div className={'min-w-0 ' + (skin
+      ? 'skin-content'
+      : soft
+        ? 'w-full mx-auto pb-24 px-3 text-gray-900 dark:text-white'
+        : 'pb-20 md:pb-6 px-4 sm:px-6 lg:px-8 text-gray-900 dark:text-white')}>
       {toastVisible && <div role="status" className={'fixed top-4 left-1/2 -translate-x-1/2 z-[200] flex items-center gap-2 px-4 py-3 text-sm whitespace-nowrap shadow-lg ' + style} style={selected}>
         <CheckCircle size={16} />{isKm ? 'បានបញ្ចូលទៅកន្ត្រក!' : 'Added to cart'}
       </div>}
-      <div className="flex items-center justify-between gap-2 py-3 md:py-5">
-        <Link href={catalog} className={'inline-flex items-center gap-2 text-sm font-medium h-10 ' + (soft ? 'rounded-full px-3 ' + border : '')}>
-          <ArrowLeft size={17} />{isKm ? 'ផលិតផលទាំងអស់' : 'All products'}
+      <div className={'flex items-center justify-between gap-2 ' + (soft ? 'py-4 sm:py-6' : 'py-3 md:py-5')}>
+        <Link href={catalog} aria-label={isKm ? 'ផលិតផលទាំងអស់' : 'All products'}
+          className={iconButton}>
+          <ArrowLeft size={18} />
         </Link>
         <div className="flex items-center gap-2">
           <button className={iconButton} aria-label={isKm ? 'ចែករំលែក' : 'Share product'} onClick={handleShare}><Share2 size={18} /></button>
@@ -182,9 +189,13 @@ export default function ProductDetailView({
           </button>
         </div>
       </div>
-      <div className={skin ? 'skin-detail-grid grid items-start gap-4 md:gap-7 lg:gap-10' : 'grid grid-cols-1 md:grid-cols-2 items-start gap-5 ' + (fashion ? 'md:gap-10 lg:gap-14' : 'md:gap-7 lg:gap-10')}>
-        <div className={skin ? 'skin-product-gallery min-w-0' : 'min-w-0 md:sticky md:top-24'}>
-          <div className={'relative aspect-square overflow-hidden touch-pan-y ' + frame}
+      <div className={skin
+        ? 'skin-detail-grid grid items-start gap-4 md:gap-7 lg:gap-10'
+        : soft
+          ? 'grid grid-cols-1 md:grid-cols-2 items-stretch gap-6'
+          : 'grid grid-cols-1 md:grid-cols-2 items-start gap-5 ' + (fashion ? 'md:gap-10 lg:gap-14' : 'md:gap-7 lg:gap-10')}>
+        <div className={skin ? 'skin-product-gallery min-w-0' : soft ? 'relative min-w-0 aspect-square w-full h-full' : 'min-w-0 md:sticky md:top-24'}>
+          <div className={'relative aspect-square w-full h-full overflow-hidden touch-pan-y ' + frame}
             onTouchStart={e => {
               const point = e.touches[0];
               start.current = e.touches.length === 1 ? {x:point.clientX, y:point.clientY} : null;
@@ -213,7 +224,9 @@ export default function ProductDetailView({
               <span className={'absolute bottom-3 right-3 px-2 py-1 text-xs bg-white/90 text-gray-900 ' + style}>{currentImageIndex + 1} / {counter}</span>
             </>}
           </div>
-          {counter > 1 && <div className="flex gap-2 overflow-x-auto pt-3 pb-1">
+          {counter > 1 && <div className={'flex gap-2 overflow-x-auto pt-3 pb-1 ' + (soft
+            ? 'scrollbar-hide lg:absolute lg:bottom-3 lg:left-1/2 lg:z-10 lg:w-max lg:max-w-[calc(100%-1.5rem)] lg:-translate-x-1/2 lg:rounded-full lg:bg-white/90 lg:p-1.5 lg:shadow-sm lg:dark:bg-black/70'
+            : '')}>
             {imagesList.map((image, i) => (
               <button key={image} aria-pressed={currentImageIndex === i} onClick={() => setCurrentImageIndex(i)}
                 className={'size-16 md:size-20 shrink-0 overflow-hidden border-2 ' + (soft ? 'rounded-2xl ' : skin ? 'rounded-sm ' : '') +
@@ -223,16 +236,33 @@ export default function ProductDetailView({
             ))}
           </div>}
         </div>
-        <div className={'min-w-0 ' + (skin ? 'space-y-4 md:space-y-5 ' : 'space-y-5 ') + panel}>
-          <div className={skin ? 'space-y-2' : 'space-y-3'}>
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs font-medium">
+        <div className={'min-w-0 ' + (skin
+          ? 'space-y-4 md:space-y-5 '
+          : soft
+            ? 'flex flex-col justify-start gap-4 '
+            : 'space-y-5 ') + panel}>
+          <div className={skin ? 'space-y-2' : soft ? 'space-y-3' : 'space-y-3'}>
+            <div className={'flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 font-medium ' + (soft ? 'text-sm' : 'text-xs')}>
               {product.sku && <span dir="ltr" className="min-w-0 max-w-full opacity-70 [overflow-wrap:anywhere]">SKU {product.sku}</span>}
-              <span className={'inline-flex items-center gap-1.5 ' + (skin ? 'max-w-full rounded-md bg-[var(--wash)] px-2 py-1 leading-5' : soft ? 'rounded-full px-3 py-1 ' + border : '')}>
+              <span className={'inline-flex items-center gap-1.5 ' + (skin
+                ? 'max-w-full rounded-md bg-[var(--wash)] px-2 py-1 leading-5'
+                : soft
+                  ? 'rounded-full px-3 py-1 border'
+                  : '')}
+                style={soft ? { borderColor: primaryColor, color: primaryColor } : undefined}>
                 <span className="size-1.5 shrink-0 rounded-full bg-current" />
                 {isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'Sold out') : (isKm ? 'មានក្នុងស្តុក' : 'In stock') + ' · ' + stock}
               </span>
             </div>
             <h1 className={'break-words leading-snug ' + heading}>{productTitle}</h1>
+            {soft && productBrand && (
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{isKm ? 'ម៉ាក' : 'Brand'}</span>
+                <span className="inline-flex rounded-full border border-gray-200/80 dark:border-white/10 bg-gray-50 dark:bg-white/[0.04] px-3 py-1 text-xs font-semibold text-gray-700 dark:text-gray-300">
+                  {productBrand}
+                </span>
+              </div>
+            )}
             {skin ? <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 tabular-nums">
               <strong className="text-2xl">${Number(product.price).toFixed(2)}</strong>
               {product.originalPrice > product.price && <del className="text-sm opacity-60">${Number(product.originalPrice).toFixed(2)}</del>}
@@ -253,45 +283,64 @@ export default function ProductDetailView({
               </div>
             </fieldset>
           ))}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-medium">{isKm ? 'ចំនួន' : 'Quantity'}</span>
-            <div className={'inline-flex items-center h-11 ' + border + ' ' + style}>
+          <div className={skin
+            ? 'grid grid-cols-[auto_minmax(0,1fr)_3rem] gap-2'
+            : soft
+              ? 'flex items-center gap-3'
+              : 'flex flex-wrap items-center justify-between gap-2'}>
+            {(soft || skin) && <span className="sr-only">{isKm ? 'ចំនួន' : 'Quantity'}</span>}
+            <div className={'inline-flex shrink-0 items-center ' + (soft || skin ? 'h-10' : 'h-12') + ' ' + border + ' ' + style}
+              style={soft ? { borderColor: primaryColor } : undefined}>
               <button className={quantityButton} disabled={quantity <= 1} aria-label={isKm ? 'បន្ថយ' : 'Decrease quantity'}
                 onClick={() => setQuantity(q => Math.max(1, q-1))}><Minus size={16} /></button>
               <output className="min-w-8 text-center text-sm font-semibold tabular-nums">{quantity}</output>
               <button className={quantityButton} disabled={quantity >= stock} aria-label={isKm ? 'បន្ថែម' : 'Increase quantity'}
                 onClick={() => setQuantity(q => Math.min(stock, q+1))}><Plus size={16} /></button>
             </div>
-          </div>
-          <div className={skin ? 'grid grid-cols-[minmax(0,1fr)_3rem] gap-2' : 'flex gap-2'}>
             <button onClick={handleAddToCart} disabled={isOutOfStock} style={selected}
-              className={'flex flex-1 items-center justify-center gap-2 min-h-12 px-3 py-3 font-semibold text-sm disabled:opacity-50 ' + style + (fashion && !isKm ? ' uppercase tracking-widest' : '')}>
+              className={'flex flex-1 items-center justify-center gap-2 ' + (soft || skin ? 'h-10' : 'min-h-12') + ' px-4 py-3 font-semibold text-sm disabled:opacity-50 ' + style + (fashion && !isKm ? ' uppercase tracking-widest' : '')}>
               <CartIcon className="shrink-0" size={18} />
               {isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'Sold out') : isKm ? 'ដាក់ក្នុងកន្ត្រក' : fashion ? 'Add to bag' : 'Add to cart'}
             </button>
-            {skin && <button className="catalog-active grid min-h-12 place-items-center rounded-xl" onClick={handleToggleWishlist}
+            {skin && <button className="catalog-active grid h-10 place-items-center rounded-xl" onClick={handleToggleWishlist}
               aria-pressed={favorite} aria-label={isKm ? 'ចំណូលចិត្ត' : 'Wishlist'}>
               <Heart size={19} fill={favorite ? 'currentColor' : 'none'} />
             </button>}
           </div>
-          {productDesc && <details open className={'group pt-4 border-t border-gray-200 dark:border-white/10 ' + (soft ? 'pb-1' : '')}>
-            <summary className="flex min-h-8 items-center justify-between gap-2 cursor-pointer text-sm leading-6 font-semibold list-none">
-              {isKm ? 'ព័ត៌មានលម្អិតអំពីផលិតផល' : 'Product details'}
-              <ChevronDown className="shrink-0 transition-transform group-open:rotate-180" size={17} />
-            </summary>
-            <p className="mt-3 text-sm leading-7 opacity-80 whitespace-pre-line break-words">{productDesc}</p>
-          </details>}
-          {skin && <p className="flex items-center gap-2 border-t border-[var(--line)] pt-4 text-sm leading-6">
-            <Truck size={18} aria-hidden="true" className="shrink-0 text-[var(--skin-accent)]" />
-            {isKm ? 'មានសេវាដឹកជញ្ជូនទូទាំង ២៥ រាជធានី-ខេត្ត' : 'Delivery across Phnom Penh and all 24 provinces'}
-          </p>}
+          <div className={soft ? 'space-y-0' : ''}>
+            {productDesc && (soft ? (
+              <div className="border-y border-gray-200/80 py-3 dark:border-white/10">
+                <button type="button" aria-expanded={detailsOpen} onClick={() => setDetailsOpen(open => !open)}
+                  className="flex min-h-6 w-full items-center justify-between gap-2 text-left text-sm leading-6 font-semibold">
+                  {isKm ? 'ព័ត៌មានលម្អិតអំពីផលិតផល' : 'Product details'}
+                  <ChevronDown className={'shrink-0 transition-transform ' + (detailsOpen ? 'rotate-180' : '')} size={17} />
+                </button>
+                {detailsOpen && <p className="mt-2 text-sm leading-6 opacity-80 whitespace-pre-line break-words">{productDesc}</p>}
+              </div>
+            ) : (
+              <details className="group pt-4 border-t border-gray-200 dark:border-white/10">
+                <summary className="flex min-h-6 items-center justify-between gap-2 cursor-pointer text-sm leading-6 font-semibold list-none">
+                  {isKm ? 'ព័ត៌មានលម្អិតអំពីផលិតផល' : 'Product details'}
+                  <ChevronDown className="shrink-0 transition-transform group-open:rotate-180" size={17} />
+                </summary>
+                <p className="mt-2 text-sm leading-6 opacity-80 whitespace-pre-line break-words">{productDesc}</p>
+              </details>
+            ))}
+            {(skin || soft) && <p className={'flex items-center gap-2 text-sm leading-6 ' + (soft
+              ? 'border-b border-gray-200/80 py-3 dark:border-white/10'
+              : 'border-t border-[var(--line)] pt-4')}>
+              <Truck size={18} aria-hidden="true" className={'shrink-0 ' + (soft ? 'text-current' : 'text-[var(--skin-accent)]')}
+                style={soft ? { color: primaryColor } : undefined} />
+              {isKm ? 'មានសេវាដឹកជញ្ជូនទូទាំង ២៥ រាជធានី-ខេត្ត' : 'Delivery across Phnom Penh and all 24 provinces'}
+            </p>}
+          </div>
         </div>
       </div>
-      {related.length > 0 && <section className="mt-10 md:mt-14">
+      {related.length > 0 && <section className={soft ? 'mt-12 md:mt-16' : 'mt-10 md:mt-14'}>
         {skin ? <h2 className="skin-heading flex items-center gap-4">
           <span className="flex-1 h-px bg-current opacity-15" />{title}<span className="flex-1 h-px bg-current opacity-15" />
-        </h2> : <h2 className={'mb-5 font-bold ' + (soft ? 'text-xl' : isKm ? 'text-lg' : 'text-sm uppercase tracking-widest')}>{title}</h2>}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">
+        </h2> : <h2 className={'mb-5 font-semibold ' + (soft ? 'text-xl sm:text-2xl tracking-tight' : isKm ? 'text-lg' : 'text-sm uppercase tracking-widest')}>{title}</h2>}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {related.map(item => <ProductCard key={item._id} product={item} primaryColor={primaryColor}
             themeStyle={themeStyle} isBestSeller={item.isBestSeller} onAddToCart={notify} />)}
         </div>

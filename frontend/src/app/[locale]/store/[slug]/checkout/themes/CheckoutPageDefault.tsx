@@ -13,8 +13,9 @@ import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
 import { ChevronLeft, ShieldCheck } from 'lucide-react';
 import Select from 'react-select';
-import { getBrandTextProps, useResolvedThemeStyle, appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
+import { getBrandTextProps, getContrastTextColor, useResolvedThemeStyle, appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
 import { openPaymentPreparationWindow } from '@/lib/openPaymentPreparationWindow';
+import ProfileLocationSelect from '@/components/store/ProfileLocationSelect';
 
 export default function CheckoutPageDefault({ params }: { params: { slug: string, locale: string } }) {
   const { items, getTotalPrice, clearCart, _hasHydrated } = useCartStore();
@@ -37,6 +38,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
   const [guestPhone, setGuestPhone] = useState('');
   const [guestAddress, setGuestAddress] = useState('');
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
+  const [addressError, setAddressError] = useState('');
   const [tempName, setTempName] = useState('');
   const [tempPhone, setTempPhone] = useState('');
   
@@ -57,8 +59,10 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
   const [applyingPromo, setApplyingPromo] = useState(false);
 
   const themeStyle = useResolvedThemeStyle(params.slug);
+  const softRounded = themeStyle === 'soft-rounded';
   const [primaryColor, setPrimaryColor] = useState('#000000');
   const grandTotalText = getBrandTextProps(primaryColor);
+  const primaryContrast = getContrastTextColor(primaryColor);
   const searchParams = useSearchParams();
   const isKm = params.locale === 'km';
 
@@ -408,6 +412,13 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
   const provinceOptions = geoData.map((p: any) => ({ value: p, label: isKm ? p.name_km : p.name_en }));
   const districtOptions = tempProvince ? tempProvince.districts.map((d: any) => ({ value: d, label: isKm ? d.name_km : d.name_en })) : [];
   const communeOptions = tempDistrict ? tempDistrict.communes.map((c: any) => ({ value: c, label: isKm ? c.name_km : c.name_en })) : [];
+  const locationProvinceOptions = geoData.map((p: any) => ({ value: p.code, label: isKm ? p.name_km : p.name_en }));
+  const locationDistrictOptions = tempProvince
+    ? tempProvince.districts.map((d: any) => ({ value: d.code, label: isKm ? d.name_km : d.name_en }))
+    : [];
+  const locationCommuneOptions = tempDistrict
+    ? tempDistrict.communes.map((c: any) => ({ value: c.code, label: isKm ? c.name_km : c.name_en }))
+    : [];
 
   const modalsJsx = (
     <>
@@ -444,32 +455,45 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
       )}
       {isAddressModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xs">
-          <div className="w-full max-w-md bg-white dark:bg-[#111318] p-6 border border-gray-200 dark:border-white/10 rounded-none shadow-2xl overflow-hidden space-y-5">
-            <h2 className="text-lg font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 border-b border-gray-100 dark:border-white/10">
+          <div className={`w-full max-w-md bg-white dark:bg-[#111318] p-6 border border-gray-200 dark:border-white/10 shadow-2xl overflow-hidden space-y-5 ${softRounded ? 'rounded-[18px]' : 'rounded-none'}`}>
+            <h2 className={`text-lg text-gray-900 dark:text-white pb-3 border-b border-gray-100 dark:border-white/10 ${softRounded ? 'font-semibold tracking-tight' : 'font-black uppercase tracking-widest'}`}>
               {isKm ? 'បញ្ចូលអាសយដ្ឋានថ្មី' : 'ENTER NEW ADDRESS'}
             </h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'ឈ្មោះពេញ' : 'Full Name'}</label>
+                <label className={`block font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5 ${softRounded ? 'text-sm' : 'text-xs'}`}>{isKm ? 'ឈ្មោះពេញ' : 'Full Name'}</label>
                 <input
                   type="text"
                   value={tempName}
                   onChange={e => setTempName(e.target.value)}
-                  className="w-full px-4 py-2.5 text-xs font-medium bg-white dark:bg-[#111318] text-gray-900 dark:text-white border border-gray-300 dark:border-white/15 focus:border-black dark:focus:border-white rounded-none outline-none transition-all"
+                  className={`w-full px-4 py-3 text-sm font-medium bg-white dark:bg-[#111318] text-gray-900 dark:text-white border border-gray-300 dark:border-white/15 focus:border-current outline-none transition-all ${softRounded ? 'rounded-xl' : 'rounded-none'}`}
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'លេខទូរស័ព្ទ' : 'Phone Number'}</label>
+                <label className={`block font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5 ${softRounded ? 'text-sm' : 'text-xs'}`}>{isKm ? 'លេខទូរស័ព្ទ' : 'Phone Number'}</label>
                 <input
                   type="tel"
                   value={tempPhone}
                   onChange={e => setTempPhone(e.target.value)}
-                  className="w-full px-4 py-2.5 text-xs font-medium bg-white dark:bg-[#111318] text-gray-900 dark:text-white border border-gray-300 dark:border-white/15 focus:border-black dark:focus:border-white rounded-none outline-none transition-all"
+                  className={`w-full px-4 py-3 text-sm font-medium bg-white dark:bg-[#111318] text-gray-900 dark:text-white border border-gray-300 dark:border-white/15 focus:border-current outline-none transition-all ${softRounded ? 'rounded-xl' : 'rounded-none'}`}
                 />
               </div>
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'រាជធានី / ខេត្ត' : 'Province'}</label>
+                  <label className={`block font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5 ${softRounded ? 'text-sm' : 'text-xs'}`}>{isKm ? 'រាជធានី / ខេត្ត' : 'Province'}</label>
+                  {softRounded ? (
+                    <ProfileLocationSelect
+                      options={locationProvinceOptions}
+                      value={tempProvince ? { value: tempProvince.code, label: isKm ? tempProvince.name_km : tempProvince.name_en } : null}
+                      onChange={(selected) => {
+                        const province = geoData.find((p: any) => p.code === selected.value);
+                        setTempProvince(province || null);
+                        setTempDistrict(null);
+                        setTempCommune(null);
+                      }}
+                      placeholder={isKm ? 'ជ្រើសរើសខេត្ត' : 'Select Province'}
+                    />
+                  ) : (
                   <Select menuPosition='fixed'
                     options={provinceOptions}
                     value={tempProvince ? { value: tempProvince, label: isKm ? tempProvince.name_km : tempProvince.name_en } : null}
@@ -485,10 +509,23 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
                       menu: (base) => ({ ...base, zIndex: 9999, borderRadius: 'var(--store-field-radius)' })
                     }}
                   />
+                  )}
                 </div>
                 {tempProvince && (
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'ក្រុង / ស្រុក / ខណ្ឌ' : 'District'}</label>
+                    <label className={`block font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5 ${softRounded ? 'text-sm' : 'text-xs'}`}>{isKm ? 'ក្រុង / ស្រុក / ខណ្ឌ' : 'District'}</label>
+                    {softRounded ? (
+                      <ProfileLocationSelect
+                        options={locationDistrictOptions}
+                        value={tempDistrict ? { value: tempDistrict.code, label: isKm ? tempDistrict.name_km : tempDistrict.name_en } : null}
+                        onChange={(selected) => {
+                          const district = tempProvince?.districts.find((d: any) => d.code === selected.value);
+                          setTempDistrict(district || null);
+                          setTempCommune(null);
+                        }}
+                        placeholder={isKm ? 'ជ្រើសរើសស្រុក' : 'Select District'}
+                      />
+                    ) : (
                     <Select menuPosition='fixed'
                       options={districtOptions}
                       value={tempDistrict ? { value: tempDistrict, label: isKm ? tempDistrict.name_km : tempDistrict.name_en } : null}
@@ -503,11 +540,23 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
                         menu: (base) => ({ ...base, zIndex: 9999, borderRadius: 'var(--store-field-radius)' })
                       }}
                     />
+                    )}
                   </div>
                 )}
                 {tempDistrict && (
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'ឃុំ / សង្កាត់' : 'Commune'}</label>
+                    <label className={`block font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5 ${softRounded ? 'text-sm' : 'text-xs'}`}>{isKm ? 'ឃុំ / សង្កាត់' : 'Commune'}</label>
+                    {softRounded ? (
+                      <ProfileLocationSelect
+                        options={locationCommuneOptions}
+                        value={tempCommune ? { value: tempCommune.code, label: isKm ? tempCommune.name_km : tempCommune.name_en } : null}
+                        onChange={(selected) => {
+                          const commune = tempDistrict?.communes.find((c: any) => c.code === selected.value);
+                          setTempCommune(commune || null);
+                        }}
+                        placeholder={isKm ? 'ជ្រើសរើសឃុំ' : 'Select Commune'}
+                      />
+                    ) : (
                     <Select menuPosition='fixed'
                       options={communeOptions}
                       value={tempCommune ? { value: tempCommune, label: isKm ? tempCommune.name_km : tempCommune.name_en } : null}
@@ -521,28 +570,34 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
                         menu: (base) => ({ ...base, zIndex: 9999, borderRadius: 'var(--store-field-radius)' })
                       }}
                     />
+                    )}
                   </div>
                 )}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'ផ្ទះលេខ / ផ្លូវ (ជាជម្រើស)' : 'House / Street (Optional)'}</label>
+                  <label className={`block font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-1.5 ${softRounded ? 'text-sm' : 'text-xs'}`}>{isKm ? 'ផ្ទះលេខ / ផ្លូវ (ជាជម្រើស)' : 'House / Street (Optional)'}</label>
                   <input
                     type="text"
                     value={tempStreet}
                     onChange={e => setTempStreet(e.target.value)}
-                    className="w-full px-4 py-2.5 text-xs font-medium bg-white dark:bg-[#111318] text-gray-900 dark:text-white border border-gray-300 dark:border-white/15 focus:border-black dark:focus:border-white rounded-none outline-none transition-all"
+                    className={`w-full px-4 py-3 text-sm font-medium bg-white dark:bg-[#111318] text-gray-900 dark:text-white border border-gray-300 dark:border-white/15 focus:border-current outline-none transition-all ${softRounded ? 'rounded-xl' : 'rounded-none'}`}
                   />
                 </div>
               </div>
             </div>
+            {addressError && <p role="alert" className="text-sm text-red-600">{addressError}</p>}
             <div className="flex justify-end gap-3 pt-4 border-t border-gray-100 dark:border-white/10">
               <button
-                onClick={() => setIsAddressModalOpen(false)}
-                className="px-6 py-2.5 border border-gray-300 dark:border-white/20 text-gray-700 dark:text-gray-300 text-xs font-bold uppercase tracking-widest hover:bg-gray-50 dark:hover:bg-white/5 rounded-none"
+                onClick={() => {
+                  setAddressError('');
+                  setIsAddressModalOpen(false);
+                }}
+                className={`px-6 py-2.5 border border-gray-300 dark:border-white/20 text-gray-700 dark:text-gray-300 font-bold uppercase tracking-widest hover:bg-gray-50 dark:hover:bg-white/5 ${softRounded ? 'rounded-xl text-sm' : 'rounded-none text-xs'}`}
               >
                 {isKm ? 'បោះបង់' : 'Cancel'}
               </button>
               <button
                 onClick={async () => {
+                  setAddressError('');
                   let finalAddressString = '';
                   if (tempProvince) {
                     const prov = isKm ? tempProvince.name_km : tempProvince.name_en;
@@ -553,8 +608,8 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
                     finalAddressString = tempStreet;
                   }
                   
-                  if (!tempName || !tempPhone || !finalAddressString) {
-                    alert('Please fill in all address details.');
+                  if (!tempName.trim() || !tempPhone.trim() || !finalAddressString) {
+                    setAddressError(isKm ? 'សូមបំពេញព័ត៌មានអាសយដ្ឋានទាំងអស់។' : 'Please fill in all address details.');
                     return;
                   }
 
@@ -564,34 +619,38 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
 
                   if (user) {
                     try {
-                      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/auth/profile`, {
-                        method: 'PUT',
+                      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/users/addresses`, {
+                        method: 'POST',
                         headers: {
                           'Content-Type': 'application/json',
                           'Authorization': `Bearer ${user.token}`
                         },
                         body: JSON.stringify({
-                          address: {
-                            recipientName: tempName,
-                            phoneNumber: tempPhone,
-                            addressString: finalAddressString,
-                            isDefault: true
-                          }
+                          recipientName: tempName,
+                          phoneNumber: tempPhone,
+                          addressString: finalAddressString,
+                          isDefault: true
                         })
                       });
                       
                       if (res.ok) {
-                        const updatedUser = await res.json();
-                        setCustomerInfo({ ...user, ...updatedUser });
+                        const addresses = await res.json();
+                        setCustomerInfo({ ...user, addresses });
+                      } else {
+                        const data = await res.json();
+                        throw new Error(data.message || 'Failed to save address');
                       }
                     } catch (error) {
                       console.error("Failed to save address to profile:", error);
+                      setAddressError(error instanceof Error ? error.message : 'Failed to save address');
+                      return;
                     }
                   }
 
                   setIsAddressModalOpen(false);
                 }}
-                className="px-6 py-2.5 bg-black hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-gray-200 dark:text-black text-xs font-bold uppercase tracking-widest rounded-none"
+                className={`px-6 py-2.5 font-bold uppercase tracking-widest ${softRounded ? 'rounded-xl text-sm' : 'rounded-none text-xs'}`}
+                style={softRounded ? { backgroundColor: primaryColor, color: primaryContrast } : undefined}
               >
                 {isKm ? 'រក្សាទុក' : 'Save'}
               </button>
@@ -715,7 +774,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
                     <p className="font-bold border-[2px] border-black w-fit px-1 bg-white mt-1">{guestPhone}</p>
                     <p className="font-bold mt-2 leading-relaxed bg-white border-[2px] border-black p-2">{guestAddress || (isKm ? 'សូមបញ្ចូលអាសយដ្ឋានដឹកជញ្ជូន' : 'Please provide a shipping address')}</p>
                   </div>
-                  <button onClick={() => { setTempName(user?.name || ''); setTempPhone(user?.phone || ''); setTempProvince(null); setTempDistrict(null); setTempCommune(null); setTempStreet(''); setIsAddressModalOpen(true); }}
+                  <button onClick={() => { setAddressError(''); setTempName(user?.name || ''); setTempPhone(user?.phone || ''); setTempProvince(null); setTempDistrict(null); setTempCommune(null); setTempStreet(''); setIsAddressModalOpen(true); }}
                     className="w-full py-3 border-[3px] border-black bg-black text-white dark:bg-white dark:text-black font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all">
                     {isKm ? 'បញ្ចូលអាសយដ្ឋានថ្មី' : 'Add New Address'}
                   </button>
@@ -991,8 +1050,14 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
   // THEME 4: DEFAULT MODERN RETAIL (Glassmorphism & Soft Radii)
   // -------------------------------------------------------------
   if (themeStyle === 'default' || themeStyle === 'soft-rounded') {
+    const checkoutCardClass = softRounded
+      ? 'bg-white dark:bg-white/[0.03] border border-gray-200/80 dark:border-white/10 p-6 rounded-[18px]'
+      : 'bg-white dark:bg-white/5 border border-gray-100 dark:border-white/5 p-6 rounded-3xl shadow-sm';
+    const checkoutSectionClass = softRounded
+      ? 'bg-white dark:bg-white/[0.03] border border-gray-200/80 dark:border-white/10 p-6 sm:p-8 rounded-[18px]'
+      : 'bg-white dark:bg-white/5 border border-gray-100 dark:border-white/5 p-6 sm:p-8 rounded-3xl shadow-sm';
     return (
-      <div className="min-h-screen bg-gray-50 dark:bg-[#111318] font-sans text-gray-900 dark:text-white pb-32">
+      <div className={`min-h-screen font-sans text-gray-900 dark:text-white pb-32 ${softRounded ? 'bg-white dark:bg-[#0D0F14]' : 'bg-gray-50 dark:bg-[#111318]'}`}>
         {modalsJsx}
         <div className="w-full max-w-7xl mx-auto px-4 pt-6 pb-3">
           <div className="flex items-center justify-between gap-3">
@@ -1000,11 +1065,11 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
               <button onClick={() => router.back()} className="p-2 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-full text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors shadow-sm shrink-0">
                 <ChevronLeft size={20} strokeWidth={2.5} />
               </button>
-              <h1 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white truncate">
+              <h1 className={`text-lg sm:text-xl text-gray-900 dark:text-white truncate ${softRounded ? 'font-semibold tracking-tight' : 'font-bold'}`}>
                 {text.checkout}
               </h1>
             </div>
-            <span className="shrink-0 text-xs sm:text-sm font-bold bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 px-3 py-1 rounded-full shadow-sm text-gray-600 dark:text-gray-300">
+            <span className="shrink-0 text-sm font-bold bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 px-3 py-1 rounded-full shadow-sm text-gray-600 dark:text-gray-300">
               {items.length} {isKm ? 'ទំនិញ' : 'Items'}
             </span>
           </div>
@@ -1017,7 +1082,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
           <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-8 order-1">
             
             {/* ITEMS CARD */}
-            <div className="bg-white dark:bg-white/5 border border-gray-100 dark:border-white/5 p-6 rounded-3xl shadow-sm">
+            <div className={checkoutCardClass}>
               <div className="space-y-4">
                 {items.map((item) => (
                   <div key={item.cartItemId} className="flex gap-4 py-4 border-b border-gray-100 dark:border-white/10 last:border-0">
@@ -1026,11 +1091,11 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
                     </div>
                     <div className="flex-1 flex flex-col justify-center min-w-0">
                       <h4 className="font-bold text-gray-900 dark:text-white text-sm line-clamp-2 leading-tight">{isKm && item.titleKm ? item.titleKm : item.title}</h4>
-                      <div className="text-gray-500 dark:text-gray-400 text-xs font-semibold mt-1">
+                      <div className="text-gray-500 dark:text-gray-400 text-sm font-semibold mt-1">
                         ${item.price.toFixed(2)} × {item.quantity}
                       </div>
                       {item.selectedVariants && Object.keys(item.selectedVariants).length > 0 && (
-                        <p className="text-[11px] font-medium text-gray-500 dark:text-gray-400 mt-1 flex flex-wrap gap-1">
+                        <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mt-1 flex flex-wrap gap-1">
                           {Object.entries(item.selectedVariants).map(([k, v]) => <span key={k} className="bg-gray-100 dark:bg-white/10 px-1.5 py-0.5 rounded-md">{k}: {v}</span>)}
                         </p>
                       )}
@@ -1044,7 +1109,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
             </div>
 
             {/* PROMO CODE */}
-            <div className="bg-white dark:bg-white/5 border border-gray-100 dark:border-white/5 p-6 rounded-3xl shadow-sm">
+            <div className={checkoutCardClass}>
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{isKm ? 'លេខកូដបញ្ចុះតម្លៃ' : 'Promo Code'}</h3>
               <div className="flex gap-3">
                 <input type="text" placeholder={isKm ? 'បញ្ចូលលេខកូដ...' : 'Enter code'} value={promoInput} onChange={e => setPromoInput(e.target.value.toUpperCase())} disabled={applyingPromo || !!appliedPromo}
@@ -1064,7 +1129,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
             </div>
 
             {/* TOTALS */}
-            <div className="bg-white dark:bg-white/5 border border-gray-100 dark:border-white/5 p-6 rounded-3xl shadow-sm">
+            <div className={checkoutCardClass}>
               <div className="space-y-3 font-medium text-sm text-gray-600 dark:text-gray-400">
                 <div className="flex justify-between"><span>{text.totalProduct}</span><span className="font-semibold text-gray-900 dark:text-white">${totalProduct.toFixed(2)}</span></div>
                 <div className="flex justify-between"><span>{text.discount}</span><span className="font-semibold text-red-500">-${discount.toFixed(2)}</span></div>
@@ -1079,7 +1144,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
 
           <div className="lg:col-span-7 space-y-6 mt-8 lg:mt-0 order-2">
             {/* GUEST DETAILS */}
-            <div className="bg-white dark:bg-white/5 border border-gray-100 dark:border-white/5 p-6 sm:p-8 rounded-3xl shadow-sm">
+            <div className={checkoutSectionClass}>
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-6">{text.guestDetails}</h3>
               {user ? (
                 <div className="space-y-5">
@@ -1097,13 +1162,48 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
                       </select>
                     </div>
                   )}
-                  <div className="p-5 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-2xl shadow-sm">
-                    <p className="font-bold text-gray-900 dark:text-white text-base">{guestName}</p>
-                    <p className="font-medium text-gray-500 mt-1">{guestPhone}</p>
-                    <p className="font-medium text-gray-600 dark:text-gray-400 mt-3 leading-relaxed">{guestAddress || (isKm ? 'សូមបញ្ចូលអាសយដ្ឋានដឹកជញ្ជូន' : 'Please provide a shipping address')}</p>
-                  </div>
-                  <button onClick={() => { setTempName(user?.name || ''); setTempPhone(user?.phone || ''); setTempProvince(null); setTempDistrict(null); setTempCommune(null); setTempStreet(''); setIsAddressModalOpen(true); }}
-                    className="w-full py-3.5 bg-white dark:bg-white/10 border border-gray-200 dark:border-white/10 text-gray-700 dark:text-white font-bold rounded-2xl shadow-sm hover:shadow-md transition-all active:scale-98">
+                  {softRounded ? (
+                    <div className="grid gap-3">
+                      <label className="min-w-0 text-sm font-medium text-gray-700 dark:text-gray-300">
+                        {text.fullName}
+                        <input
+                          type="text"
+                          autoComplete="name"
+                          value={guestName}
+                          onChange={(e) => setGuestName(e.target.value)}
+                          className="mt-1.5 w-full px-4 py-3 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-xl focus:border-current focus:outline-none font-medium text-gray-900 dark:text-white"
+                        />
+                      </label>
+                      <label className="min-w-0 text-sm font-medium text-gray-700 dark:text-gray-300">
+                        {text.phoneNumber}
+                        <input
+                          type="tel"
+                          autoComplete="tel"
+                          value={guestPhone}
+                          onChange={(e) => setGuestPhone(e.target.value)}
+                          className="mt-1.5 w-full px-4 py-3 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-xl focus:border-current focus:outline-none font-medium text-gray-900 dark:text-white"
+                        />
+                      </label>
+                      <label className="min-w-0 text-sm font-medium text-gray-700 dark:text-gray-300">
+                        {text.deliveryAddress}
+                        <textarea
+                          rows={3}
+                          autoComplete="street-address"
+                          value={guestAddress}
+                          onChange={(e) => setGuestAddress(e.target.value)}
+                          className="mt-1.5 w-full px-4 py-3 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-xl focus:border-current focus:outline-none font-medium text-gray-900 dark:text-white resize-none"
+                        />
+                      </label>
+                    </div>
+                  ) : (
+                    <div className="p-5 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-2xl shadow-sm">
+                      <p className="font-bold text-gray-900 dark:text-white text-base">{guestName}</p>
+                      <p className="font-medium text-gray-500 mt-1">{guestPhone}</p>
+                      <p className="font-medium text-gray-600 dark:text-gray-400 mt-3 leading-relaxed">{guestAddress || (isKm ? 'សូមបញ្ចូលអាសយដ្ឋានដឹកជញ្ជូន' : 'Please provide a shipping address')}</p>
+                    </div>
+                  )}
+                  <button onClick={() => { setAddressError(''); setTempName(user?.name || ''); setTempPhone(user?.phone || ''); setTempProvince(null); setTempDistrict(null); setTempCommune(null); setTempStreet(''); setIsAddressModalOpen(true); }}
+                    className={`text-sm font-semibold transition-colors ${softRounded ? 'text-gray-700 dark:text-gray-300 underline underline-offset-4 hover:text-gray-900 dark:hover:text-white' : 'w-full py-3.5 bg-white dark:bg-white/10 border border-gray-200 dark:border-white/10 text-gray-700 dark:text-white font-bold rounded-2xl shadow-sm hover:shadow-md active:scale-98'}`}>
                     {isKm ? 'បញ្ចូលអាសយដ្ឋានថ្មី' : 'Add New Address'}
                   </button>
                 </div>
@@ -1117,19 +1217,22 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
             </div>
 
             {/* DELIVERY OPTIONS */}
-            <div className="bg-white dark:bg-white/5 border border-gray-100 dark:border-white/5 p-6 sm:p-8 rounded-3xl shadow-sm">
+            <div className={checkoutSectionClass}>
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-6">{text.deliveryPartners}</h3>
               <div className="space-y-4">
                 {deliveryOptions.map((partner) => (
-                  <label key={partner.id} className={`flex items-center gap-4 px-5 py-2.5 rounded-2xl border cursor-pointer transition-all shadow-sm hover:shadow-md ${deliveryPartner === partner.id ? 'border-gray-900 dark:border-white bg-gray-50/50 dark:bg-white/10 ring-1 ring-gray-900 dark:ring-white' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}>
+                  <label key={partner.id}
+                    className={`flex items-center gap-4 px-5 py-2.5 rounded-2xl border cursor-pointer transition-all ${deliveryPartner === partner.id ? 'bg-gray-50/50 dark:bg-white/10' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}
+                    style={deliveryPartner === partner.id ? { borderColor: primaryColor } : undefined}>
                     <input type="radio" name="delivery" value={partner.id} checked={deliveryPartner === partner.id} onChange={(e) => setDeliveryPartner(e.target.value)} className="hidden" />
-                    <div className={`w-5 h-5 border-2 flex items-center justify-center rounded-full transition-colors ${deliveryPartner === partner.id ? 'border-gray-900 dark:border-white' : 'border-gray-300 dark:border-gray-600'}`}>
-                      {deliveryPartner === partner.id && <div className="w-2.5 h-2.5 bg-gray-900 dark:bg-white rounded-full" />}
+                    <div className={`w-5 h-5 border-2 flex items-center justify-center rounded-full transition-colors ${deliveryPartner === partner.id ? '' : 'border-gray-300 dark:border-gray-600'}`}
+                      style={deliveryPartner === partner.id ? { borderColor: primaryColor } : undefined}>
+                      {deliveryPartner === partner.id && <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: primaryColor }} />}
                     </div>
                     <img src={partner.logo} alt={partner.name} className="h-10 w-16 object-contain bg-white border border-gray-100 rounded-xl p-1.5 shrink-0 shadow-sm" />
                     <div className="flex-1 min-w-0">
                       <span className="text-sm font-bold text-gray-900 dark:text-white block">{partner.name}</span>
-                      <span className="text-xs font-medium text-gray-500 block mt-0.5">{partner.desc}</span>
+                      <span className="text-sm font-medium text-gray-500 block mt-0.5">{partner.desc}</span>
                     </div>
                     <span className="text-sm font-bold text-gray-900 dark:text-white bg-gray-100 dark:bg-white/10 px-3 py-1 rounded-full">
                       {(store?.deliverySettings?.isFreeDeliveryEnabled && store?.deliverySettings?.freeDeliveryThreshold > 0 && totalProduct >= store.deliverySettings.freeDeliveryThreshold)
@@ -1141,25 +1244,25 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
             </div>
 
             {/* DELIVERY NOTE */}
-            <div className="bg-white dark:bg-white/5 border border-gray-100 dark:border-white/5 p-6 sm:p-8 rounded-3xl shadow-sm">
+            <div className={checkoutSectionClass}>
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{text.deliveryNote}</h3>
               <input type="text" placeholder={text.deliveryNotePlaceholder} value={deliveryNote} onChange={e => setDeliveryNote(e.target.value)} className="w-full px-4 py-3.5 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-2 focus:outline-none font-medium text-gray-900 dark:text-white placeholder-gray-400" />
             </div>
 
             {/* PAYMENT */}
-            <div className="bg-white dark:bg-white/5 border border-gray-100 dark:border-white/5 p-6 sm:p-8 rounded-3xl shadow-sm">
+            <div className={checkoutSectionClass}>
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-6">{text.paymentMethod}</h3>
-              <label className={`flex items-center gap-4 px-4 py-2 rounded-2xl border cursor-pointer transition-all shadow-sm hover:shadow-md ${paymentMethod === 'KHQR' ? 'border-gray-900 dark:border-white bg-gray-50/50 dark:bg-white/10 ring-1 ring-gray-900 dark:ring-white' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}>
+              <label className={`flex items-center gap-4 px-4 py-2 rounded-2xl border cursor-pointer transition-all ${paymentMethod === 'KHQR' ? 'bg-gray-50/50 dark:bg-white/10' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}
+                style={paymentMethod === 'KHQR' ? { borderColor: primaryColor } : undefined}>
                 <input type="radio" checked={paymentMethod === 'KHQR'} onChange={() => setPaymentMethod('KHQR')} className="hidden" />
-                <div className={`w-5 h-5 border-2 flex items-center justify-center rounded-full transition-colors ${paymentMethod === 'KHQR' ? 'border-gray-900 dark:border-white' : 'border-gray-300 dark:border-gray-600'}`}>
-                  {paymentMethod === 'KHQR' && <div className="w-2.5 h-2.5 bg-gray-900 dark:bg-white rounded-full" />}
+                <div className={`w-5 h-5 border-2 flex items-center justify-center rounded-full transition-colors ${paymentMethod === 'KHQR' ? '' : 'border-gray-300 dark:border-gray-600'}`}
+                  style={paymentMethod === 'KHQR' ? { borderColor: primaryColor } : undefined}>
+                  {paymentMethod === 'KHQR' && <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: primaryColor }} />}
                 </div>
-                <div className="w-[88px] h-[59px] bg-white rounded-xl flex items-center justify-center shadow-sm">
-                  <img src="/logo/khqr.png" alt="KHQR" className="w-[80px] h-[51px] object-contain" />
-                </div>
+                <img src="/logo/khqr.png" alt="KHQR" className="w-[88px] h-[59px] object-contain shrink-0" />
                 <div>
                   <h4 className="font-bold text-gray-900 dark:text-white text-sm">ABA KHQR</h4>
-                  <p className="text-xs font-medium text-gray-500 mt-1">{text.bakongPayment}</p>
+                  <p className="text-sm font-medium text-gray-500 mt-1">{text.bakongPayment}</p>
                 </div>
               </label>
             </div>
@@ -1173,11 +1276,12 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
               <button
                 onClick={handleCheckout}
                 disabled={loading || paymentStatus === 'PENDING'}
-                className={`w-full h-14 bg-black dark:bg-white text-white dark:text-black px-6 text-base font-bold flex items-center justify-center gap-2.5 transition-opacity hover:opacity-90 active:scale-[0.99] disabled:opacity-50 ${
+                className={`w-full h-14 px-6 text-base font-bold flex items-center justify-center gap-2.5 transition-opacity hover:opacity-90 active:scale-[0.99] disabled:opacity-50 ${
                   themeStyle === 'soft-rounded'
                     ? 'rounded-full'
                     : 'rounded-2xl shadow-lg'
                 }`}
+                style={softRounded ? { backgroundColor: primaryColor, color: primaryContrast } : undefined}
               >
                 <ShieldCheck size={18} />
                 <span>{loading ? text.processing : text.checkoutBtn}</span>

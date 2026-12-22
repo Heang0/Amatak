@@ -36,7 +36,7 @@ export function getProfileTabClass(themeStyle: string, active: boolean, isKhmer:
       (active ? 'skin-cta' : 'hover:bg-[var(--paper)]');
   }
   if (themeStyle === 'soft-rounded') {
-    return `${base} rounded-full ${
+    return `${base.replace('text-xs', 'text-sm')} rounded-full ${
       active ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900' : 'text-gray-600 dark:text-gray-300'
     }`;
   }

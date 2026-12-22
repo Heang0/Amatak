@@ -63,9 +63,9 @@ export default function StoreFavoritesPageSoftRounded({ params }: { params: { lo
         <span>{isKm ? 'បានបញ្ចូលទៅកន្ត្រក!' : 'Added to bag!'}</span>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10 space-y-8">
         <div className="flex items-center justify-between">
-          <h1 className={`text-2xl font-bold ${brandText.className}`} style={brandText.style}>
+          <h1 className={`text-2xl font-semibold tracking-tight ${brandText.className}`} style={brandText.style}>
             {isKm ? 'ចំណូលចិត្ត' : 'Wishlist'}
           </h1>
           <span className="px-3 py-1 rounded-full border border-gray-200 dark:border-white/15 text-xs font-semibold text-gray-600 dark:text-gray-300">
@@ -80,7 +80,7 @@ export default function StoreFavoritesPageSoftRounded({ params }: { params: { lo
             ))}
           </div>
         ) : displayProducts.length === 0 ? (
-          <div className="py-16 px-6 rounded-[20px] border border-gray-200/80 dark:border-white/10 text-center space-y-4">
+          <div className="py-16 px-6 rounded-[18px] border border-gray-200/80 dark:border-white/10 text-center space-y-4">
             <div className="w-16 h-16 rounded-full border border-gray-200 dark:border-white/15 mx-auto flex items-center justify-center bg-gray-50 dark:bg-white/[0.04]">
               <Heart size={24} style={{ color: primaryColor }} />
             </div>

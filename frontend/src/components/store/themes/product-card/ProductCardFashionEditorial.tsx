@@ -156,7 +156,7 @@ export default function ProductCardFashionEditorial({ product, primaryColor, onA
       <div className="flex flex-col flex-1 mt-0.5">
         <div className="flex items-center justify-between gap-2 mb-0.5">
           <Link prefetch={false} href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)} className="flex-1">
-            <h3 className={`text-gray-900 dark:text-white line-clamp-1 ${isKhmerTitle ? 'font-normal text-[10px] leading-tight' : 'font-medium text-[11px] sm:text-xs uppercase tracking-wider'}`}>
+            <h3 className={`text-gray-900 dark:text-white truncate ${isKhmerTitle ? 'font-normal text-sm leading-tight' : 'font-medium text-sm uppercase tracking-wider'}`}>
               {productTitle}
             </h3>
           </Link>

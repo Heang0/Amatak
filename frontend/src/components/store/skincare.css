@@ -3,7 +3,7 @@
   --ink: var(--foreground);
   --line: color-mix(in srgb, var(--ink) 13%, transparent);
   --wash: color-mix(in srgb, var(--skin-accent) 6%, var(--paper));
-  --edge: clamp(14px, 3vw, 32px);
+  --edge: 12px;
   background: var(--paper);
   color: var(--ink);
 

@@ -174,7 +174,8 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
         bar.current?.querySelector<HTMLButtonElement>('[data-open-dropdown] > button')?.focus();
         setOpen('');
       } }}
-      className="skin-nav sticky top-0 z-50 flex items-center justify-between gap-2 h-16 md:h-20">
+      className="skin-nav sticky top-0 z-50 w-full">
+      <div className="w-full lg:w-[68%] mx-auto flex items-center justify-between gap-2 h-16 md:h-20">
       <div className="flex items-center gap-1">
         <button aria-label={km ? 'ម៉ឺនុយ' : 'Menu'} aria-haspopup="dialog" aria-expanded={isSidebarOpen}
           aria-controls={isSidebarOpen ? 'skin-mobile-menu' : undefined} className="size-10 rounded-xl hover:bg-[var(--wash)] lg:!hidden flex items-center justify-center" onClick={() => setOpen('mobile')}><Menu /></button>
@@ -209,6 +210,7 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
         </Link>
         <button className="relative" onClick={() => setDrawerOpen(true)} aria-expanded={drawerOpen} aria-current={current('cart')} aria-label="Cart"><ShoppingBag />{cartReady && totalItems > 0 && <small>{totalItems}</small>}</button>
         <Link aria-current={current('profile')} href={profileHref} aria-label="Profile"><CustomerAvatar><User /></CustomerAvatar></Link>
+      </div>
       </div>
     </header>
     {/* Sidebar */}

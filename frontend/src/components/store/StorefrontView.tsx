@@ -26,7 +26,7 @@ export default function StorefrontViewRouter(props: any) {
   const slug = props.params?.slug || props.slug || '';
   const initialTheme = props.initialStore?.branding?.themeStyle || props.themeStyle;
   const themeStyle = useResolvedThemeStyle(slug, initialTheme);
-  const withBottomBanner = ['default', 'neo-brutalism', 'skincare-clean', 'tech-minimal'].includes(themeStyle);
+  const withBottomBanner = ['default', 'neo-brutalism', 'skincare-clean', 'soft-rounded', 'tech-minimal'].includes(themeStyle);
   const locale = props.params?.locale || props.locale || 'en';
   const primaryColor = props.initialStore?.branding?.primaryColor || '#111111';
 

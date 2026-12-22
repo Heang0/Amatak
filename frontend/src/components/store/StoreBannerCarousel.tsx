@@ -10,12 +10,14 @@ export default function StoreBannerCarousel({
   containerClassName,
   imageClassName,
   activeDotColor,
+  intervalMs = 5000,
 }: {
   images: string[];
   wrapperClassName?: string;
   containerClassName: string;
   imageClassName?: string;
   activeDotColor?: string;
+  intervalMs?: number;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const wrapper = useRef<HTMLDivElement>(null);
@@ -29,7 +31,7 @@ export default function StoreBannerCarousel({
     const update = () => {
       window.clearInterval(timer);
       if (visible && !document.hidden) {
-        timer = window.setInterval(() => setActiveIndex(i => (i + 1) % slideCount), 5000);
+        timer = window.setInterval(() => setActiveIndex(i => (i + 1) % slideCount), intervalMs);
       }
     };
     const observer = window.IntersectionObserver && new IntersectionObserver(([entry]) => {
@@ -44,7 +46,7 @@ export default function StoreBannerCarousel({
       document.removeEventListener('visibilitychange', update);
       window.clearInterval(timer);
     };
-  }, [slideCount]);
+  }, [slideCount, intervalMs]);
 
   useEffect(() => {
     if (activeIndex >= slideCount) setActiveIndex(0);

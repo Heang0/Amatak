@@ -6,7 +6,7 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
-import { Heart, Plus, Minus } from 'lucide-react';
+import { Heart, Plus, Minus, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
@@ -148,17 +148,16 @@ export default function ProductCardSoftRounded({
   const priceDisplay = Number(product.price ?? 0).toFixed(2);
 
   return (
-    <div className="group flex flex-col">
-      {/* Image Box with Rounded Corners (18px), Subtle Border, Zero Drop-Shadow Clutter */}
+    <article className="group flex flex-col overflow-hidden rounded-[18px] border border-gray-200/80 bg-white shadow-sm dark:border-white/10 dark:bg-[#14171F]">
       <Link
         href={productHref}
-        className="relative aspect-square w-full rounded-[18px] bg-gray-50/80 dark:bg-white/[0.04] border border-gray-200/80 dark:border-white/10 overflow-hidden mb-2.5"
+        className="relative aspect-square w-full bg-gray-50/80 dark:bg-white/[0.04] overflow-hidden"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={getOptimizedImageUrl(product.imageUrl, 600)}
           alt={productTitle}
-          className="w-full h-full object-cover rounded-xl group-hover:scale-105 transition-transform duration-300"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           loading="lazy"
         />
 
@@ -166,7 +165,7 @@ export default function ProductCardSoftRounded({
           <DiscountBadge value={product.discountPercentage} km={isKm} rounded />
           {stockBadge && (
             <span
-              className={`px-2.5 py-0.5 rounded-full border text-[10px] font-semibold leading-tight ${stockBadge.cls}`}
+              className={`px-2.5 py-0.5 rounded-full border text-[11px] font-semibold leading-tight ${stockBadge.cls}`}
             >
               {stockBadge.label}
             </span>
@@ -187,56 +186,55 @@ export default function ProductCardSoftRounded({
           />
         </button>
 
-        {/* Bottom-Right: Floating Plus / Quantity Stepper */}
-        <div className="absolute bottom-2.5 right-2.5" onClick={(e) => e.preventDefault()}>
-          {inCartQty > 0 ? (
-            <div className="flex items-center gap-1 h-9 px-1.5 rounded-full bg-white dark:bg-[#14171F] border border-gray-200 dark:border-white/15">
-              <button
-                type="button"
-                onClick={handleDecrement}
-                className="w-6 h-6 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10"
-                aria-label="Decrease quantity"
-              >
-                <Minus size={13} strokeWidth={2.5} />
-              </button>
-              <span className="min-w-[18px] text-center text-xs font-bold text-gray-900 dark:text-white">
-                {inCartQty}
-              </span>
-              <button
-                type="button"
-                onClick={handleAdd}
-                disabled={inCartQty >= stock}
-                className="w-6 h-6 rounded-full flex items-center justify-center disabled:opacity-40"
-                style={{ backgroundColor: accentColor, color: contrastText }}
-                aria-label="Increase quantity"
-              >
-                <Plus size={13} strokeWidth={2.5} />
-              </button>
-            </div>
-          ) : (
+      </Link>
+
+      <div className="flex flex-1 flex-col p-3">
+        <Link prefetch={false} href={productHref} className="mb-3">
+          <h3 className="text-sm font-semibold leading-5 text-gray-900 dark:text-white truncate">
+            {productTitle}
+          </h3>
+          <p className={`mt-2 text-base font-bold ${brandText.className}`} style={brandText.style}>
+            ${priceDisplay}
+          </p>
+        </Link>
+
+        {inCartQty > 0 ? (
+          <div className="mt-auto flex h-10 items-center justify-between rounded-xl border border-gray-200 dark:border-white/15 px-1.5">
+            <button
+              type="button"
+              onClick={handleDecrement}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10"
+              aria-label="Decrease quantity"
+            >
+              <Minus size={14} strokeWidth={2.5} />
+            </button>
+            <span className="min-w-[24px] text-center text-sm font-bold text-gray-900 dark:text-white">
+              {inCartQty}
+            </span>
             <button
               type="button"
               onClick={handleAdd}
-              disabled={isOutOfStock}
-              className="w-9 h-9 rounded-full flex items-center justify-center transition-opacity hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed"
+              disabled={inCartQty >= stock}
+              className="w-8 h-8 rounded-lg flex items-center justify-center disabled:opacity-40"
               style={{ backgroundColor: accentColor, color: contrastText }}
-              aria-label="Add to bag"
+              aria-label="Increase quantity"
             >
-              <Plus size={18} strokeWidth={2.5} />
+              <Plus size={14} strokeWidth={2.5} />
             </button>
-          )}
-        </div>
-      </Link>
-
-      {/* Clean Left-Aligned Title & Price Below Card */}
-      <Link prefetch={false} href={productHref} className="px-0.5 space-y-0.5">
-        <h3 className="text-sm font-semibold text-gray-900 dark:text-white line-clamp-1">
-          {productTitle}
-        </h3>
-        <p className={`text-sm font-bold ${brandText.className}`} style={brandText.style}>
-          ${priceDisplay}
-        </p>
-      </Link>
-    </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={handleAdd}
+            disabled={isOutOfStock}
+            className="mt-auto h-10 rounded-full flex items-center justify-center gap-2 px-3 text-xs font-bold whitespace-nowrap transition-opacity hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed"
+            style={{ backgroundColor: accentColor, color: contrastText }}
+          >
+            <ShoppingCart size={16} strokeWidth={2.5} />
+            {isKm ? 'បន្ថែមទៅកន្ត្រក' : 'Add to bag'}
+          </button>
+        )}
+      </div>
+    </article>
   );
 }

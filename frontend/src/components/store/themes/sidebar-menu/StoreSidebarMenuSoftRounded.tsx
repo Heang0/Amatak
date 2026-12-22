@@ -9,7 +9,7 @@ import { X, Moon, Sun, Heart, ChevronDown, ShoppingBag, User, Home, Grid, Tag } 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTheme } from 'next-themes';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { navigateStoreLocale } from '@/lib/localeNavigation';
 import { appendThemeParams, getContrastTextColor } from '@/lib/hooks/useResolvedThemeStyle';
@@ -23,6 +23,7 @@ interface Category {
 }
 
 export default function StoreSidebarMenuSoftRounded({
+  id,
   isOpen,
   onClose,
   storeName,
@@ -32,6 +33,7 @@ export default function StoreSidebarMenuSoftRounded({
   slug,
   categories = [],
 }: {
+  id?: string;
   isOpen: boolean;
   onClose: () => void;
   storeName: string;
@@ -47,6 +49,7 @@ export default function StoreSidebarMenuSoftRounded({
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
   const favorites = useFavoritesStore((state) => state.favorites);
   const isKm = locale === 'km';
 
@@ -55,11 +58,25 @@ export default function StoreSidebarMenuSoftRounded({
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = isOpen ? 'hidden' : '';
-    return () => {
-      document.body.style.overflow = '';
+    if (!isOpen) return;
+    const frame = window.requestAnimationFrame(() => {
+      panel.current?.focus({ preventScroll: true });
+    });
+    const closeOnOutside = (event: PointerEvent) => {
+      if ((event.target as Element)?.closest('[data-soft-menu-trigger]')) return;
+      if (!panel.current?.contains(event.target as Node)) onClose();
     };
-  }, [isOpen]);
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('pointerdown', closeOnOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener('pointerdown', closeOnOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [isOpen, onClose]);
 
   const isPathRouting = isStorePath(pathname, slug);
   const basePath = isPathRouting ? `/${locale}${storePath(slug)}` : `/${locale}`;
@@ -85,12 +102,20 @@ export default function StoreSidebarMenuSoftRounded({
   const contrastText = getContrastTextColor(primaryColor);
 
   const navItemClass =
-    'flex items-center gap-3 px-4 py-2.5 sm:py-3 rounded-2xl text-base sm:text-lg font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/[0.06] border border-transparent hover:border-gray-200/80 dark:hover:border-white/10 transition-colors';
+    'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/[0.06] transition-colors';
 
   return (
-    <div className="fixed inset-0 z-[100] bg-white dark:bg-[#0D0F14] flex flex-col w-full h-full overflow-hidden">
-      <div className="w-full max-w-2xl mx-auto h-full flex flex-col overflow-hidden">
-        <div className="px-4 sm:px-6 py-4 border-b border-gray-200/80 dark:border-white/10 flex items-center justify-between shrink-0">
+    <div
+      id={id}
+      ref={panel}
+      role="dialog"
+      aria-modal="false"
+      aria-label={isKm ? 'ម៉ឺនុយ' : 'Menu'}
+      tabIndex={-1}
+      className="fixed inset-x-0 top-16 z-[90] mx-auto w-full max-w-xl max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain rounded-b-3xl border-x border-b border-gray-200/80 dark:border-white/10 bg-white dark:bg-[#0D0F14] text-gray-900 dark:text-white shadow-xl"
+    >
+      <div className="flex flex-col">
+        <div className="px-4 py-3 border-b border-gray-200/80 dark:border-white/10 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             {storeLogo ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -122,7 +147,7 @@ export default function StoreSidebarMenuSoftRounded({
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-1">
+        <nav className="p-2">
           <Link href={homeHref} onClick={onClose} className={navItemClass}>
             <Home size={18} />
             <span>{isKm ? 'ទំព័រដើម' : 'Home'}</span>
@@ -143,25 +168,36 @@ export default function StoreSidebarMenuSoftRounded({
               <button
                 type="button"
                 onClick={() => setIsCategoriesOpen(!isCategoriesOpen)}
-                className="w-full flex items-center justify-between px-4 py-2.5 sm:py-3 text-base sm:text-lg font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/[0.04]"
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/[0.04]"
               >
                 <span>{isKm ? 'ប្រភេទទំនិញ' : 'Categories'}</span>
                 <ChevronDown size={16} className={`transition-transform ${isCategoriesOpen ? 'rotate-180' : ''}`} />
               </button>
               {isCategoriesOpen && (
-                <div className="px-3 pb-3 space-y-1 max-h-60 overflow-y-auto">
-                  {categories
-                    .filter((c) => !c.parentCategory)
-                    .map((cat) => (
+                <div className="mx-3 my-1 border-l border-gray-200 dark:border-white/10 pl-3 space-y-1 max-h-60 overflow-y-auto">
+                  {categories.filter((c) => !c.parentCategory).map((cat) => (
+                    <div key={cat._id}>
                       <Link
-                        key={cat._id}
                         href={appendThemeParams(`${basePath}/category/${cat.slug}`, searchParams)}
                         onClick={onClose}
-                        className="block px-3 py-2 rounded-xl text-sm sm:text-base font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10"
+                        className="block px-3 py-2 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-white/10"
                       >
                         {isKm && cat.nameKm ? cat.nameKm : cat.name}
                       </Link>
-                    ))}
+                      {categories
+                        .filter((c) => c.parentCategory === cat._id)
+                        .map((child) => (
+                          <Link
+                            key={child._id}
+                            href={appendThemeParams(`${basePath}/category/${child.slug}`, searchParams)}
+                            onClick={onClose}
+                            className="block px-3 py-2 pl-6 rounded-xl text-sm font-medium text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10"
+                          >
+                            {isKm && child.nameKm ? child.nameKm : child.name}
+                          </Link>
+                        ))}
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -190,14 +226,14 @@ export default function StoreSidebarMenuSoftRounded({
           </Link>
         </nav>
 
-        <div className="px-4 sm:px-6 py-4 border-t border-gray-200/80 dark:border-white/10 flex items-center gap-2 shrink-0">
+        <div className="grid grid-cols-2 gap-2 p-3 border-t border-gray-200/80 dark:border-white/10 shrink-0">
           <Link
             href={langHref}
             onClick={(event) => {
               onClose();
               navigateStoreLocale(event, locale);
             }}
-            className="flex-1 py-2.5 px-4 rounded-full border border-gray-200 dark:border-white/15 text-sm sm:text-base font-semibold text-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/5"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gray-50 dark:bg-white/[0.04] text-sm font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-white/[0.08]"
           >
             {locale === 'en' ? 'ភាសាខ្មែរ' : 'English'}
           </Link>
@@ -205,14 +241,17 @@ export default function StoreSidebarMenuSoftRounded({
             <button
               type="button"
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              className="w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 flex items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/5 shrink-0"
+              className="min-h-11 rounded-xl bg-gray-50 dark:bg-white/[0.04] flex items-center justify-center gap-2 text-sm font-semibold text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-white/[0.08] shrink-0"
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+              {theme === 'dark'
+                ? (isKm ? 'របៀបភ្លឺ' : 'Light')
+                : (isKm ? 'របៀបងងឹត' : 'Dark')}
             </button>
           )}
         </div>
+        </div>
       </div>
-    </div>
   );
 }

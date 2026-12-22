@@ -133,7 +133,7 @@ export default function ProductCardSkincareClean({ product, primaryColor, onAddT
         </button>
       </div>
       <div className="flex flex-1 flex-col p-3">
-        <h3 title={productTitle} className="mb-2 line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-gray-900 dark:text-white">
+        <h3 title={productTitle} className="mb-2 truncate text-sm font-semibold leading-5 text-gray-900 dark:text-white">
           <Link prefetch={false} href={href}>{productTitle}</Link>
         </h3>
         <div className="mb-3 flex min-w-0 flex-wrap items-baseline gap-x-1.5">

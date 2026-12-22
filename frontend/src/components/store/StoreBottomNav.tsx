@@ -64,8 +64,8 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
     }
   };
 
-  // Hide on cart page or soft-rounded theme (which uses the sticky pill bottom bar + hamburger menu)
-  if (pathname?.includes('/cart') || themeStyle === 'soft-rounded') return null;
+  // Hide on cart page; soft-rounded uses the shared bottom navigation.
+  if (pathname?.includes('/cart')) return null;
 
   // Clean paths — middleware rewrites subdomain paths automatically
   const previewTheme = searchParams.get('theme');
@@ -135,7 +135,10 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
     },
   ];
 
-  const navClass = "fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-[#111318]/95 backdrop-blur-lg md:hidden border-t border-gray-200/80 dark:border-white/[0.08] select-none touch-manipulation shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.4)]";
+  const soft = themeStyle === 'soft-rounded';
+  const navClass = `fixed bottom-0 left-0 right-0 z-50 md:hidden select-none touch-manipulation ${soft
+    ? 'bg-white/95 dark:bg-[#0D0F14]/95 backdrop-blur-md border-t border-gray-200/70 dark:border-white/10'
+    : 'bg-white/95 dark:bg-[#111318]/95 backdrop-blur-lg border-t border-gray-200/80 dark:border-white/[0.08] shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.4)]'}`;
 
   return (
     <>
@@ -145,7 +148,7 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
         onDoubleClick={scrollToTop}
         style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 4px)' }}
       >
-        <div className="grid grid-cols-5 h-14 w-full max-w-md mx-auto items-stretch px-1">
+        <div className={`grid grid-cols-5 h-14 w-full max-w-md mx-auto items-stretch ${soft ? 'px-2' : 'px-1'}`}>
           {navItems.map((item) => {
             const skin = themeStyle === 'skincare-clean';
             const target = item.href ? storeNavPath(item.href, slug) : null;
@@ -154,15 +157,19 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
               : item.isActive;
             const itemClass = `flex flex-col items-center justify-center relative w-full h-full py-1 text-center transition-all touch-manipulation active:scale-95 select-none ${
               isItemActive 
-                ? 'text-black dark:text-white font-bold' 
+                ? soft
+                  ? 'font-semibold'
+                  : 'text-black dark:text-white font-bold'
                 : 'text-gray-400 dark:text-gray-500 hover:text-black dark:hover:text-white'
             }`;
+            const activeStyle = isItemActive && soft ? { color: primaryColor } : undefined;
 
             return item.onClick ? (
               <button
                 key={item.label}
                 onClick={(e) => handleItemClick(e, isItemActive, item.onClick)}
                 className={itemClass}
+                style={activeStyle}
                 aria-expanded={isSearchOpen}
                 type="button"
               >
@@ -174,7 +181,7 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
                     </span>
                   )}
                 </div>
-                <span className={`text-[10px] leading-tight mt-1 max-w-full px-0.5 truncate ${locale === 'km' ? 'tracking-normal font-medium' : 'uppercase tracking-wider font-semibold'}`}>
+                <span className={`${soft ? 'text-xs' : 'text-[10px]'} leading-tight mt-1 max-w-full px-0.5 truncate ${locale === 'km' ? 'tracking-normal font-medium' : 'uppercase tracking-wider font-semibold'}`}>
                   {item.label}
                 </span>
               </button>
@@ -185,6 +192,7 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
                 aria-current={isItemActive ? (route === target ? "page" : "location") : undefined}
                 onClick={(e) => handleItemClick(e, skin ? route === target : isItemActive)}
                 className={itemClass}
+                style={activeStyle}
               >
                 <div className="relative flex items-center justify-center">
                   {item.href === profileHref ? <CustomerAvatar size={20}><item.icon size={19} strokeWidth={isItemActive ? 2.3 : 1.6} /></CustomerAvatar> : <item.icon size={19} strokeWidth={isItemActive ? 2.3 : 1.6} />}
@@ -194,7 +202,7 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
                     </span>
                   )}
                 </div>
-                <span className={`text-[10px] leading-tight mt-1 max-w-full px-0.5 truncate ${locale === 'km' ? 'tracking-normal font-medium' : 'uppercase tracking-wider font-semibold'}`}>
+                <span className={`${soft ? 'text-xs' : 'text-[10px]'} leading-tight mt-1 max-w-full px-0.5 truncate ${locale === 'km' ? 'tracking-normal font-medium' : 'uppercase tracking-wider font-semibold'}`}>
                   {item.label}
                 </span>
               </Link>

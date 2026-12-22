@@ -102,7 +102,7 @@ export default async function StorefrontLayout({
       <StoreTopNav storeId={store._id} categories={await getPublicCategories(store._id)} storeName={store.name} storeLogo={store.branding?.logoUrl} primaryColor={primaryColor} slug={slug} locale={locale} initialThemeStyle={themeStyle} />
 
       {/* Content Area */}
-      <main className="w-full pb-8 md:pb-12 min-h-[calc(100vh-180px)]">
+      <main className="w-full pb-8 md:pb-12 min-h-[calc(100vh-180px)] lg:w-[68%] lg:mx-auto">
         {children}
       </main>
 

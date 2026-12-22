@@ -7,7 +7,7 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import Image from 'next/image';
 import { appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
-import { X, Moon, Sun, Heart, ChevronDown, ShoppingBag, User, House, LayoutGrid, Tags, Shapes, Languages, Ellipsis } from 'lucide-react';
+import { X, Moon, Sun, Heart, ChevronDown, ShoppingBag, User, House, LayoutGrid, Tags, Shapes, Ellipsis } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTheme } from 'next-themes';
@@ -150,9 +150,19 @@ export default function StoreSidebarMenuSkincareClean({ isOpen, onClose, storeNa
             {dark ? <Sun size={17} /> : <Moon size={17} />}
             {dark ? (km ? 'របៀបភ្លឺ' : 'Light mode') : (km ? 'របៀបងងឹត' : 'Dark mode')}
           </button>
-          <Link href={langHref} onClick={event => navigateStoreLocale(event, locale)}
-            className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--wash)]">
-            <Languages size={17} />{km ? 'English' : 'ខ្មែរ'}
+          <Link
+            href={langHref}
+            onClick={event => navigateStoreLocale(event, locale)}
+            aria-label={km ? 'Switch to English' : 'Switch to Khmer'}
+            title={km ? 'Switch to English' : 'Switch to Khmer'}
+            className="flex min-h-11 items-center justify-center"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`https://flagcdn.com/w40/${km ? 'kh' : 'us'}.png`}
+              alt={km ? 'Khmer' : 'English'}
+              className="w-6 h-auto rounded-sm shadow-xs"
+            />
           </Link>
         </div>
       </div>

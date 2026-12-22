@@ -140,9 +140,9 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
   const fashion = themeStyle === 'fashion-editorial';
   const activeColor = fashion ? previewColor || primaryColor : soft || skin ? primaryColor : undefined;
   const navClass = `fixed bottom-0 z-50 md:hidden select-none touch-manipulation ${skin
-    ? 'left-1/2 right-auto w-[calc(100%-24px)] max-w-md -translate-x-1/2 rounded-2xl border border-[var(--line)] bg-white/90 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl dark:bg-[#111318]/90'
+    ? 'left-0 right-0 border-t border-gray-200/80 bg-white/95 backdrop-blur-xl dark:border-white/10 dark:bg-[#111318]/95'
     : `left-0 right-0 ${soft
-      ? 'bg-white/95 dark:bg-[#0D0F14]/95 backdrop-blur-md border-t border-gray-200/70 dark:border-white/10'
+      ? 'border-t border-gray-200/80 bg-white/95 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0D0F14]/95 dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)]'
       : 'bg-white/95 dark:bg-[#111318]/95 backdrop-blur-lg border-t border-gray-200/80 dark:border-white/[0.08] shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.4)]'}`}`;
 
   return (
@@ -152,10 +152,16 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
         data-skin-bottom={themeStyle === 'skincare-clean' || undefined}
         onDoubleClick={scrollToTop}
         style={skin
-          ? { bottom: 'max(env(safe-area-inset-bottom, 0px), 8px)' }
+          ? { paddingBottom: 'env(safe-area-inset-bottom, 0px)' }
+          : soft
+            ? { paddingBottom: 'env(safe-area-inset-bottom, 0px)' }
           : { paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 4px)' }}
       >
-        <div className={`grid grid-cols-5 ${skin ? 'h-[52px]' : 'h-14'} w-full max-w-md mx-auto items-stretch ${soft || skin ? 'px-2' : 'px-1'}`}>
+        <div className={`grid grid-cols-5 ${soft
+          ? 'h-16 w-full px-1 items-stretch'
+          : skin
+            ? 'h-[52px] w-full max-w-md mx-auto px-2 items-stretch'
+            : 'h-14 w-full max-w-md mx-auto px-1 items-stretch'}`}>
           {navItems.map((item) => {
             const target = item.href ? storeNavPath(item.href, slug) : null;
             const isItemActive = skin || fashion
@@ -168,10 +174,13 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
                   : skin ? 'font-semibold' : 'text-black dark:text-white font-bold'
                 : 'text-gray-400 dark:text-gray-500 hover:text-black dark:hover:text-white'
             }`;
-            const iconContainerClass = `relative flex items-center justify-center ${skin
-              ? `h-7 w-10 rounded-xl transition-colors ${isItemActive ? 'bg-[var(--wash)]' : ''}`
+            const iconContainerClass = `relative flex items-center justify-center ${skin || soft
+              ? `h-8 w-10 rounded-full transition-colors ${isItemActive && skin ? 'bg-[var(--wash)]' : ''}`
               : ''}`;
             const activeStyle = isItemActive && activeColor ? { color: activeColor } : undefined;
+            const iconContainerStyle = isItemActive && soft && activeColor
+              ? { backgroundColor: `color-mix(in srgb, ${activeColor} 12%, transparent)` }
+              : undefined;
 
             return item.onClick ? (
               <button
@@ -182,7 +191,7 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
                 aria-expanded={isSearchOpen}
                 type="button"
               >
-                <div className={iconContainerClass}>
+                <div className={iconContainerClass} style={iconContainerStyle}>
                   <item.icon size={skin ? 20 : 19} strokeWidth={isItemActive ? 2.3 : 1.6} />
                   {mounted && (item.badge ?? 0) > 0 && (
                     <span className="absolute -top-1.5 -right-3 min-w-[14px] h-3.5 px-0.5 text-[8px] font-bold bg-black text-white dark:bg-white dark:text-black flex items-center justify-center rounded-none shadow-xs">
@@ -190,7 +199,7 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
                     </span>
                   )}
                 </div>
-                <span className={`${skin ? 'text-[9px] mt-0.5' : soft ? 'text-xs mt-1' : 'text-[10px] mt-1'} leading-tight max-w-full px-0.5 truncate ${locale === 'km' ? 'tracking-normal font-medium' : 'uppercase tracking-wider font-semibold'}`}>
+                <span className={`${skin ? 'text-[9px] mt-0.5' : soft ? 'text-xs mt-0.5' : 'text-[10px] mt-1'} leading-tight max-w-full px-0.5 truncate ${locale === 'km' ? 'tracking-normal font-medium' : soft ? 'font-semibold' : 'uppercase tracking-wider font-semibold'}`}>
                   {item.label}
                 </span>
               </button>
@@ -203,7 +212,7 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
                 className={itemClass}
                 style={activeStyle}
               >
-                <div className={iconContainerClass}>
+                <div className={iconContainerClass} style={iconContainerStyle}>
                   {item.href === profileHref ? <CustomerAvatar size={20}><item.icon size={skin ? 20 : 19} strokeWidth={isItemActive ? 2.3 : 1.6} /></CustomerAvatar> : <item.icon size={skin ? 20 : 19} strokeWidth={isItemActive ? 2.3 : 1.6} />}
                   {mounted && (item.badge ?? 0) > 0 && (
                     <span className="absolute -top-1.5 -right-3 min-w-[14px] h-3.5 px-0.5 text-[8px] font-bold bg-black text-white dark:bg-white dark:text-black flex items-center justify-center rounded-none shadow-xs">
@@ -211,7 +220,7 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
                     </span>
                   )}
                 </div>
-                <span className={`${skin ? 'text-[9px] mt-0.5' : soft ? 'text-xs mt-1' : 'text-[10px] mt-1'} leading-tight max-w-full px-0.5 truncate ${locale === 'km' ? 'tracking-normal font-medium' : 'uppercase tracking-wider font-semibold'}`}>
+                <span className={`${skin ? 'text-[9px] mt-0.5' : soft ? 'text-xs mt-0.5' : 'text-[10px] mt-1'} leading-tight max-w-full px-0.5 truncate ${locale === 'km' ? 'tracking-normal font-medium' : soft ? 'font-semibold' : 'uppercase tracking-wider font-semibold'}`}>
                   {item.label}
                 </span>
               </Link>

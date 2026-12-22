@@ -8,7 +8,7 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { navigateStoreLocale } from '@/lib/localeNavigation';
 import { useTheme } from 'next-themes';
-import { Moon, Sun, Menu, ShoppingBag, Search, Heart, House, LayoutGrid, User, Tags, Shapes, ChevronDown, Languages } from 'lucide-react';
+import { Moon, Sun, Menu, ShoppingBag, Search, Heart, House, LayoutGrid, User, Tags, Shapes, ChevronDown } from 'lucide-react';
 import { useEffect, useLayoutEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import StoreSidebarMenu from '../../StoreSidebarMenu';
@@ -199,10 +199,19 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
       </nav>
       <div className="skin-tools flex items-center">
         <button aria-expanded={isSearchOpen} aria-label="Search" onClick={() => setIsSearchOpen(true)}><Search /></button>
-        {dropdown('language', 'Language', <Languages />, <>
-          <span aria-current="true">{km ? 'ខ្មែរ' : 'English'}</span>
-          <a href={langHref} onClick={event => navigateStoreLocale(event, locale)}>{km ? 'English' : 'ខ្មែរ'}</a>
-        </>)}
+        <a
+          href={langHref}
+          onClick={event => navigateStoreLocale(event, locale)}
+          aria-label={km ? 'Switch to English' : 'Switch to Khmer'}
+          title={km ? 'Switch to English' : 'Switch to Khmer'}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`https://flagcdn.com/w40/${km ? 'kh' : 'us'}.png`}
+            alt={km ? 'Khmer' : 'English'}
+            className="w-5 h-auto rounded-sm shadow-xs"
+          />
+        </a>
         <Link className="relative" aria-current={current('favorites')} href={favoritesHref}
           aria-label={`${km ? 'សំណព្វ' : 'Wishlist'} (${favoriteCount})`}>
           <Heart />

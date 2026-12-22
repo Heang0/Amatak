@@ -75,13 +75,13 @@ export default function AdminDashboard() {
 
       {loading ? (
         <div className="p-16 flex flex-col items-center justify-center gap-3 bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-xl ">
-          <div className="w-8 h-8 border-3 border-red-500/20 border-t-[#E84C3D] rounded-xl animate-spin" />
+          <div className="w-8 h-8 border-3 border-red-500/20 border-t-[#F97316] rounded-xl animate-spin" />
           <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{t('loading_analytics')}</p>
         </div>
       ) : needsStore ? (
         <section className="rounded-xl bg-white dark:bg-[#13161F] p-8 text-center space-y-4">
           <p>{isKm ? 'បង្កើតហាងដើម្បីមើលទិន្នន័យវិភាគ។' : 'Create your store to see sales analytics.'}</p>
-          <Link href="/admin/setup" className="inline-block bg-[#E84C3D] px-5 py-3 text-sm font-bold text-white">
+          <Link href="/admin/setup" className="inline-block bg-[#F97316] px-5 py-3 text-sm font-bold text-white">
             {isKm ? 'បន្តការរៀបចំហាង' : 'Resume store setup'}
           </Link>
         </section>
@@ -97,7 +97,7 @@ export default function AdminDashboard() {
                   <p className="text-xs text-red-700 dark:text-red-400 mt-0.5">Your store is currently suspended. Upgrade your plan to restore storefront access.</p>
                 </div>
               </div>
-              <Link href="/admin/upgrade" className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition-all shadow-sm shadow-red-500/20 whitespace-nowrap ml-4">
+              <Link href="/admin/upgrade" className="px-4 py-2 bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-bold rounded-xl transition-all shadow-sm shadow-orange-500/20 whitespace-nowrap ml-4">
                 Upgrade Plan
               </Link>
             </div>
@@ -208,7 +208,7 @@ export default function AdminDashboard() {
               </div>
               <Link 
                 href="/admin/orders" 
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#E84C3D] hover:text-red-600 transition-colors"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#F97316] hover:text-[#EA580C] transition-colors"
               >
                 <span>{t('view_all')}</span>
                 <ChevronRight size={14} />

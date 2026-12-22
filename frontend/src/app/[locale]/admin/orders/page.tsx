@@ -354,7 +354,7 @@ export default function OrderTracking() {
           <option value="">{isKm?'ជ្រើសរើសស្ថានភាព':'Choose status'}</option>
           {['PROCESSING','SHIPPED','DELIVERED','COMPLETED'].map((s,i)=><option key={s} value={s}>{isKm?['កំពុងរៀបចំ','បានផ្ញើ','បានដឹកជូន','បានបញ្ចប់'][i]:s}</option>)}
         </select>
-        <button disabled={updatingStatus || !bulkStatus} onClick={applyStatus} className="bg-[#d93d30] px-4 py-2 font-bold text-white disabled:opacity-50 rounded-xl">{isKm?'អនុវត្ត':'Apply'}</button>
+        <button disabled={updatingStatus || !bulkStatus} onClick={applyStatus} className="bg-[#F97316] px-4 py-2 font-bold text-white disabled:opacity-50 rounded-xl">{isKm?'អនុវត្ត':'Apply'}</button>
       </div>}
 
       {/* Main Grid: Orders Table (Left) + Detail Slide-over (Right) */}
@@ -366,14 +366,14 @@ export default function OrderTracking() {
             
             {loading ? (
               <div className="p-16 flex flex-col items-center justify-center gap-3">
-                <div className="w-8 h-8 border-3 border-red-500/20 border-t-[#E84C3D] rounded-xl animate-spin" />
+                <div className="w-8 h-8 border-3 border-red-500/20 border-t-[#F97316] rounded-xl animate-spin" />
                 <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{t('loading')}</p>
               </div>
             ) : (
               <>
               <div className="divide-y divide-gray-200 text-sm dark:divide-white/10 xl:hidden">
                 {filteredOrders.length > 0 && <label className="flex min-h-12 items-center gap-3 px-4 font-semibold">
-                  <input type="checkbox" className="h-5 w-5 accent-red-600" checked={filteredOrders.every(o=>selectedOrderIds.includes(o._id))}
+                  <input type="checkbox" className="h-5 w-5 accent-[#F97316]" checked={filteredOrders.every(o=>selectedOrderIds.includes(o._id))}
                     disabled={updatingStatus} onChange={toggleSelectAll}/>
                   {isKm?'ជ្រើសរើសទាំងអស់':'Select all on page'}
                 </label>}
@@ -382,7 +382,7 @@ export default function OrderTracking() {
                   const customer=order.guestInfo?.name || order.customerId?.name || (isKm?'ភ្ញៀវ':'Guest');
                   return <div key={id} className="flex items-stretch">
                     <label className="flex w-12 shrink-0 items-center justify-center pl-1">
-                      <input type="checkbox" className="h-5 w-5 accent-red-600" aria-label={'#'+id.slice(-6)}
+                      <input type="checkbox" className="h-5 w-5 accent-[#F97316]" aria-label={'#'+id.slice(-6)}
                         checked={selectedOrderIds.includes(id)} disabled={updatingStatus}
                         onChange={e=>toggleSelectOrder(id,e)}/>
                     </label>
@@ -617,7 +617,7 @@ export default function OrderTracking() {
                 )}
                 {selectedOrder.deliveryPartner && (
                   <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-white/10 text-xs font-bold text-gray-700 dark:text-gray-300">
-                    <Truck size={13} className="text-[#E84C3D]" />
+                    <Truck size={13} className="text-[#F97316]" />
                     <span>{selectedOrder.deliveryPartner}</span>
                   </div>
                 )}
@@ -675,7 +675,7 @@ export default function OrderTracking() {
               )}
               <div className="flex justify-between text-base font-extrabold text-gray-900 dark:text-white pt-2 border-t border-gray-200/80 dark:border-white/[0.06]">
                 <span>{isKm ? 'សរុបទាំងអស់' : 'Total'}</span>
-                <span className="text-[#E84C3D]">{money(selectedOrder.totalAmount)}</span>
+                <span className="text-[#F97316]">{money(selectedOrder.totalAmount)}</span>
               </div>
             </div>
 

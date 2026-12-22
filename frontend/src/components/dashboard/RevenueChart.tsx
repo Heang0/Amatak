@@ -6,8 +6,8 @@ export default function RevenueChart({ data }: { data: { shortDate: string; reve
       <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
         <defs>
           <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="#E84C3D" stopOpacity={0.25}/>
-            <stop offset="95%" stopColor="#E84C3D" stopOpacity={0}/>
+            <stop offset="5%" stopColor="#F97316" stopOpacity={0.25}/>
+            <stop offset="95%" stopColor="#F97316" stopOpacity={0}/>
           </linearGradient>
         </defs>
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(150, 150, 150, 0.1)" />
@@ -32,10 +32,10 @@ export default function RevenueChart({ data }: { data: { shortDate: string; reve
             color: '#fff',
             boxShadow: '0 10px 25px -5px rgba(0,0,0,0.3)'
           }}
-          itemStyle={{ color: '#E84C3D', fontWeight: 'bold' }}
+          itemStyle={{ color: '#F97316', fontWeight: 'bold' }}
           formatter={value => [`$${(Number(value) || 0).toFixed(2)}`, 'Revenue']}
         />
-        <Area type="monotone" dataKey="revenue" stroke="#E84C3D" strokeWidth={3} fillOpacity={1} fill="url(#colorRev)" />
+        <Area type="monotone" dataKey="revenue" stroke="#F97316" strokeWidth={3} fillOpacity={1} fill="url(#colorRev)" />
       </AreaChart>
     </ResponsiveContainer>
   );

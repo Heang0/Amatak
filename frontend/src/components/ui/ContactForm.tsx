@@ -52,20 +52,20 @@ export default function ContactForm({ isKm }: { isKm: boolean }) {
       <div className="grid grid-cols-2 gap-6">
         <div className="space-y-2">
           <label className="text-sm font-bold text-gray-700 dark:text-gray-300">{isKm ? "ឈ្មោះរបស់អ្នក" : "First Name"}</label>
-          <input type="text" name="First Name" required className="w-full px-4 py-3 rounded-xl bg-white dark:bg-black border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-[#E84C3D] transition-all" placeholder={isKm ? "ឧ. ដារ៉ា" : "John"} />
+          <input type="text" name="First Name" required className="w-full px-4 py-3 rounded-xl bg-white dark:bg-black border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-[#F97316] transition-all" placeholder={isKm ? "ឧ. ដារ៉ា" : "John"} />
         </div>
         <div className="space-y-2">
           <label className="text-sm font-bold text-gray-700 dark:text-gray-300">{isKm ? "ត្រកូលរបស់អ្នក" : "Last Name"}</label>
-          <input type="text" name="Last Name" required className="w-full px-4 py-3 rounded-xl bg-white dark:bg-black border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-[#E84C3D] transition-all" placeholder={isKm ? "ឧ. សុខា" : "Doe"} />
+          <input type="text" name="Last Name" required className="w-full px-4 py-3 rounded-xl bg-white dark:bg-black border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-[#F97316] transition-all" placeholder={isKm ? "ឧ. សុខា" : "Doe"} />
         </div>
       </div>
       <div className="space-y-2">
         <label className="text-sm font-bold text-gray-700 dark:text-gray-300">{isKm ? "អ៊ីមែល" : "Email Address"}</label>
-        <input type="email" name="email" required className="w-full px-4 py-3 rounded-xl bg-white dark:bg-black border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-[#E84C3D] transition-all" placeholder="john@example.com" />
+        <input type="email" name="email" required className="w-full px-4 py-3 rounded-xl bg-white dark:bg-black border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-[#F97316] transition-all" placeholder="john@example.com" />
       </div>
       <div className="space-y-2">
         <label className="text-sm font-bold text-gray-700 dark:text-gray-300">{isKm ? "សាររបស់អ្នក" : "Message"}</label>
-        <textarea name="message" required rows={4} className="w-full px-4 py-3 rounded-xl bg-white dark:bg-black border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-[#E84C3D] transition-all resize-none" placeholder={isKm ? "សរសេរសារនៅទីនេះ..." : "How can we help you?"}></textarea>
+        <textarea name="message" required rows={4} className="w-full px-4 py-3 rounded-xl bg-white dark:bg-black border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-[#F97316] transition-all resize-none" placeholder={isKm ? "សរសេរសារនៅទីនេះ..." : "How can we help you?"}></textarea>
       </div>
       
       {/* Required for Web3Forms to know where to send replies to */}
@@ -75,7 +75,7 @@ export default function ContactForm({ isKm }: { isKm: boolean }) {
       <button 
         type="submit" 
         disabled={status === 'submitting'}
-        className="w-full py-2 bg-[#E84C3D] hover:bg-red-600 disabled:opacity-50 text-white font-bold rounded-xl transition-all shadow-md"
+        className="w-full py-2 bg-[#F97316] hover:bg-orange-600 disabled:opacity-50 text-white font-bold rounded-xl transition-all shadow-md"
       >
         {status === 'submitting' 
           ? (isKm ? "កំពុងផ្ញើសារ..." : "Sending Message...") 

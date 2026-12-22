@@ -36,7 +36,7 @@ export default function SuperadminLayout({
  if (!isHydrated || !user || user.role !== 'superadmin') {
   return (
    <div className="min-h-screen flex items-center justify-center bg-[#F4F7FE] dark:bg-[#0a0a0a]">
-    <div className="animate-spin rounded-none h-8 w-8 border-t-2 border-b-2 border-[#E84C3D]"></div>
+    <div className="animate-spin rounded-none h-8 w-8 border-t-2 border-b-2 border-[#F97316]"></div>
    </div>
   );
  }

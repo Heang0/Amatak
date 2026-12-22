@@ -9,9 +9,9 @@ import { Link, useRouter } from '@/navigation';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import GoogleAuthButton from './GoogleAuthButton';
 
-const field = 'block w-full min-w-0 rounded-xl border border-slate-300 bg-white py-3 pl-11 pr-3 text-[16px] leading-6 text-slate-950 placeholder:text-slate-400 outline-none transition focus:border-[#dc4236] focus:ring-4 focus:ring-red-500/10 dark:border-slate-700 dark:bg-[#14171e] dark:text-white';
+const field = 'block w-full min-w-0 rounded-xl border border-slate-300 bg-white py-3 pl-11 pr-3 text-[16px] leading-6 text-slate-950 placeholder:text-slate-400 outline-none transition focus:border-[#F97316] focus:ring-4 focus:ring-orange-500/10 dark:border-slate-700 dark:bg-[#14171e] dark:text-white';
 const icon = 'pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400';
-const action = 'font-semibold text-[#bd352a] hover:underline underline-offset-4 dark:text-[#ff9186]';
+const action = 'font-semibold text-[#F97316] hover:underline underline-offset-4 dark:text-[#F97316]';
 const hasGoogle = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
 
 export default function MerchantAuth({ mode }: { mode: 'login' | 'register' | 'forgot' | 'reset' }) {
@@ -112,7 +112,7 @@ export default function MerchantAuth({ mode }: { mode: 'login' | 'register' | 'f
     <main data-mode={mode} lang={km ? 'km' : 'en'} className="group/auth flex min-h-screen min-h-[100svh] flex-col bg-[#f6f7fa] text-slate-900 dark:bg-[#0c0e13] dark:text-white">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-2 sm:px-10 sm:py-3">
         <Link href="/" aria-label={t('Amatak home', 'ទំព័រដើម Amatak')} className="rounded-lg dark:bg-white dark:px-2 dark:py-1.5">
-          <img src="/logo/logo-website.png" alt="Amatak" className="h-8 w-auto max-w-[130px] object-contain sm:h-9" />
+          <img src="/logo/Amatak-orange.svg" alt="Amatak" className="h-8 w-auto max-w-[130px] object-contain sm:h-9" />
         </Link>
         {!reset && <Link href={forgot ? '/login/forgot' : register ? '/register' : '/login'} locale={km ? 'en' : 'km'} lang={km ? 'en' : 'km'}
           className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10">
@@ -181,7 +181,7 @@ export default function MerchantAuth({ mode }: { mode: 'login' | 'register' | 'f
                 onChange={e => setOtp(e.target.value.replace(/\D/g, ''))} className={field + ' mt-1.5 !pl-4 tracking-widest'} />
             </div>}
             {error && <p role="alert" className="break-words rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-300">{error}</p>}
-            <button type="submit" disabled={busy} className="flex min-h-[50px] group-data-[mode=register]/auth:min-h-11 group-data-[mode=register]/auth:py-2 w-full items-center justify-center gap-2 rounded-xl bg-[#d23d30] px-4 py-3 font-bold text-white transition hover:bg-[#b53026] disabled:opacity-70">
+            <button type="submit" disabled={busy} className="flex min-h-[50px] group-data-[mode=register]/auth:min-h-11 group-data-[mode=register]/auth:py-2 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] px-4 py-3 font-bold text-white transition hover:bg-[#EA580C] disabled:opacity-70">
               {busy ? <Loader2 className="animate-spin" size={18} /> : null}
               {forgot ? t('Send reset link', 'ផ្ញើតំណ') : reset ? t('Save password', 'រក្សាទុកពាក្យសម្ងាត់') : register ? registerLabel : loginLabel}{!busy && <ArrowRight size={18} aria-hidden />}
             </button>

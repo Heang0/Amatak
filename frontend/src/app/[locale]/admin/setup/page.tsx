@@ -156,13 +156,13 @@ export default function StoreSetup() {
         <div className="flex items-center justify-between relative px-6">
           <div className="absolute left-10 right-10 top-1/2 -translate-y-1/2 h-1 bg-gray-200 dark:bg-gray-800 rounded-xl -z-0"></div>
           <div 
-            className="absolute left-10 top-1/2 -translate-y-1/2 h-1 bg-[#E84C3D] rounded-xl -z-0 transition-all duration-500 ease-out"
+            className="absolute left-10 top-1/2 -translate-y-1/2 h-1 bg-[#F97316] rounded-xl -z-0 transition-all duration-500 ease-out"
             style={{ width: step === 1 ? '0%' : step === 2 ? '50%' : 'calc(100% - 5rem)' }}
           ></div>
           
           {/* Step 1 Circle */}
           <div className="relative z-10 flex flex-col items-center">
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm transition-all duration-300 ${step >= 1 ? 'bg-[#E84C3D] text-white shadow-lg shadow-red-500/20 ring-4 ring-white dark:ring-[#050505]' : 'bg-gray-100 dark:bg-gray-800 text-gray-400 border border-gray-200 dark:border-gray-700'}`}>
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm transition-all duration-300 ${step >= 1 ? 'bg-[#F97316] text-white shadow-lg shadow-orange-500/20 ring-4 ring-white dark:ring-[#050505]' : 'bg-gray-100 dark:bg-gray-800 text-gray-400 border border-gray-200 dark:border-gray-700'}`}>
               <Store size={18} />
             </div>
             <span className={`text-xs font-bold mt-2 ${step >= 1 ? 'text-gray-900 dark:text-white' : 'text-gray-400'}`}>
@@ -172,7 +172,7 @@ export default function StoreSetup() {
 
           {/* Step 2 Circle */}
           <div className="relative z-10 flex flex-col items-center">
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm transition-all duration-300 ${step >= 2 ? 'bg-[#E84C3D] text-white shadow-lg shadow-red-500/20 ring-4 ring-white dark:ring-[#050505]' : 'bg-gray-100 dark:bg-gray-800 text-gray-400 border border-gray-200 dark:border-gray-700'}`}>
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm transition-all duration-300 ${step >= 2 ? 'bg-[#F97316] text-white shadow-lg shadow-orange-500/20 ring-4 ring-white dark:ring-[#050505]' : 'bg-gray-100 dark:bg-gray-800 text-gray-400 border border-gray-200 dark:border-gray-700'}`}>
               <CreditCard size={18} />
             </div>
             <span className={`text-xs font-bold mt-2 ${step >= 2 ? 'text-gray-900 dark:text-white' : 'text-gray-400'}`}>
@@ -209,14 +209,14 @@ export default function StoreSetup() {
             <div className="space-y-5 animate-in fade-in duration-300">
               <div>
                 <label className="block text-sm font-bold text-gray-800 dark:text-gray-200 mb-2">
-                  {isKm ? 'ឈ្មោះហាង' : 'Store Name'} <span className="text-[#E84C3D]">*</span>
+                  {isKm ? 'ឈ្មោះហាង' : 'Store Name'} <span className="text-[#F97316]">*</span>
                 </label>
                 <input 
                   type="text" 
                   required 
                   value={name} 
                   onChange={handleNameChange} 
-                  className="w-full h-[52px] px-4 bg-gray-50 dark:bg-[#050505] border border-gray-200 dark:border-gray-800 rounded-xl text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] outline-none transition-all text-sm font-medium"
+                  className="w-full h-[52px] px-4 bg-gray-50 dark:bg-[#050505] border border-gray-200 dark:border-gray-800 rounded-xl text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-[#F97316] focus:border-[#F97316] outline-none transition-all text-sm font-medium"
                   placeholder={isKm ? 'ឧ. ហាងសម្លៀកបំពាក់ សុខា' : 'e.g. My Awesome Shop'}
                 />
               </div>
@@ -241,17 +241,17 @@ export default function StoreSetup() {
                 <button
                   type="button"
                   onClick={() => setIsCategoryOpen(!isCategoryOpen)}
-                  className={`w-full h-[52px] px-4 bg-gray-50 dark:bg-[#050505] border rounded-xl flex items-center justify-between text-gray-900 dark:text-white transition-all text-left ${isCategoryOpen ? 'border-[#E84C3D] ring-2 ring-[#E84C3D]/20' : 'border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700'}`}
+                  className={`w-full h-[52px] px-4 bg-gray-50 dark:bg-[#050505] border rounded-xl flex items-center justify-between text-gray-900 dark:text-white transition-all text-left ${isCategoryOpen ? 'border-[#F97316] ring-2 ring-[#F97316]/20' : 'border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700'}`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-7 h-7 rounded-xl bg-red-50 dark:bg-red-950/40 text-[#E84C3D] flex items-center justify-center shrink-0">
+                    <div className="w-7 h-7 rounded-xl bg-[#F97316]/10 dark:bg-[#F97316]/10 text-[#F97316] flex items-center justify-center shrink-0">
                       <SelectedIcon size={15} />
                     </div>
                     <span className="font-bold text-sm truncate">
                       {isKm ? selectedCategoryObj.labelKm : selectedCategoryObj.labelEn}
                     </span>
                   </div>
-                  <ChevronDown size={18} className={`text-gray-400 shrink-0 transition-transform duration-200 ${isCategoryOpen ? 'rotate-180 text-[#E84C3D]' : ''}`} />
+                  <ChevronDown size={18} className={`text-gray-400 shrink-0 transition-transform duration-200 ${isCategoryOpen ? 'rotate-180 text-[#F97316]' : ''}`} />
                 </button>
 
                 {/* Custom Floating Popup Menu */}
@@ -269,15 +269,15 @@ export default function StoreSetup() {
                               setCategory(opt.value);
                               setIsCategoryOpen(false);
                             }}
-                            className={`w-full px-3.5 py-2.5 rounded-xl flex items-center justify-between text-sm font-medium transition-all ${isSelected ? 'bg-red-50 dark:bg-red-950/40 text-[#E84C3D]' : 'text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800/60'}`}
+                            className={`w-full px-3.5 py-2.5 rounded-xl flex items-center justify-between text-sm font-medium transition-all ${isSelected ? 'bg-[#F97316]/10 dark:bg-[#F97316]/10 text-[#F97316]' : 'text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800/60'}`}
                           >
                             <div className="flex items-center gap-3">
-                              <div className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${isSelected ? 'bg-[#E84C3D] text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-500'}`}>
+                              <div className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${isSelected ? 'bg-[#F97316] text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-500'}`}>
                                 <Icon size={14} />
                               </div>
                               <span className="font-semibold">{isKm ? opt.labelKm : opt.labelEn}</span>
                             </div>
-                            {isSelected && <Check size={16} className="text-[#E84C3D] shrink-0" />}
+                            {isSelected && <Check size={16} className="text-[#F97316] shrink-0" />}
                           </button>
                         );
                       })}
@@ -311,14 +311,14 @@ export default function StoreSetup() {
                   <button
                     type="button"
                     onClick={() => setCurrency('USD')}
-                    className={`h-[52px] px-4 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-all ${currency === 'USD' ? 'border-[#E84C3D] bg-red-50 dark:bg-red-950/30 text-[#E84C3D]' : 'border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-[#050505]'}`}
+                    className={`h-[52px] px-4 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-all ${currency === 'USD' ? 'border-[#F97316] bg-[#F97316]/10 dark:bg-[#F97316]/10 text-[#F97316]' : 'border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-[#050505]'}`}
                   >
                     <span>USD ($)</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setCurrency('KHR')}
-                    className={`h-[52px] px-4 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-all ${currency === 'KHR' ? 'border-[#E84C3D] bg-red-50 dark:bg-red-950/30 text-[#E84C3D]' : 'border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-[#050505]'}`}
+                    className={`h-[52px] px-4 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-all ${currency === 'KHR' ? 'border-[#F97316] bg-[#F97316]/10 dark:bg-[#F97316]/10 text-[#F97316]' : 'border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-[#050505]'}`}
                   >
                     <span>KHR (៛)</span>
                   </button>
@@ -378,7 +378,7 @@ export default function StoreSetup() {
               <button 
                 type="submit" 
                 disabled={isSubmitting}
-                className="bg-[#E84C3D] hover:bg-red-600 text-white px-7 py-3 rounded-xl font-bold text-sm shadow-md shadow-red-500/20 hover:shadow-lg transition-all flex items-center gap-2 disabled:opacity-50 rounded-xl"
+                className="bg-[#F97316] hover:bg-orange-600 text-white px-7 py-3 rounded-xl font-bold text-sm shadow-md shadow-orange-500/20 hover:shadow-lg transition-all flex items-center gap-2 disabled:opacity-50 rounded-xl"
               >
                 {step === 1 ? (
                   <>{isKm ? 'បន្តទៅមុខ' : 'Continue'} <ChevronRight size={16} /></>

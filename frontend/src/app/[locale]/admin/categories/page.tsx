@@ -275,20 +275,20 @@ export default function AdminCategories() {
                   <input
                     type="text"
                     {...editNames.en.input}
-                    className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-[#fafafa] focus:ring-2 focus:ring-[#E84C3D] outline-none"
+                    className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-[#fafafa] focus:ring-2 focus:ring-[#F97316] outline-none"
                     autoFocus
                   />
                   <input
                     type="text"
                     {...editNames.km.input}
-                    className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-[#fafafa] focus:ring-2 focus:ring-[#E84C3D] outline-none"
+                    className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-[#fafafa] focus:ring-2 focus:ring-[#F97316] outline-none"
                   />
                 </div>
                 {isSub && (
                   <select
                     value={editCategoryParent}
                     onChange={(e) => setEditCategoryParent(e.target.value)}
-                    className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-[#fafafa] focus:ring-2 focus:ring-[#E84C3D] outline-none"
+                    className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-[#fafafa] focus:ring-2 focus:ring-[#F97316] outline-none"
                   >
                     <option value="">{locale === 'km' ? 'គ្មានប្រភេទមេ' : 'No Parent'}</option>
                     {categories.filter(c => !c.parentCategory && c._id !== category._id).map(c => (
@@ -354,7 +354,7 @@ export default function AdminCategories() {
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-[#E84C3D]/10 text-[#E84C3D]">
+            <span className="grid size-10 place-items-center rounded-xl bg-[#F97316]/10 text-[#F97316]">
               <FolderTree size={20} />
             </span>
             <AdminPageTitle>{t('title')}</AdminPageTitle>
@@ -362,7 +362,7 @@ export default function AdminCategories() {
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{locale === 'km' ? 'គ្រប់គ្រងប្រភេទផលិតផលរបស់អ្នក' : 'Manage your product categories'}</p>
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="mt-4 h-10 px-5 bg-[#E84C3D] hover:bg-red-600 text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm whitespace-nowrap shrink-0"
+            className="mt-4 h-10 px-5 bg-[#F97316] hover:bg-orange-600 text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm whitespace-nowrap shrink-0"
           >
             <Plus size={18} />
             {t('create_new')}
@@ -375,7 +375,7 @@ export default function AdminCategories() {
               value={categorySearch}
               onChange={event => setCategorySearch(event.target.value)}
               placeholder={locale === 'km' ? 'ស្វែងរកប្រភេទ...' : 'Search categories...'}
-              className="h-10 w-full rounded-xl border border-gray-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-[#E84C3D] focus:ring-2 focus:ring-[#E84C3D]/10 dark:border-white/10 dark:bg-[#111111]"
+              className="h-10 w-full rounded-xl border border-gray-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316]/10 dark:border-white/10 dark:bg-[#111111]"
             />
           </div>
         </div>
@@ -383,18 +383,18 @@ export default function AdminCategories() {
 
       {loading ? (
         <div className="bg-white dark:bg-[#111111] rounded-xl p-12 flex flex-col items-center gap-3 border border-gray-200 dark:border-white/10">
-          <div className="w-8 h-8 border-2 border-[#E84C3D] border-t-transparent rounded-xl animate-spin" />
+          <div className="w-8 h-8 border-2 border-[#F97316] border-t-transparent rounded-xl animate-spin" />
         </div>
       ) : categories.length === 0 ? (
         <div className="bg-white dark:bg-[#111111] rounded-xl p-16 text-center border border-gray-200 dark:border-white/10">
-          <div className="w-16 h-16 bg-red-50 dark:bg-red-950/30 rounded-xl flex items-center justify-center mx-auto mb-4 text-[#E84C3D]">
+          <div className="w-16 h-16 bg-[#F97316]/10 rounded-xl flex items-center justify-center mx-auto mb-4 text-[#F97316]">
             <Tag className="w-8 h-8" />
           </div>
           <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{t('no_categories')}</h3>
           <p className="text-gray-500 dark:text-gray-400 text-sm mb-6 max-w-sm mx-auto">{t('no_categories_desc')}</p>
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="h-10 px-5 bg-[#E84C3D] hover:bg-red-600 text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-all mx-auto shadow-sm whitespace-nowrap shrink-0"
+            className="h-10 px-5 bg-[#F97316] hover:bg-orange-600 text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-all mx-auto shadow-sm whitespace-nowrap shrink-0"
           >
             <Plus size={18} />
             {t('create_new')}
@@ -413,7 +413,7 @@ export default function AdminCategories() {
                   key={value}
                   type="button"
                   onClick={() => setCategoryView(value)}
-                  className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${categoryView === value ? 'bg-[#E84C3D]/10 text-[#E84C3D]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white'}`}
+                  className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${categoryView === value ? 'bg-[#F97316]/10 text-[#F97316]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white'}`}
                 >
                   {label}<span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[10px] dark:bg-white/10">{count}</span>
                 </button>
@@ -489,14 +489,14 @@ export default function AdminCategories() {
                     setCategoryType('main');
                     setNewCategoryParent('');
                   }}
-                  className={`h-9 text-sm font-bold rounded-xl border transition-colors ${categoryType === 'main' ? 'border-[#E84C3D] bg-[#E84C3D]/[0.08] text-[#E84C3D]' : 'border-gray-200 dark:border-white/10 text-gray-500 dark:text-gray-400 hover:border-gray-300 dark:hover:border-white/20'}`}
+                  className={`h-9 text-sm font-bold rounded-xl border transition-colors ${categoryType === 'main' ? 'border-[#F97316] bg-[#F97316]/[0.08] text-[#F97316]' : 'border-gray-200 dark:border-white/10 text-gray-500 dark:text-gray-400 hover:border-gray-300 dark:hover:border-white/20'}`}
                 >
                   {locale === 'km' ? 'ប្រភេទចម្បង' : 'Main Category'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setCategoryType('sub')}
-                  className={`h-9 text-sm font-bold rounded-xl border transition-colors ${categoryType === 'sub' ? 'border-[#E84C3D] bg-[#E84C3D]/[0.08] text-[#E84C3D]' : 'border-gray-200 dark:border-white/10 text-gray-500 dark:text-gray-400 hover:border-gray-300 dark:hover:border-white/20'}`}
+                  className={`h-9 text-sm font-bold rounded-xl border transition-colors ${categoryType === 'sub' ? 'border-[#F97316] bg-[#F97316]/[0.08] text-[#F97316]' : 'border-gray-200 dark:border-white/10 text-gray-500 dark:text-gray-400 hover:border-gray-300 dark:hover:border-white/20'}`}
                 >
                   {locale === 'km' ? 'ប្រភេទរង' : 'Subcategory'}
                 </button>
@@ -505,14 +505,14 @@ export default function AdminCategories() {
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   {createNames.error && <span role="alert" className="block text-red-500">{createNames.error}</span>}
-                  Name (EN) <span className="text-[#E84C3D]">*</span>
+                  Name (EN) <span className="text-[#F97316]">*</span>
                 </label>
                 <input
                   type="text"
                   required
                   {...createNames.en.input}
                   placeholder="e.g. Clothing & Fashion"
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#E84C3D] dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#F97316] dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
                 />
               </div>
               
@@ -524,20 +524,20 @@ export default function AdminCategories() {
                   type="text"
                   {...createNames.km.input}
                   placeholder="ឧ. សម្លៀកបំពាក់ & ម៉ូដ"
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#E84C3D] dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#F97316] dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
                 />
               </div>
 
               {categoryType === 'sub' && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Parent Category <span className="text-[#E84C3D]">*</span>
+                    Parent Category <span className="text-[#F97316]">*</span>
                   </label>
                   <select
                     required
                     value={newCategoryParent}
                     onChange={(e) => setNewCategoryParent(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#E84C3D] dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#F97316] dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
                   >
                     <option value="" disabled>{locale === 'km' ? 'ជ្រើសរើសប្រភេទមេ...' : 'Select Parent Category...'}</option>
                     {categories.filter(c => !c.parentCategory).map(c => (
@@ -551,7 +551,7 @@ export default function AdminCategories() {
                 <button
                   type="submit"
                   disabled={!!createNames.busy || submitting || !newCategoryName.trim() || (categoryType === 'sub' && !newCategoryParent)}
-                  className="w-full py-2.5 bg-[#E84C3D] hover:bg-red-600 text-white rounded-xl font-bold transition-all shadow-md shadow-red-500/20 disabled:opacity-50 flex items-center justify-center gap-2 text-sm rounded-xl"
+                  className="w-full py-2.5 bg-[#F97316] hover:bg-orange-600 text-white rounded-xl font-bold transition-all shadow-md shadow-orange-500/20 disabled:opacity-50 flex items-center justify-center gap-2 text-sm rounded-xl"
                 >
                   {submitting ? (
                     <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-xl animate-spin"></span>
@@ -588,7 +588,7 @@ export default function AdminCategories() {
                 <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">Are you sure you want to delete &quot;{deleteModal.categoryName}&quot;?</p>
                 <div className="flex gap-3">
                   <button onClick={() => setDeleteModal(prev => ({ ...prev, isOpen: false }))} className="flex-1 py-2.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl font-bold text-sm hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">Cancel</button>
-                  <button onClick={confirmDeleteCategory} className="flex-1 py-2.5 bg-[#E84C3D] hover:bg-red-600 text-white rounded-xl font-bold text-sm flex justify-center items-center shadow-md shadow-red-500/20 transition-all rounded-xl">
+                  <button onClick={confirmDeleteCategory} className="flex-1 py-2.5 bg-[#F97316] hover:bg-orange-600 text-white rounded-xl font-bold text-sm flex justify-center items-center shadow-md shadow-orange-500/20 transition-all rounded-xl">
                     {deleteModal.loading ? <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-xl animate-spin"></span> : 'Delete'}
                   </button>
                 </div>

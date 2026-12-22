@@ -135,7 +135,7 @@ export default function InventoryPage() {
     if (stock <= 5) {
       return {
         label: isKm ? 'ស្តុកជិតអស់' : 'Low Stock',
-        color: 'text-orange-600 bg-orange-50 dark:text-orange-400 dark:bg-orange-500/10',
+        color: 'text-[#F97316] bg-[#F97316]/10 dark:text-[#F97316] dark:bg-[#F97316]/10',
         icon: <AlertCircle size={14} />
       };
     }
@@ -204,7 +204,7 @@ export default function InventoryPage() {
           type="button"
           onClick={() => setFilter('all')}
           className={`text-left bg-white dark:bg-[#111111] p-6 rounded-xl border transition-shadow shadow-sm dark:shadow-none hover:shadow-lg ${
-            filter === 'all' ? 'border-[#E84C3D]' : 'border-gray-200/80 dark:border-white/10'
+            filter === 'all' ? 'border-[#F97316]' : 'border-gray-200/80 dark:border-white/10'
           }`}
         >
           <div className="flex items-start justify-between">
@@ -214,7 +214,7 @@ export default function InventoryPage() {
               </p>
               <h3 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">{stats.totalProducts}</h3>
             </div>
-            <div className="p-3 rounded-xl bg-red-50 dark:bg-[#E84C3D]/10 text-[#E84C3D]">
+            <div className="p-3 rounded-xl bg-[#F97316]/10 dark:bg-[#F97316]/10 text-[#F97316]">
               <Package size={22} />
             </div>
           </div>
@@ -238,7 +238,7 @@ export default function InventoryPage() {
           type="button"
           onClick={() => setFilter('low')}
           className={`text-left bg-white dark:bg-[#111111] p-6 rounded-xl border transition-shadow shadow-sm dark:shadow-none hover:shadow-lg ${
-            filter === 'low' ? 'border-orange-500' : 'border-gray-200/80 dark:border-white/10'
+            filter === 'low' ? 'border-[#F97316]' : 'border-gray-200/80 dark:border-white/10'
           }`}
         >
           <div className="flex items-start justify-between">
@@ -246,9 +246,9 @@ export default function InventoryPage() {
               <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
                 {isKm ? 'ស្តុកជិតអស់ (≤ 5)' : 'Low Stock (≤ 5)'}
               </p>
-              <h3 className="text-3xl font-extrabold text-orange-600 dark:text-orange-400 tracking-tight">{stats.lowStock}</h3>
+              <h3 className="text-3xl font-extrabold text-[#F97316] tracking-tight">{stats.lowStock}</h3>
             </div>
-            <div className="p-3 rounded-xl bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400">
+            <div className="p-3 rounded-xl bg-[#F97316]/10 dark:bg-[#F97316]/10 text-[#F97316]">
               <AlertCircle size={22} />
             </div>
           </div>
@@ -280,19 +280,19 @@ export default function InventoryPage() {
         <div className="flex flex-nowrap overflow-x-auto bg-gray-50 dark:bg-gray-900 rounded-xl p-1 w-full sm:w-auto">
           <button
             onClick={() => setFilter('all')}
-            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${filter === 'all' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${filter === 'all' ? 'bg-[#F97316] text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
           >
             {isKm ? 'ទំនិញទាំងអស់' : 'All Items'}
           </button>
           <button
             onClick={() => setFilter('low')}
-            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${filter === 'low' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-orange-500 hover:text-orange-600'}`}
+            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${filter === 'low' ? 'bg-[#F97316] text-white shadow-sm' : 'text-[#F97316] hover:text-[#EA580C]'}`}
           >
             {isKm ? 'ស្តុកជិតអស់' : 'Low Stock'}
           </button>
           <button
             onClick={() => setFilter('out')}
-            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${filter === 'out' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-red-500 hover:text-red-600'}`}
+            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${filter === 'out' ? 'bg-[#F97316] text-white shadow-sm' : 'text-red-500 hover:text-red-600'}`}
           >
             {isKm ? 'អស់ពីស្តុក' : 'Out of Stock'}
           </button>
@@ -307,7 +307,7 @@ export default function InventoryPage() {
             placeholder={isKm ? 'ស្វែងរកតាមឈ្មោះ SKU ឬ Barcode...' : 'Search by name, SKU, or barcode...'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-white/15 rounded-xl bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#E84C3D] outline-none"
+            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-white/15 rounded-xl bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#F97316] outline-none"
           />
         </div>
       </div>
@@ -412,7 +412,7 @@ export default function InventoryPage() {
                             className={`w-20 px-2.5 py-1.5 text-sm text-center font-bold border rounded-xl outline-none transition-all ${
                               isUpdating
                                 ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
-                                : 'border-gray-300 dark:border-gray-700 bg-white dark:bg-[#080808] text-gray-900 dark:text-white focus:border-[#E84C3D] focus:ring-1 focus:ring-[#E84C3D]'
+                                : 'border-gray-300 dark:border-gray-700 bg-white dark:bg-[#080808] text-gray-900 dark:text-white focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316]'
                             }`}
                           />
 

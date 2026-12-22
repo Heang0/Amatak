@@ -304,7 +304,7 @@ export default function POSPage() {
    placeholder="Search products, SKU, or Barcode..."
    value={searchQuery}
    onChange={(e) => setSearchQuery(e.target.value)}
-   className="flex-1 px-4 py-3 bg-white dark:bg-gray-900 border border-gray-300 dark:border-white/15 rounded-xl shadow-sm dark:shadow-none focus:ring-2 focus:ring-[#E84C3D]"
+   className="flex-1 px-4 py-3 bg-white dark:bg-gray-900 border border-gray-300 dark:border-white/15 rounded-xl shadow-sm dark:shadow-none focus:ring-2 focus:ring-[#F97316]"
    />
    <div className="bg-white dark:bg-gray-900 px-4 py-3 rounded-xl shadow-sm dark:shadow-none text-sm font-medium text-gray-600 dark:text-gray-400">
    Scanner Ready 🟢
@@ -322,7 +322,7 @@ export default function POSPage() {
     className={`bg-white dark:bg-[#121212] dark:border dark:border-white/10 rounded-xl shadow-sm dark:shadow-none overflow-hidden border border-transparent transition-all ${
      isOutOfStock
      ? 'opacity-50 cursor-not-allowed'
-     : 'hover:shadow-md cursor-pointer hover:border-[#E84C3D]'
+     : 'hover:shadow-md cursor-pointer hover:border-[#F97316]'
     }`}
     >
     <div className="h-32 w-full relative bg-gray-100">
@@ -336,7 +336,7 @@ export default function POSPage() {
     <div className="p-3">
      <h3 className="font-semibold text-gray-900 dark:text-white text-sm line-clamp-2">{getProductName(product)}</h3>
      <div className="mt-2 flex justify-between items-center">
-     <span className="text-[#E84C3D] font-bold">${getDiscountedPrice(product.price, product.discountPercentage).toFixed(2)}</span>
+     <span className="text-[#F97316] font-bold">${getDiscountedPrice(product.price, product.discountPercentage).toFixed(2)}</span>
      {Number(product.discountPercentage) > 0 && (
       <span className="text-[10px] font-bold text-red-600">{locale === 'km' ? `បញ្ចុះ ${product.discountPercentage}%` : `${product.discountPercentage}% OFF`}</span>
      )}
@@ -379,7 +379,7 @@ export default function POSPage() {
     </div>
     <div className="flex-1">
      <h4 className="text-sm font-semibold text-gray-900 dark:text-white line-clamp-1">{getProductName(item)}</h4>
-     <div className="text-[#E84C3D] text-sm font-medium">${item.price.toFixed(2)}</div>
+     <div className="text-[#F97316] text-sm font-medium">${item.price.toFixed(2)}</div>
     </div>
     <div className="flex flex-col items-end justify-between">
      <button onClick={() => removeFromCart(item._id)} className="text-gray-600 dark:text-gray-400 hover:text-red-500">✕</button>
@@ -403,13 +403,13 @@ export default function POSPage() {
    <div className="grid grid-cols-2 gap-2 mb-4">
    <button 
     onClick={() => setPaymentMethod('CASH')}
-    className={`py-3 rounded-xl font-medium transition-colors border ${paymentMethod === 'CASH' ? 'bg-[#E84C3D] text-white border-[#E84C3D]' : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700'}`}
+    className={`py-3 rounded-xl font-medium transition-colors border ${paymentMethod === 'CASH' ? 'bg-[#F97316] text-white border-[#F97316]' : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700'}`}
    >
     💵 Cash
    </button>
    <button 
     onClick={() => setPaymentMethod('KHQR')}
-    className={`py-3 rounded-xl font-medium transition-colors border ${paymentMethod === 'KHQR' ? 'bg-[#E84C3D] text-white border-[#E84C3D]' : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700'}`}
+    className={`py-3 rounded-xl font-medium transition-colors border ${paymentMethod === 'KHQR' ? 'bg-[#F97316] text-white border-[#F97316]' : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700'}`}
    >
     📱 KHQR
    </button>
@@ -437,7 +437,7 @@ export default function POSPage() {
    <button 
    onClick={handleCheckout}
    disabled={cart.length === 0 || isCheckingOut || (paymentMethod === 'CASH' && Number(cashReceived) < totalAmount)}
-   className="w-full py-4 bg-[#E84C3D] text-white rounded-xl font-bold text-lg hover:bg-red-600 transition-all shadow-md shadow-red-500/20 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl"
+   className="w-full py-4 bg-[#F97316] text-white rounded-xl font-bold text-lg hover:bg-orange-600 transition-all shadow-md shadow-orange-500/20 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl"
    >
    {isCheckingOut ? 'Processing...' : `Pay $${totalAmount.toFixed(2)}`}
    </button>
@@ -457,7 +457,7 @@ export default function POSPage() {
     <>
      <QRCodeSVG value={qrData.qrString} size={240} level="H" className="mx-auto mb-4" />
      {qrData.deepLink && (
-      <a href={qrData.deepLink} className="block w-full bg-[#E84C3D] px-4 py-3 mb-4 font-bold text-white">
+      <a href={qrData.deepLink} className="block w-full bg-[#F97316] px-4 py-3 mb-4 font-bold text-white">
        {locale === 'km' ? 'បើកកម្មវិធីធនាគារ' : 'Open bank app'}
       </a>
      )}
@@ -467,12 +467,12 @@ export default function POSPage() {
      href={qrData.paymentUrl}
      target="_blank"
      rel="noopener noreferrer"
-     className="block w-full bg-[#E84C3D] px-4 py-3 mb-4 font-bold text-white"
+     className="block w-full bg-[#F97316] px-4 py-3 mb-4 font-bold text-white"
     >
      {locale === 'km' ? 'បើកទំព័រទូទាត់' : 'Open checkout'}
     </a>
    ) : null}
-   <p className="text-xl font-bold text-[#E84C3D] mb-4">${qrData.totalAmount.toFixed(2)}</p>
+   <p className="text-xl font-bold text-[#F97316] mb-4">${qrData.totalAmount.toFixed(2)}</p>
    <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">Awaiting payment confirmation...</p>
    <button onClick={() => { setQrData(null); clearPolling(); }} className="text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:text-gray-100">Cancel</button>
    </div>

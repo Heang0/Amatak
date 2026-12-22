@@ -16,12 +16,12 @@ function FAQItem({ question, answer, isOpen, onClick }: FAQItemProps) {
       <button
         aria-expanded={isOpen}
         onClick={onClick}
-        className="flex w-full items-center justify-between py-6 text-left transition-colors hover:text-[#E84C3D]"
+        className="flex w-full items-center justify-between py-6 text-left transition-colors hover:text-[#F97316]"
       >
         <span className="text-lg font-bold text-gray-900 dark:text-white pr-8">
           {question}
         </span>
-        <span className={`text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate-180 text-[#E84C3D]' : ''}`}>
+        <span className={`text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate-180 text-[#F97316]' : ''}`}>
           <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
           </svg>
@@ -74,7 +74,7 @@ export default function FAQSection({ isKm }: { isKm: boolean }) {
     <section id="faq" className="py-24 bg-gray-50 dark:bg-[#0a0a0a] relative z-10 border-t border-gray-100 dark:border-gray-900">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <FadeIn className="text-center mb-16">
-          <span className="text-[#E84C3D] font-bold tracking-widest uppercase text-sm mb-4 block">
+          <span className="text-[#F97316] font-bold tracking-widest uppercase text-sm mb-4 block">
             {isKm ? "សំណួរដែលសួរញឹកញាប់" : "FAQ"}
           </span>
           <h2 className="text-4xl md:text-5xl font-black text-gray-900 dark:text-white leading-tight">

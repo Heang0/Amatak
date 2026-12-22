@@ -116,18 +116,18 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
                   }}
                   className={`flex min-h-12 items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-100 lg:min-h-0 lg:py-2.5 ${
                     isActive
-                      ? "bg-[#E84C3D]/10 text-[#E84C3D] dark:bg-[#E84C3D]/15 dark:text-red-300 font-semibold"
+                      ? "bg-[#F97316]/10 text-[#F97316] dark:bg-[#F97316]/15 dark:text-[#F97316] font-semibold"
                       : "text-gray-600 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-white/[0.06]"
                   }`}
                 >
                   <span className="flex items-center gap-3 min-w-0">
-                    <span className={`shrink-0 transition-colors [&_svg]:w-[17px] [&_svg]:h-[17px] ${isActive ? 'text-[#E84C3D] dark:text-red-300' : 'text-gray-500 dark:text-gray-400'}`}>
+                    <span className={`shrink-0 transition-colors [&_svg]:w-[17px] [&_svg]:h-[17px] ${isActive ? 'text-[#F97316] dark:text-[#F97316]' : 'text-gray-500 dark:text-gray-400'}`}>
                       {item.icon}
                     </span>
                     <span className="min-w-0 leading-6 [overflow-wrap:anywhere]">{item.label}</span>
                   </span>
                   {pendingHref === item.href && pathname !== item.href && (
-                    <Loader2 size={14} className="shrink-0 animate-spin text-[#E84C3D]" />
+                    <Loader2 size={14} className="shrink-0 animate-spin text-[#F97316]" />
                   )}
                 </Link>
               );
@@ -163,18 +163,18 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
                       }}
                       className={`flex min-h-12 items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-100 lg:min-h-0 lg:py-2.5 ${
                         isActive
-                          ? "bg-[#E84C3D]/10 text-[#E84C3D] dark:bg-[#E84C3D]/15 dark:text-red-300 font-semibold"
+                          ? "bg-[#F97316]/10 text-[#F97316] dark:bg-[#F97316]/15 dark:text-[#F97316] font-semibold"
                           : "text-gray-600 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-white/[0.06]"
                       }`}
                     >
                       <span className="flex items-center gap-3 min-w-0">
-                        <span className={`shrink-0 transition-colors [&_svg]:w-[17px] [&_svg]:h-[17px] ${isActive ? 'text-[#E84C3D] dark:text-red-300' : 'text-gray-500 dark:text-gray-400'}`}>
+                        <span className={`shrink-0 transition-colors [&_svg]:w-[17px] [&_svg]:h-[17px] ${isActive ? 'text-[#F97316] dark:text-[#F97316]' : 'text-gray-500 dark:text-gray-400'}`}>
                           {item.icon}
                         </span>
                         <span className="min-w-0 leading-6 [overflow-wrap:anywhere]">{item.label}</span>
                       </span>
                       {pendingHref === item.href && pathname !== item.href && (
-                        <Loader2 size={14} className="shrink-0 animate-spin text-[#E84C3D]" />
+                        <Loader2 size={14} className="shrink-0 animate-spin text-[#F97316]" />
                       )}
                     </Link>
                   );

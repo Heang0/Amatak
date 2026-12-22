@@ -173,7 +173,7 @@ export default function ThemeCustomizer() {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="px-6 py-3 bg-[#E84C3D] hover:bg-red-600 text-white text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-md shadow-red-500/20 active:scale-95 rounded-xl"
+            className="px-6 py-3 bg-[#F97316] hover:bg-orange-600 text-white text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-md shadow-orange-500/20 active:scale-95 rounded-xl"
           >
             <Save size={16} />
             <span>{saving ? (isKm ? 'កំពុងរក្សាទុក...' : 'Saving...') : (isKm ? 'រក្សាទុកការផ្លាស់ប្តូរ' : 'Save Theme')}</span>
@@ -206,7 +206,7 @@ export default function ThemeCustomizer() {
                       onClick={() => setThemeStyle(style.id)}
                       className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex flex-col gap-2 ${
                         isSelected 
-                          ? 'border-[#E84C3D] bg-red-50/40 dark:bg-red-950/20 shadow-xs' 
+                          ? 'border-[#F97316] bg-[#F97316]/5 dark:bg-[#F97316]/10 shadow-xs'
                           : 'border-gray-200/80 dark:border-white/[0.06] hover:border-gray-300 dark:hover:border-white/20 bg-gray-50/50 dark:bg-[#171B26]'
                       }`}
                     >
@@ -223,9 +223,9 @@ export default function ThemeCustomizer() {
                         </div>
 
                         <div className={`w-5 h-5 rounded-xl border-2 flex items-center justify-center shrink-0 ${
-                          isSelected ? 'border-[#E84C3D]' : 'border-gray-300 dark:border-gray-600'
+                          isSelected ? 'border-[#F97316]' : 'border-gray-300 dark:border-gray-600'
                         }`}>
-                          {isSelected && <div className="w-2.5 h-2.5 rounded-xl bg-[#E84C3D]" />}
+                          {isSelected && <div className="w-2.5 h-2.5 rounded-xl bg-[#F97316]" />}
                         </div>
                       </div>
 
@@ -257,13 +257,13 @@ export default function ThemeCustomizer() {
 
               <div className="flex flex-col gap-4">
                 <div className="flex flex-wrap gap-2.5">
-                  {['#111111', '#000000', '#E84C3D', '#E67E22', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899'].map(color => (
+                  {['#111111', '#000000', '#F97316', '#E67E22', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899'].map(color => (
                     <button
                       key={color}
                       onClick={() => setPrimaryColor(color)}
                       className={`w-8 h-8 rounded-xl border-2 transition-all ${
                         primaryColor.toUpperCase() === color.toUpperCase() 
-                          ? 'border-gray-900 dark:border-white scale-110 shadow-md ring-2 ring-red-500/20' 
+                          ? 'border-gray-900 dark:border-white scale-110 shadow-md ring-2 ring-[#F97316]/20'
                           : 'border-transparent hover:scale-105'
                       }`}
                       style={{ backgroundColor: color }}
@@ -283,7 +283,7 @@ export default function ThemeCustomizer() {
                     type="text"
                     value={primaryColor}
                     onChange={(e) => setPrimaryColor(e.target.value)}
-                    className="flex-1 px-4 py-2.5 border border-gray-200 dark:border-white/[0.08] rounded-xl bg-gray-50 dark:bg-[#171B26] text-gray-900 dark:text-white font-mono uppercase text-xs font-bold focus:outline-none focus:border-[#E84C3D]"
+                    className="flex-1 px-4 py-2.5 border border-gray-200 dark:border-white/[0.08] rounded-xl bg-gray-50 dark:bg-[#171B26] text-gray-900 dark:text-white font-mono uppercase text-xs font-bold focus:outline-none focus:border-[#F97316]"
                   />
                 </div>
               </div>

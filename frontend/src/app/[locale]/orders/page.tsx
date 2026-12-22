@@ -36,7 +36,7 @@ export default function CustomerOrders() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
         <div className="text-center">
           <h2 className="text-2xl font-bold text-gray-900 mb-4">Please login to view your orders</h2>
-          <Link href="/login" className="px-6 py-2 bg-[#E84C3D] text-white rounded-md">Login</Link>
+          <Link href="/login" className="px-6 py-2 bg-[#F97316] text-white rounded-md">Login</Link>
         </div>
       </div>
     );
@@ -47,7 +47,7 @@ export default function CustomerOrders() {
       <div className="max-w-4xl mx-auto space-y-8">
         <div className="flex justify-between items-center">
           <h1 className="text-3xl font-bold text-gray-900">My Order History</h1>
-          <Link href="/" className="text-[#E84C3D] hover:underline">Back to Home</Link>
+          <Link href="/" className="text-[#F97316] hover:underline">Back to Home</Link>
         </div>
 
         {loading ? (

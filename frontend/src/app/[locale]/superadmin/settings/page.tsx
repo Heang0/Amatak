@@ -118,7 +118,7 @@ export default function SuperadminSettings() {
        required
        value={formData.name}
        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-       className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#000000] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
+       className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#000000] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#F97316] outline-none"
       />
      </div>
 
@@ -129,7 +129,7 @@ export default function SuperadminSettings() {
        placeholder="Leave blank to keep current password"
        value={formData.password}
        onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-       className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#000000] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
+       className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#000000] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#F97316] outline-none"
       />
      </div>
 
@@ -137,7 +137,7 @@ export default function SuperadminSettings() {
       <button
        type="submit"
        disabled={loading}
-       className="bg-[#E84C3D] text-white px-6 py-3 rounded-none font-semibold hover:bg-red-600 transition-colors shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none disabled:opacity-50"
+       className="bg-[#F97316] text-white px-6 py-3 rounded-none font-semibold hover:bg-orange-600 transition-colors shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none disabled:opacity-50"
       >
        {loading ? 'Saving...' : 'Save Changes'}
       </button>

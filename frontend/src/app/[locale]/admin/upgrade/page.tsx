@@ -271,7 +271,7 @@ export default function UpgradePlan() {
         <div className="grid w-full grid-cols-2 border border-gray-200 sm:w-auto dark:border-white/10">
           {(['monthly','annually'] as const).map(cycle => (
             <button key={cycle} aria-pressed={billingCycle === cycle} onClick={() => setBillingCycle(cycle)}
-              className={'min-h-11 rounded-xl px-3 text-sm font-bold transition-colors sm:px-6 ' + (billingCycle === cycle ? 'bg-[#d93d30] text-white' : muted + ' hover:bg-gray-50 dark:hover:bg-white/5')}>
+              className={'min-h-11 rounded-xl px-3 text-sm font-bold transition-colors sm:px-6 ' + (billingCycle === cycle ? 'bg-[#F97316] text-white' : muted + ' hover:bg-gray-50 dark:hover:bg-white/5')}>
               {cycle === 'monthly' ? (isKm ? 'ប្រចាំខែ' : 'Monthly') : (isKm ? 'ប្រចាំឆ្នាំ' : 'Yearly')}
             </button>
           ))}
@@ -292,9 +292,9 @@ export default function UpgradePlan() {
             const original = getOriginalPrice(plan);
             const savings = original && original > amount ? Math.round((1 - amount / original) * 100) : 0;
             return (
-              <article key={plan._id} className={panel + ' relative flex min-w-0 flex-col p-4 sm:p-5 ' + (plan.name === 'Pro' ? 'border-2 border-[#E84C3D]' : '') + (selected && !expired ? ' before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[#E84C3D]' : '')}>
+              <article key={plan._id} className={panel + ' relative flex min-w-0 flex-col p-4 sm:p-5 ' + (plan.name === 'Pro' ? 'border-2 border-[#F97316]' : '') + (selected && !expired ? ' before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-[#F97316]' : '')}>
                 {plan.name === 'Pro' && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[#E84C3D] px-4 py-1 text-xs font-bold uppercase tracking-wide text-white">
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap bg-[#F97316] px-4 py-1 text-xs font-bold uppercase tracking-wide text-white">
                     {isKm ? 'ពេញនិយមបំផុត' : 'Most Popular'}
                   </div>
                 )}
@@ -319,7 +319,7 @@ export default function UpgradePlan() {
                 </ul>
                 <button disabled={startingCheckout || (free && selected) || included || (selected && !expired)} onClick={() => handleUpgrade(plan._id)}
                   className={'min-h-11 w-full rounded-xl px-3 py-2 text-sm font-bold transition-colors disabled:cursor-default ' +
-                    (free ? 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300' : 'bg-[#d93d30] text-white hover:bg-red-700 disabled:opacity-60')}>
+                    (free ? 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300' : 'bg-[#F97316] text-white hover:bg-orange-700 disabled:opacity-60')}>
                   {selected && !expired ? (free ? (isKm ? 'កំពុងប្រើ' : 'Active') : (isKm ? 'កំពុងប្រើប្រាស់' : 'Currently active'))
                     : selected ? (isKm ? 'បន្តគម្រោង' : 'Renew plan')
                     : included ? (isKm ? 'បានរួមបញ្ចូល' : 'Included')
@@ -331,10 +331,10 @@ export default function UpgradePlan() {
         </div>
         <section className={panel + ' p-5 sm:px-6'}>
           <h2 className="mb-4 text-sm font-bold">{isKm ? 'វិធីទូទាត់' : 'Payment method'}</h2>
-          <label className="flex cursor-pointer items-center gap-4 rounded-2xl border border-[#E84C3D] bg-[#E84C3D]/[0.06] px-4 py-3 shadow-sm ring-1 ring-[#E84C3D] transition-all dark:border-[#E84C3D] dark:bg-[#E84C3D]/10 dark:ring-[#E84C3D]">
+          <label className="flex cursor-pointer items-center gap-4 rounded-2xl border border-[#F97316] bg-[#F97316]/[0.06] px-4 py-3 shadow-sm ring-1 ring-[#F97316] transition-all dark:border-[#F97316] dark:bg-[#F97316]/10 dark:ring-[#F97316]">
             <input type="radio" checked readOnly className="hidden" />
-            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-[#E84C3D]">
-              <div className="h-2.5 w-2.5 rounded-full bg-[#E84C3D]" />
+            <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-[#F97316]">
+              <div className="h-2.5 w-2.5 rounded-full bg-[#F97316]" />
             </div>
             <div className="flex h-[59px] w-[88px] shrink-0 items-center justify-center rounded-xl bg-white shadow-sm">
               <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="h-[51px] w-[80px] object-contain" />

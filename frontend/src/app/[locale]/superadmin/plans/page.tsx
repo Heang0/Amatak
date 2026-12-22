@@ -155,7 +155,7 @@ export default function PlansManagement() {
           {getPlanLimits(plan).maxCategories} Categories · {getPlanLimits(plan).maxProducts} Products · {plan.price === 0 ? '0 online orders/month' : `${getPlanLimits(plan).maxOrders} paid transactions/month`}
          </td>
          <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-          <button onClick={() => handleOpenModal(plan)} className="text-gray-600 dark:text-gray-400 hover:text-[#E84C3D] mr-4 transition-colors">Edit Plan</button>
+          <button onClick={() => handleOpenModal(plan)} className="text-gray-600 dark:text-gray-400 hover:text-[#F97316] mr-4 transition-colors">Edit Plan</button>
          </td>
         </tr>
        ))}
@@ -186,7 +186,7 @@ export default function PlansManagement() {
          required
          value={formData.name}
          disabled
-         className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 focus:ring-2 focus:ring-[#E84C3D] outline-none cursor-not-allowed"
+         className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 focus:ring-2 focus:ring-[#F97316] outline-none cursor-not-allowed"
         />
        </div>
        <div className="grid grid-cols-2 gap-4">
@@ -199,7 +199,7 @@ export default function PlansManagement() {
           value={formData.price}
           onChange={(e) => setFormData({ ...formData, price: parseFloat(e.target.value) || 0 })}
           disabled={formData.name === 'Free'}
-          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#F97316] outline-none disabled:opacity-50 disabled:cursor-not-allowed"
          />
         </div>
         <div>
@@ -209,7 +209,7 @@ export default function PlansManagement() {
           required
           min="1" value={formData.durationDays}
           onChange={(e) => setFormData({ ...formData, durationDays: parseInt(e.target.value) || 0 })}
-          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
+          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#F97316] outline-none"
          />
         </div>
         </div>
@@ -223,7 +223,7 @@ export default function PlansManagement() {
           required
           value={formData.annualDiscountPercentage}
           onChange={(e) => setFormData({ ...formData, annualDiscountPercentage: Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)) })}
-          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
+          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#F97316] outline-none"
          />
          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Applied to the annual 12-month price.</p>
        </div>
@@ -237,7 +237,7 @@ export default function PlansManagement() {
           required
           value={formData.maxCategories}
           onChange={(e) => setFormData({ ...formData, maxCategories: parseInt(e.target.value) || 0 })}
-          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
+          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#F97316] outline-none"
          />
         </div>
         <div>
@@ -249,7 +249,7 @@ export default function PlansManagement() {
          required
          value={formData.maxProducts}
          onChange={(e) => setFormData({ ...formData, maxProducts: parseInt(e.target.value) || 0 })}
-         className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
+         className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#F97316] outline-none"
         />
         </div>
         <div>
@@ -261,7 +261,7 @@ export default function PlansManagement() {
           required
           value={formData.maxOrders}
           onChange={(e) => setFormData({ ...formData, maxOrders: parseInt(e.target.value) || 0 })}
-          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
+          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#F97316] outline-none"
          />
         </div>
        </div>
@@ -286,7 +286,7 @@ export default function PlansManagement() {
         </button>
         <button
          type="submit"
-         className="px-5 py-2 bg-[#E84C3D] text-white rounded-none font-medium hover:bg-red-600 transition-colors shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none"
+         className="px-5 py-2 bg-[#F97316] text-white rounded-none font-medium hover:bg-orange-600 transition-colors shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none"
         >
          Save Changes
         </button>

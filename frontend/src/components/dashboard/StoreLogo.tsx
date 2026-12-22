@@ -41,7 +41,7 @@ export function StoreLogo({ src, name, size = 42 }: { src?: string; name?: strin
     <div style={{ width: size, height: size }} className="grid shrink-0 place-items-center overflow-hidden bg-white ring-1 ring-gray-300/40">
       {url && failed !== src
         ? <img src={url} alt={name || 'Store logo'} className="h-full w-full object-contain" onError={() => setFailed(url)} />
-        : <Store size={22} className="text-[#E84C3D]" />}
+        : <Store size={22} className="text-[#F97316]" />}
     </div>
   );
 }

@@ -46,8 +46,8 @@ export function DashboardLayout({ children, sidebarItems, title, contentClassNam
       {/* Main Content Area */}
       <div className="relative flex-1 flex flex-col min-w-0 overflow-hidden print:overflow-visible">
         {isNavigating && (
-          <div className="print:hidden absolute top-0 left-0 right-0 h-[3px] z-50 overflow-hidden bg-red-500/15">
-            <div className="h-full w-1/2 bg-[#E84C3D] animate-pulse" />
+          <div className="print:hidden absolute top-0 left-0 right-0 h-[3px] z-50 overflow-hidden bg-[#F97316]/15">
+            <div className="h-full w-1/2 bg-[#F97316] animate-pulse" />
           </div>
         )}
         <div className="print:hidden">

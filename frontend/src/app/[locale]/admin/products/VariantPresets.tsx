@@ -56,7 +56,7 @@ export default function VariantPresets({ km, storeId, token, presets, setPresets
       <div className="flex-1 min-w-32 break-words"><strong>{p.name}</strong>
         {p.variants.map(v => <p key={v.name} className="text-xs text-gray-500 dark:text-gray-400">{v.name} · {v.options.join(', ')}</p>)}
       </div>
-      <button type="button" className="font-semibold text-[#E84C3D] rounded-xl" onClick={() => applyPreset(p)}>{km ? 'ប្រើគំរូ' : 'Apply'}</button>
+      <button type="button" className="font-semibold text-[#F97316] rounded-xl" onClick={() => applyPreset(p)}>{km ? 'ប្រើគំរូ' : 'Apply'}</button>
       <button type="button" disabled={busy} className="text-gray-500 rounded-xl" onClick={() => {
         if (confirm((km ? 'លុបគំរូ ' : 'Delete preset ') + p.name + '?')) persist(presets.filter(item => item !== p));
       }}>{km ? 'លុប' : 'Delete'}</button>

@@ -62,7 +62,7 @@ export default function SuperadminLoginPage() {
         <div className="flex justify-center mb-6">
           <Link href="/">
             <img 
-              src="/logo/logo-website.png" 
+              src="/logo/Amatak-orange.svg"
               alt="Amatak Logo" 
               className="h-14 w-auto object-contain" 
             />
@@ -93,7 +93,7 @@ export default function SuperadminLoginPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="appearance-none block w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl shadow-sm bg-white dark:bg-[#050505] text-gray-900 dark:text-white focus:outline-none focus:ring-[#E84C3D] focus:border-[#E84C3D] sm:text-sm transition-colors"
+                  className="appearance-none block w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl shadow-sm bg-white dark:bg-[#050505] text-gray-900 dark:text-white focus:outline-none focus:ring-[#F97316] focus:border-[#F97316] sm:text-sm transition-colors"
                 />
               </div>
             </div>
@@ -108,7 +108,7 @@ export default function SuperadminLoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="appearance-none block w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl shadow-sm bg-white dark:bg-[#050505] text-gray-900 dark:text-white focus:outline-none focus:ring-[#E84C3D] focus:border-[#E84C3D] sm:text-sm transition-colors"
+                  className="appearance-none block w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl shadow-sm bg-white dark:bg-[#050505] text-gray-900 dark:text-white focus:outline-none focus:ring-[#F97316] focus:border-[#F97316] sm:text-sm transition-colors"
                 />
               </div>
             </div>
@@ -122,7 +122,7 @@ export default function SuperadminLoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex justify-center py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-bold text-white bg-[#E84C3D] hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#E84C3D] disabled:opacity-50 transition-colors"
+                className="w-full flex justify-center py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-bold text-white bg-[#F97316] hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#F97316] disabled:opacity-50 transition-colors"
               >
                 {loading ? (isKm ? 'កំពុងចូល...' : 'Authenticating...') : (isKm ? 'ចូលគណនីសុវត្ថិភាព' : 'Secure Login')}
               </button>

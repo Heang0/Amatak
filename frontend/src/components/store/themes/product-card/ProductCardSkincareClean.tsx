@@ -125,7 +125,7 @@ export default function ProductCardSkincareClean({ product, primaryColor, onAddT
             className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
         </Link>
         {badge && <span className="absolute left-2 top-2 max-w-[calc(100%-5.25rem)] truncate rounded-md px-1.5 py-0.5 text-[9px] font-bold leading-4 sm:px-2 sm:py-1 sm:text-[10px]" style={{ backgroundColor: primaryColor, color: contrastColor }}>{badge}</span>}
-        {discount > 0 && <span className="absolute right-14 lg:right-12 top-2 rounded-md px-1.5 py-0.5 text-[10px] font-bold leading-4 sm:px-2 sm:py-1 sm:text-xs" style={{ backgroundColor: primaryColor, color: contrastColor }}>-{discount}%</span>}
+        {discount > 0 && <span className="absolute right-2 top-2 rounded-md px-1.5 py-0.5 text-[10px] font-bold leading-4 sm:px-2 sm:py-1 sm:text-xs" style={{ backgroundColor: primaryColor, color: contrastColor }}>-{discount}%</span>}
         <button type="button" onClick={handleWishlist} aria-pressed={Boolean(mounted && isFavorite)}
           aria-label={isKm ? 'ចំណូលចិត្ត' : 'Wishlist'}
           className="absolute right-2 bottom-2 flex size-11 items-end justify-end !bg-transparent p-0 transition-colors active:scale-95 lg:size-8">

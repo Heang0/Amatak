@@ -32,7 +32,7 @@ export function Navbar() {
             <div className="flex items-center shrink-0">
               <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
                 <img
-                  src="/logo/logo-website.png"
+                  src="/logo/Amatak-orange.svg"
                   alt={locale === 'km' ? 'ឡូហ្គោ អមតៈ' : 'Amatak Logo'}
                   className="h-10 sm:h-12 w-auto object-contain"
                 />
@@ -46,7 +46,7 @@ export function Navbar() {
                   <a
                     key={link.href}
                     href={link.href}
-                    className="text-sm font-bold text-gray-700 dark:text-gray-200 hover:text-[#E84C3D] dark:hover:text-[#E84C3D] transition-colors"
+                    className="text-sm font-bold text-gray-700 dark:text-gray-200 hover:text-[#F97316] dark:hover:text-[#F97316] transition-colors"
                   >
                     {link.label}
                   </a>
@@ -84,7 +84,7 @@ export function Navbar() {
 
               <Link
                 href="/login"
-                className="hidden sm:inline-flex items-center justify-center px-4 py-2 bg-[#E84C3D] text-white rounded-full text-sm font-bold hover:bg-red-600 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
+                className="hidden sm:inline-flex items-center justify-center px-4 py-2 bg-[#F97316] text-white rounded-full text-sm font-bold hover:bg-orange-600 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
               >
                 {t("login")}
               </Link>
@@ -119,7 +119,7 @@ export function Navbar() {
               <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-900">
                 <Link href="/" onClick={() => setIsMobileMenuOpen(false)}>
                   <img
-                    src="/logo/logo-website.png"
+                    src="/logo/Amatak-orange.svg"
                     alt={locale === 'km' ? 'ឡូហ្គោ អមតៈ' : 'Amatak Logo'}
                     className="h-8 w-auto object-contain"
                   />
@@ -141,10 +141,10 @@ export function Navbar() {
                       key={link.href}
                       href={link.href}
                       onClick={() => setIsMobileMenuOpen(false)}
-                      className="flex items-center justify-between py-4 border-b border-gray-100 dark:border-gray-800/60 text-gray-900 dark:text-white font-bold text-xl hover:text-[#E84C3D] dark:hover:text-[#E84C3D] transition-colors group"
+                      className="flex items-center justify-between py-4 border-b border-gray-100 dark:border-gray-800/60 text-gray-900 dark:text-white font-bold text-xl hover:text-[#F97316] dark:hover:text-[#F97316] transition-colors group"
                     >
                       <span>{link.label}</span>
-                      <svg className="w-5 h-5 text-gray-300 dark:text-gray-700 group-hover:text-[#E84C3D] group-hover:translate-x-2 transition-all" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" /></svg>
+                      <svg className="w-5 h-5 text-gray-300 dark:text-gray-700 group-hover:text-[#F97316] group-hover:translate-x-2 transition-all" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" /></svg>
                     </a>
                   ))}
                 </div>
@@ -192,7 +192,7 @@ export function Navbar() {
                   <Link
                     onClick={() => setIsMobileMenuOpen(false)}
                     href="/login"
-                    className="flex items-center justify-center w-full py-2.5 bg-[#E84C3D] text-white rounded-xl font-bold text-base shadow-[0_10px_20px_rgba(232,76,61,0.2)] hover:bg-red-600 hover:-translate-y-0.5 transition-all"
+                    className="flex items-center justify-center w-full py-2.5 bg-[#F97316] text-white rounded-xl font-bold text-base shadow-[0_10px_20px_rgba(249,115,22,0.2)] hover:bg-orange-600 hover:-translate-y-0.5 transition-all"
                   >
                     {t("login")}
                   </Link>

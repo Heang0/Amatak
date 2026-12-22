@@ -119,7 +119,7 @@ export function ProductTools({km,token,storeId,selected,onSaved}:{
         </ul>
       </details>
       <strong>{t('New','ថ្មី')} {added} · {t('Updates','កែប្រែ')} {pending.length-added}</strong>
-      <button className="bg-[#d93d30] p-2 text-white rounded-xl" onClick={()=>save(pending)}>{t('Save import','រក្សាទុក')}</button>
+      <button className="bg-[#F97316] p-2 text-white rounded-xl" onClick={()=>save(pending)}>{t('Save import','រក្សាទុក')}</button>
       <button onClick={()=>review([])}>{t('Cancel','បោះបង់')}</button>
     </div> : selected.length>0 && <div className="flex flex-wrap items-center gap-2">
       <strong>{selected.length} {t('selected','បានជ្រើស')}</strong>
@@ -128,7 +128,7 @@ export function ProductTools({km,token,storeId,selected,onSaved}:{
         <option value="discountPercentage">{t('Discount','បញ្ចុះតម្លៃ')} %</option>
       </select>
       <input type="number" min="0" step="any" aria-label={field} className={control+' w-28'} value={value} onChange={e=>setValue(e.target.value)}/>
-      <button disabled={!valid} className="bg-[#d93d30] p-2 text-white disabled:opacity-50 rounded-xl" onClick={()=>save(selected.map(id=>({id,row:0,fields:{[field]:Number(value)}})))}>{t('Apply to selected','អនុវត្ត')}</button>
+      <button disabled={!valid} className="bg-[#F97316] p-2 text-white disabled:opacity-50 rounded-xl" onClick={()=>save(selected.map(id=>({id,row:0,fields:{[field]:Number(value)}})))}>{t('Apply to selected','អនុវត្ត')}</button>
     </div>}
     <p role="status">{busy?t('Processing… ','កំពុងដំណើរការ… ')+message:message}</p>
   </fieldset>;

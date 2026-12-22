@@ -304,7 +304,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
               
               {/* Dynamic Unread Badge */}
               {unreadCount > 0 && (
-                <span className="min-w-4 h-4 px-1 rounded-xl bg-[#E84C3D] text-white text-[10px] font-black flex items-center justify-center absolute -top-1 -right-1 shadow-md shadow-red-500/30 animate-pulse">
+                <span className="min-w-4 h-4 px-1 rounded-xl bg-[#F97316] text-white text-[10px] font-black flex items-center justify-center absolute -top-1 -right-1 shadow-md shadow-orange-500/30 animate-pulse">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -321,7 +321,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
                       {isKm ? 'ការជូនដំណឹង' : 'Notifications'}
                     </h3>
                     {unreadCount > 0 && (
-                      <span className="px-2 py-0.5 rounded-xl text-[10px] font-bold bg-[#E84C3D]/10 text-[#E84C3D] dark:bg-red-950/40 dark:text-red-400">
+                      <span className="px-2 py-0.5 rounded-xl text-[10px] font-bold bg-[#F97316]/10 text-[#F97316] dark:bg-[#F97316]/10 dark:text-[#F97316]">
                         {unreadCount} {isKm ? 'ថ្មី' : 'new'}
                       </span>
                     )}
@@ -417,7 +417,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
 
                         {/* Unread indicator dot */}
                         {isUnread && (
-                          <span className="w-2 h-2 rounded-xl bg-[#E84C3D] shrink-0 mt-1.5 ring-2 ring-white dark:ring-gray-900" />
+                          <span className="w-2 h-2 rounded-xl bg-[#F97316] shrink-0 mt-1.5 ring-2 ring-white dark:ring-gray-900" />
                         )}
                       </div>
                     );
@@ -443,7 +443,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
                   <Link
                     href="/admin/orders"
                     onClick={() => setIsNotifOpen(false)}
-                    className="text-xs font-bold text-[#E84C3D] hover:underline"
+                    className="text-xs font-bold text-[#F97316] hover:underline"
                   >
                     {isKm ? 'មើលការបញ្ជាទិញទាំងអស់' : 'View all orders'} &rarr;
                   </Link>
@@ -486,7 +486,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                 className="flex items-center gap-3 pl-2 pr-3 py-1.5 rounded-xl bg-gray-50 dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.08] hover:bg-gray-100 dark:hover:bg-white/[0.08] transition-all"
               >
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#E84C3D] to-red-400 overflow-hidden flex items-center justify-center text-white text-xs font-black shadow-sm ring-1 ring-gray-200 dark:ring-white/10 shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#F97316] to-orange-400 overflow-hidden flex items-center justify-center text-white text-xs font-black shadow-sm ring-1 ring-gray-200 dark:ring-white/10 shrink-0">
                   {user.profilePic ? (
                     <img src={user.profilePic} referrerPolicy="no-referrer" alt="Profile" className="w-full h-full object-cover" />
                   ) : (

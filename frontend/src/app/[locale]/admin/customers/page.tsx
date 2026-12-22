@@ -141,7 +141,7 @@ export default function AdminCustomersPage() {
   if (loading) {
     return (
       <div className="p-16 flex flex-col items-center justify-center gap-3 bg-white dark:bg-[#111111] border border-gray-200/80 dark:border-white/10 rounded-xl">
-        <div className="w-8 h-8 border-2 border-red-500/20 border-t-[#E84C3D] rounded-xl animate-spin" />
+        <div className="w-8 h-8 border-2 border-red-500/20 border-t-[#F97316] rounded-xl animate-spin" />
         <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
           {isKm ? 'កំពុងទាញយកទិន្នន័យអតិថិជន...' : 'Loading customers...'}
         </p>
@@ -164,7 +164,7 @@ export default function AdminCustomersPage() {
           type="button"
           onClick={handleExportCSV}
           disabled={filteredCustomers.length === 0}
-          className="flex items-center gap-2 px-4 py-2.5 bg-[#E84C3D] text-white rounded-xl text-sm font-bold shadow-sm hover:bg-red-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed self-start sm:self-auto rounded-xl"
+          className="flex items-center gap-2 px-4 py-2.5 bg-[#F97316] text-white rounded-xl text-sm font-bold shadow-sm hover:bg-orange-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed self-start sm:self-auto rounded-xl"
         >
           <Download size={16} />
           {isKm ? 'ទាញយក CSV' : 'Export CSV'}
@@ -177,7 +177,7 @@ export default function AdminCustomersPage() {
           type="button"
           onClick={() => setTypeFilter('all')}
           className={`text-left bg-white dark:bg-[#111111] p-6 rounded-xl border transition-shadow shadow-sm dark:shadow-none hover:shadow-lg ${
-            typeFilter === 'all' ? 'border-[#E84C3D]' : 'border-gray-200/80 dark:border-white/10'
+            typeFilter === 'all' ? 'border-[#F97316]' : 'border-gray-200/80 dark:border-white/10'
           }`}
         >
           <div className="flex items-start justify-between">
@@ -187,7 +187,7 @@ export default function AdminCustomersPage() {
               </p>
               <h3 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">{stats.total}</h3>
             </div>
-            <div className="p-3 rounded-xl bg-red-50 dark:bg-[#E84C3D]/10 text-[#E84C3D]">
+            <div className="p-3 rounded-xl bg-[#F97316]/10 text-[#F97316]">
               <Users size={22} />
             </div>
           </div>
@@ -254,21 +254,21 @@ export default function AdminCustomersPage() {
           <button
             type="button"
             onClick={() => setTypeFilter('all')}
-            className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${typeFilter === 'all' ? 'bg-[#E84C3D] text-white' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+            className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${typeFilter === 'all' ? 'bg-[#F97316] text-white' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
           >
             {isKm ? 'ទាំងអស់' : 'All'}
           </button>
           <button
             type="button"
             onClick={() => setTypeFilter('registered')}
-            className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${typeFilter === 'registered' ? 'bg-[#E84C3D] text-white' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+            className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${typeFilter === 'registered' ? 'bg-[#F97316] text-white' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
           >
             {isKm ? 'មានគណនី' : 'Registered'}
           </button>
           <button
             type="button"
             onClick={() => setTypeFilter('guest')}
-            className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${typeFilter === 'guest' ? 'bg-[#E84C3D] text-white' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+            className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${typeFilter === 'guest' ? 'bg-[#F97316] text-white' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
           >
             {isKm ? 'អតិថិជនទូទៅ' : 'Guest'}
           </button>
@@ -279,7 +279,7 @@ export default function AdminCustomersPage() {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'spent' | 'orders' | 'recent')}
-              className="appearance-none w-full sm:w-48 border border-gray-300 dark:border-white/15 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-semibold pl-4 pr-9 py-2.5 rounded-xl outline-none focus:ring-2 focus:ring-[#E84C3D] cursor-pointer"
+              className="appearance-none w-full sm:w-48 border border-gray-300 dark:border-white/15 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-semibold pl-4 pr-9 py-2.5 rounded-xl outline-none focus:ring-2 focus:ring-[#F97316] cursor-pointer"
             >
               <option value="spent">{isKm ? 'ចំណាយច្រើនបំផុត' : 'Highest Spent'}</option>
               <option value="orders">{isKm ? 'កុម្ម៉ង់ច្រើនបំផុត' : 'Most Orders'}</option>
@@ -295,7 +295,7 @@ export default function AdminCustomersPage() {
               placeholder={isKm ? 'ស្វែងរកឈ្មោះ លេខទូរស័ព្ទ អ៊ីមែល...' : 'Search name, phone, email, address...'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-white/15 rounded-xl bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#E84C3D] outline-none"
+              className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-white/15 rounded-xl bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#F97316] outline-none"
             />
           </div>
         </div>
@@ -368,7 +368,7 @@ export default function AdminCustomersPage() {
                     {new Date(c.lastOrderAt || c.joinedAt).toLocaleDateString(isKm ? 'km-KH' : 'en-US')}
                   </td>
                   <td className="px-6 py-4 text-right whitespace-nowrap">
-                    <span className="text-[#E84C3D] font-extrabold text-base">
+                    <span className="text-[#F97316] font-extrabold text-base">
                       ${c.totalSpent.toFixed(2)}{!!c.spentKHR && <div>{c.spentKHR.toLocaleString()} ៛</div>}
                     </span>
                   </td>
@@ -404,7 +404,7 @@ export default function AdminCustomersPage() {
           >
             <div className="p-5 border-b border-gray-200/80 dark:border-white/10 flex items-center justify-between bg-gray-50/60 dark:bg-[#080808]">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-[#E84C3D] text-white font-extrabold flex items-center justify-center text-lg uppercase">
+                <div className="w-11 h-11 rounded-xl bg-[#F97316] text-white font-extrabold flex items-center justify-center text-lg uppercase">
                   {selectedCustomer.name.charAt(0)}
                 </div>
                 <div>
@@ -431,7 +431,7 @@ export default function AdminCustomersPage() {
                   </div>
                   <div className="font-semibold text-gray-900 dark:text-white">
                     {selectedCustomer.phone ? (
-                      <a href={`tel:${selectedCustomer.phone}`} className="hover:text-[#E84C3D] underline-offset-2 hover:underline">
+                      <a href={`tel:${selectedCustomer.phone}`} className="hover:text-[#F97316] underline-offset-2 hover:underline">
                         {selectedCustomer.phone}
                       </a>
                     ) : '—'}
@@ -444,7 +444,7 @@ export default function AdminCustomersPage() {
                   </div>
                   <div className="font-semibold text-gray-900 dark:text-white truncate">
                     {selectedCustomer.email ? (
-                      <a href={`mailto:${selectedCustomer.email}`} className="hover:text-[#E84C3D] underline-offset-2 hover:underline">
+                      <a href={`mailto:${selectedCustomer.email}`} className="hover:text-[#F97316] underline-offset-2 hover:underline">
                         {selectedCustomer.email}
                       </a>
                     ) : '—'}
@@ -486,7 +486,7 @@ export default function AdminCustomersPage() {
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className="font-extrabold text-[#E84C3D] text-sm">{ord.currency==='KHR' ? ord.totalAmount.toLocaleString()+' ៛' : '$'+Number(ord.totalAmount || 0).toFixed(2)}</div>
+                          <div className="font-extrabold text-[#F97316] text-sm">{ord.currency==='KHR' ? ord.totalAmount.toLocaleString()+' ៛' : '$'+Number(ord.totalAmount || 0).toFixed(2)}</div>
                           <div className="text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400">{ord.orderStatus}</div>
                         </div>
                       </div>

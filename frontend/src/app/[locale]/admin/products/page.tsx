@@ -460,7 +460,7 @@ export default function ManageProducts() {
   </div>
    <button
     disabled={savingProduct} onClick={handleToggleForm}
-    className="h-10 px-5 bg-[#E84C3D] hover:bg-red-600 text-white text-sm font-bold rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm shadow-red-500/20 whitespace-nowrap shrink-0 rounded-xl"
+    className="h-10 px-5 bg-[#F97316] hover:bg-orange-600 text-white text-sm font-bold rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm shadow-orange-500/20 whitespace-nowrap shrink-0 rounded-xl"
    >
     {showForm ? <X size={18} /> : <Plus size={18} />}
     {showForm ? t('cancel') : t('add_product')}
@@ -480,26 +480,26 @@ export default function ManageProducts() {
     <div className="flex justify-between items-center mb-1">
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('product_title')} (EN)</label>
     </div>
-    <input type="text" required {...titles.en.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
+    <input type="text" required {...titles.en.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#F97316] focus:border-[#F97316] transition-colors" />
    </div>
    <div>
     <div className="flex justify-between items-center mb-1">
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('product_title')} (KM)</label>
     </div>
-    <input type="text" {...titles.km.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
+    <input type="text" {...titles.km.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#F97316] focus:border-[#F97316] transition-colors" />
    </div>
    <div>
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('price')}</label>
-    <input type="number" step="0.01" required value={price} onChange={e => setPrice(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
+    <input type="number" step="0.01" required value={price} onChange={e => setPrice(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#F97316] focus:border-[#F97316] transition-colors" />
    </div>
    <div>
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('discount_percentage')}</label>
-    <input type="number" min="0" max="100" step="0.1" value={discountPercentage} onChange={e => setDiscountPercentage(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
+    <input type="number" min="0" max="100" step="0.1" value={discountPercentage} onChange={e => setDiscountPercentage(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#F97316] focus:border-[#F97316] transition-colors" />
     <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{locale === 'km' ? 'កំណត់ ០ ដើម្បីបិទការបញ្ចុះតម្លៃ។' : 'Set to 0 to remove the discount.'}</p>
    </div>
    <div>
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('stock')}</label>
-    <input type="number" min="0" required value={stock} onChange={e => setStock(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
+    <input type="number" min="0" required value={stock} onChange={e => setStock(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#F97316] focus:border-[#F97316] transition-colors" />
    </div>
    <div>
     <label htmlFor="product-sku" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{km ? 'កូដទំនិញ (SKU)' : 'SKU'}</label>
@@ -512,7 +512,7 @@ export default function ManageProducts() {
    </div>
    <div>
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('custom_category')}</label>
-    <select value={categoryId} onChange={e => setCategoryId(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors">
+    <select value={categoryId} onChange={e => setCategoryId(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#F97316] focus:border-[#F97316] transition-colors">
     <option value="">{t('no_category')}</option>
     {categories.map(cat => (
      <option key={cat._id} value={cat._id}>{getCategoryName(cat)}</option>
@@ -548,7 +548,7 @@ export default function ManageProducts() {
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">{t('flags')}</label>
     <div className="flex flex-wrap gap-6">
     <label className="flex items-center gap-3 cursor-pointer">
-     <input type="checkbox" checked={isBestSeller} onChange={(e) => setIsBestSeller(e.target.checked)} className="w-4 h-4 rounded-xl border-gray-300 text-[#E84C3D] focus:ring-[#E84C3D]" />
+     <input type="checkbox" checked={isBestSeller} onChange={(e) => setIsBestSeller(e.target.checked)} className="w-4 h-4 rounded-xl border-gray-300 text-[#F97316] focus:ring-[#F97316]" />
      <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('best_seller')}</span>
     </label>
     </div>
@@ -558,19 +558,19 @@ export default function ManageProducts() {
     <div className="flex justify-between items-center mb-1">
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('description')} (EN)</label>
     </div>
-    <textarea rows={3} {...descriptions.en.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors"></textarea>
+    <textarea rows={3} {...descriptions.en.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#F97316] focus:border-[#F97316] transition-colors"></textarea>
    </div>
    <div className="col-span-1 md:col-span-2">
     <div className="flex justify-between items-center mb-1">
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('description')} (KM)</label>
     </div>
-    <textarea rows={3} {...descriptions.km.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors"></textarea>
+    <textarea rows={3} {...descriptions.km.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#F97316] focus:border-[#F97316] transition-colors"></textarea>
    </div>
 
    <div className="col-span-1 md:col-span-2 border-t border-none border-none pt-6 mt-2">
     <div className="flex justify-between items-center mb-4">
     <label className="block text-sm font-semibold text-gray-900 dark:text-white">{t('variants_optional')}</label>
-    <button type="button" onClick={() => setVariants([...variants, { name: '', options: '' }])} className="text-sm text-[#E84C3D] font-medium hover:text-red-600">
+    <button type="button" onClick={() => setVariants([...variants, { name: '', options: '' }])} className="text-sm text-[#F97316] font-medium hover:text-[#EA580C]">
      {t('add_variant')}
     </button>
     </div>
@@ -592,7 +592,7 @@ export default function ManageProducts() {
         setVariants(variants.filter(v => v.name.toLowerCase() !== pv.name.toLowerCase()));
        }
        }}
-       className="w-4 h-4 rounded-xl border-gray-300 text-[#E84C3D] focus:ring-[#E84C3D]"
+       className="w-4 h-4 rounded-xl border-gray-300 text-[#F97316] focus:ring-[#F97316]"
       />
       <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{pv.name}</span>
       </label>
@@ -611,11 +611,11 @@ export default function ManageProducts() {
       <div className="grid gap-3 sm:grid-cols-[1fr_2fr_auto] items-start">
       <div className="min-w-0">
        <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{t('variant_name')}</label>
-       <input type="text" value={variant.name} onChange={e => { const newV = [...variants]; newV[index].name = e.target.value; setVariants(newV); }} className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-[#E84C3D] text-sm" />
+       <input type="text" value={variant.name} onChange={e => { const newV = [...variants]; newV[index].name = e.target.value; setVariants(newV); }} className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-[#F97316] text-sm" />
       </div>
       <div className="flex-[2]">
        <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{t('variant_options')}</label>
-       <input type="text" value={variant.options} onChange={e => { const newV = [...variants]; newV[index].options = e.target.value; setVariants(newV); }} placeholder="e.g. S, M, L or custom" className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-[#E84C3D] text-sm" />
+       <input type="text" value={variant.options} onChange={e => { const newV = [...variants]; newV[index].options = e.target.value; setVariants(newV); }} placeholder="e.g. S, M, L or custom" className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-[#F97316] text-sm" />
       </div>
       <button type="button" onClick={() => { const newV = variants.filter((_, i) => i !== index); setVariants(newV); }} className="mt-6 text-gray-600 dark:text-gray-400 hover:text-red-500 p-2">
        ✕
@@ -647,7 +647,7 @@ export default function ManageProducts() {
          newV[index].options = newOptionsList.join(', ');
          setVariants(newV);
          }}
-         className="w-3.5 h-3.5 rounded-xl border-gray-300 text-[#E84C3D] focus:ring-[#E84C3D]"
+         className="w-3.5 h-3.5 rounded-xl border-gray-300 text-[#F97316] focus:ring-[#F97316]"
         />
         <span className="text-xs font-medium text-gray-600 dark:text-gray-400">{opt}</span>
         </label>
@@ -665,7 +665,7 @@ export default function ManageProducts() {
    </div>
    </div>
    {(titles.error || descriptions.error) && <p role="alert" className="text-sm text-red-600">{titles.error || descriptions.error}</p>}
-   <button type="submit" disabled={!!(savingProduct || titles.busy || descriptions.busy)} className="disabled:opacity-50 bg-[#E84C3D] hover:bg-red-600 text-white px-6 py-2.5 rounded-xl font-bold transition-all shadow-md shadow-red-500/20 rounded-xl">
+   <button type="submit" disabled={!!(savingProduct || titles.busy || descriptions.busy)} className="disabled:opacity-50 bg-[#F97316] hover:bg-orange-600 text-white px-6 py-2.5 rounded-xl font-bold transition-all shadow-md shadow-orange-500/20 rounded-xl">
    {savingProduct ? (km ? 'កំពុងរក្សាទុក…' : 'Saving…') : t('save_product')}
    </button>
   </form>
@@ -686,7 +686,7 @@ export default function ManageProducts() {
     setSearchQuery(e.target.value);
     setCurrentPage(1); // reset page on search
    }}
-   className="block h-11 w-full pl-10 pr-10 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 rounded-xl text-[16px] md:text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#E84C3D] focus-visible:ring-1 focus-visible:ring-[#E84C3D] outline-none transition-colors"
+   className="block h-11 w-full pl-10 pr-10 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 rounded-xl text-[16px] md:text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#F97316] focus-visible:ring-1 focus-visible:ring-[#F97316] outline-none transition-colors"
    />
    {searchQuery && (
    <button
@@ -714,7 +714,7 @@ export default function ManageProducts() {
     setFilterCategoryId(e.target.value);
     setCurrentPage(1); // reset page on filter
    }}
-   className="w-full md:w-48 px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] outline-none transition-colors"
+   className="w-full md:w-48 px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#F97316] focus:border-[#F97316] outline-none transition-colors"
    >
    <option value="">{locale === 'km' ? 'ទាំងអស់' : 'All Categories'}</option>
    {categories.map((cat) => (
@@ -746,7 +746,7 @@ export default function ManageProducts() {
     <tr key={product._id} className="hover:bg-gray-50/70 dark:hover:bg-gray-800/30 transition-colors duration-150 group">
     <td className="px-6 py-4 max-w-[220px] sm:max-w-[280px] lg:max-w-[320px]">
      <div className="flex items-center gap-3 min-w-0">
-     <input type="checkbox" aria-label={product.title} className="h-4 w-4 shrink-0 accent-red-600" checked={checked.includes(product._id)}
+     <input type="checkbox" aria-label={product.title} className="h-4 w-4 shrink-0 accent-[#F97316]" checked={checked.includes(product._id)}
        onChange={()=>setChecked(ids=>ids.includes(product._id)?ids.filter(id=>id!==product._id):[...ids,product._id])}/>
      <div className="flex-shrink-0 h-11 w-11 rounded-xl overflow-hidden border border-none dark:border-gray-700 shadow-sm dark:shadow-none">
       {/* eslint-disable-next-line @next/next/no-img-element */}

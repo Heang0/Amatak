@@ -33,7 +33,7 @@ export default function StoreAdminLayout({
  if (!isHydrated || !user || user.role !== 'store_admin') {
  return (
   <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-[#080808]">
-  <div className="animate-spin rounded-xl h-8 w-8 border-t-2 border-b-2 border-[#E84C3D]"></div>
+  <div className="animate-spin rounded-xl h-8 w-8 border-t-2 border-b-2 border-[#F97316]"></div>
   </div>
  );
  }

@@ -178,7 +178,7 @@ export default function StoresManagement() {
 
       {loading ? (
         <div className="p-16 flex flex-col items-center justify-center gap-3 bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none ">
-          <div className="w-8 h-8 border-3 border-red-500/20 border-t-[#E84C3D] rounded-none animate-spin" />
+          <div className="w-8 h-8 border-3 border-red-500/20 border-t-[#F97316] rounded-none animate-spin" />
           <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Loading stores...</p>
         </div>
       ) : (
@@ -205,12 +205,12 @@ export default function StoresManagement() {
                     <tr key={store._id} className="hover:bg-gray-50/70 dark:hover:bg-white/[0.02] transition-colors">
                       <td className="py-4 px-6">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-none bg-gradient-to-tr from-[#E84C3D] to-red-400 text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
+                          <div className="w-8 h-8 rounded-none bg-gradient-to-tr from-[#F97316] to-orange-400 text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
                             {store.name.charAt(0).toUpperCase()}
                           </div>
                           <div>
                             <p className="font-bold text-gray-900 dark:text-white truncate max-w-[150px]">{store.name}</p>
-                            <a href={storeUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-[#E84C3D] hover:underline flex items-center gap-1 mt-0.5">
+                            <a href={storeUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-[#F97316] hover:underline flex items-center gap-1 mt-0.5">
                               {store.slug} <ExternalLink size={10} />
                             </a>
                           </div>
@@ -313,7 +313,7 @@ export default function StoresManagement() {
           <div className="w-full max-w-md bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex justify-between items-center pb-2 border-b border-gray-100 dark:border-white/[0.06]">
               <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <KeyRound size={18} className="text-[#E84C3D]" /> Set up store payments
+                <KeyRound size={18} className="text-[#F97316]" /> Set up store payments
               </h3>
               <button onClick={() => setIsPaymentModalOpen(false)} className="p-1 rounded-none text-gray-400 hover:text-gray-700 dark:hover:text-white">
                 <X size={18} />
@@ -335,7 +335,7 @@ export default function StoresManagement() {
                       setCopiedLink(true);
                       setTimeout(() => setCopiedLink(false), 1500);
                     }}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#E84C3D] hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#F97316] hover:underline"
                   >
                     <Copy size={11} /> {copiedLink ? 'Copied!' : 'Copy Link'}
                   </button>
@@ -346,7 +346,7 @@ export default function StoresManagement() {
                 placeholder="https://link.payway.com.kh/…"
                 value={paymentLinkInput}
                 onChange={(e) => setPaymentLinkInput(e.target.value)}
-                className="w-full px-4 py-3 border border-gray-200 dark:border-white/10 rounded-none bg-gray-50 dark:bg-[#171B26] text-gray-900 dark:text-white text-sm font-medium focus:outline-none focus:border-[#E84C3D]"
+                className="w-full px-4 py-3 border border-gray-200 dark:border-white/10 rounded-none bg-gray-50 dark:bg-[#171B26] text-gray-900 dark:text-white text-sm font-medium focus:outline-none focus:border-[#F97316]"
               />
               <p className="text-[11px] text-gray-400">
                 Use this link to register the store with the payment provider. Then paste the store’s <code className="font-mono">ck_live_...</code> key below.
@@ -371,7 +371,7 @@ export default function StoresManagement() {
                     setCutluyKeyInput(e.target.value);
                     if (clearCutluyKey) setClearCutluyKey(false);
                   }}
-                  className="flex-1 px-4 py-3 border border-gray-200 dark:border-white/10 rounded-none bg-gray-50 dark:bg-[#171B26] text-gray-900 dark:text-white text-sm font-mono focus:outline-none focus:border-[#E84C3D]"
+                  className="flex-1 px-4 py-3 border border-gray-200 dark:border-white/10 rounded-none bg-gray-50 dark:bg-[#171B26] text-gray-900 dark:text-white text-sm font-mono focus:outline-none focus:border-[#F97316]"
                 />
                 {paymentStore.paymentSettings?.hasCutluyApiKey && !clearCutluyKey && (
                   <button
@@ -398,7 +398,7 @@ export default function StoresManagement() {
               <button
                 onClick={handleSavePayment}
                 disabled={isSubmitting}
-                className="flex-1 py-3 text-xs font-bold text-white bg-[#E84C3D] hover:bg-red-600 rounded-none transition-colors disabled:opacity-50 shadow-md shadow-red-500/20"
+                className="flex-1 py-3 text-xs font-bold text-white bg-[#F97316] hover:bg-orange-600 rounded-none transition-colors disabled:opacity-50 shadow-md shadow-orange-500/20"
               >
                 {isSubmitting ? 'Saving...' : 'Save Payment'}
               </button>
@@ -429,7 +429,7 @@ export default function StoresManagement() {
                 placeholder="e.g. store.brand.com"
                 value={domainInput}
                 onChange={(e) => setDomainInput(e.target.value)}
-                className="w-full px-4 py-3 border border-gray-200 dark:border-white/10 rounded-none bg-gray-50 dark:bg-[#171B26] text-gray-900 dark:text-white text-sm font-medium focus:outline-none focus:border-[#E84C3D]"
+                className="w-full px-4 py-3 border border-gray-200 dark:border-white/10 rounded-none bg-gray-50 dark:bg-[#171B26] text-gray-900 dark:text-white text-sm font-medium focus:outline-none focus:border-[#F97316]"
               />
               <p className="text-[11px] text-gray-400">Leave empty to remove custom domain.</p>
             </div>
@@ -444,7 +444,7 @@ export default function StoresManagement() {
               <button
                 onClick={handleSaveDomain}
                 disabled={isSubmitting}
-                className="flex-1 py-3 text-xs font-bold text-white bg-[#E84C3D] hover:bg-red-600 rounded-none transition-colors disabled:opacity-50 shadow-md shadow-red-500/20"
+                className="flex-1 py-3 text-xs font-bold text-white bg-[#F97316] hover:bg-orange-600 rounded-none transition-colors disabled:opacity-50 shadow-md shadow-orange-500/20"
               >
                 {isSubmitting ? 'Saving...' : 'Save Domain'}
               </button>

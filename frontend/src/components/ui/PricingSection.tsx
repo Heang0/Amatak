@@ -84,12 +84,12 @@ function PricingPlans({ isKm }: { isKm: boolean }) {
               <FadeIn key={plan._id} delay={0.2 + (index * 0.1)}>
                 <div className={`p-8 rounded-[2rem] shadow-xl relative flex flex-col h-full transition-all duration-300 hover:-translate-y-2
                   ${isPopular 
-                    ? 'bg-gray-900 dark:bg-black border-2 border-[#E84C3D] text-white md:-translate-y-4 md:hover:-translate-y-6' 
-                    : 'bg-white dark:bg-[#111111] border border-gray-100 dark:border-gray-800 hover:border-[#E84C3D]'
+                    ? 'bg-gray-900 dark:bg-black border-2 border-[#F97316] text-white md:-translate-y-4 md:hover:-translate-y-6'
+                    : 'bg-white dark:bg-[#111111] border border-gray-100 dark:border-gray-800 hover:border-[#F97316]'
                   }`}
                 >
                   {isPopular && (
-                    <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-[#E84C3D] text-white px-6 py-1.5 rounded-full text-sm font-bold uppercase tracking-wide whitespace-nowrap shadow-md">
+                    <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-[#F97316] text-white px-6 py-1.5 rounded-full text-sm font-bold uppercase tracking-wide whitespace-nowrap shadow-md">
                       {isKm ? "ពេញនិយមបំផុត" : "Most Popular"}
                     </div>
                   )}
@@ -121,7 +121,7 @@ function PricingPlans({ isKm }: { isKm: boolean }) {
                   <ul className={`space-y-4 mb-8 flex-1 font-medium ${isPopular ? 'text-gray-300' : 'text-gray-600 dark:text-gray-300'}`}>
                     {planBenefits(plan, isKm).map((benefit, i) => (
                       <li key={i} className="flex items-center gap-3">
-                        <span className="text-[#E84C3D] text-lg">✓</span> 
+                        <span className="text-[#F97316] text-lg">✓</span>
                         {benefit}
                       </li>
                     ))}
@@ -129,8 +129,8 @@ function PricingPlans({ isKm }: { isKm: boolean }) {
 
                   <Link href="/register" className={`block w-full py-2 px-6 rounded-xl font-bold text-center transition-all duration-300
                     ${isPopular 
-                      ? 'bg-[#E84C3D] text-white hover:bg-red-600 shadow-lg shadow-red-500/20' 
-                      : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white hover:bg-[#E84C3D] hover:text-white'
+                      ? 'bg-[#F97316] text-white hover:bg-orange-600 shadow-lg shadow-orange-500/20'
+                      : 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white hover:bg-[#F97316] hover:text-white'
                     }`}
                   >
                     {isKm ? "ចាប់ផ្តើម" : "Get Started"}

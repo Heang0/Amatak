@@ -67,7 +67,7 @@ const DashboardPreview = ({ isKm }: { isKm: boolean }) => {
 
   return (
     <div className="relative mx-auto w-full max-w-5xl">
-      <div className="absolute -inset-12 -z-10 rounded-full bg-[#e84c3d]/10 blur-3xl" />
+      <div className="absolute -inset-12 -z-10 rounded-full bg-[#F97316]/10 blur-3xl" />
       <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_32px_90px_-35px_rgba(15,23,42,0.35)] dark:border-white/10 dark:bg-[#111318]">
         <div className="flex h-12 items-center gap-2 border-b border-slate-200 px-5 dark:border-white/10">
           <div className="h-2.5 w-2.5 rounded-full bg-rose-400" />
@@ -77,7 +77,7 @@ const DashboardPreview = ({ isKm }: { isKm: boolean }) => {
         </div>
         <div className="grid min-h-[430px] grid-cols-[68px_1fr] md:grid-cols-[190px_1fr]">
           <aside className="border-r border-slate-200 bg-slate-50 p-3 md:p-5 dark:border-white/10 dark:bg-white/[0.025]">
-            <img src="/logo/logo-website.png" alt={isKm ? 'អមតៈ' : 'Amatak'} className="mx-auto h-8 w-8 object-contain md:mx-0 md:h-9 md:w-auto" />
+            <img src="/logo/Amatak-icon-orange.svg" alt={isKm ? 'អមតៈ' : 'Amatak'} className="mx-auto h-8 w-8 object-contain md:mx-0 md:h-9 md:w-auto" />
             <div className="mt-8 space-y-3">
               {[
                 [BarChart3, isKm ? 'ទិដ្ឋភាព' : 'Overview'],
@@ -90,7 +90,7 @@ const DashboardPreview = ({ isKm }: { isKm: boolean }) => {
                   type="button"
                   onClick={() => setActive(index)}
                   aria-pressed={active === index}
-                  className={`flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-xs font-semibold transition-colors ${active === index ? 'bg-[#e84c3d] text-white' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white'}`}
+                  className={`flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-xs font-semibold transition-colors ${active === index ? 'bg-[#F97316] text-white' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white'}`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
                   <span className="hidden md:inline">{label as string}</span>
@@ -111,7 +111,7 @@ const DashboardPreview = ({ isKm }: { isKm: boolean }) => {
                 <div key={String(label)} className="rounded-xl border border-slate-200 p-3 md:p-4 dark:border-white/10">
                   <div className="flex items-center justify-between">
                     <span className="truncate text-[10px] font-semibold text-slate-500 dark:text-slate-400">{label as string}</span>
-                    <Icon className="h-4 w-4 text-[#e84c3d]" />
+                    <Icon className="h-4 w-4 text-[#F97316]" />
                   </div>
                   <div className="mt-3 text-lg font-bold text-slate-900 md:text-xl dark:text-white">{value as string}</div>
                   <div className="mt-1 text-[10px] font-semibold text-emerald-600">{change as string}</div>
@@ -123,13 +123,13 @@ const DashboardPreview = ({ isKm }: { isKm: boolean }) => {
                 <div className="h-3 w-28 rounded bg-slate-200 dark:bg-white/10" />
                 <div className="mt-5 flex h-28 items-end gap-2">
                   {[35, 52, 43, 68, 58, 82, 74, 92, 78, 100].map((height, index) => (
-                    <div key={index} className="flex-1 rounded-t-sm bg-[#e84c3d]/80" style={{ height: `${height}%`, opacity: 0.45 + index * 0.05 }} />
+                    <div key={index} className="flex-1 rounded-t-sm bg-[#F97316]/80" style={{ height: `${height}%`, opacity: 0.45 + index * 0.05 }} />
                   ))}
                 </div>
               </div>
               <div className="hidden rounded-xl border border-slate-200 p-4 lg:block dark:border-white/10">
                 <div className="h-3 w-24 rounded bg-slate-200 dark:bg-white/10" />
-                <div className="mx-auto mt-5 aspect-square w-28 rounded-full border-[18px] border-[#e84c3d]/85 border-r-slate-100 dark:border-r-white/10" />
+                <div className="mx-auto mt-5 aspect-square w-28 rounded-full border-[18px] border-[#F97316]/85 border-r-slate-100 dark:border-r-white/10" />
               </div>
             </div>
           </main>
@@ -195,13 +195,13 @@ export default function Index() {
 
       <main>
         <section className="relative pt-32 sm:pt-36">
-          <div className="absolute inset-x-0 top-0 h-[650px] bg-[radial-gradient(circle_at_50%_0%,rgba(232,76,61,0.10),transparent_58%)]" />
+          <div className="absolute inset-x-0 top-0 h-[650px] bg-[radial-gradient(circle_at_50%_0%,rgba(249,115,22,0.10),transparent_58%)]" />
           <div className="relative mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
             <FadeIn>
               <div className="mx-auto max-w-4xl text-center">
                 <h1 className="text-balance text-[44px] font-bold leading-[0.98] tracking-[-0.045em] sm:text-6xl lg:text-[76px]">
                   {isKm ? 'បង្កើត ហាង លក់ និងកសាងអាជីវកម្មតែម្តង' : 'Build, sell, and grow'}
-                  <span className="block text-[#e84c3d]">{isKm ? 'នៅក្នុងប្រព័ន្ធតែមួយ' : 'from one workspace.'}</span>
+                  <span className="block text-[#F97316]">{isKm ? 'នៅក្នុងប្រព័ន្ធតែមួយ' : 'from one workspace.'}</span>
                 </h1>
                 <p className="mx-auto mt-7 max-w-2xl text-lg leading-8 text-slate-600 sm:text-xl dark:text-slate-300">
                   {isKm
@@ -209,7 +209,7 @@ export default function Index() {
                     : 'Amatak gives merchants a professional storefront and one simple place to manage products, inventory, orders, customers, and payments.'}
                 </p>
                 <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                  <Link href="/register" className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#e84c3d] px-6 text-sm font-bold text-white shadow-[0_12px_30px_-12px_rgba(232,76,61,0.8)] transition hover:-translate-y-0.5 hover:bg-[#d94335] sm:w-auto">
+                  <Link href="/register" className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] px-6 text-sm font-bold text-white shadow-[0_12px_30px_-12px_rgba(249,115,22,0.8)] transition hover:-translate-y-0.5 hover:bg-[#EA580C] sm:w-auto">
                     {isKm ? 'ចាប់ផ្តើមប្រើប្រាស់' : 'Start for free'}
                     <ArrowRight className="h-4 w-4" />
                   </Link>
@@ -227,7 +227,7 @@ export default function Index() {
             <FadeIn delay={0.18} className="mt-20">
               <div className="grid items-center gap-10 overflow-hidden rounded-[32px] border border-slate-200 bg-slate-50 px-5 py-12 sm:px-8 lg:grid-cols-[1fr_0.8fr] lg:px-14 dark:border-white/10 dark:bg-white/[0.025]">
                 <div>
-                  <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#e84c3d]">
+                  <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#F97316]">
                     {isKm ? 'មើលដោយឃើញតាមទូរស័ព្ទ' : 'See it on mobile'}
                   </p>
                   <h2 className="mt-4 max-w-xl text-3xl font-bold tracking-tight sm:text-5xl">
@@ -264,7 +264,7 @@ export default function Index() {
                       <img src="/logo/logo-website.png" alt="" className="h-7 w-7 object-contain" />
                       <div className="mt-5 space-y-2">
                         {[BarChart3, ShoppingBag, Box, Users].map((Icon, index) => (
-                          <div key={index} className={`flex h-7 items-center justify-center rounded-md ${index === 0 ? 'bg-[#e84c3d] text-white' : 'text-slate-400'}`}><Icon className="h-3.5 w-3.5" /></div>
+                          <div key={index} className={`flex h-7 items-center justify-center rounded-md ${index === 0 ? 'bg-[#F97316] text-white' : 'text-slate-400'}`}><Icon className="h-3.5 w-3.5" /></div>
                         ))}
                       </div>
                     </div>
@@ -276,14 +276,14 @@ export default function Index() {
                         ))}
                       </div>
                       <div className="mt-3 flex h-16 items-end gap-1.5 rounded-lg bg-slate-50 px-3 pb-2 dark:bg-white/[0.03]">
-                        {[35, 55, 42, 70, 58, 82, 72].map((height, index) => <div key={index} className="flex-1 rounded-t-sm bg-[#e84c3d]/70" style={{ height: `${height}%` }} />)}
+                        {[35, 55, 42, 70, 58, 82, 72].map((height, index) => <div key={index} className="flex-1 rounded-t-sm bg-[#F97316]/70" style={{ height: `${height}%` }} />)}
                       </div>
                     </div>
                   </div>
                 </div>
                 <div className="p-6">
                   <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e84c3d]/10 text-[#e84c3d]"><Store className="h-5 w-5" /></span>
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F97316]/10 text-[#F97316]"><Store className="h-5 w-5" /></span>
                     <h3 className="text-lg font-bold">{isKm ? 'ហាង និងផ្ទាំងគ្រប់គ្រង' : 'Storefront + admin'}</h3>
                   </div>
                   <p className="mt-3 leading-7 text-slate-600 dark:text-slate-300">{isKm ? 'គ្រប់គ្រងផលិតផល ស្តុក ការបញ្ជាទិញ និងអតិថិជនពីកន្លែងតែមួយ។' : 'Manage products, inventory, orders, and customers from one workspace.'}</p>
@@ -323,7 +323,7 @@ export default function Index() {
                     <div className="mt-3 ml-7 rounded-2xl rounded-tl-sm bg-[#eef6ff] p-3 dark:bg-blue-500/10">
                       <div className="text-xs font-bold">🛍 {isKm ? 'ការបញ្ជាទិញថ្មី' : 'New order received'}</div>
                       <div className="mt-1 text-[11px] text-slate-600 dark:text-slate-300">Order #AM-1048 · $48.50</div>
-                      <div className="mt-2 flex gap-2"><span className="rounded-md bg-[#e84c3d] px-2 py-1 text-[9px] font-bold text-white">{isKm ? 'មើល' : 'View'}</span><span className="rounded-md bg-slate-100 px-2 py-1 text-[9px] font-bold dark:bg-white/10">{isKm ? 'អាប់ដេត' : 'Update'}</span></div>
+                      <div className="mt-2 flex gap-2"><span className="rounded-md bg-[#F97316] px-2 py-1 text-[9px] font-bold text-white">{isKm ? 'មើល' : 'View'}</span><span className="rounded-md bg-slate-100 px-2 py-1 text-[9px] font-bold dark:bg-white/10">{isKm ? 'អាប់ដេត' : 'Update'}</span></div>
                     </div>
                   </div>
                 </div>
@@ -343,7 +343,7 @@ export default function Index() {
           <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
             <FadeIn>
               <div className="max-w-2xl">
-                <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#e84c3d]">{isKm ? 'មុខងារសំខាន់' : 'Built for daily operations'}</p>
+                <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#F97316]">{isKm ? 'មុខងារសំខាន់' : 'Built for daily operations'}</p>
                 <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">
                   {isKm ? 'អ្វីដែលអ្នកត្រូវការ ដើម្បីលក់បានលឿនជាងមុន' : 'Everything you need to run commerce'}
                 </h2>
@@ -352,7 +352,7 @@ export default function Index() {
             <div className="mt-12 grid gap-5 md:grid-cols-3">
               {features.map((feature, index) => (
                 <FadeIn key={feature.title} delay={index * 0.08} className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-white/10 dark:bg-[#111318]">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e84c3d]/10 text-[#e84c3d]">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F97316]/10 text-[#F97316]">
                     <feature.icon className="h-5 w-5" />
                   </div>
                   <h3 className="mt-6 text-xl font-bold">{feature.title}</h3>
@@ -373,17 +373,17 @@ export default function Index() {
                       <p className="text-xs font-bold text-slate-400">{isKm ? 'របាយការណ៍ថ្ងៃនេះ' : 'Today’s overview'}</p>
                       <p className="mt-2 text-3xl font-bold">$2,480</p>
                     </div>
-                    <BarChart3 className="h-8 w-8 text-[#e84c3d]" />
+                    <BarChart3 className="h-8 w-8 text-[#F97316]" />
                   </div>
                   <div className="mt-10 flex h-44 items-end gap-3">
                     {[32, 46, 38, 62, 54, 74, 88, 68, 92, 78].map((height, index) => (
-                      <div key={index} className="flex-1 rounded-t-md bg-gradient-to-t from-[#e84c3d]/30 to-[#e84c3d]" style={{ height: `${height}%` }} />
+                      <div key={index} className="flex-1 rounded-t-md bg-gradient-to-t from-[#F97316]/30 to-[#F97316]" style={{ height: `${height}%` }} />
                     ))}
                   </div>
                 </div>
               </FadeIn>
               <FadeIn delay={0.1}>
-                <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#e84c3d]">{isKm ? 'ទិដ្ឋភាពរបស់អ្នក' : 'One clear view'}</p>
+                <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#F97316]">{isKm ? 'ទិដ្ឋភាពរបស់អ្នក' : 'One clear view'}</p>
                 <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">{isKm ? 'ទិន្នន័យច្បាស់ សម្រេចចិត្តរហ័ស' : 'Better decisions from clearer data'}</h2>
                 <p className="mt-5 text-lg leading-8 text-slate-600 dark:text-slate-300">
                   {isKm ? 'តាមដានការលក់ ការបញ្ជាទិញ និងផលិតផលដែលលក់ដាច់ដោយការរបាយការណ៍សាមញ្ញ។' : 'Track sales, orders, and top products with practical reports that help you act quickly.'}
@@ -412,7 +412,7 @@ export default function Index() {
               [Users, isKm ? 'សម្រួលការលក់ជាក្រុម' : 'Built for teams', isKm ? 'គាំទ្រអ្នកគ្រប់គ្រងហាង និងអ្នកលក់ច្រើន។' : 'Give teams the tools they need with clear responsibilities.'],
             ].map(([Icon, title, text]) => (
               <div key={String(title)} className="text-center">
-                <Icon className="mx-auto h-7 w-7 text-[#e84c3d]" />
+                <Icon className="mx-auto h-7 w-7 text-[#F97316]" />
                 <h3 className="mt-5 text-lg font-bold">{title as string}</h3>
                 <p className="mt-2 leading-7 text-slate-600 dark:text-slate-300">{text as string}</p>
               </div>
@@ -426,7 +426,7 @@ export default function Index() {
         <section id="contact" className="bg-slate-50 py-24 dark:bg-white/[0.025]">
           <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:px-8">
             <FadeIn>
-              <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#e84c3d]">{isKm ? 'ទំនាក់ទំនង' : 'Talk to us'}</p>
+              <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#F97316]">{isKm ? 'ទំនាក់ទំនង' : 'Talk to us'}</p>
               <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">{isKm ? 'តើយើងអាចជួយអ្វីដែរ?' : 'How can we help?'}</h2>
               <p className="mt-5 text-lg leading-8 text-slate-600 dark:text-slate-300">
                 {isKm ? 'ទាក់ទងក្រុម អមតៈ សម្រាប់សំណួរ ការបញ្ចាក់គម្រោង ឬការជួយចាប់ផ្តើម។' : 'Contact the Amatak team for setup help, plan questions, or a quick product walkthrough.'}
@@ -434,7 +434,7 @@ export default function Index() {
               <div className="mt-8 space-y-3 text-sm font-semibold">
                 <p>support@amatak.com</p>
                 <p>096 392 5127</p>
-                <a href="https://t.me/Emma_Heang" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-[#e84c3d]"><TelegramIcon />@Emma_Heang</a>
+                <a href="https://t.me/Emma_Heang" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-[#F97316]"><TelegramIcon />@Emma_Heang</a>
               </div>
             </FadeIn>
             <FadeIn delay={0.1} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9 dark:border-white/10 dark:bg-[#111318]">
@@ -446,11 +446,11 @@ export default function Index() {
 
       <footer className="border-t border-slate-200 bg-white dark:border-white/10 dark:bg-[#090a0c]">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-5 py-10 sm:px-6 md:flex-row lg:px-8">
-          <Link href="/" className="opacity-90 hover:opacity-100"><img src="/logo/logo-website.png" alt={isKm ? 'អមតៈ' : 'Amatak'} className="h-9 w-auto" /></Link>
+          <Link href="/" className="opacity-90 hover:opacity-100"><img src="/logo/Amatak-orange.svg" alt={isKm ? 'អមតៈ' : 'Amatak'} className="h-9 w-auto" /></Link>
           <div className="flex flex-wrap justify-center gap-6 text-sm font-semibold text-slate-500 dark:text-slate-400">
-            <a href="#platform" className="hover:text-[#e84c3d]">{isKm ? 'មុខងារ' : 'Platform'}</a>
-            <a href="#pricing" className="hover:text-[#e84c3d]">{isKm ? 'តម្លៃ' : 'Pricing'}</a>
-            <a href="#contact" className="hover:text-[#e84c3d]">{isKm ? 'ទំនាក់ទំនង' : 'Contact'}</a>
+            <a href="#platform" className="hover:text-[#F97316]">{isKm ? 'មុខងារ' : 'Platform'}</a>
+            <a href="#pricing" className="hover:text-[#F97316]">{isKm ? 'តម្លៃ' : 'Pricing'}</a>
+            <a href="#contact" className="hover:text-[#F97316]">{isKm ? 'ទំនាក់ទំនង' : 'Contact'}</a>
           </div>
           <p className="text-center text-sm text-slate-400 md:text-right">© {new Date().getFullYear()} {isKm ? 'អមតៈ' : 'Amatak'}.</p>
         </div>

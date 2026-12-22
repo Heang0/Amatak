@@ -35,7 +35,7 @@ export function PlanUsage({ usage, km }: { usage: Usage; km: boolean }) {
             {t('Expires', 'ផុតកំណត់')} {new Date(usage.expiresAt).toLocaleDateString(km ? 'km-KH' : 'en-US')} · {usage.daysLeft} {t(usage.daysLeft === 1 ? 'day left' : 'days left', 'ថ្ងៃទៀត')}
           </p>}
         </div>
-        <Link href="/admin/upgrade" className="bg-[#d93d30] px-4 py-2 text-sm font-bold text-white hover:bg-red-700">
+        <Link href="/admin/upgrade" className="bg-[#F97316] px-4 py-2 text-sm font-bold text-white hover:bg-orange-700">
           {t('Manage plan', 'គ្រប់គ្រងគម្រោង')}
         </Link>
       </div>

@@ -42,7 +42,7 @@ export default function SuperadminDashboard() {
 
       {loading ? (
         <div className="p-16 flex flex-col items-center justify-center gap-3 bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none ">
-          <div className="w-8 h-8 border-3 border-red-500/20 border-t-[#E84C3D] rounded-none animate-spin" />
+          <div className="w-8 h-8 border-3 border-red-500/20 border-t-[#F97316] rounded-none animate-spin" />
           <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Loading platform statistics...</p>
         </div>
       ) : (
@@ -91,7 +91,7 @@ export default function SuperadminDashboard() {
               </span>
             </div>
             <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Monthly Revenue</p>
-            <h3 className="text-3xl font-extrabold text-[#E84C3D] mt-1">
+            <h3 className="text-3xl font-extrabold text-[#F97316] mt-1">
               ${stats.monthlyRevenue.toFixed(2)}
             </h3>
           </div>

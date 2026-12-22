@@ -76,7 +76,7 @@ export default function SuperadminUsersPage() {
 
       {loading ? (
         <div className="p-16 flex flex-col items-center justify-center gap-3 bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none ">
-          <div className="w-8 h-8 border-3 border-red-500/20 border-t-[#E84C3D] rounded-none animate-spin" />
+          <div className="w-8 h-8 border-3 border-red-500/20 border-t-[#F97316] rounded-none animate-spin" />
           <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Loading users...</p>
         </div>
       ) : (

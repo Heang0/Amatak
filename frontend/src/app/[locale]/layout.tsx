@@ -17,7 +17,7 @@ export const metadata = {
   title: 'Amatak | អមតៈ - Your Ultimate Online Shopping Platform',
   description: 'Amatak is the ultimate multi-vendor e-commerce platform in Cambodia. Manage sales, inventory, and customers with seamless KHQR and Telegram integration.',
   icons: {
-    icon: '/logo/favicon.ico',
+    icon: '/logo/Amatak-icon-orange.svg',
     apple: '/logo/logo-website.png',
   },
 };

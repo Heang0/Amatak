@@ -135,13 +135,13 @@ export default function ReportsPage() {
             await document.fonts.ready;
             window.print();
           }}><Printer size={17} /> {tr('Print', 'បោះពុម្ព')} / PDF</button>
-          <button disabled={!data} onClick={exportCsv} className="inline-flex h-10 items-center justify-center gap-2 bg-[#d93d30] px-4 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 rounded-xl"><Download size={16} /> CSV</button>
+          <button disabled={!data} onClick={exportCsv} className="inline-flex h-10 items-center justify-center gap-2 bg-[#F97316] px-4 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50 rounded-xl"><Download size={16} /> CSV</button>
         </div>
       </div>
       {!valid ? <p role="alert">{tr('Choose 1–365 days ending no later than today.','ជ្រើសរើសពី ១ ដល់ ៣៦៥ ថ្ងៃ ត្រឹមថ្ងៃនេះ។')}</p> : !loading && result?.locked ? (
         <section className={card + ' p-8 text-center'}>
           <p>{tr('Choose a plan with advanced analytics to view sales reports.', 'សូមជ្រើសរើសគម្រោងដែលមានការវិភាគកម្រិតខ្ពស់ ដើម្បីមើលរបាយការណ៍លក់។')}</p>
-          <Link className="mt-4 inline-block font-bold text-[#d93d30]" href="/admin/upgrade">{tr('View plans', 'មើលគម្រោង')}</Link>
+          <Link className="mt-4 inline-block font-bold text-[#F97316]" href="/admin/upgrade">{tr('View plans', 'មើលគម្រោង')}</Link>
         </section>
       ) : !data ? (
         <div role="status" className={card + ' p-10 text-center text-sm'}>
@@ -192,11 +192,11 @@ export default function ReportsPage() {
           <section className={card + ' report-channels p-5 sm:p-6'}>
             <h2 className="font-bold">{tr('Sales by channel', 'ការលក់តាមបណ្តាញ')}</h2>
             <div className="flex h-3 my-5 bg-gray-100 dark:bg-white/10 print:hidden">
-              <div className="bg-[#E84C3D]" style={{ width: share + '%' }} />
+              <div className="bg-[#F97316]" style={{ width: share + '%' }} />
               <div className="bg-blue-500" style={{ width: (total.revenue ? 100 - share : 0) + '%' }} />
             </div>
             {[[tr('Online', 'អនឡាញ'), online, share], ['POS', total.pos, total.revenue ? 100 - share : 0]].map(([label, value, pct], i) =>
-              <div key={label} className="flex items-center gap-2 text-sm mb-4"><span className={'h-2 w-2 ' + (i ? 'bg-blue-500' : 'bg-[#E84C3D]')} />{label} <span className="text-xs text-gray-500">{pct}%</span><strong className="ml-auto">{money(Number(value))}</strong></div>)}
+              <div key={label} className="flex items-center gap-2 text-sm mb-4"><span className={'h-2 w-2 ' + (i ? 'bg-blue-500' : 'bg-[#F97316]')} />{label} <span className="text-xs text-gray-500">{pct}%</span><strong className="ml-auto">{money(Number(value))}</strong></div>)}
             <dl className="mt-6 border-t dark:border-white/10 pt-4 space-y-3 text-sm">
               {[[tr('Item sales', 'ការលក់ទំនិញ'), total.revenue - total.fees + total.discounts], [tr('Discounts', 'បញ្ចុះតម្លៃ'), -total.discounts], [tr('Delivery fees', 'ថ្លៃដឹកជញ្ជូន'), total.fees], [tr('Collected', 'ប្រាក់ទទួលបាន'), total.revenue]].map(([label, value]) =>
                 <div key={label} className="flex justify-between gap-2 last:font-bold"><dt>{label}</dt><dd>{money(Number(value) || 0)}</dd></div>)}

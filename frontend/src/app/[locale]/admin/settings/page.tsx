@@ -414,7 +414,7 @@ export default function AdminSettings() {
     <button key={key} type="button" aria-pressed={activeTab === key}
      onClick={() => { setActiveTab(key); setSuccessMsg(''); }}
      className={`rounded-xl flex min-h-12 items-center justify-center gap-2 border px-2 py-3 text-sm font-semibold transition-colors sm:flex-col xl:flex-row ${activeTab === key
-      ? 'border-[#E84C3D] bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-300'
+      ? 'border-[#F97316] bg-[#F97316]/10 text-[#F97316] dark:bg-[#F97316]/10 dark:text-[#F97316]'
       : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400 dark:border-white/10 dark:bg-[#121212] dark:text-gray-300'}`}>
      <Icon size={17} aria-hidden />{label}
     </button>
@@ -499,7 +499,7 @@ export default function AdminSettings() {
     required
     value={profileData.name}
     onChange={(e) => setProfileData({ ...profileData, name: e.target.value })}
-    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-[#080808] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
+    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-[#080808] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#F97316] outline-none"
     />
    </div>
 
@@ -517,7 +517,7 @@ export default function AdminSettings() {
     placeholder={t('leave_blank')}
     value={profileData.password}
     onChange={(e) => setProfileData({ ...profileData, password: e.target.value })}
-    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-[#080808] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
+    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-[#080808] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#F97316] outline-none"
     />
    </div>
 
@@ -525,7 +525,7 @@ export default function AdminSettings() {
     <button
     type="submit"
     disabled={loading}
-    className="bg-[#E84C3D] text-white px-6 py-3 rounded-xl font-semibold hover:bg-red-600 transition-colors shadow-sm dark:shadow-none disabled:opacity-50"
+    className="bg-[#F97316] text-white px-6 py-3 rounded-xl font-semibold hover:bg-orange-600 transition-colors shadow-sm dark:shadow-none disabled:opacity-50"
     >
     {loading ? t('saving') : t('save_profile')}
     </button>
@@ -551,7 +551,7 @@ export default function AdminSettings() {
       preview?.base === draftBase ? (isKm ? 'តំណនឹងត្រូវពិនិត្យពេលរក្សាទុក។' : 'The URL will be checked on save.') :
       (isKm ? 'កំពុងពិនិត្យតំណ…' : 'Checking URL…') : getStoreUrl()}</output>
      <button aria-label={isKm ? 'ចម្លងតំណបច្ចុប្បន្ន' : 'Copy current URL'} type="button" hidden={changingUrl} disabled={changingUrl} onClick={handleCopyUrl}
-      className="inline-flex disabled:hidden h-12 w-12 shrink-0 items-center justify-center hover:text-[#E84C3D] rounded-xl">
+      className="inline-flex disabled:hidden h-12 w-12 shrink-0 items-center justify-center hover:text-[#F97316] rounded-xl">
       {copied ? <Check size={18} className="text-green-500" /> : <Copy size={18} />}
      </button>
     </div>
@@ -571,7 +571,7 @@ export default function AdminSettings() {
      <div className="min-w-0 max-w-full">
       <p className="font-medium text-gray-900 dark:text-white">{isKm ? 'QR ហាងរបស់អ្នក' : 'Your store QR code'}</p>
       <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{isKm ? 'ស្កេនដើម្បីបើកទំព័រហាងរបស់អ្នក។' : 'Scan to open your storefront.'}</p>
-      <button type="button" onClick={handleDownloadStoreQr} className="mt-3 min-h-11 w-full bg-[#E84C3D] px-4 py-2 text-sm font-semibold text-white hover:bg-red-600 sm:w-auto rounded-xl">
+      <button type="button" onClick={handleDownloadStoreQr} className="mt-3 min-h-11 w-full bg-[#F97316] px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600 sm:w-auto rounded-xl">
        {isKm ? 'ទាញយក QR' : 'Download QR'}
       </button>
      </div>
@@ -615,7 +615,7 @@ export default function AdminSettings() {
     <select 
      value={storeData.category || 'General Retail'} 
      onChange={(e) => setStoreData({ ...storeData, category: e.target.value })} 
-     className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-[#080808] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
+     className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-[#080808] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#F97316] outline-none"
     >
      <option value="Clothing">{t('cat_clothing')}</option>
      <option value="Food & Beverage">{t('cat_food')}</option>
@@ -633,7 +633,7 @@ export default function AdminSettings() {
      type="text"
      value={storeData.contact?.phone || ''}
      onChange={(e) => setStoreData({ ...storeData, contact: { ...storeData.contact, phone: e.target.value } })}
-     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
+     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#F97316] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
      placeholder={t('eg_phone')}
      />
     </div>
@@ -644,7 +644,7 @@ export default function AdminSettings() {
      type="text"
      value={storeData.contact?.telegramUsername || ''}
      onChange={(e) => setStoreData({ ...storeData, contact: { ...storeData.contact, telegramUsername: e.target.value } })}
-     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
+     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#F97316] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
      placeholder={t('eg_telegram_username')}
      />
      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('telegram_username_help')}</p>
@@ -678,7 +678,7 @@ export default function AdminSettings() {
      <textarea
      value={storeData.contact?.address || ''}
      onChange={(e) => setStoreData({ ...storeData, contact: { ...storeData.contact, address: e.target.value } })}
-     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors h-24"
+     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#F97316] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors h-24"
      placeholder={t('address_placeholder')}
      />
     </div>
@@ -700,7 +700,7 @@ export default function AdminSettings() {
       ...storeData, 
       deliverySettings: { ...storeData.deliverySettings, standardDeliveryFee: Number(e.target.value) } 
       })}
-      className="w-full max-w-xs px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
+      className="w-full max-w-xs px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#F97316] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
       placeholder="e.g. 1.50"
      />
      </div>
@@ -714,7 +714,7 @@ export default function AdminSettings() {
       ...storeData, 
       deliverySettings: { ...storeData.deliverySettings, isFreeDeliveryEnabled: e.target.checked } 
       })}
-      className="w-5 h-5 text-[#E84C3D] rounded-xl focus:ring-[#E84C3D]"
+      className="w-5 h-5 text-[#F97316] rounded-xl focus:ring-[#F97316]"
      />
      <label htmlFor="freeDelivery" className="text-sm font-medium text-gray-900 dark:text-white">
       {t('enable_free_delivery')}
@@ -735,7 +735,7 @@ export default function AdminSettings() {
        ...storeData, 
        deliverySettings: { ...storeData.deliverySettings, freeDeliveryThreshold: Number(e.target.value) } 
       })}
-      className="w-full max-w-xs px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
+      className="w-full max-w-xs px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#F97316] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
       placeholder={t('eg_50')}
       />
      </div>
@@ -749,7 +749,7 @@ export default function AdminSettings() {
     <button
      type="submit"
      disabled={loading}
-     className="bg-[#E84C3D] text-white px-6 py-3 rounded-xl font-semibold hover:bg-red-600 transition-colors shadow-sm dark:shadow-none disabled:opacity-50"
+     className="bg-[#F97316] text-white px-6 py-3 rounded-xl font-semibold hover:bg-orange-600 transition-colors shadow-sm dark:shadow-none disabled:opacity-50"
     >
      {loading ? t('saving') : t('save_store')}
     </button>
@@ -758,7 +758,7 @@ export default function AdminSettings() {
    ) : (
    <div className="py-8 text-center space-y-4">
     <p className="text-gray-600 dark:text-gray-400">{t('setup_store_first')}</p>
-    <Link href="/admin/setup" className="inline-flex items-center justify-center bg-[#E84C3D] px-5 py-3 text-sm font-bold text-white hover:bg-red-600">
+    <Link href="/admin/setup" className="inline-flex items-center justify-center bg-[#F97316] px-5 py-3 text-sm font-bold text-white hover:bg-orange-600">
      {isKm ? 'ដំឡើងហាង' : 'Set up store'}
     </Link>
    </div>
@@ -866,7 +866,7 @@ export default function AdminSettings() {
     <button
      type="submit"
      disabled={loading}
-     className="bg-[#E84C3D] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-red-600 transition-all shadow-sm shadow-red-500/20 disabled:opacity-50 flex items-center gap-2 rounded-xl"
+     className="bg-[#F97316] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-orange-600 transition-all shadow-sm shadow-orange-500/20 disabled:opacity-50 flex items-center gap-2 rounded-xl"
     >
      {loading ? (
      <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-xl animate-spin" />
@@ -880,7 +880,7 @@ export default function AdminSettings() {
    ) : (
    <div className="py-8 text-center space-y-4">
     <p className="text-gray-600 dark:text-gray-400">{t('setup_store_first')}</p>
-    <Link href="/admin/setup" className="inline-flex items-center justify-center bg-[#E84C3D] px-5 py-3 text-sm font-bold text-white hover:bg-red-600">
+    <Link href="/admin/setup" className="inline-flex items-center justify-center bg-[#F97316] px-5 py-3 text-sm font-bold text-white hover:bg-orange-600">
      {isKm ? 'ដំឡើងហាង' : 'Set up store'}
     </Link>
    </div>
@@ -924,7 +924,7 @@ export default function AdminSettings() {
       type="url"
       value={storeData.paymentSettings?.cutluyPaymentLink || ''}
       onChange={(e) => setStoreData({ ...storeData, paymentSettings: { ...storeData.paymentSettings, cutluyPaymentLink: e.target.value } })}
-      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#F97316] outline-none disabled:opacity-50 disabled:cursor-not-allowed"
       placeholder="https://link.payway.com.kh/…"
       maxLength={2048}
       disabled={isFreePlan}
@@ -941,7 +941,7 @@ export default function AdminSettings() {
      <select
      value={storeData.paymentSettings?.currency || 'USD'}
      onChange={(e) => setStoreData({ ...storeData, paymentSettings: { ...storeData.paymentSettings, currency: e.target.value } })}
-     className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+     className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#F97316] outline-none disabled:opacity-50 disabled:cursor-not-allowed"
      disabled={isFreePlan}
      >
      <option value="USD">{t('usd_label')}</option>
@@ -957,7 +957,7 @@ export default function AdminSettings() {
     <button
      type="submit"
      disabled={loading}
-     className="bg-[#E84C3D] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#E84C3D] transition-all shadow-sm shadow-red-500/20 disabled:opacity-50 flex items-center gap-2 rounded-xl"
+     className="bg-[#F97316] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#F97316] transition-all shadow-sm shadow-orange-500/20 disabled:opacity-50 flex items-center gap-2 rounded-xl"
     >
      {loading ? (
      <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-xl animate-spin" />
@@ -975,7 +975,7 @@ export default function AdminSettings() {
      ) : (
       <div className="space-y-4">
        <p className="text-gray-600 dark:text-gray-400">{t('setup_store_first')}</p>
-       <Link href="/admin/setup" className="inline-flex items-center justify-center bg-[#E84C3D] px-5 py-3 text-sm font-bold text-white hover:bg-red-600">
+       <Link href="/admin/setup" className="inline-flex items-center justify-center bg-[#F97316] px-5 py-3 text-sm font-bold text-white hover:bg-orange-600">
         {isKm ? 'ដំឡើងហាង' : 'Set up store'}
        </Link>
       </div>

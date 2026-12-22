@@ -52,7 +52,7 @@ export default function StoreUrlField({ value, onChange, saved, readOnly = false
         spellCheck={false} aria-describedby="store-url-status" placeholder="jebjob"
         onChange={e => onChange(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, ''))}
         onBlur={() => { if (!unchanged && base !== value) onChange(base); }}
-        className={`w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-base outline-none dark:border-gray-700 dark:bg-[#080808] ${readOnly ? 'cursor-not-allowed text-gray-500 dark:text-gray-400' : 'focus:ring-2 focus:ring-[#E84C3D]'}`} />
+        className={`w-full rounded-xl border border-gray-300 bg-gray-50 px-4 py-3 text-base outline-none dark:border-gray-700 dark:bg-[#080808] ${readOnly ? 'cursor-not-allowed text-gray-500 dark:text-gray-400' : 'focus:ring-2 focus:ring-[#F97316]'}`} />
       <div id="store-url-status" aria-live="polite" className="mt-2 break-all text-sm leading-6">
         {readOnly && !base ? (km ? 'តំណនេះត្រូវបានបង្កើតដោយស្វ័យប្រវត្តិ។' : 'This address is generated automatically.')
           : !base ? (km ? 'ប្រើអក្សរឡាតាំង លេខ និងសញ្ញា -' : 'Use letters a–z, numbers and hyphens.')

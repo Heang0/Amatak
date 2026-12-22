@@ -11,7 +11,7 @@ import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useRouter } from '@/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { LockKeyhole, Plus, X } from 'lucide-react';
-import { getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
+import { getMyStore, getCachedAdminData, getOrFetchAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 import { getDiscountedPrice } from '@/lib/productPricing';
 
 interface Product {
@@ -34,6 +34,7 @@ export default function ManageProducts() {
  const t = useTranslations('AdminProducts');
  const locale = useLocale();
  const initialProductsCache = user?._id ? getCachedAdminData<any>(`products:${user._id}:1`) : null;
+ const initialCategoryCache = user?._id ? getCachedAdminData<any[]>(`categories:${user._id}`) : null;
  const [checked,setChecked]=useState<string[]>([]);
  const [products, setProducts] = useState<Product[]>(initialProductsCache?.products || []);
  const [storeId, setStoreId] = useState<string | null>(initialProductsCache?.storeId || null);
@@ -68,7 +69,7 @@ export default function ManageProducts() {
  const [discountPercentage, setDiscountPercentage] = useState('0');
  const [stock, setStock] = useState('');
  const [categoryId, setCategoryId] = useState('');
- const [categories, setCategories] = useState<any[]>([]);
+ const [categories, setCategories] = useState<any[]>(initialCategoryCache || []);
  const [imageUrl, setImageUrl] = useState('');
  const [images, setImages] = useState<string[]>([]);
  const [variants, setVariants] = useState<{ name: string, options: string }[]>([]);
@@ -127,15 +128,17 @@ export default function ManageProducts() {
  // 1. Get store ID
  fetchMyStore();
 
- // 2. Fetch categories
- fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/categories`, {
-  headers: { Authorization: `Bearer ${user?.token}` }
- })
-  .then(res => res.json())
-  .then(data => {
-  if (Array.isArray(data)) setCategories(data);
-  })
-  .catch(console.error);
+ // 2. Fetch categories with shared cache/deduplication
+ if (user?.token && user?._id) {
+  getOrFetchAdminData<any[]>(`categories:${user._id}`, async () => {
+   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/categories`, {
+    headers: { Authorization: `Bearer ${user.token}` }
+   });
+   if (!res.ok) throw new Error('Failed to load categories');
+   const data = await res.json();
+   return Array.isArray(data) ? data : [];
+  }).then(setCategories).catch(console.error);
+ }
  }, [user]);
 
  const productRequest = useRef<AbortController | null>(null);
@@ -199,13 +202,24 @@ export default function ManageProducts() {
      method: 'POST', headers: { Authorization: 'Bearer ' + user?.token }, body,
     });
     const data = await response.json();
-    if (!response.ok || !data.url) throw new Error('Upload failed');
+    if (!response.ok || !data.url) throw new Error(data.code || 'Upload failed');
     return data.url as string;
    }));
    const uploaded = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
    if (gallery) setImages(current => [...current, ...uploaded]);
    else if (uploaded.length) setImageUrl(uploaded[0]);
-   if (uploaded.length !== files.length) setUploadError(km
+   const failure = results.find(result => result.status === 'rejected');
+   const code = failure?.status === 'rejected' ? failure.reason?.message : undefined;
+   if (code === 'UPLOAD_PERMISSION') setUploadError(km
+    ? 'Cloudinary មិនអនុញ្ញាតឱ្យបង្ហោះរូបភាពទេ។ សូមពិនិត្យសិទ្ធិថត amatak។'
+    : 'Cloudinary denied the upload. Check permissions for the amatak folder.');
+   else if (code === 'UPLOAD_CREDENTIALS') setUploadError(km
+    ? 'សូមពិនិត្យការកំណត់ API Key របស់ Cloudinary នៅលើម៉ាស៊ីនមេ។'
+    : 'Check the Cloudinary credentials on the server.');
+   else if (code === 'UPLOAD_PROVIDER') setUploadError(km
+    ? 'សេវាផ្ទុករូបភាពមានបញ្ហា។ សូមសាកល្បងម្ដងទៀត។'
+    : 'Image storage failed. Please retry or check the server logs.');
+   else if (uploaded.length !== files.length) setUploadError(km
     ? 'មានរូបភាពបង្ហោះមិនបានជោគជ័យ។ សូមពិនិត្យរូបភាព ហើយសាកល្បងម្តងទៀត។'
     : 'Some images could not be uploaded. Check the previews and retry with JPG, PNG or WebP.');
   } finally { setPending(null); }
@@ -372,7 +386,7 @@ export default function ManageProducts() {
   </div>
    <button
     disabled={!!pending} onClick={handleToggleForm}
-    className="h-10 px-5 bg-[#E84C3D] hover:bg-red-600 text-white text-sm font-bold rounded-none flex items-center justify-center gap-2 transition-all shadow-sm shadow-red-500/20 whitespace-nowrap shrink-0"
+    className="h-10 px-5 bg-[#E84C3D] hover:bg-red-600 text-white text-sm font-bold rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm shadow-red-500/20 whitespace-nowrap shrink-0 rounded-xl"
    >
     {showForm ? <X size={18} /> : <Plus size={18} />}
     {showForm ? t('cancel') : t('add_product')}
@@ -383,7 +397,7 @@ export default function ManageProducts() {
     selected={products.filter(p=>checked.includes(p._id)).map(p=>p._id)}
     onSaved={()=>{setChecked([]);fetchProducts(storeId,currentPage)}}/>}
   {showForm && (
-  <form ref={productForm} tabIndex={-1} aria-labelledby="product-form-title" onSubmit={handleCreateOrUpdateProduct} className="scroll-mt-4 bg-white dark:bg-[#121212] dark:border dark:border-white/10 p-4 sm:p-5 rounded-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none border-none space-y-4">
+  <form ref={productForm} tabIndex={-1} aria-labelledby="product-form-title" onSubmit={handleCreateOrUpdateProduct} className="scroll-mt-4 bg-white dark:bg-[#121212] dark:border dark:border-white/10 p-4 sm:p-5 rounded-xl shadow-sm dark:shadow-none border-none space-y-4">
    <div className="flex items-center gap-3 mb-2">
    <h3 id="product-form-title" className="text-xl font-bold text-gray-900 dark:text-white">{editingProduct ? t('edit_product') : t('create_product')}</h3>
    </div>
@@ -392,26 +406,26 @@ export default function ManageProducts() {
     <div className="flex justify-between items-center mb-1">
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('product_title')} (EN)</label>
     </div>
-    <input type="text" required {...titles.en.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
+    <input type="text" required {...titles.en.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
    </div>
    <div>
     <div className="flex justify-between items-center mb-1">
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('product_title')} (KM)</label>
     </div>
-    <input type="text" {...titles.km.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
+    <input type="text" {...titles.km.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
    </div>
    <div>
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('price')}</label>
-    <input type="number" step="0.01" required value={price} onChange={e => setPrice(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
+    <input type="number" step="0.01" required value={price} onChange={e => setPrice(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
    </div>
    <div>
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('discount_percentage')}</label>
-    <input type="number" min="0" max="100" step="0.1" value={discountPercentage} onChange={e => setDiscountPercentage(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
+    <input type="number" min="0" max="100" step="0.1" value={discountPercentage} onChange={e => setDiscountPercentage(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
     <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{locale === 'km' ? 'កំណត់ ០ ដើម្បីបិទការបញ្ចុះតម្លៃ។' : 'Set to 0 to remove the discount.'}</p>
    </div>
    <div>
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('stock')}</label>
-    <input type="number" min="0" required value={stock} onChange={e => setStock(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
+    <input type="number" min="0" required value={stock} onChange={e => setStock(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors" />
    </div>
    <div>
     <label htmlFor="product-sku" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{km ? 'កូដទំនិញ (SKU)' : 'SKU'}</label>
@@ -424,7 +438,7 @@ export default function ManageProducts() {
    </div>
    <div>
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('custom_category')}</label>
-    <select value={categoryId} onChange={e => setCategoryId(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors">
+    <select value={categoryId} onChange={e => setCategoryId(e.target.value)} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors">
     <option value="">{t('no_category')}</option>
     {categories.map(cat => (
      <option key={cat._id} value={cat._id}>{getCategoryName(cat)}</option>
@@ -460,7 +474,7 @@ export default function ManageProducts() {
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">{t('flags')}</label>
     <div className="flex flex-wrap gap-6">
     <label className="flex items-center gap-3 cursor-pointer">
-     <input type="checkbox" checked={isBestSeller} onChange={(e) => setIsBestSeller(e.target.checked)} className="w-4 h-4 rounded-none border-gray-300 text-[#E84C3D] focus:ring-[#E84C3D]" />
+     <input type="checkbox" checked={isBestSeller} onChange={(e) => setIsBestSeller(e.target.checked)} className="w-4 h-4 rounded-xl border-gray-300 text-[#E84C3D] focus:ring-[#E84C3D]" />
      <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{t('best_seller')}</span>
     </label>
     </div>
@@ -470,13 +484,13 @@ export default function ManageProducts() {
     <div className="flex justify-between items-center mb-1">
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('description')} (EN)</label>
     </div>
-    <textarea rows={3} {...descriptions.en.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors"></textarea>
+    <textarea rows={3} {...descriptions.en.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors"></textarea>
    </div>
    <div className="col-span-1 md:col-span-2">
     <div className="flex justify-between items-center mb-1">
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('description')} (KM)</label>
     </div>
-    <textarea rows={3} {...descriptions.km.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors"></textarea>
+    <textarea rows={3} {...descriptions.km.input} className="w-full px-4 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] transition-colors"></textarea>
    </div>
 
    <div className="col-span-1 md:col-span-2 border-t border-none border-none pt-6 mt-2">
@@ -504,7 +518,7 @@ export default function ManageProducts() {
         setVariants(variants.filter(v => v.name.toLowerCase() !== pv.name.toLowerCase()));
        }
        }}
-       className="w-4 h-4 rounded-none border-gray-300 text-[#E84C3D] focus:ring-[#E84C3D]"
+       className="w-4 h-4 rounded-xl border-gray-300 text-[#E84C3D] focus:ring-[#E84C3D]"
       />
       <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{pv.name}</span>
       </label>
@@ -519,15 +533,15 @@ export default function ManageProducts() {
      const currentOptionsList = variant.options.split(',').map(s => s.trim()).filter(Boolean);
 
      return (
-     <div key={index} className="flex flex-col gap-3 bg-[#F4F7FE] dark:bg-gray-800/50 p-4 rounded-none border border-none dark:border-gray-700">
+     <div key={index} className="flex flex-col gap-3 bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl border border-none dark:border-gray-700">
       <div className="grid gap-3 sm:grid-cols-[1fr_2fr_auto] items-start">
       <div className="min-w-0">
        <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{t('variant_name')}</label>
-       <input type="text" value={variant.name} onChange={e => { const newV = [...variants]; newV[index].name = e.target.value; setVariants(newV); }} className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-none focus:ring-2 focus:ring-[#E84C3D] text-sm" />
+       <input type="text" value={variant.name} onChange={e => { const newV = [...variants]; newV[index].name = e.target.value; setVariants(newV); }} className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-[#E84C3D] text-sm" />
       </div>
       <div className="flex-[2]">
        <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{t('variant_options')}</label>
-       <input type="text" value={variant.options} onChange={e => { const newV = [...variants]; newV[index].options = e.target.value; setVariants(newV); }} placeholder="e.g. S, M, L or custom" className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-none focus:ring-2 focus:ring-[#E84C3D] text-sm" />
+       <input type="text" value={variant.options} onChange={e => { const newV = [...variants]; newV[index].options = e.target.value; setVariants(newV); }} placeholder="e.g. S, M, L or custom" className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-[#E84C3D] text-sm" />
       </div>
       <button type="button" onClick={() => { const newV = variants.filter((_, i) => i !== index); setVariants(newV); }} className="mt-6 text-gray-600 dark:text-gray-400 hover:text-red-500 p-2">
        ✕
@@ -559,7 +573,7 @@ export default function ManageProducts() {
          newV[index].options = newOptionsList.join(', ');
          setVariants(newV);
          }}
-         className="w-3.5 h-3.5 rounded-none border-gray-300 text-[#E84C3D] focus:ring-[#E84C3D]"
+         className="w-3.5 h-3.5 rounded-xl border-gray-300 text-[#E84C3D] focus:ring-[#E84C3D]"
         />
         <span className="text-xs font-medium text-gray-600 dark:text-gray-400">{opt}</span>
         </label>
@@ -577,14 +591,14 @@ export default function ManageProducts() {
    </div>
    </div>
    {(titles.error || descriptions.error) && <p role="alert" className="text-sm text-red-600">{titles.error || descriptions.error}</p>}
-   <button type="submit" disabled={!!(pending || titles.busy || descriptions.busy)} className="disabled:opacity-50 bg-[#E84C3D] hover:bg-red-600 text-white px-6 py-2.5 rounded-none font-bold transition-all shadow-md shadow-red-500/20">
+   <button type="submit" disabled={!!(pending || titles.busy || descriptions.busy)} className="disabled:opacity-50 bg-[#E84C3D] hover:bg-red-600 text-white px-6 py-2.5 rounded-xl font-bold transition-all shadow-md shadow-red-500/20 rounded-xl">
    {t('save_product')}
    </button>
   </form>
   )}
 
   {/* Search and Category Filter Bar */}
-  <div className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 p-4 rounded-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none dark:shadow-none border-none flex flex-col md:flex-row gap-4 items-center justify-between">
+  <div className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 p-4 rounded-xl shadow-sm dark:shadow-none dark:shadow-none border-none flex flex-col md:flex-row gap-4 items-center justify-between">
   <div className="relative w-full md:max-w-md">
    <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-600 dark:text-gray-400">
    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -598,7 +612,7 @@ export default function ManageProducts() {
     setSearchQuery(e.target.value);
     setCurrentPage(1); // reset page on search
    }}
-   className="block h-11 w-full pl-10 pr-10 bg-[#F4F7FE] dark:bg-gray-900 border border-gray-300 dark:border-white/15 rounded-none text-[16px] md:text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#E84C3D] focus-visible:ring-1 focus-visible:ring-[#E84C3D] outline-none transition-colors"
+   className="block h-11 w-full pl-10 pr-10 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 rounded-xl text-[16px] md:text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-[#E84C3D] focus-visible:ring-1 focus-visible:ring-[#E84C3D] outline-none transition-colors"
    />
    {searchQuery && (
    <button
@@ -626,7 +640,7 @@ export default function ManageProducts() {
     setFilterCategoryId(e.target.value);
     setCurrentPage(1); // reset page on filter
    }}
-   className="w-full md:w-48 px-3 py-2.5 bg-[#F4F7FE] dark:bg-gray-900 border border-gray-300 dark:border-white/15 rounded-none text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] outline-none transition-colors"
+   className="w-full md:w-48 px-3 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-white/15 rounded-xl text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] focus:border-[#E84C3D] outline-none transition-colors"
    >
    <option value="">{locale === 'km' ? 'ទាំងអស់' : 'All Categories'}</option>
    {categories.map((cat) => (
@@ -638,11 +652,11 @@ export default function ManageProducts() {
   </div>
   </div>
 
-  <div className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 rounded-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none dark:shadow-none border-none overflow-hidden">
+  <div className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 rounded-xl shadow-sm dark:shadow-none dark:shadow-none border-none overflow-hidden">
   <div className="overflow-x-auto">
   <table className="min-w-full">
    <thead>
-   <tr className="border-b border-none border-none bg-[#F4F7FE]/50 dark:bg-[#080808]">
+   <tr className="border-b border-none border-none bg-gray-50/50 dark:bg-[#080808]">
     <th className="px-6 py-4 text-left text-[11px] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-widest">{t('product')}</th>
     <th className="px-6 py-4 text-left text-[11px] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-widest">{t('custom_category')}</th>
     <th className="px-6 py-4 text-left text-[11px] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-widest">{t('price')}</th>
@@ -655,12 +669,12 @@ export default function ManageProducts() {
    {products.map((product) => {
     const productCategoryObj = categories.find(c => c._id === (typeof product.category === 'object' ? product.category?._id : product.category));
     return (
-    <tr key={product._id} className="hover:bg-[#F4F7FE]/70 dark:hover:bg-gray-800/30 transition-colors duration-150 group">
+    <tr key={product._id} className="hover:bg-gray-50/70 dark:hover:bg-gray-800/30 transition-colors duration-150 group">
     <td className="px-6 py-4 max-w-[220px] sm:max-w-[280px] lg:max-w-[320px]">
      <div className="flex items-center gap-3 min-w-0">
      <input type="checkbox" aria-label={product.title} className="h-4 w-4 shrink-0 accent-red-600" checked={checked.includes(product._id)}
        onChange={()=>setChecked(ids=>ids.includes(product._id)?ids.filter(id=>id!==product._id):[...ids,product._id])}/>
-     <div className="flex-shrink-0 h-11 w-11 rounded-none overflow-hidden border border-none dark:border-gray-700 shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none">
+     <div className="flex-shrink-0 h-11 w-11 rounded-xl overflow-hidden border border-none dark:border-gray-700 shadow-sm dark:shadow-none">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="h-full w-full object-cover" src={getOptimizedImageUrl(product.imageUrl, 150)} alt="" loading="lazy" />
      </div>
@@ -677,7 +691,7 @@ export default function ManageProducts() {
     </td>
     <td className="px-6 py-4 whitespace-nowrap">
      {productCategoryObj ? (
-     <span className="inline-flex items-center px-2.5 py-1 rounded-none text-[11px] font-bold bg-gray-100 text-gray-600 dark:text-gray-400 dark:bg-gray-800">
+     <span className="inline-flex items-center px-2.5 py-1 rounded-xl text-[11px] font-bold bg-gray-100 text-gray-600 dark:text-gray-400 dark:bg-gray-800">
       {getCategoryName(productCategoryObj)}
      </span>
      ) : (
@@ -696,23 +710,23 @@ export default function ManageProducts() {
      </div>
     </td>
     <td className="px-6 py-4 whitespace-nowrap">
-     <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-none text-[11px] font-bold ${ product.stock > 10 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400' : product.stock > 0 ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400' : 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400' }`}>
-     <span className={`w-1.5 h-1.5 rounded-none inline-block ${product.stock > 10 ? 'bg-emerald-500' : product.stock > 0 ? 'bg-amber-400' : 'bg-red-500'}`} />
+     <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold ${ product.stock > 10 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-400' : product.stock > 0 ? 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400' : 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400' }`}>
+     <span className={`w-1.5 h-1.5 rounded-xl inline-block ${product.stock > 10 ? 'bg-emerald-500' : product.stock > 0 ? 'bg-amber-400' : 'bg-red-500'}`} />
      {product.stock}
      </span>
     </td>
     <td className="px-6 py-4 whitespace-nowrap">
      <button
      onClick={() => handleToggleFlag(product._id, 'isBestSeller', product.isBestSeller || false)}
-     className={`px-3 py-1.5 rounded-none text-xs font-medium transition-colors ${ product.isBestSeller ? 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-400 border border-yellow-200 dark:border-yellow-800' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-none' }`}
+     className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${ product.isBestSeller ? 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-400 border border-yellow-200 dark:border-yellow-800' : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 border-none' }`}
      >
      {product.isBestSeller ? (locale === 'km' ? 'បាទ/ចាស' : 'Yes') : (locale === 'km' ? 'ទេ' : 'No')}
      </button>
     </td>
     <td className="px-6 py-4 whitespace-nowrap text-right">
      <div className="flex items-center justify-end gap-2">
-     <button onClick={() => handleEdit(product)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-none text-xs font-semibold text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors">{t('edit')}</button>
-     <button onClick={() => handleDelete(product._id)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-none text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">{t('delete')}</button>
+     <button onClick={() => handleEdit(product)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors">{t('edit')}</button>
+     <button onClick={() => handleDelete(product._id)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">{t('delete')}</button>
      </div>
     </td>
     </tr>
@@ -729,14 +743,14 @@ export default function ManageProducts() {
   </table>
   </div>
   {totalPages > 1 && (
-   <div className="px-6 py-4 border-t border-none border-none flex items-center justify-between bg-[#F4F7FE] dark:bg-[#121212] dark:border dark:border-white/10">
+   <div className="px-6 py-4 border-t border-none border-none flex items-center justify-between bg-gray-50 dark:bg-[#121212] dark:border dark:border-white/10">
    <button
     onClick={() => {
     const newPage = Math.max(1, currentPage - 1);
     setCurrentPage(newPage);
     }}
     disabled={currentPage === 1}
-    className="px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-[#F4F7FE] dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
+    className="px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
    >
     {t('previous')}
    </button>
@@ -749,7 +763,7 @@ export default function ManageProducts() {
     setCurrentPage(newPage);
     }}
     disabled={currentPage === totalPages}
-    className="px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-[#F4F7FE] dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
+    className="px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
    >
     {t('next')}
    </button>

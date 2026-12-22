@@ -45,7 +45,11 @@ router.post('/', protect, upload.single('image'), async (req, res) => {
       message: 'Image uploaded successfully',
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    const status = Number(error?.http_code);
+    const code = status === 403 ? 'UPLOAD_PERMISSION' :
+      status === 401 ? 'UPLOAD_CREDENTIALS' : 'UPLOAD_PROVIDER';
+    console.error('Image upload failed', { code, status: status || undefined, requestId: req.requestId });
+    res.status(502).json({ code, message: 'Image storage unavailable', requestId: req.requestId });
   }
 });
 

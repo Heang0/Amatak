@@ -122,7 +122,7 @@ export default function TelegramGroup({ storeId, token, km, active }: { storeId:
         {button('disconnect', km ? 'ផ្ដាច់ក្រុម' : 'Disconnect', 'text-red-700 dark:text-red-400')}
       </div>
     </>}
-    {pending ? <div className="space-y-3 border border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/30 p-4">
+    {pending ? <div className="rounded-xl space-y-3 border border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/30 p-4">
       <strong>{km ? 'ជំហានទី ៤ · ផ្ទៀងផ្ទាត់ក្រុម' : 'Step 4 · Verify your group'}</strong>
       <p className="break-words"><bdi>{pending.name}</bdi> <span className="font-mono text-xs">ID {pending.groupId}</span></p>
       <p>{km ? 'ផ្ទៀងផ្ទាត់លេខ ID ជាមួយសាររបស់ bot ក្នុងក្រុម មុនពេលយល់ព្រម។ Bot នឹងផ្ញើសារសាកល្បង។' : 'Match this ID with the bot’s reply. Approving sends a test message to this group.'}</p>
@@ -160,7 +160,7 @@ export default function TelegramGroup({ storeId, token, km, active }: { storeId:
               : 'Generate a code, copy the entire command and send it in your group within 10 minutes.'}</p>
             {code && <div className="flex flex-wrap items-center gap-3 bg-blue-50 dark:bg-blue-950/40 p-3">
               <code className="min-w-0 select-all break-all text-xs sm:text-sm">{command}</code>
-              <button type="button" className="bg-blue-600 px-3 py-2 text-white font-semibold" onClick={async () => {
+              <button type="button" className="bg-blue-600 px-3 py-2 text-white font-semibold rounded-xl" onClick={async () => {
                 try { await navigator.clipboard.writeText(command); setCopied(true); }
                 catch { window.prompt(km ? 'ចម្លងពាក្យបញ្ជា' : 'Copy command', command); }
               }}>{copied ? (km ? '✓ បានចម្លង' : '✓ Copied') : (km ? 'ចម្លងពាក្យបញ្ជា' : 'Copy command')}</button>
@@ -185,6 +185,6 @@ export default function TelegramGroup({ storeId, token, km, active }: { storeId:
     </>}
     {busy && <p role="status">{km ? 'កំពុងដំណើរការ…' : 'Working…'}</p>}
     {message && <p role="status">{message}</p>}
-    {error && <p role="alert" className="text-red-700 dark:text-red-400">{error} <button type="button" className="underline" onClick={refresh}>{km ? 'ផ្ទុកឡើងវិញ' : 'Refresh'}</button></p>}
+    {error && <p role="alert" className="text-red-700 dark:text-red-400">{error} <button type="button" className="underline rounded-xl" onClick={refresh}>{km ? 'ផ្ទុកឡើងវិញ' : 'Refresh'}</button></p>}
   </div>;
 }

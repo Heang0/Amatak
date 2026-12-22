@@ -1,5 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
+import { catalogUrl } from '@/lib/storeCatalog';
 
 export const getPublicStore = cache(
   async (slug: string) => {
@@ -25,4 +26,15 @@ export const getPublicCategories = cache(async (id: string) => {
   } catch {
     return [];
   }
+});
+
+export const getStoreCatalog = cache(async (slug: string, discounted = false) => {
+  const store = await getPublicStore(slug);
+  if (!store) return null;
+  const [first, categories] = await Promise.all([
+    fetch(catalogUrl(store._id, 1, discounted), { next: { revalidate: 60 } })
+      .then(res => res.ok ? res.json() : null).catch(() => null),
+    getPublicCategories(store._id),
+  ]);
+  return { store, categories, products: first?.products ?? [], pages: first?.totalPages ?? -1 };
 });

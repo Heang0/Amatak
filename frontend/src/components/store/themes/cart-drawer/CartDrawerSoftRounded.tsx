@@ -136,7 +136,7 @@ export default function CartDrawerSoftRounded({
                       <button
                         type="button"
                         onClick={() => removeItem(item.cartItemId)}
-                        className="w-7 h-7 rounded-full border border-gray-200 dark:border-white/10 flex items-center justify-center text-gray-400 hover:text-rose-500 shrink-0"
+                        className="size-11 rounded-full border border-gray-200 dark:border-white/10 flex items-center justify-center text-gray-400 hover:text-rose-500 shrink-0"
                         aria-label="Remove item"
                       >
                         <Trash2 size={13} />
@@ -154,8 +154,8 @@ export default function CartDrawerSoftRounded({
                       <div className="inline-flex items-center gap-1 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-[#14171F] px-1.5 h-8">
                         <button
                           type="button"
-                          onClick={() => updateQuantity(item.cartItemId, Math.max(1, item.quantity - 1))}
-                          className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-gray-100 dark:hover:bg-white/10"
+                          aria-label={isKm ? "បន្ថយចំនួន" : "Decrease quantity"} onClick={() => updateQuantity(item.cartItemId, Math.max(1, item.quantity - 1))}
+                          className="cart-step w-8 h-7 rounded-full flex items-center justify-center hover:bg-gray-100 dark:hover:bg-white/10"
                           style={{ color: accentColor }}
                         >
                           <Minus size={12} />
@@ -165,8 +165,8 @@ export default function CartDrawerSoftRounded({
                         </span>
                         <button
                           type="button"
-                          onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}
-                          className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-gray-100 dark:hover:bg-white/10"
+                          aria-label={isKm ? "បង្កើនចំនួន" : "Increase quantity"} onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}
+                          className="cart-step w-8 h-7 rounded-full flex items-center justify-center hover:bg-gray-100 dark:hover:bg-white/10"
                           style={{ color: accentColor }}
                         >
                           <Plus size={12} />

@@ -27,9 +27,6 @@ function AddToCartToast({ message, visible }: { message: string; visible: boolea
   );
 }
 
-// --- In-Memory Cache for SPA Navigation ---
-const storeCache: Record<string, any> = {};
-
 // --- Shared Storefront View ---
 export default function StorefrontViewFashionEditorial({
   params,
@@ -50,23 +47,15 @@ export default function StorefrontViewFashionEditorial({
   const previewTheme = searchParams.get('theme');
   const previewColor = searchParams.get('color');
 
-  const cacheKey = `${params.slug}-${previewTheme || ''}-${previewColor || ''}`;
-  const cached = storeCache[cacheKey];
-
-  const [products, setProducts] = useState<any[]>(initialProducts || cached?.products || []);
-  const [categories, setCategories] = useState<any[]>(initialCategories || cached?.categories || []);
-  // We determine active category by the slug, or 'All'
+  const products = initialProducts ?? [];
+  const categories = initialCategories ?? [];
+  const primaryColor = searchParams.get('color') || initialStore?.branding?.primaryColor || '#111111';
+  const bannerUrls = getStoreBannerUrls(initialStore?.branding);
   const [activeCategorySlug, setActiveCategorySlug] = useState<string>(categorySlug || 'All');
-  const [loading, setLoading] = useState(!initialProducts && !cached);
+  const loading = !initialProducts;
   const categoryTabsRef = useRef<HTMLDivElement | null>(null);
-  const [primaryColor, setPrimaryColor] = useState<string>(previewColor || initialStore?.branding?.primaryColor || cached?.primaryColor || '#000000');
   const themeStyle = 'fashion-editorial';
-  const [deliverySettings, setDeliverySettings] = useState<any>(initialStore?.deliverySettings || cached?.deliverySettings || null);
-  const [bannerUrls, setBannerUrls] = useState<string[]>(
-    initialStore
-      ? getStoreBannerUrls(initialStore.branding)
-      : getStoreBannerUrls(cached ? { bannerUrls: cached.bannerUrls, bannerUrl: cached.bannerUrl } : null)
-  );
+  const deliverySettings = initialStore?.deliverySettings;
   const [toast, setToast] = useState<{ message: string; visible: boolean }>({ message: '', visible: false });
   const [allBestSellers, setAllBestSellers] = useState(false);
   const [sortOption, setSortOption] = useState<'name-asc' | 'name-desc' | 'price-asc' | 'price-desc' | 'newest' | 'best-seller'>('name-asc');
@@ -89,69 +78,6 @@ export default function StorefrontViewFashionEditorial({
     }
   }, [activeCategorySlug, categories]);
 
-  useEffect(() => {
-    if (initialProducts && initialCategories && initialStore && !storeCache[cacheKey]) {
-      storeCache[cacheKey] = {
-        products: initialProducts,
-        categories: initialCategories,
-        primaryColor: initialStore.branding?.primaryColor || '#000000',
-        themeStyle,
-        deliverySettings: initialStore.deliverySettings || null,
-        bannerUrls: getStoreBannerUrls(initialStore.branding),
-        bannerUrl: initialStore.branding?.bannerUrl || null
-      };
-    }
-  }, [initialProducts, initialCategories, initialStore, cacheKey]);
-
-  useEffect(() => {
-    if (initialProducts && initialCategories && initialStore) {
-      setLoading(false);
-      return;
-    }
-
-    const loadProducts = async () => {
-      try {
-        const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`);
-        if (!storeRes.ok) throw new Error('Store not found');
-        const store = await storeRes.json();
-
-        const pColor = previewColor || store.branding?.primaryColor || '#000000';
-        const bUrls = getStoreBannerUrls(store.branding);
-
-        setPrimaryColor(pColor);
-        setBannerUrls(bUrls);
-        setDeliverySettings(store.deliverySettings || null);
-
-        // Fetch up to 1000 items to cover the storefront list properly
-        const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000&summary=1`);
-        const prods = await prodRes.json();
-        const loadedProducts = prods.products || [];
-        setProducts(loadedProducts);
-
-        let loadedCategories = [];
-        const catRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/categories/store/${store._id}`);
-        if (catRes.ok) {
-          loadedCategories = await catRes.json();
-          setCategories(loadedCategories);
-        }
-
-        storeCache[cacheKey] = {
-          products: loadedProducts,
-          categories: loadedCategories,
-          primaryColor: store.branding?.primaryColor || '#000000',
-          themeStyle,
-          deliverySettings: store.deliverySettings || null,
-          bannerUrls: bUrls,
-          bannerUrl: bUrls[0] || null
-        };
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadProducts();
-  }, [params.slug, previewColor, previewTheme, cacheKey, initialProducts, initialCategories, initialStore]);
 
   const showToast = useCallback(() => {
     const isKm = params.locale === 'km';
@@ -264,7 +190,7 @@ export default function StorefrontViewFashionEditorial({
         {categories.length > 0 && (viewMode === 'home' || viewMode === 'catalog' || viewMode === 'categories') && (
           <div className="mb-6 md:mb-10 flex flex-col gap-3" ref={categoryTabsRef}>
             {/* ROW 1: Main Categories */}
-            <div className="overflow-x-auto pb-1 scrollbar-hide scroll-smooth -mx-4 px-4 sm:-mx-0 sm:px-0">
+            <div className="overflow-x-auto pb-1 scrollbar-hide scroll-smooth -mx-3 px-3 sm:-mx-0 sm:px-0">
               <div className="flex gap-2.5 min-w-max py-1">
                 <Link
                   href={getAppendParams(`/${params.locale}${storePath(params.slug)}/products`)}
@@ -345,7 +271,7 @@ export default function StorefrontViewFashionEditorial({
                if (subCategories.length === 0) return null;
 
                return (
-                 <div className="overflow-x-auto pb-2 scrollbar-hide scroll-smooth -mx-4 px-4 sm:-mx-0 sm:px-0">
+                 <div className="overflow-x-auto pb-2 scrollbar-hide scroll-smooth -mx-3 px-3 sm:-mx-0 sm:px-0">
                    <div className="flex gap-2 min-w-max">
                      <Link
                         data-category-active={activeCategorySlug === activeMainCat.slug ? 'true' : 'false'}

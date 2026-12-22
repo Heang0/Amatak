@@ -190,7 +190,7 @@ export default function InventoryPage() {
         </div>
       </div>
       {errorMsg && (
-        <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-400 px-4 py-3 rounded-none text-sm flex items-center justify-between">
+        <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-400 px-4 py-3 rounded-xl text-sm flex items-center justify-between">
           <span>{errorMsg}</span>
           <button onClick={() => setErrorMsg(null)} className="text-xs font-semibold underline">
             {isKm ? 'បិទ' : 'Dismiss'}
@@ -203,8 +203,8 @@ export default function InventoryPage() {
         <button
           type="button"
           onClick={() => setFilter('all')}
-          className={`text-left bg-white dark:bg-[#111111] p-6 rounded-none border transition-shadow shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none hover:shadow-lg ${
-            filter === 'all' ? 'border-[#E84C3D]' : 'border-gray-100 dark:border-white/10'
+          className={`text-left bg-white dark:bg-[#111111] p-6 rounded-xl border transition-shadow shadow-sm dark:shadow-none hover:shadow-lg ${
+            filter === 'all' ? 'border-[#E84C3D]' : 'border-gray-200/80 dark:border-white/10'
           }`}
         >
           <div className="flex items-start justify-between">
@@ -214,13 +214,13 @@ export default function InventoryPage() {
               </p>
               <h3 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">{stats.totalProducts}</h3>
             </div>
-            <div className="p-3 rounded-none bg-red-50 dark:bg-[#E84C3D]/10 text-[#E84C3D]">
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-[#E84C3D]/10 text-[#E84C3D]">
               <Package size={22} />
             </div>
           </div>
         </button>
 
-        <div className="bg-white dark:bg-[#111111] p-6 rounded-none border border-gray-100 dark:border-white/10 shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none">
+        <div className="bg-white dark:bg-[#111111] p-6 rounded-xl border border-gray-200/80 dark:border-white/10 shadow-sm dark:shadow-none">
           <div className="flex items-start justify-between">
             <div>
               <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
@@ -228,7 +228,7 @@ export default function InventoryPage() {
               </p>
               <h3 className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight">{stats.totalUnits}</h3>
             </div>
-            <div className="p-3 rounded-none bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
               <Layers size={22} />
             </div>
           </div>
@@ -237,8 +237,8 @@ export default function InventoryPage() {
         <button
           type="button"
           onClick={() => setFilter('low')}
-          className={`text-left bg-white dark:bg-[#111111] p-6 rounded-none border transition-shadow shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none hover:shadow-lg ${
-            filter === 'low' ? 'border-orange-500' : 'border-gray-100 dark:border-white/10'
+          className={`text-left bg-white dark:bg-[#111111] p-6 rounded-xl border transition-shadow shadow-sm dark:shadow-none hover:shadow-lg ${
+            filter === 'low' ? 'border-orange-500' : 'border-gray-200/80 dark:border-white/10'
           }`}
         >
           <div className="flex items-start justify-between">
@@ -248,7 +248,7 @@ export default function InventoryPage() {
               </p>
               <h3 className="text-3xl font-extrabold text-orange-600 dark:text-orange-400 tracking-tight">{stats.lowStock}</h3>
             </div>
-            <div className="p-3 rounded-none bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400">
+            <div className="p-3 rounded-xl bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400">
               <AlertCircle size={22} />
             </div>
           </div>
@@ -257,8 +257,8 @@ export default function InventoryPage() {
         <button
           type="button"
           onClick={() => setFilter('out')}
-          className={`text-left bg-white dark:bg-[#111111] p-6 rounded-none border transition-shadow shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none hover:shadow-lg ${
-            filter === 'out' ? 'border-red-500' : 'border-gray-100 dark:border-white/10'
+          className={`text-left bg-white dark:bg-[#111111] p-6 rounded-xl border transition-shadow shadow-sm dark:shadow-none hover:shadow-lg ${
+            filter === 'out' ? 'border-red-500' : 'border-gray-200/80 dark:border-white/10'
           }`}
         >
           <div className="flex items-start justify-between">
@@ -268,7 +268,7 @@ export default function InventoryPage() {
               </p>
               <h3 className="text-3xl font-extrabold text-red-600 dark:text-red-400 tracking-tight">{stats.outOfStock}</h3>
             </div>
-            <div className="p-3 rounded-none bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400">
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400">
               <XCircle size={22} />
             </div>
           </div>
@@ -276,23 +276,23 @@ export default function InventoryPage() {
       </div>
 
       {/* Controls */}
-      <div className="bg-white dark:bg-[#121212] p-4 border border-gray-100 dark:border-white/10 rounded-none flex flex-col sm:flex-row gap-4 justify-between items-center shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none">
-        <div className="flex flex-nowrap overflow-x-auto bg-[#F4F7FE] dark:bg-gray-900 rounded-none p-1 w-full sm:w-auto">
+      <div className="bg-white dark:bg-[#121212] p-4 border border-gray-200/80 dark:border-white/10 rounded-xl flex flex-col sm:flex-row gap-4 justify-between items-center shadow-sm dark:shadow-none">
+        <div className="flex flex-nowrap overflow-x-auto bg-gray-50 dark:bg-gray-900 rounded-xl p-1 w-full sm:w-auto">
           <button
             onClick={() => setFilter('all')}
-            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-none transition-colors ${filter === 'all' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${filter === 'all' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
           >
             {isKm ? 'ទំនិញទាំងអស់' : 'All Items'}
           </button>
           <button
             onClick={() => setFilter('low')}
-            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-none transition-colors ${filter === 'low' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-orange-500 hover:text-orange-600'}`}
+            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${filter === 'low' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-orange-500 hover:text-orange-600'}`}
           >
             {isKm ? 'ស្តុកជិតអស់' : 'Low Stock'}
           </button>
           <button
             onClick={() => setFilter('out')}
-            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-none transition-colors ${filter === 'out' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-red-500 hover:text-red-600'}`}
+            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${filter === 'out' ? 'bg-[#E84C3D] text-white shadow-sm' : 'text-red-500 hover:text-red-600'}`}
           >
             {isKm ? 'អស់ពីស្តុក' : 'Out of Stock'}
           </button>
@@ -307,16 +307,16 @@ export default function InventoryPage() {
             placeholder={isKm ? 'ស្វែងរកតាមឈ្មោះ SKU ឬ Barcode...' : 'Search by name, SKU, or barcode...'}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-white/15 rounded-none bg-[#F4F7FE] dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#E84C3D] outline-none"
+            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-white/15 rounded-xl bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#E84C3D] outline-none"
           />
         </div>
       </div>
 
       {/* Data Table */}
-      <div className="bg-white dark:bg-[#121212] rounded-none border border-gray-100 dark:border-white/10 shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none overflow-hidden">
+      <div className="bg-white dark:bg-[#121212] rounded-xl border border-gray-200/80 dark:border-white/10 shadow-sm dark:shadow-none overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-100 dark:divide-white/10">
-            <thead className="bg-[#F4F7FE]/50 dark:bg-[#080808]">
+            <thead className="bg-gray-50/50 dark:bg-[#080808]">
               <tr>
                 <th className="px-6 py-4 text-left text-[11px] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-widest">{isKm ? 'ផលិតផល' : 'Product'}</th>
                 <th className="px-6 py-4 text-left text-[11px] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-widest">{isKm ? 'SKU / បាកូដ' : 'SKU / Barcode'}</th>
@@ -347,10 +347,10 @@ export default function InventoryPage() {
                   const draftVal = draftStocks[product._id] ?? String(product.stock ?? 0);
 
                   return (
-                    <tr key={product._id} className="hover:bg-[#F4F7FE]/70 dark:hover:bg-gray-800/30 transition-colors group">
+                    <tr key={product._id} className="hover:bg-gray-50/70 dark:hover:bg-gray-800/30 transition-colors group">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
-                          <div className="h-11 w-11 flex-shrink-0 rounded-none bg-gray-100 dark:bg-gray-800 overflow-hidden border border-gray-100 dark:border-white/10">
+                          <div className="h-11 w-11 flex-shrink-0 rounded-xl bg-gray-100 dark:bg-gray-800 overflow-hidden border border-gray-200/80 dark:border-white/10">
                             {product.imageUrl ? (
                               <img className="h-11 w-11 object-cover" src={getOptimizedImageUrl(product.imageUrl, 150)} alt="" loading="lazy" />
                             ) : (
@@ -372,7 +372,7 @@ export default function InventoryPage() {
                         {product.barcode && <div className="text-[11px] opacity-75">{product.barcode}</div>}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-[11px] font-bold ${status.color}`}>
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold ${status.color}`}>
                           {status.icon}
                           {status.label}
                         </span>
@@ -383,7 +383,7 @@ export default function InventoryPage() {
                             type="button"
                             onClick={() => handleStockChange(product._id, Math.max(0, (product.stock || 0) - 1))}
                             disabled={isUpdating || (product.stock || 0) <= 0}
-                            className="w-8 h-8 flex items-center justify-center rounded-none border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#080808] text-gray-700 dark:text-gray-200 hover:bg-[#F4F7FE] dark:hover:bg-gray-800 disabled:opacity-40"
+                            className="w-8 h-8 flex items-center justify-center rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#080808] text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40"
                             title="-1"
                           >
                             <Minus size={14} />
@@ -409,7 +409,7 @@ export default function InventoryPage() {
                                 (e.target as HTMLInputElement).blur();
                               }
                             }}
-                            className={`w-20 px-2.5 py-1.5 text-sm text-center font-bold border rounded-none outline-none transition-all ${
+                            className={`w-20 px-2.5 py-1.5 text-sm text-center font-bold border rounded-xl outline-none transition-all ${
                               isUpdating
                                 ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
                                 : 'border-gray-300 dark:border-gray-700 bg-white dark:bg-[#080808] text-gray-900 dark:text-white focus:border-[#E84C3D] focus:ring-1 focus:ring-[#E84C3D]'
@@ -420,7 +420,7 @@ export default function InventoryPage() {
                             type="button"
                             disabled={isUpdating}
                             onClick={() => handleStockChange(product._id, (product.stock || 0) + 1)}
-                            className="w-8 h-8 flex items-center justify-center rounded-none border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#080808] text-gray-700 dark:text-gray-200 hover:bg-[#F4F7FE] dark:hover:bg-gray-800"
+                            className="w-8 h-8 flex items-center justify-center rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-[#080808] text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800"
                             title="+1"
                           >
                             <Plus size={14} />
@@ -430,7 +430,7 @@ export default function InventoryPage() {
                             type="button"
                             disabled={isUpdating}
                             onClick={() => handleStockChange(product._id, (product.stock || 0) + 10)}
-                            className="px-2.5 h-8 text-xs font-bold rounded-none border border-gray-200 dark:border-gray-700 bg-[#F4F7FE] dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-800"
+                            className="px-2.5 h-8 text-xs font-bold rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-800"
                             title={isKm ? 'បន្ថែម ១០' : 'Restock +10'}
                           >
                             +10
@@ -447,7 +447,7 @@ export default function InventoryPage() {
           </table>
         </div>
         {!loading && filteredProducts.length > visibleProductCount && (
-          <div className="py-4 flex justify-center border-t border-gray-100 dark:border-white/10">
+          <div className="py-4 flex justify-center border-t border-gray-200/80 dark:border-white/10">
             <button type="button" onClick={() => setVisibleProductCount(count => Math.min(count + 50, filteredProducts.length))} className="px-5 py-2.5 border border-gray-200 dark:border-gray-700 text-sm font-semibold text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5">
               {isKm ? 'មើលបន្ថែម' : 'Load more products'}
             </button>

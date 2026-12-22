@@ -7,9 +7,9 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
-import { Plus, Trash2, Tag, Edit2, X, AlertTriangle } from 'lucide-react';
+import { Plus, Trash2, Tag, Edit2, X, AlertTriangle, Search, RefreshCw, Download, SlidersHorizontal, FolderTree } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
+import { getCachedAdminData, getOrFetchAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 
 interface Category {
   _id: string;
@@ -35,6 +35,10 @@ export default function AdminCategories() {
   const [categoryType, setCategoryType] = useState<'main' | 'sub'>('main');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [categorySearch, setCategorySearch] = useState('');
+  const [categoryView, setCategoryView] = useState<'all' | 'main' | 'sub'>('all');
+  const [showColumnSettings, setShowColumnSettings] = useState(false);
+  const [showSecondaryNames, setShowSecondaryNames] = useState(true);
 
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [editCategoryName, setEditCategoryName] = useState('');
@@ -62,6 +66,35 @@ export default function AdminCategories() {
   const getSecondaryCategoryName = (category: Category) =>
     locale === 'km' ? category.name : category.nameKm;
 
+  const filteredCategories = categories.filter((category) => {
+    const query = categorySearch.trim().toLowerCase();
+    const matchesQuery = !query || [category.name, category.nameKm, category.slug]
+      .some(value => value?.toLowerCase().includes(query));
+    const matchesView = categoryView === 'all'
+      || (categoryView === 'main' && !category.parentCategory)
+      || (categoryView === 'sub' && Boolean(category.parentCategory));
+    return matchesQuery && matchesView;
+  });
+  const mainCategoryCount = categories.filter(category => !category.parentCategory).length;
+  const subCategoryCount = categories.filter(category => Boolean(category.parentCategory)).length;
+
+  const exportCategories = () => {
+    const rows = [['Name', 'Khmer Name', 'Slug', 'Parent']];
+    filteredCategories.forEach(category => rows.push([
+      category.name,
+      category.nameKm || '',
+      category.slug,
+      category.parentCategory || '',
+    ]));
+    const csv = rows.map(row => row.map(value => `"${value.replaceAll('"', '""')}"`).join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'categories.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
   const fetchCategories = async () => {
     const cacheKey = user?._id ? `categories:${user._id}` : '';
     const cached = cacheKey ? getCachedAdminData<Category[]>(cacheKey) : null;
@@ -70,13 +103,15 @@ export default function AdminCategories() {
       setLoading(false);
     }
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/categories`, {
-        headers: { Authorization: `Bearer ${user?.token}` }
+      const list = await getOrFetchAdminData<Category[]>(cacheKey || 'categories:anonymous', async () => {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/categories`, {
+          headers: { Authorization: `Bearer ${user?.token}` }
+        });
+        if (!res.ok) throw new Error('Failed to load categories');
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
       });
-      const data = await res.json();
-      const list = Array.isArray(data) ? data : [];
       setCategories(list);
-      if (cacheKey && res.ok) setCachedAdminData(cacheKey, list);
     } catch (err) {
       console.error(err);
     } finally {
@@ -221,17 +256,17 @@ export default function AdminCategories() {
     const index=siblings.indexOf(category);
     const isEditing = editingCategory?._id === category._id;
     return (
-      <tr key={category._id} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void move(dragged,category)}} className={`border-b border-gray-100 dark:border-gray-800 transition-colors ${isSub ? 'bg-gray-50/50 dark:bg-[#121212] dark:border dark:border-white/10/20' : 'hover:bg-gray-50 dark:hover:bg-[#111C44]/50'}`}>
+      <tr key={category._id} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void move(dragged,category)}} className={`border-b border-gray-200/80 dark:border-gray-800 transition-colors ${isSub ? 'bg-gray-50/50 dark:bg-white/[0.02]' : 'hover:bg-gray-50 dark:hover:bg-white/[0.04]'}`}>
         <td className="px-6 py-4">
           <div className={`flex items-center ${isSub ? 'ml-8' : ''}`}>
             <div className="mr-3 flex items-center">
               <span draggable={!sorting} className="cursor-grab px-2 text-lg" onDragStart={e=>{setDragged(category._id);e.dataTransfer.setData('text/plain',category._id)}} onDragEnd={()=>setDragged('')}>⠿</span>
               {[-1,1].map(step=><button key={step} type="button" disabled={sorting || !siblings[index+step]}
                 aria-label={(step<0?(locale==='km'?'ឡើង':'Move up'):(locale==='km'?'ចុះ':'Move down'))+' '+getCategoryName(category)}
-                className="h-10 w-8 disabled:opacity-25" onClick={()=>move(category._id,siblings[index+step])}>{step<0?'↑':'↓'}</button>)}
+                className="h-10 w-8 disabled:opacity-25 rounded-xl" onClick={()=>move(category._id,siblings[index+step])}>{step<0?'↑':'↓'}</button>)}
             </div>
             {isSub && (
-              <div className="w-4 h-4 border-l-2 border-b-2 border-gray-300 dark:border-gray-700 rounded-none mr-3 -mt-3" />
+              <div className="w-4 h-4 border-l-2 border-b-2 border-gray-300 dark:border-gray-700 rounded-xl mr-3 -mt-3" />
             )}
             
             {isEditing ? (
@@ -240,20 +275,20 @@ export default function AdminCategories() {
                   <input
                     type="text"
                     {...editNames.en.input}
-                    className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-none bg-white dark:bg-gray-900 text-gray-900 dark:text-[#fafafa] focus:ring-2 focus:ring-[#E84C3D] outline-none"
+                    className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-[#fafafa] focus:ring-2 focus:ring-[#E84C3D] outline-none"
                     autoFocus
                   />
                   <input
                     type="text"
                     {...editNames.km.input}
-                    className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-none bg-white dark:bg-gray-900 text-gray-900 dark:text-[#fafafa] focus:ring-2 focus:ring-[#E84C3D] outline-none"
+                    className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-[#fafafa] focus:ring-2 focus:ring-[#E84C3D] outline-none"
                   />
                 </div>
                 {isSub && (
                   <select
                     value={editCategoryParent}
                     onChange={(e) => setEditCategoryParent(e.target.value)}
-                    className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-none bg-white dark:bg-gray-900 text-gray-900 dark:text-[#fafafa] focus:ring-2 focus:ring-[#E84C3D] outline-none"
+                    className="w-full px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-[#fafafa] focus:ring-2 focus:ring-[#E84C3D] outline-none"
                   >
                     <option value="">{locale === 'km' ? 'គ្មានប្រភេទមេ' : 'No Parent'}</option>
                     {categories.filter(c => !c.parentCategory && c._id !== category._id).map(c => (
@@ -263,19 +298,19 @@ export default function AdminCategories() {
                 )}
                 <div className="flex flex-wrap gap-2">
                   {editNames.error && <span role="alert" className="text-red-500">{editNames.error}</span>}
-                  <button disabled={!!editNames.busy} onClick={() => handleUpdateCategory(category._id)} className="text-xs bg-green-100 text-green-700 px-3 py-1.5 rounded-none font-bold hover:bg-green-200 transition-colors">{t('save')}</button>
-                  <button onClick={() => setEditingCategory(null)} className="text-xs bg-gray-200 text-gray-700 px-3 py-1.5 rounded-none font-bold hover:bg-gray-300 transition-colors">{t('cancel')}</button>
+                  <button disabled={!!editNames.busy} onClick={() => handleUpdateCategory(category._id)} className="text-xs bg-green-100 text-green-700 px-3 py-1.5 rounded-xl font-bold hover:bg-green-200 transition-colors">{t('save')}</button>
+                  <button onClick={() => setEditingCategory(null)} className="text-xs bg-gray-200 text-gray-700 px-3 py-1.5 rounded-xl font-bold hover:bg-gray-300 transition-colors">{t('cancel')}</button>
                 </div>
               </div>
             ) : (
               <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 rounded-none flex items-center justify-center shrink-0 ${isSub ? 'bg-gray-100 dark:bg-gray-800 text-gray-500' : 'bg-[#F4F7FE] dark:bg-[#000000] text-gray-900 dark:text-[#fafafa]'}`}>
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${isSub ? 'bg-gray-100 dark:bg-white/[0.06] text-gray-500' : 'bg-gray-100 dark:bg-white/[0.06] text-gray-900 dark:text-[#fafafa]'}`}>
                   <Tag size={14} />
                 </div>
                 <div>
                   <p className="font-bold text-gray-900 dark:text-[#fafafa] text-sm">
                     {getCategoryName(category)}
-                    {getSecondaryCategoryName(category) && (
+                    {showSecondaryNames && getSecondaryCategoryName(category) && (
                       <span className="text-gray-600 dark:text-[#a1a1aa] font-normal ml-2 text-xs">{getSecondaryCategoryName(category)}</span>
                     )}
                   </p>
@@ -295,7 +330,7 @@ export default function AdminCategories() {
                   setEditCategoryNameKm(category.nameKm || '');
                   setEditCategoryParent(category.parentCategory || '');
                 }}
-                className="p-2 text-gray-600 dark:text-[#a1a1aa] hover:text-gray-900 dark:text-[#fafafa] dark:hover:text-white transition-colors rounded-none hover:bg-gray-100 dark:hover:bg-white/5"
+                className="p-2 text-gray-600 dark:text-[#a1a1aa] hover:text-gray-900 dark:text-[#fafafa] dark:hover:text-white transition-colors rounded-xl hover:bg-gray-100 dark:hover:bg-white/5"
                 title={t('edit')}
               >
                 <Edit2 size={16} />
@@ -303,7 +338,7 @@ export default function AdminCategories() {
             )}
             <button
               onClick={() => openDeleteModal(category)}
-              className="p-2 text-gray-600 dark:text-[#a1a1aa] hover:text-red-600 transition-colors rounded-none hover:bg-red-50 dark:hover:bg-red-950/20"
+              className="p-2 text-gray-600 dark:text-[#a1a1aa] hover:text-red-600 transition-colors rounded-xl hover:bg-red-50 dark:hover:bg-red-950/20"
               title={t('delete')}
             >
               <Trash2 size={16} />
@@ -316,59 +351,115 @@ export default function AdminCategories() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-start justify-between">
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <AdminPageTitle>{t('title')}</AdminPageTitle>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{locale === 'km' ? 'គ្រប់គ្រងប្រភេទផលិតផលរបស់អ្នក' : 'Manage your product categories'}</p>
+          <div className="flex items-center gap-3">
+            <span className="grid size-10 place-items-center rounded-xl bg-[#E84C3D]/10 text-[#E84C3D]">
+              <FolderTree size={20} />
+            </span>
+            <AdminPageTitle>{t('title')}</AdminPageTitle>
+          </div>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{locale === 'km' ? 'គ្រប់គ្រងប្រភេទផលិតផលរបស់អ្នក' : 'Manage your product categories'}</p>
+          <button
+            onClick={() => setIsAddModalOpen(true)}
+            className="mt-4 h-10 px-5 bg-[#E84C3D] hover:bg-red-600 text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm whitespace-nowrap shrink-0"
+          >
+            <Plus size={18} />
+            {t('create_new')}
+          </button>
         </div>
-        <button
-          onClick={() => setIsAddModalOpen(true)}
-          className="h-10 px-5 bg-[#E84C3D] hover:bg-red-600 text-white text-sm font-bold rounded-none flex items-center justify-center gap-2 transition-all shadow-sm shadow-red-500/20 whitespace-nowrap shrink-0"
-        >
-          <Plus size={18} />
-          {t('create_new')}
-        </button>
+        <div className="flex w-full md:w-auto">
+          <div className="relative w-full md:w-72">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              value={categorySearch}
+              onChange={event => setCategorySearch(event.target.value)}
+              placeholder={locale === 'km' ? 'ស្វែងរកប្រភេទ...' : 'Search categories...'}
+              className="h-10 w-full rounded-xl border border-gray-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-[#E84C3D] focus:ring-2 focus:ring-[#E84C3D]/10 dark:border-white/10 dark:bg-[#111111]"
+            />
+          </div>
+        </div>
       </div>
 
       {loading ? (
-        <div className="bg-white dark:bg-[#111111] rounded-none p-12 flex flex-col items-center gap-3 border border-gray-100 dark:border-gray-800">
-          <div className="w-8 h-8 border-2 border-[#E84C3D] border-t-transparent rounded-none animate-spin" />
+        <div className="bg-white dark:bg-[#111111] rounded-xl p-12 flex flex-col items-center gap-3 border border-gray-200 dark:border-white/10">
+          <div className="w-8 h-8 border-2 border-[#E84C3D] border-t-transparent rounded-xl animate-spin" />
         </div>
       ) : categories.length === 0 ? (
-        <div className="bg-white dark:bg-[#111111] rounded-none p-16 text-center border border-gray-100 dark:border-gray-800">
-          <div className="w-16 h-16 bg-red-50 dark:bg-red-950/30 rounded-none flex items-center justify-center mx-auto mb-4 text-[#E84C3D]">
+        <div className="bg-white dark:bg-[#111111] rounded-xl p-16 text-center border border-gray-200 dark:border-white/10">
+          <div className="w-16 h-16 bg-red-50 dark:bg-red-950/30 rounded-xl flex items-center justify-center mx-auto mb-4 text-[#E84C3D]">
             <Tag className="w-8 h-8" />
           </div>
           <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">{t('no_categories')}</h3>
           <p className="text-gray-500 dark:text-gray-400 text-sm mb-6 max-w-sm mx-auto">{t('no_categories_desc')}</p>
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="h-10 px-5 bg-[#E84C3D] hover:bg-red-600 text-white text-sm font-bold rounded-none flex items-center justify-center gap-2 transition-all mx-auto shadow-sm shadow-red-500/20 whitespace-nowrap shrink-0"
+            className="h-10 px-5 bg-[#E84C3D] hover:bg-red-600 text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-all mx-auto shadow-sm whitespace-nowrap shrink-0"
           >
             <Plus size={18} />
             {t('create_new')}
           </button>
         </div>
       ) : (
-        <div className="bg-white dark:bg-[#111111] rounded-none border border-gray-100 dark:border-gray-800 overflow-hidden">
+        <div className="bg-white dark:bg-[#111111] rounded-xl border border-gray-200 dark:border-white/10 overflow-hidden shadow-sm">
+          <div className="flex flex-col gap-3 border-b border-gray-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
+            <div className="flex items-center gap-1 overflow-x-auto">
+              {([
+                ['all', locale === 'km' ? 'ទាំងអស់' : 'All', categories.length],
+                ['main', locale === 'km' ? 'ប្រភេទចម្បង' : 'Main', mainCategoryCount],
+                ['sub', locale === 'km' ? 'ប្រភេទរង' : 'Sub', subCategoryCount],
+              ] as const).map(([value, label, count]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setCategoryView(value)}
+                  className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${categoryView === value ? 'bg-[#E84C3D]/10 text-[#E84C3D]' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white'}`}
+                >
+                  {label}<span className="rounded-md bg-gray-100 px-1.5 py-0.5 text-[10px] dark:bg-white/10">{count}</span>
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => void fetchCategories()} title="Refresh" className="grid size-9 place-items-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-gray-900 dark:border-white/10 dark:hover:bg-white/5 dark:hover:text-white">
+                <RefreshCw size={16} />
+              </button>
+              <button type="button" onClick={exportCategories} title="Export CSV" className="grid size-9 place-items-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-gray-900 dark:border-white/10 dark:hover:bg-white/5 dark:hover:text-white">
+                <Download size={16} />
+              </button>
+              <div className="relative">
+                <button type="button" onClick={() => setShowColumnSettings(open => !open)} title="Column settings" className="grid size-9 place-items-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50 hover:text-gray-900 dark:border-white/10 dark:hover:bg-white/5 dark:hover:text-white">
+                  <SlidersHorizontal size={16} />
+                </button>
+                {showColumnSettings && (
+                  <label className="absolute right-0 top-11 z-20 flex w-48 items-center gap-2 rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-lg dark:border-white/10 dark:bg-[#111111]">
+                    <input type="checkbox" checked={showSecondaryNames} onChange={event => setShowSecondaryNames(event.target.checked)} />
+                    {locale === 'km' ? 'បង្ហាញឈ្មោះភាសាទីពីរ' : 'Show secondary names'}
+                  </label>
+                )}
+              </div>
+            </div>
+          </div>
           {sortError && <p role="alert" className="p-3 text-red-600">{locale==='km'?'មិនអាចរក្សាទុកលំដាប់បានទេ។':'Could not save order. Refresh and retry.'}</p>}
           <div className="overflow-x-auto">
             <table className="min-w-full">
               <thead>
-                <tr className="border-b border-gray-100 dark:border-gray-800 bg-[#F4F7FE]/50 dark:bg-[#000000]/30">
+                <tr className="border-b border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03]">
                   <th className="px-6 py-4 text-left text-[11px] font-bold text-gray-600 dark:text-[#a1a1aa] uppercase tracking-widest">{t('title')}</th>
                   <th className="px-6 py-4 text-right text-[11px] font-bold text-gray-600 dark:text-[#a1a1aa] uppercase tracking-widest">{locale === 'km' ? 'សកម្មភាព' : 'Action'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {categories.filter(c => !c.parentCategory).map((mainCategory) => (
-                  <React.Fragment key={mainCategory._id}>
-                    {renderCategoryRow(mainCategory)}
-                    {categories.filter(c => c.parentCategory === mainCategory._id).map((subCategory) => (
-                      renderCategoryRow(subCategory, true)
+                {categoryView === 'sub'
+                  ? filteredCategories.filter(c => c.parentCategory).map(subCategory =>
+                      renderCategoryRow(subCategory, true))
+                  : filteredCategories.filter(c => !c.parentCategory).map((mainCategory) => (
+                      <React.Fragment key={mainCategory._id}>
+                        {renderCategoryRow(mainCategory)}
+                        {filteredCategories.filter(c => c.parentCategory === mainCategory._id).map((subCategory) => (
+                          renderCategoryRow(subCategory, true)
+                        ))}
+                      </React.Fragment>
                     ))}
-                  </React.Fragment>
-                ))}
               </tbody>
             </table>
           </div>
@@ -378,8 +469,8 @@ export default function AdminCategories() {
       {/* Add Modal */}
       {isAddModalOpen && typeof window !== 'undefined' && createPortal(
         <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 ${locale === 'km' ? 'font-khmer' : ''}`}>
-          <div className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 w-full max-w-md rounded-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none max-h-[95vh] overflow-y-auto flex flex-col">
-            <div className="p-6 border-b border-gray-100 dark:border-white/10 flex items-center justify-between">
+          <div className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 w-full max-w-md rounded-xl shadow-2xl max-h-[95vh] overflow-y-auto flex flex-col">
+            <div className="p-6 border-b border-gray-200 dark:border-white/10 flex items-center justify-between">
               <h2 className="text-xl font-bold text-gray-900 dark:text-white">{t('create_new')}</h2>
               <button onClick={() => setIsAddModalOpen(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-white transition-colors">
                 <X size={20} />
@@ -388,24 +479,24 @@ export default function AdminCategories() {
             
             <form onSubmit={handleCreateCategory} className="p-6 space-y-4">
               {errorMsg && (
-                <div className="p-3 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 rounded-none text-sm">{errorMsg}</div>
+                <div className="p-3 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 rounded-xl text-sm">{errorMsg}</div>
               )}
               
-              <div className="grid grid-cols-2 gap-1.5 rounded-none">
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl">
                 <button
                   type="button"
                   onClick={() => {
                     setCategoryType('main');
                     setNewCategoryParent('');
                   }}
-                  className={`h-9 text-sm font-bold rounded-none border transition-colors ${categoryType === 'main' ? 'border-[#E84C3D] bg-[#E84C3D]/[0.08] text-[#E84C3D]' : 'border-gray-200 dark:border-white/10 text-gray-500 dark:text-gray-400 hover:border-gray-300 dark:hover:border-white/20'}`}
+                  className={`h-9 text-sm font-bold rounded-xl border transition-colors ${categoryType === 'main' ? 'border-[#E84C3D] bg-[#E84C3D]/[0.08] text-[#E84C3D]' : 'border-gray-200 dark:border-white/10 text-gray-500 dark:text-gray-400 hover:border-gray-300 dark:hover:border-white/20'}`}
                 >
                   {locale === 'km' ? 'ប្រភេទចម្បង' : 'Main Category'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setCategoryType('sub')}
-                  className={`h-9 text-sm font-bold rounded-none border transition-colors ${categoryType === 'sub' ? 'border-[#E84C3D] bg-[#E84C3D]/[0.08] text-[#E84C3D]' : 'border-gray-200 dark:border-white/10 text-gray-500 dark:text-gray-400 hover:border-gray-300 dark:hover:border-white/20'}`}
+                  className={`h-9 text-sm font-bold rounded-xl border transition-colors ${categoryType === 'sub' ? 'border-[#E84C3D] bg-[#E84C3D]/[0.08] text-[#E84C3D]' : 'border-gray-200 dark:border-white/10 text-gray-500 dark:text-gray-400 hover:border-gray-300 dark:hover:border-white/20'}`}
                 >
                   {locale === 'km' ? 'ប្រភេទរង' : 'Subcategory'}
                 </button>
@@ -421,7 +512,7 @@ export default function AdminCategories() {
                   required
                   {...createNames.en.input}
                   placeholder="e.g. Clothing & Fashion"
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-none focus:outline-none focus:ring-2 focus:ring-[#E84C3D] dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#E84C3D] dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
                 />
               </div>
               
@@ -433,7 +524,7 @@ export default function AdminCategories() {
                   type="text"
                   {...createNames.km.input}
                   placeholder="ឧ. សម្លៀកបំពាក់ & ម៉ូដ"
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-none focus:outline-none focus:ring-2 focus:ring-[#E84C3D] dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#E84C3D] dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
                 />
               </div>
 
@@ -446,7 +537,7 @@ export default function AdminCategories() {
                     required
                     value={newCategoryParent}
                     onChange={(e) => setNewCategoryParent(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-none focus:outline-none focus:ring-2 focus:ring-[#E84C3D] dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#E84C3D] dark:bg-gray-900 text-gray-900 dark:text-white text-sm"
                   >
                     <option value="" disabled>{locale === 'km' ? 'ជ្រើសរើសប្រភេទមេ...' : 'Select Parent Category...'}</option>
                     {categories.filter(c => !c.parentCategory).map(c => (
@@ -460,10 +551,10 @@ export default function AdminCategories() {
                 <button
                   type="submit"
                   disabled={!!createNames.busy || submitting || !newCategoryName.trim() || (categoryType === 'sub' && !newCategoryParent)}
-                  className="w-full py-2.5 bg-[#E84C3D] hover:bg-red-600 text-white rounded-none font-bold transition-all shadow-md shadow-red-500/20 disabled:opacity-50 flex items-center justify-center gap-2 text-sm"
+                  className="w-full py-2.5 bg-[#E84C3D] hover:bg-red-600 text-white rounded-xl font-bold transition-all shadow-md shadow-red-500/20 disabled:opacity-50 flex items-center justify-center gap-2 text-sm rounded-xl"
                 >
                   {submitting ? (
-                    <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-none animate-spin"></span>
+                    <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-xl animate-spin"></span>
                   ) : (
                     t('add')
                   )}
@@ -478,27 +569,27 @@ export default function AdminCategories() {
       {/* Delete Modal */}
       {deleteModal.isOpen && typeof window !== 'undefined' && createPortal(
         <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 ${locale === 'km' ? 'font-khmer' : ''}`}>
-          <div className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 rounded-none max-w-md w-full shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none p-6 relative overflow-hidden">
+          <div className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 rounded-xl max-w-md w-full shadow-2xl p-6 relative overflow-hidden">
             {deleteModal.hasProductsError ? (
               <div className="text-center">
-                <div className="w-14 h-14 rounded-none bg-amber-50 dark:bg-amber-950/30 text-amber-500 flex items-center justify-center mx-auto mb-4">
+                <div className="w-14 h-14 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-500 flex items-center justify-center mx-auto mb-4">
                   <AlertTriangle size={28} />
                 </div>
                 <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">Cannot Delete Category</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">{deleteModal.hasProductsError}</p>
-                <button onClick={() => setDeleteModal(prev => ({ ...prev, isOpen: false }))} className="w-full py-2.5 bg-gray-900 dark:bg-white text-white dark:text-black rounded-none font-bold text-sm">Okay</button>
+                <button onClick={() => setDeleteModal(prev => ({ ...prev, isOpen: false }))} className="w-full py-2.5 bg-gray-900 dark:bg-white text-white dark:text-black rounded-xl font-bold text-sm">Okay</button>
               </div>
             ) : (
               <div className="text-center">
-                <div className="w-14 h-14 rounded-none bg-red-50 dark:bg-red-950/30 text-red-500 flex items-center justify-center mx-auto mb-4">
+                <div className="w-14 h-14 rounded-xl bg-red-50 dark:bg-red-950/30 text-red-500 flex items-center justify-center mx-auto mb-4">
                   <Trash2 size={28} />
                 </div>
                 <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">Delete Category</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">Are you sure you want to delete &quot;{deleteModal.categoryName}&quot;?</p>
                 <div className="flex gap-3">
-                  <button onClick={() => setDeleteModal(prev => ({ ...prev, isOpen: false }))} className="flex-1 py-2.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-none font-bold text-sm hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">Cancel</button>
-                  <button onClick={confirmDeleteCategory} className="flex-1 py-2.5 bg-[#E84C3D] hover:bg-red-600 text-white rounded-none font-bold text-sm flex justify-center items-center shadow-md shadow-red-500/20 transition-all">
-                    {deleteModal.loading ? <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-none animate-spin"></span> : 'Delete'}
+                  <button onClick={() => setDeleteModal(prev => ({ ...prev, isOpen: false }))} className="flex-1 py-2.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl font-bold text-sm hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">Cancel</button>
+                  <button onClick={confirmDeleteCategory} className="flex-1 py-2.5 bg-[#E84C3D] hover:bg-red-600 text-white rounded-xl font-bold text-sm flex justify-center items-center shadow-md shadow-red-500/20 transition-all rounded-xl">
+                    {deleteModal.loading ? <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-xl animate-spin"></span> : 'Delete'}
                   </button>
                 </div>
               </div>

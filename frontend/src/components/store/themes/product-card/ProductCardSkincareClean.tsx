@@ -125,10 +125,10 @@ export default function ProductCardSkincareClean({ product, primaryColor, onAddT
             className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
         </Link>
         {badge && <span className="absolute left-2 top-2 max-w-[calc(100%-5.25rem)] truncate rounded-md px-2 py-1 text-[10px] font-bold" style={{ backgroundColor: primaryColor, color: contrastColor }}>{badge}</span>}
-        {discount > 0 && <span className="absolute right-12 top-2 rounded-md px-2 py-1 text-xs font-bold" style={{ backgroundColor: primaryColor, color: contrastColor }}>-{discount}%</span>}
+        {discount > 0 && <span className="absolute right-14 lg:right-12 top-2 rounded-md px-2 py-1 text-xs font-bold" style={{ backgroundColor: primaryColor, color: contrastColor }}>-{discount}%</span>}
         <button type="button" onClick={handleWishlist} aria-pressed={Boolean(mounted && isFavorite)}
           aria-label={isKm ? 'ចំណូលចិត្ត' : 'Wishlist'}
-          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-md border border-white/70 bg-white/95 text-stone-700 shadow-sm backdrop-blur-sm transition-colors active:scale-95 dark:bg-black/80 dark:text-white">
+          className="absolute right-2 top-2 flex size-11 lg:size-8 items-center justify-center rounded-md border border-white/70 bg-white/95 text-stone-700 shadow-sm backdrop-blur-sm transition-colors active:scale-95 dark:bg-black/80 dark:text-white">
           <Heart size={17} className={mounted && isFavorite ? 'fill-current' : ''} />
         </button>
       </div>
@@ -141,7 +141,7 @@ export default function ProductCardSkincareClean({ product, primaryColor, onAddT
           {product.originalPrice > product.price && <del className="text-xs line-through opacity-60">${Number(product.originalPrice).toFixed(2)}</del>}
         </div>
         <button type="button" onClick={handleAdd} disabled={isOutOfStock}
-          className="mt-auto flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-bold uppercase tracking-wide transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-auto flex min-h-11 w-full items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-bold uppercase tracking-wide transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
           style={{ backgroundColor: primaryColor, color: contrastColor }}>
           <ShoppingCart size={16} />
           {isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'Out of stock') : (isKm ? 'បន្ថែមទៅកន្ត្រក' : 'Add to cart')}

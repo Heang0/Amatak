@@ -176,8 +176,8 @@ export default function ProductCardSoftRounded({
         <button
           type="button"
           onClick={handleWishlist}
-          className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white dark:bg-[#14171F] border border-gray-200/90 dark:border-white/15 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:border-gray-300 transition-colors"
-          aria-label="Toggle wishlist"
+          className="absolute top-2 right-2 size-11 lg:size-8 rounded-full bg-white dark:bg-[#14171F] border border-gray-200/90 dark:border-white/15 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:border-gray-300 transition-colors"
+          aria-pressed={Boolean(mounted && isFavorite)} aria-label={isKm ? "ចំណូលចិត្ត" : "Wishlist"}
         >
           <Heart
             size={15}
@@ -199,11 +199,11 @@ export default function ProductCardSoftRounded({
         </Link>
 
         {inCartQty > 0 ? (
-          <div className="mt-auto flex h-10 items-center justify-between rounded-xl border border-gray-200 dark:border-white/15 px-1.5">
+          <div className="mt-auto flex h-12 items-center justify-between rounded-xl border border-gray-200 dark:border-white/15">
             <button
               type="button"
               onClick={handleDecrement}
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10"
+              className="w-11 h-11 rounded-lg flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10"
               aria-label="Decrease quantity"
             >
               <Minus size={14} strokeWidth={2.5} />
@@ -215,7 +215,7 @@ export default function ProductCardSoftRounded({
               type="button"
               onClick={handleAdd}
               disabled={inCartQty >= stock}
-              className="w-8 h-8 rounded-lg flex items-center justify-center disabled:opacity-40"
+              className="w-11 h-11 rounded-lg flex items-center justify-center disabled:opacity-40"
               style={{ backgroundColor: accentColor, color: contrastText }}
               aria-label="Increase quantity"
             >
@@ -227,7 +227,7 @@ export default function ProductCardSoftRounded({
             type="button"
             onClick={handleAdd}
             disabled={isOutOfStock}
-            className="mt-auto h-10 rounded-full flex items-center justify-center gap-2 px-3 text-xs font-bold whitespace-nowrap transition-opacity hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed"
+            className="mt-auto min-h-11 rounded-full flex items-center justify-center gap-2 px-3 text-xs font-bold leading-5 transition-opacity hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed"
             style={{ backgroundColor: accentColor, color: contrastText }}
           >
             <ShoppingCart size={16} strokeWidth={2.5} />

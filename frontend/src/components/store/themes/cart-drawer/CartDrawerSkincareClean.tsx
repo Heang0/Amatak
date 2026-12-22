@@ -72,7 +72,7 @@ export default function CartDrawerSkincareClean() {
                         <Link href={product} onClick={close} prefetch={false}
                           className="flex-1 text-sm font-semibold leading-6 [overflow-wrap:anywhere]">{name}</Link>
                         <button type="button" aria-label={tr('Remove ', 'លុប ') + name} onClick={() => removeItem(item.cartItemId)}
-                          className="-mr-2 -mt-2 grid size-10 shrink-0 place-items-center rounded-full opacity-65 hover:bg-[var(--wash)] hover:text-red-600 hover:opacity-100">
+                          className="-mr-2 -mt-2 grid size-11 shrink-0 place-items-center rounded-full opacity-65 hover:bg-[var(--wash)] hover:text-red-600 hover:opacity-100">
                           <Trash2 size={16} />
                         </button>
                       </div>
@@ -81,11 +81,11 @@ export default function CartDrawerSkincareClean() {
                         <div className="flex items-center rounded-xl border border-[var(--line)] bg-[var(--wash)]">
                           <button type="button" aria-label={tr('Decrease quantity', 'បន្ថយចំនួន') + ' ' + name}
                             disabled={item.quantity <= 1} onClick={() => updateQuantity(item.cartItemId, item.quantity - 1)}
-                            className="grid h-8 w-9 place-items-center disabled:opacity-30"><Minus size={15} /></button>
+                            className="cart-step grid h-8 w-10 place-items-center disabled:opacity-30"><Minus size={15} /></button>
                           <output className="min-w-6 text-center text-sm font-semibold tabular-nums">{item.quantity}</output>
                           <button type="button" aria-label={tr('Increase quantity', 'បង្កើនចំនួន') + ' ' + name}
                             disabled={atLimit} onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)}
-                            className="grid h-8 w-9 place-items-center disabled:opacity-30"><Plus size={15} /></button>
+                            className="cart-step grid h-8 w-10 place-items-center disabled:opacity-30"><Plus size={15} /></button>
                         </div>
                         <strong className="text-sm tabular-nums text-[var(--skin-accent)]">{money(item.price * item.quantity)}</strong>
                       </div>

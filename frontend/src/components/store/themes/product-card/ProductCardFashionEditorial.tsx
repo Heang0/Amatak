@@ -132,7 +132,7 @@ export default function ProductCardFashionEditorial({ product, primaryColor, onA
 
   // 1. 👗 FASHION EDITORIAL THEME (Minimalist Luxury / Zara & Balenciaga Aesthetic)
   return (
-    <div className="group flex flex-col">
+    <div className="group relative flex min-w-0 flex-col">
       {/* Square Image (Sharp Corners) */}
       <Link prefetch={false} href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)} className="relative aspect-square w-full bg-stone-100 dark:bg-stone-900 rounded-none overflow-hidden mb-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -142,7 +142,7 @@ export default function ProductCardFashionEditorial({ product, primaryColor, onA
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           loading="lazy"
         />
-        <div className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1">
+        <div className="pointer-events-none absolute top-2 left-2 right-14 lg:right-12 flex flex-col items-start gap-1">
           <DiscountBadge value={product.discountPercentage} km={isKm} />
           {badge && (
             <span className="text-[9px] font-bold px-2 py-0.5 rounded-none uppercase tracking-wider text-white shadow-2xs" style={{ backgroundColor: primaryColor }}>
@@ -151,25 +151,25 @@ export default function ProductCardFashionEditorial({ product, primaryColor, onA
           )}
         </div>
       </Link>
+      <button
+        type="button"
+        onClick={handleWishlist}
+        style={brandText.style}
+        className={`absolute right-2 top-2 grid size-11 lg:size-9 place-items-center bg-white/90 shadow-sm hover:bg-white dark:bg-black/80 dark:hover:bg-black ${brandText.className}`}
+        aria-label={isKm ? 'រក្សាទុក' : 'Save'}
+        aria-pressed={Boolean(mounted && isFavorite)}
+      >
+        <Bookmark size={18} strokeWidth={1.5} className={mounted && isFavorite ? 'fill-current' : ''} />
+      </button>
 
       {/* Product Details - Aurum Reference Style */}
       <div className="flex flex-col flex-1 mt-0.5">
-        <div className="flex items-center justify-between gap-2 mb-0.5">
-          <Link prefetch={false} href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)} className="flex-1">
+          <Link prefetch={false} href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)} className="min-w-0 mb-0.5">
             <h3 className={`text-gray-900 dark:text-white truncate ${isKhmerTitle ? 'font-normal text-sm leading-tight' : 'font-medium text-sm uppercase tracking-wider'}`}>
               {productTitle}
             </h3>
           </Link>
 
-          {/* Bookmark next to title */}
-          <button
-            onClick={handleWishlist}
-            className="text-black dark:text-white hover:opacity-70 transition-opacity flex-shrink-0"
-            title="Save"
-          >
-            <Bookmark size={16} strokeWidth={1.5} className={mounted && isFavorite ? 'fill-black dark:fill-white' : ''} />
-          </button>
-        </div>
 
         <span className={`text-[13px] font-medium mb-3 ${brandText.className}`} style={brandText.style}>
           ${priceDisplay}
@@ -179,7 +179,7 @@ export default function ProductCardFashionEditorial({ product, primaryColor, onA
         <button
           onClick={handleAdd}
           disabled={isOutOfStock}
-          className="w-full mt-auto py-2.5 sm:py-3 px-4 border text-[10px] sm:text-[11px] uppercase tracking-wider font-medium transition-colors rounded-none flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="w-full mt-auto max-lg:min-h-11 py-2.5 sm:py-3 lg:py-2.5 px-4 border text-[10px] sm:text-[11px] uppercase tracking-wider font-medium transition-colors rounded-none flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
           style={{ borderColor: primaryColor, color: primaryColor }}
           onMouseEnter={(event) => {
             event.currentTarget.style.backgroundColor = primaryColor;

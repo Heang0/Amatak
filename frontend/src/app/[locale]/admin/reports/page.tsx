@@ -23,7 +23,7 @@ interface Report {
   generatedAt: string;
 }
 
-const card = 'bg-white dark:bg-[#131822] border border-gray-200 dark:border-white/10 break-inside-avoid print:bg-white print:text-black';
+const card = 'rounded-xl bg-white dark:bg-[#131822] border border-gray-200 dark:border-white/10 break-inside-avoid print:bg-white print:text-black';
 const control = 'h-10 inline-flex items-center justify-center gap-2 px-3 border border-gray-200 dark:border-white/15 bg-white dark:bg-[#131822] text-sm font-semibold hover:border-gray-400 disabled:opacity-50';
 const avg = (row: Totals) => row.orders ? row.revenue / row.orders : 0;
 
@@ -135,7 +135,7 @@ export default function ReportsPage() {
             await document.fonts.ready;
             window.print();
           }}><Printer size={17} /> {tr('Print', 'បោះពុម្ព')} / PDF</button>
-          <button disabled={!data} onClick={exportCsv} className="inline-flex h-10 items-center justify-center gap-2 bg-[#d93d30] px-4 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"><Download size={16} /> CSV</button>
+          <button disabled={!data} onClick={exportCsv} className="inline-flex h-10 items-center justify-center gap-2 bg-[#d93d30] px-4 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50 rounded-xl"><Download size={16} /> CSV</button>
         </div>
       </div>
       {!valid ? <p role="alert">{tr('Choose 1–365 days ending no later than today.','ជ្រើសរើសពី ១ ដល់ ៣៦៥ ថ្ងៃ ត្រឹមថ្ងៃនេះ។')}</p> : !loading && result?.locked ? (
@@ -165,7 +165,7 @@ export default function ReportsPage() {
         <section className={card + ' grid grid-cols-2 lg:grid-cols-4 print:hidden'}>
           {stats.map((s, i) => {
             const change = s.prev ? (s.value - s.prev) / s.prev * 100 : null;
-            return <div key={s.label} className={'min-w-0 p-4 sm:p-5 border-gray-100 dark:border-white/10 ' + (i % 2 ? 'border-l ' : '') + (i >= 2 ? 'border-t lg:border-t-0 print:border-t-0 ' : '') + (i === 2 ? 'lg:border-l print:border-l' : '')}>
+            return <div key={s.label} className={'min-w-0 p-4 sm:p-5 border-gray-200/80 dark:border-white/10 ' + (i % 2 ? 'border-l ' : '') + (i >= 2 ? 'border-t lg:border-t-0 print:border-t-0 ' : '') + (i === 2 ? 'lg:border-l print:border-l' : '')}>
               <p className="text-xs font-semibold text-gray-500 dark:text-gray-400">{s.label}</p>
               <p className="my-2 text-xl xl:text-2xl font-extrabold break-words">{s.cash ? money(s.value) : s.value.toLocaleString()}</p>
               <div className="flex flex-wrap items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
@@ -181,7 +181,7 @@ export default function ReportsPage() {
           <section className={card + ' min-w-0 p-4 sm:p-6 xl:col-span-2 print:hidden'}>
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-bold">{metric === 'revenue' ? tr('Daily sales', 'ការលក់ប្រចាំថ្ងៃ') : tr('Daily orders', 'ការបញ្ជាទិញប្រចាំថ្ងៃ')}</h2>
-              <div className="flex bg-gray-100 p-1 dark:bg-white/10 print:hidden">
+              <div className="rounded-xl flex bg-gray-100 p-1 dark:bg-white/10 print:hidden">
                 {(['revenue', 'orders'] as const).map(m => <button key={m} aria-pressed={metric === m} onClick={() => setMetric(m)} className={'px-3 py-1.5 text-xs font-semibold ' + (metric === m ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 dark:text-gray-300')}>{labels[m]}</button>)}
               </div>
             </div>
@@ -209,7 +209,7 @@ export default function ReportsPage() {
             <thead className="bg-gray-50 dark:bg-white/5 text-xs text-gray-500 dark:text-gray-400">
               <tr><th className="text-left pl-4 py-3 w-1/2">{tr('Product', 'ទំនិញ')}</th><th className="w-1/6">{tr('Units', 'ចំនួន')}</th><th className="text-right pr-4">{tr('Item sales', 'ការលក់ទំនិញ')}</th></tr>
             </thead>
-            <tbody>{data.products.map((p, i) => <tr key={p._id} className="border-t border-gray-100 dark:border-white/10 break-inside-avoid">
+            <tbody>{data.products.map((p, i) => <tr key={p._id} className="border-t border-gray-200/80 dark:border-white/10 break-inside-avoid">
               <td className="py-3 pl-4"><div className="flex gap-3 items-center">
                 <span className="text-xs text-gray-400">{i + 1}</span>
                 {p.imageUrl ? <img className="hidden sm:block h-10 w-10 object-cover" alt="" src={getOptimizedImageUrl(p.imageUrl, 150)} /> : <Package size={18} className="hidden sm:block text-gray-400" />}

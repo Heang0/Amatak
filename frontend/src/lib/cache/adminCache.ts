@@ -6,6 +6,7 @@ interface CacheEntry<T> {
 }
 
 const dataCache = new Map<string, CacheEntry<unknown>>();
+const inflightDataPromises = new Map<string, Promise<unknown>>();
 let cachedStore: { userId: string; store: any; updatedAt: number } | null = null;
 let inflightStorePromise: { userId: string; request: Promise<any> } | null = null;
 
@@ -20,6 +21,7 @@ if (typeof window !== 'undefined') {
 
 export const clearAdminCache = () => {
   dataCache.clear();
+  inflightDataPromises.clear();
   cachedStore = null;
   inflightStorePromise = null;
 };
@@ -31,6 +33,29 @@ export const getCachedAdminData = <T>(key: string): T | null => {
 
 export const setCachedAdminData = <T>(key: string, data: T): void => {
   dataCache.set(key, { data, updatedAt: Date.now() });
+};
+
+export const getOrFetchAdminData = async <T>(
+  key: string,
+  fetcher: () => Promise<T>,
+  maxAgeMs = 60_000,
+): Promise<T> => {
+  const entry = dataCache.get(key);
+  if (entry && Date.now() - entry.updatedAt < maxAgeMs) {
+    return entry.data as T;
+  }
+
+  const inflight = inflightDataPromises.get(key);
+  if (inflight) return inflight as Promise<T>;
+
+  const request = fetcher().then((data) => {
+    setCachedAdminData(key, data);
+    return data;
+  }).finally(() => {
+    inflightDataPromises.delete(key);
+  });
+  inflightDataPromises.set(key, request);
+  return request;
 };
 
 /**

@@ -9,7 +9,7 @@
   "scripts": {
     "test": "node --import ./test/setup.js --import tsx --test test/*.test.js",
     "start": "tsx src/server.js",
-    "dev": "tsx watch src/server.js",
+    "dev": "tsx watch --include .env src/server.js",
     "seed:superadmin": "tsx seedSuperadmin.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

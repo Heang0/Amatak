@@ -1,34 +1,7 @@
+import { getStoreCatalog } from '@/lib/server/publicStore';
 import StorefrontView from '@/components/store/StorefrontView';
 import { Metadata } from 'next';
 
-async function getProductsStoreData(slug: string) {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-  
-  try {
-    // 1. Fetch store
-    const storeRes = await fetch(`${apiUrl}/api/stores/${slug}`, { next: { revalidate: 60 } });
-    if (!storeRes.ok) return null;
-    const store = await storeRes.json();
-    
-    // 2. Fetch products and categories in parallel
-    const [prodRes, catRes] = await Promise.all([
-      fetch(`${apiUrl}/api/products/store/${store._id}?limit=1000&summary=1`, { next: { revalidate: 60 } }),
-      fetch(`${apiUrl}/api/categories/store/${store._id}`, { next: { revalidate: 60 } })
-    ]);
-    
-    const productsData = prodRes.ok ? await prodRes.json() : { products: [] };
-    const categories = catRes.ok ? await catRes.json() : [];
-    
-    return {
-      store,
-      products: productsData.products || [],
-      categories
-    };
-  } catch (err) {
-    console.error('Failed to pre-fetch products page data on server:', err);
-    return null;
-  }
-}
 
 export async function generateMetadata({
   params
@@ -36,7 +9,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string; locale: string }>;
 }): Promise<Metadata> {
   const { slug, locale } = await params;
-  const data = await getProductsStoreData(slug);
+  const data = await getStoreCatalog(slug);
   if (!data) return { title: 'Products Not Found' };
 
   return {
@@ -49,7 +22,7 @@ export async function generateMetadata({
 
 export default async function StorefrontProducts({ params: route }: { params: Promise<{ locale: string; slug: string }> }) {
   const params = await route;
-  const data = await getProductsStoreData(params.slug);
+  const data = await getStoreCatalog(params.slug);
   
   if (!data) {
     return (
@@ -63,7 +36,8 @@ export default async function StorefrontProducts({ params: route }: { params: Pr
     <StorefrontView 
       params={params} 
       viewMode="catalog"
-      initialProducts={data.products} 
+      initialProducts={data.products}
+      pages={data.pages}
       initialCategories={data.categories} 
       initialStore={data.store} 
     />

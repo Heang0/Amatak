@@ -61,7 +61,7 @@ interface Store {
 function AdminToast({ message, visible }: { message: string; visible: boolean }) {
  return (
  <div
-  className={`fixed top-4 left-4 right-4 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-max md:max-w-sm z-[200] flex items-center gap-2 bg-gray-900 dark:bg-white text-white px-5 py-3 rounded-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none text-sm font-medium transition-all duration-300 ${ visible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-3 pointer-events-none' }`}
+  className={`fixed top-4 left-4 right-4 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-max md:max-w-sm z-[200] flex items-center gap-2 bg-gray-900 dark:bg-white text-white px-5 py-3 rounded-xl shadow-sm dark:shadow-none text-sm font-medium transition-all duration-300 ${ visible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-3 pointer-events-none' }`}
  >
   <Check size={16} strokeWidth={2.5} className="shrink-0" />
   <span className="truncate">{message}</span>
@@ -399,7 +399,7 @@ export default function AdminSettings() {
    ] as const).map(([key, Icon, label]) => (
     <button key={key} type="button" aria-pressed={activeTab === key}
      onClick={() => { setActiveTab(key); setSuccessMsg(''); }}
-     className={`flex min-h-12 items-center justify-center gap-2 border px-2 py-3 text-sm font-semibold transition-colors sm:flex-col xl:flex-row ${activeTab === key
+     className={`rounded-xl flex min-h-12 items-center justify-center gap-2 border px-2 py-3 text-sm font-semibold transition-colors sm:flex-col xl:flex-row ${activeTab === key
       ? 'border-[#E84C3D] bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-300'
       : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400 dark:border-white/10 dark:bg-[#121212] dark:text-gray-300'}`}>
      <Icon size={17} aria-hidden />{label}
@@ -408,7 +408,7 @@ export default function AdminSettings() {
   </nav>
   {activeTab === 'audit' ? (
    <div key="audit-tab" className="grid min-h-64 gap-4">
-    <div className="flex flex-col gap-3 border border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-[#121212] sm:flex-row">
+    <div className="rounded-xl flex flex-col gap-3 border border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-[#121212] sm:flex-row">
      <label className="flex flex-1 items-center gap-2 text-sm font-semibold">
       <span className="shrink-0">{isKm ? 'ប្រភេទកំណត់ហេតុ' : 'Audit type'}</span>
       <select value={auditSection} onChange={(e) => setAuditSection(e.target.value as 'all' | 'sessions' | 'stock')}
@@ -433,7 +433,7 @@ export default function AdminSettings() {
     {(auditSection === 'all' || auditSection === 'stock') && <MerchantPanel kind="stock" dayFilter={auditDays} />}
    </div>
   ) : (
-  <div className="min-w-0 bg-white dark:bg-[#121212] dark:border dark:border-white/10 p-4 sm:p-6 lg:p-8 shadow-sm">
+  <div className="rounded-xl min-w-0 bg-white dark:bg-[#121212] dark:border dark:border-white/10 p-4 sm:p-6 lg:p-8 shadow-sm">
   <section hidden={activeTab !== 'telegram'} className="w-full min-w-0 max-w-3xl space-y-5 [overflow-wrap:anywhere]">
     <header>
      <h3 className="text-lg font-bold">{isKm ? 'ការជូនដំណឹងតាម Telegram' : 'Telegram order alerts'}</h3>
@@ -452,7 +452,7 @@ export default function AdminSettings() {
    <form onSubmit={handleProfileSubmit} className="space-y-6">
    <div className="flex items-center gap-3 sm:gap-6">
     <div className="shrink-0">
-    <div className="h-16 w-16 sm:h-24 sm:w-24 rounded-none bg-gray-200 dark:bg-gray-800 flex items-center justify-center overflow-hidden border-2 border-none dark:border-gray-700">
+    <div className="h-16 w-16 sm:h-24 sm:w-24 rounded-xl bg-gray-200 dark:bg-gray-800 flex items-center justify-center overflow-hidden border-2 border-none dark:border-gray-700">
      {profileData.profilePic ? (
      <img src={getOptimizedImageUrl(profileData.profilePic, 150)} alt="Profile" className="h-full w-full object-cover" />
      ) : (
@@ -464,7 +464,7 @@ export default function AdminSettings() {
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('profile_picture')}</label>
     <div className="flex flex-col space-y-2">
      <div className="flex items-center space-x-4">
-     <label className="cursor-pointer bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-[#F4F7FE] dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-none font-medium transition-colors">
+     <label className="cursor-pointer bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-xl font-medium transition-colors">
       {uploading ? t('uploading') : t('upload_image')}
       <input type="file" className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'profile')} disabled={uploading} />
      </label>
@@ -483,7 +483,7 @@ export default function AdminSettings() {
     required
     value={profileData.name}
     onChange={(e) => setProfileData({ ...profileData, name: e.target.value })}
-    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#080808] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
+    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-[#080808] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
     />
    </div>
 
@@ -501,7 +501,7 @@ export default function AdminSettings() {
     placeholder={t('leave_blank')}
     value={profileData.password}
     onChange={(e) => setProfileData({ ...profileData, password: e.target.value })}
-    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#080808] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
+    className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-[#080808] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
     />
    </div>
 
@@ -509,7 +509,7 @@ export default function AdminSettings() {
     <button
     type="submit"
     disabled={loading || uploading}
-    className="bg-[#E84C3D] text-white px-6 py-3 rounded-none font-semibold hover:bg-red-600 transition-colors shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none disabled:opacity-50"
+    className="bg-[#E84C3D] text-white px-6 py-3 rounded-xl font-semibold hover:bg-red-600 transition-colors shadow-sm dark:shadow-none disabled:opacity-50"
     >
     {loading ? t('saving') : t('save_profile')}
     </button>
@@ -525,17 +525,17 @@ export default function AdminSettings() {
     <label htmlFor="store-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('store_name')}</label>
     <input id="store-name" type="text" required maxLength={120} pattern=".*\S.*" value={draftName} disabled={loading}
      onChange={e => setDraftName(e.target.value)}
-     className="w-full rounded-none border border-gray-300 bg-white px-4 py-3 text-gray-900 dark:border-gray-700 dark:bg-[#080808] dark:text-white" />
+     className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-900 dark:border-gray-700 dark:bg-[#080808] dark:text-white" />
     </div>
 
     <div>
     <label htmlFor="store-slug" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('store_full_url')}</label>
-    <div className="flex min-w-0 items-center border border-gray-300 bg-[#F4F7FE] text-gray-900 dark:border-gray-700 dark:bg-[#080808] dark:text-white">
+    <div className="rounded-xl flex min-w-0 items-center border border-gray-300 bg-gray-50 text-gray-900 dark:border-gray-700 dark:bg-[#080808] dark:text-white">
      <output id="store-slug" dir="ltr" className="min-w-0 flex-1 select-all py-3 pl-4 pr-2 break-all text-sm [overflow-wrap:anywhere]" aria-live="polite">{changingUrl ? previewSlug ? buildStoreUrl(baseDomain, previewSlug) :
       preview?.base === draftBase ? (isKm ? 'តំណនឹងត្រូវពិនិត្យពេលរក្សាទុក។' : 'The URL will be checked on save.') :
       (isKm ? 'កំពុងពិនិត្យតំណ…' : 'Checking URL…') : getStoreUrl()}</output>
      <button aria-label={isKm ? 'ចម្លងតំណបច្ចុប្បន្ន' : 'Copy current URL'} type="button" hidden={changingUrl} disabled={changingUrl} onClick={handleCopyUrl}
-      className="inline-flex disabled:hidden h-12 w-12 shrink-0 items-center justify-center hover:text-[#E84C3D]">
+      className="inline-flex disabled:hidden h-12 w-12 shrink-0 items-center justify-center hover:text-[#E84C3D] rounded-xl">
       {copied ? <Check size={18} className="text-green-500" /> : <Copy size={18} />}
      </button>
     </div>
@@ -549,13 +549,13 @@ export default function AdminSettings() {
     )}
     {!changingUrl && getStoreUrl() && (
     <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-     <div id="store-url-qr" className="inline-flex w-fit max-w-full rounded-none border border-gray-200 bg-white p-2 sm:p-3 dark:border-white/10 dark:bg-white">
+     <div id="store-url-qr" className="inline-flex w-fit max-w-full rounded-xl border border-gray-200 bg-white p-2 sm:p-3 dark:border-white/10 dark:bg-white">
       <QRCodeSVG value={getStoreUrl()} size={160} level="H" includeMargin className="h-auto max-w-full" />
      </div>
      <div className="min-w-0 max-w-full">
       <p className="font-medium text-gray-900 dark:text-white">{isKm ? 'QR ហាងរបស់អ្នក' : 'Your store QR code'}</p>
       <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{isKm ? 'ស្កេនដើម្បីបើកទំព័រហាងរបស់អ្នក។' : 'Scan to open your storefront.'}</p>
-      <button type="button" onClick={handleDownloadStoreQr} className="mt-3 min-h-11 w-full bg-[#E84C3D] px-4 py-2 text-sm font-semibold text-white hover:bg-red-600 sm:w-auto">
+      <button type="button" onClick={handleDownloadStoreQr} className="mt-3 min-h-11 w-full bg-[#E84C3D] px-4 py-2 text-sm font-semibold text-white hover:bg-red-600 sm:w-auto rounded-xl">
        {isKm ? 'ទាញយក QR' : 'Download QR'}
       </button>
      </div>
@@ -566,7 +566,7 @@ export default function AdminSettings() {
      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
      {isKm ? 'ឈ្មោះដែនផ្ទាល់ខ្លួន (Custom Domain)' : 'Custom Domain'}
      </label>
-     <div className="p-4 border border-none border-none rounded-none bg-[#F4F7FE] dark:bg-[#080808]">
+     <div className="p-4 border border-none border-none rounded-xl bg-gray-50 dark:bg-[#080808]">
      {storeData.customDomain ? (
       <div>
       <p className="text-sm text-gray-900 dark:text-white font-medium">
@@ -599,7 +599,7 @@ export default function AdminSettings() {
     <select 
      value={storeData.category || 'General Retail'} 
      onChange={(e) => setStoreData({ ...storeData, category: e.target.value })} 
-     className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-[#F4F7FE] dark:bg-[#080808] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
+     className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-[#080808] text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none"
     >
      <option value="Clothing">{t('cat_clothing')}</option>
      <option value="Food & Beverage">{t('cat_food')}</option>
@@ -617,7 +617,7 @@ export default function AdminSettings() {
      type="text"
      value={storeData.contact?.phone || ''}
      onChange={(e) => setStoreData({ ...storeData, contact: { ...storeData.contact, phone: e.target.value } })}
-     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
+     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
      placeholder={t('eg_phone')}
      />
     </div>
@@ -628,7 +628,7 @@ export default function AdminSettings() {
      type="text"
      value={storeData.contact?.telegramUsername || ''}
      onChange={(e) => setStoreData({ ...storeData, contact: { ...storeData.contact, telegramUsername: e.target.value } })}
-     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
+     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
      placeholder={t('eg_telegram_username')}
      />
      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{t('telegram_username_help')}</p>
@@ -651,7 +651,7 @@ export default function AdminSettings() {
            (isKm ? 'សូមបញ្ចូលតំណត្រឹមត្រូវ ដូចជា ' : 'Enter a profile link such as ') + example);
           setStoreData({ ...storeData, contact: { ...storeData.contact, [key]: value } });
          }}
-         className="mt-1 block w-full rounded-none border border-gray-300 bg-white px-4 py-2 font-normal text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
+         className="mt-1 block w-full rounded-xl border border-gray-300 bg-white px-4 py-2 font-normal text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-white" />
        </label>
       ))}
      </div>
@@ -662,7 +662,7 @@ export default function AdminSettings() {
      <textarea
      value={storeData.contact?.address || ''}
      onChange={(e) => setStoreData({ ...storeData, contact: { ...storeData.contact, address: e.target.value } })}
-     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors h-24"
+     className="w-full px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors h-24"
      placeholder={t('address_placeholder')}
      />
     </div>
@@ -684,7 +684,7 @@ export default function AdminSettings() {
       ...storeData, 
       deliverySettings: { ...storeData.deliverySettings, standardDeliveryFee: Number(e.target.value) } 
       })}
-      className="w-full max-w-xs px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
+      className="w-full max-w-xs px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
       placeholder="e.g. 1.50"
      />
      </div>
@@ -698,7 +698,7 @@ export default function AdminSettings() {
       ...storeData, 
       deliverySettings: { ...storeData.deliverySettings, isFreeDeliveryEnabled: e.target.checked } 
       })}
-      className="w-5 h-5 text-[#E84C3D] rounded-none focus:ring-[#E84C3D]"
+      className="w-5 h-5 text-[#E84C3D] rounded-xl focus:ring-[#E84C3D]"
      />
      <label htmlFor="freeDelivery" className="text-sm font-medium text-gray-900 dark:text-white">
       {t('enable_free_delivery')}
@@ -719,7 +719,7 @@ export default function AdminSettings() {
        ...storeData, 
        deliverySettings: { ...storeData.deliverySettings, freeDeliveryThreshold: Number(e.target.value) } 
       })}
-      className="w-full max-w-xs px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-none focus:ring-2 focus:ring-[#E84C3D] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
+      className="w-full max-w-xs px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-[#E84C3D] bg-white dark:bg-gray-900 text-gray-900 dark:text-white transition-colors"
       placeholder={t('eg_50')}
       />
      </div>
@@ -733,7 +733,7 @@ export default function AdminSettings() {
     <button
      type="submit"
      disabled={loading || uploading}
-     className="bg-[#E84C3D] text-white px-6 py-3 rounded-none font-semibold hover:bg-red-600 transition-colors shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none disabled:opacity-50"
+     className="bg-[#E84C3D] text-white px-6 py-3 rounded-xl font-semibold hover:bg-red-600 transition-colors shadow-sm dark:shadow-none disabled:opacity-50"
     >
      {loading ? t('saving') : t('save_store')}
     </button>
@@ -761,9 +761,9 @@ export default function AdminSettings() {
     {/* Logo Section */}
     <div className="flex-1 space-y-4">
      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('store_logo')}</label>
-     <div className="flex items-center space-x-6 bg-[#F4F7FE] dark:bg-[#080808] p-6 rounded-none border-none">
+     <div className="flex items-center space-x-6 bg-gray-50 dark:bg-[#080808] p-6 rounded-xl border-none">
      <div className="shrink-0">
-      <div className="h-20 w-20 rounded-none bg-white dark:bg-gray-800 flex items-center justify-center overflow-hidden border-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none">
+      <div className="h-20 w-20 rounded-xl bg-white dark:bg-gray-800 flex items-center justify-center overflow-hidden border-none shadow-sm dark:shadow-none">
       {storeData.branding?.logoUrl ? (
        <img src={getOptimizedImageUrl(storeData.branding.logoUrl, 150)} alt="Store Logo" className="h-full w-full object-cover" />
       ) : (
@@ -772,7 +772,7 @@ export default function AdminSettings() {
       </div>
      </div>
      <div className="flex flex-col space-y-2">
-      <label className="cursor-pointer bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-[#F4F7FE] dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-none text-sm font-medium transition-colors shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none w-fit">
+      <label className="cursor-pointer bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-xl text-sm font-medium transition-colors shadow-sm dark:shadow-none w-fit">
       {uploading ? t('uploading') : t('upload_logo')}
       <input type="file" className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'storeLogo')} disabled={uploading} />
       </label>
@@ -786,7 +786,7 @@ export default function AdminSettings() {
     {/* Banner Section */}
     <div className="flex-1 space-y-4">
      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('store_banner')}</label>
-     <div className="bg-[#F4F7FE] dark:bg-[#080808] p-6 rounded-none border-none space-y-4">
+     <div className="bg-gray-50 dark:bg-[#080808] p-6 rounded-xl border-none space-y-4">
      <p className="text-xs text-gray-600 dark:text-gray-400">
       {isKm ? 'អាចបង្ហោះបដាបានរហូតដល់ ៣ ហើយវានឹងប្តូរដោយស្វ័យប្រវត្តិ។' : 'Upload up to 3 banners. They will rotate automatically.'}
      </p>
@@ -796,7 +796,7 @@ export default function AdminSettings() {
        const bannerUploadDisabled = uploading || (!bannerUrl && bannerIndex !== storeBannerUrls.length);
        return (
         <div key={bannerIndex} className="space-y-2">
-         <div className="relative h-20 w-full rounded-none bg-white dark:bg-gray-800 overflow-hidden border border-gray-200 dark:border-gray-700">
+         <div className="relative h-20 w-full rounded-xl bg-white dark:bg-gray-800 overflow-hidden border border-gray-200 dark:border-gray-700">
           {bannerUrl ? (
            <img src={getOptimizedImageUrl(bannerUrl, 800)} alt={`Store Banner ${bannerIndex + 1}`} className="h-full w-full object-cover" />
           ) : (
@@ -816,7 +816,7 @@ export default function AdminSettings() {
            </button>
           )}
          </div>
-         <label className={`bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-[#F4F7FE] dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 px-3 py-2 rounded-none text-xs font-medium transition-colors shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none block w-fit ${bannerUploadDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
+         <label className={`bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 px-3 py-2 rounded-xl text-xs font-medium transition-colors shadow-sm dark:shadow-none block w-fit ${bannerUploadDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
           {uploading ? t('uploading') : bannerUrl ? (isKm ? 'ផ្លាស់ប្តូរ' : 'Replace') : t('upload_banner')}
           <input type="file" className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'banner', bannerIndex)} disabled={bannerUploadDisabled} />
          </label>
@@ -829,12 +829,12 @@ export default function AdminSettings() {
     </div>
     
     <div className="pt-6 border-t border-none border-none">
-    <div className="bg-[#F4F7FE] dark:bg-[#080808] border border-none border-none rounded-none p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none">
+    <div className="bg-gray-50 dark:bg-[#080808] border border-none border-none rounded-xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 shadow-sm dark:shadow-none">
      <div>
      <h4 className="font-bold text-gray-900 dark:text-white text-lg">{t('theme_customizer_title')}</h4>
      <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{t('theme_customizer_desc')}</p>
      </div>
-     <Link href="/admin/settings/theme" className="w-full sm:w-auto text-center px-6 py-2.5 bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-sm font-bold rounded-none hover:bg-gray-800 dark:hover:bg-gray-200 transition-all whitespace-nowrap shadow-md">
+     <Link href="/admin/settings/theme" className="w-full sm:w-auto text-center px-6 py-2.5 bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-sm font-bold rounded-xl hover:bg-gray-800 dark:hover:bg-gray-200 transition-all whitespace-nowrap shadow-md">
      {t('customize_theme_btn')}
      </Link>
     </div>
@@ -844,10 +844,10 @@ export default function AdminSettings() {
     <button
      type="submit"
      disabled={loading || uploading}
-     className="bg-[#E84C3D] text-white px-6 py-2.5 rounded-none font-medium hover:bg-red-600 transition-all shadow-sm shadow-red-500/20 disabled:opacity-50 flex items-center gap-2"
+     className="bg-[#E84C3D] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-red-600 transition-all shadow-sm shadow-red-500/20 disabled:opacity-50 flex items-center gap-2 rounded-xl"
     >
      {loading ? (
-     <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-none animate-spin" />
+     <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-xl animate-spin" />
      ) : (
      <Save size={20} />
      )}
@@ -871,9 +871,9 @@ export default function AdminSettings() {
    <form onSubmit={handleStoreSubmit} className="space-y-6">
     <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-6">{isKm ? 'ការទូទាត់' : 'Payments'}</h3>
     
-    <div className="bg-[#F4F7FE] dark:bg-[#080808] p-6 rounded-none border-none space-y-6">
+    <div className="bg-gray-50 dark:bg-[#080808] p-6 rounded-xl border-none space-y-6">
     {isFreePlan && (
-     <div className="bg-yellow-50 dark:bg-yellow-900/20 text-yellow-800 dark:text-yellow-200 p-4 rounded-none text-sm border border-yellow-200 dark:border-yellow-800/50 flex items-start gap-3">
+     <div className="bg-yellow-50 dark:bg-yellow-900/20 text-yellow-800 dark:text-yellow-200 p-4 rounded-xl text-sm border border-yellow-200 dark:border-yellow-800/50 flex items-start gap-3">
      <span className="text-xl">⚠️</span>
      <div>
       <p className="font-semibold">{t('upgrade_required')}</p>
@@ -888,11 +888,11 @@ export default function AdminSettings() {
        {isKm ? 'តំណទូទាត់ ABA PayWay' : 'ABA PayWay payment link'}
       </label>
       {storeData.paymentSettings?.hasCutluyApiKey ? (
-       <span className="px-2.5 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+       <span className="rounded-lg px-2.5 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
         {isKm ? 'បានភ្ជាប់រួចរាល់' : 'Active & Connected'}
        </span>
       ) : storeData.paymentSettings?.cutluyPaymentLink ? (
-       <span className="px-2.5 py-0.5 text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+       <span className="rounded-lg px-2.5 py-0.5 text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
         {isKm ? 'កំពុងរង់ចាំ Amatak ភ្ជាប់' : 'Pending Amatak Activation'}
        </span>
       ) : null}
@@ -902,7 +902,7 @@ export default function AdminSettings() {
       type="url"
       value={storeData.paymentSettings?.cutluyPaymentLink || ''}
       onChange={(e) => setStoreData({ ...storeData, paymentSettings: { ...storeData.paymentSettings, cutluyPaymentLink: e.target.value } })}
-      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+      className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none disabled:opacity-50 disabled:cursor-not-allowed"
       placeholder="https://link.payway.com.kh/…"
       maxLength={2048}
       disabled={isFreePlan}
@@ -919,7 +919,7 @@ export default function AdminSettings() {
      <select
      value={storeData.paymentSettings?.currency || 'USD'}
      onChange={(e) => setStoreData({ ...storeData, paymentSettings: { ...storeData.paymentSettings, currency: e.target.value } })}
-     className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-none bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+     className="w-full px-4 py-3 border border-gray-300 dark:border-gray-700 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-[#E84C3D] outline-none disabled:opacity-50 disabled:cursor-not-allowed"
      disabled={isFreePlan}
      >
      <option value="USD">{t('usd_label')}</option>
@@ -935,10 +935,10 @@ export default function AdminSettings() {
     <button
      type="submit"
      disabled={loading}
-     className="bg-[#E84C3D] text-white px-6 py-2.5 rounded-none font-medium hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#E84C3D] transition-all shadow-sm shadow-red-500/20 disabled:opacity-50 flex items-center gap-2"
+     className="bg-[#E84C3D] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#E84C3D] transition-all shadow-sm shadow-red-500/20 disabled:opacity-50 flex items-center gap-2 rounded-xl"
     >
      {loading ? (
-     <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-none animate-spin" />
+     <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-xl animate-spin" />
      ) : (
      <Save size={20} />
      )}

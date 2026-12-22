@@ -233,7 +233,7 @@ export default function UpgradePlan() {
   const daysLeft = currentStorePlan?.expiresAt ? Math.ceil((Date.parse(currentStorePlan.expiresAt)-Date.now())/86400000) : null;
   const annual = billingCycle === 'annually';
   const muted = 'text-gray-500 dark:text-gray-400';
-  const panel = 'rounded-none border border-gray-200/80 bg-white dark:border-white/[0.06] dark:bg-[#13161F]';
+  const panel = 'rounded-xl border border-gray-200/80 bg-white dark:border-white/[0.06] dark:bg-[#13161F]';
 
   return (
     <div className="space-y-3 text-gray-900 dark:text-white">
@@ -271,7 +271,7 @@ export default function UpgradePlan() {
         <div className="grid w-full grid-cols-2 border border-gray-200 sm:w-auto dark:border-white/10">
           {(['monthly','annually'] as const).map(cycle => (
             <button key={cycle} aria-pressed={billingCycle === cycle} onClick={() => setBillingCycle(cycle)}
-              className={'min-h-11 rounded-none px-3 text-sm font-bold transition-colors sm:px-6 ' + (billingCycle === cycle ? 'bg-[#d93d30] text-white' : muted + ' hover:bg-gray-50 dark:hover:bg-white/5')}>
+              className={'min-h-11 rounded-xl px-3 text-sm font-bold transition-colors sm:px-6 ' + (billingCycle === cycle ? 'bg-[#d93d30] text-white' : muted + ' hover:bg-gray-50 dark:hover:bg-white/5')}>
               {cycle === 'monthly' ? (isKm ? 'ប្រចាំខែ' : 'Monthly') : (isKm ? 'ប្រចាំឆ្នាំ' : 'Yearly')}
             </button>
           ))}
@@ -280,7 +280,7 @@ export default function UpgradePlan() {
       {loading ? <p role="status">{t('loading')}</p> : !plans.length ? (
         <p role="status" className={panel + ' p-5 text-sm'}>
           {isKm ? 'មិនមានគម្រោងនៅពេលនេះទេ។' : 'No plans available right now.'}
-          <button className="ml-3 font-semibold underline" onClick={fetchData}>{isKm ? 'សាកល្បងម្ដងទៀត' : 'Retry'}</button>
+          <button className="ml-3 font-semibold underline rounded-xl" onClick={fetchData}>{isKm ? 'សាកល្បងម្ដងទៀត' : 'Retry'}</button>
         </p>
       ) : <>
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))]">
@@ -312,13 +312,13 @@ export default function UpgradePlan() {
                   {savings > 0 && <><s className={muted}>${original}</s>
                     <span className="ml-2 font-semibold text-emerald-700 dark:text-emerald-400">{isKm ? 'សន្សំ' : 'Save'} {savings}%</span></>}
                 </div>}
-                <ul className="my-5 flex-1 space-y-2.5 border-t border-gray-100 pt-4 text-sm leading-6 text-gray-600 dark:border-white/10 dark:text-gray-300">
+                <ul className="my-5 flex-1 space-y-2.5 border-t border-gray-200/80 pt-4 text-sm leading-6 text-gray-600 dark:border-white/10 dark:text-gray-300">
                   {planBenefits(plan, isKm).map(benefit => (
                     <li key={benefit} className="flex gap-2"><Check aria-hidden className="mt-1 shrink-0 text-emerald-600" size={16}/>{benefit}</li>
                   ))}
                 </ul>
                 <button disabled={startingCheckout || (free && selected) || included || (selected && !expired)} onClick={() => handleUpgrade(plan._id)}
-                  className={'min-h-11 w-full rounded-none px-3 py-2 text-sm font-bold transition-colors disabled:cursor-default ' +
+                  className={'min-h-11 w-full rounded-xl px-3 py-2 text-sm font-bold transition-colors disabled:cursor-default ' +
                     (free ? 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300' : 'bg-[#d93d30] text-white hover:bg-red-700 disabled:opacity-60')}>
                   {selected && !expired ? (free ? (isKm ? 'កំពុងប្រើ' : 'Active') : (isKm ? 'កំពុងប្រើប្រាស់' : 'Currently active'))
                     : selected ? (isKm ? 'បន្តគម្រោង' : 'Renew plan')

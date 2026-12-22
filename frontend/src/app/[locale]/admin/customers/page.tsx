@@ -140,8 +140,8 @@ export default function AdminCustomersPage() {
 
   if (loading) {
     return (
-      <div className="p-16 flex flex-col items-center justify-center gap-3 bg-white dark:bg-[#111111] border border-gray-100 dark:border-white/10 rounded-none">
-        <div className="w-8 h-8 border-2 border-red-500/20 border-t-[#E84C3D] rounded-none animate-spin" />
+      <div className="p-16 flex flex-col items-center justify-center gap-3 bg-white dark:bg-[#111111] border border-gray-200/80 dark:border-white/10 rounded-xl">
+        <div className="w-8 h-8 border-2 border-red-500/20 border-t-[#E84C3D] rounded-xl animate-spin" />
         <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
           {isKm ? 'កំពុងទាញយកទិន្នន័យអតិថិជន...' : 'Loading customers...'}
         </p>
@@ -164,7 +164,7 @@ export default function AdminCustomersPage() {
           type="button"
           onClick={handleExportCSV}
           disabled={filteredCustomers.length === 0}
-          className="flex items-center gap-2 px-4 py-2.5 bg-[#E84C3D] text-white rounded-none text-sm font-bold shadow-sm hover:bg-red-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed self-start sm:self-auto"
+          className="flex items-center gap-2 px-4 py-2.5 bg-[#E84C3D] text-white rounded-xl text-sm font-bold shadow-sm hover:bg-red-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed self-start sm:self-auto rounded-xl"
         >
           <Download size={16} />
           {isKm ? 'ទាញយក CSV' : 'Export CSV'}
@@ -176,8 +176,8 @@ export default function AdminCustomersPage() {
         <button
           type="button"
           onClick={() => setTypeFilter('all')}
-          className={`text-left bg-white dark:bg-[#111111] p-6 rounded-none border transition-shadow shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none hover:shadow-lg ${
-            typeFilter === 'all' ? 'border-[#E84C3D]' : 'border-gray-100 dark:border-white/10'
+          className={`text-left bg-white dark:bg-[#111111] p-6 rounded-xl border transition-shadow shadow-sm dark:shadow-none hover:shadow-lg ${
+            typeFilter === 'all' ? 'border-[#E84C3D]' : 'border-gray-200/80 dark:border-white/10'
           }`}
         >
           <div className="flex items-start justify-between">
@@ -187,7 +187,7 @@ export default function AdminCustomersPage() {
               </p>
               <h3 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">{stats.total}</h3>
             </div>
-            <div className="p-3 rounded-none bg-red-50 dark:bg-[#E84C3D]/10 text-[#E84C3D]">
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-[#E84C3D]/10 text-[#E84C3D]">
               <Users size={22} />
             </div>
           </div>
@@ -196,8 +196,8 @@ export default function AdminCustomersPage() {
         <button
           type="button"
           onClick={() => setTypeFilter('registered')}
-          className={`text-left bg-white dark:bg-[#111111] p-6 rounded-none border transition-shadow shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none hover:shadow-lg ${
-            typeFilter === 'registered' ? 'border-blue-500' : 'border-gray-100 dark:border-white/10'
+          className={`text-left bg-white dark:bg-[#111111] p-6 rounded-xl border transition-shadow shadow-sm dark:shadow-none hover:shadow-lg ${
+            typeFilter === 'registered' ? 'border-blue-500' : 'border-gray-200/80 dark:border-white/10'
           }`}
         >
           <div className="flex items-start justify-between">
@@ -207,7 +207,7 @@ export default function AdminCustomersPage() {
               </p>
               <h3 className="text-3xl font-extrabold text-blue-600 dark:text-blue-400 tracking-tight">{stats.registered}</h3>
             </div>
-            <div className="p-3 rounded-none bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400">
+            <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400">
               <UserCheck size={22} />
             </div>
           </div>
@@ -216,8 +216,8 @@ export default function AdminCustomersPage() {
         <button
           type="button"
           onClick={() => setTypeFilter('guest')}
-          className={`text-left bg-white dark:bg-[#111111] p-6 rounded-none border transition-shadow shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none hover:shadow-lg ${
-            typeFilter === 'guest' ? 'border-amber-500' : 'border-gray-100 dark:border-white/10'
+          className={`text-left bg-white dark:bg-[#111111] p-6 rounded-xl border transition-shadow shadow-sm dark:shadow-none hover:shadow-lg ${
+            typeFilter === 'guest' ? 'border-amber-500' : 'border-gray-200/80 dark:border-white/10'
           }`}
         >
           <div className="flex items-start justify-between">
@@ -227,13 +227,13 @@ export default function AdminCustomersPage() {
               </p>
               <h3 className="text-3xl font-extrabold text-amber-600 dark:text-amber-400 tracking-tight">{stats.guests}</h3>
             </div>
-            <div className="p-3 rounded-none bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400">
               <UserX size={22} />
             </div>
           </div>
         </button>
 
-        <div className="bg-white dark:bg-[#111111] p-6 rounded-none border border-gray-100 dark:border-white/10 shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none">
+        <div className="bg-white dark:bg-[#111111] p-6 rounded-xl border border-gray-200/80 dark:border-white/10 shadow-sm dark:shadow-none">
           <div className="flex items-start justify-between">
             <div>
               <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
@@ -241,7 +241,7 @@ export default function AdminCustomersPage() {
               </p>
               <h3 className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight">${stats.revenue.toFixed(2)}{stats.khr>0 && <span className="block text-base">{stats.khr.toLocaleString()} ៛</span>}</h3>
             </div>
-            <div className="p-3 rounded-none bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
               <DollarSign size={22} />
             </div>
           </div>
@@ -249,26 +249,26 @@ export default function AdminCustomersPage() {
       </div>
 
       {/* Filters & Search */}
-      <div className="bg-white dark:bg-[#121212] p-4 border border-gray-100 dark:border-white/10 rounded-none flex flex-col lg:flex-row gap-4 justify-between items-stretch lg:items-center shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none">
-        <div className="flex bg-[#F4F7FE] dark:bg-gray-900 rounded-none p-1">
+      <div className="bg-white dark:bg-[#121212] p-4 border border-gray-200/80 dark:border-white/10 rounded-xl flex flex-col lg:flex-row gap-4 justify-between items-stretch lg:items-center shadow-sm dark:shadow-none">
+        <div className="flex bg-gray-50 dark:bg-gray-900 rounded-xl p-1">
           <button
             type="button"
             onClick={() => setTypeFilter('all')}
-            className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-semibold rounded-none transition-colors ${typeFilter === 'all' ? 'bg-[#E84C3D] text-white' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+            className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${typeFilter === 'all' ? 'bg-[#E84C3D] text-white' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
           >
             {isKm ? 'ទាំងអស់' : 'All'}
           </button>
           <button
             type="button"
             onClick={() => setTypeFilter('registered')}
-            className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-semibold rounded-none transition-colors ${typeFilter === 'registered' ? 'bg-[#E84C3D] text-white' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+            className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${typeFilter === 'registered' ? 'bg-[#E84C3D] text-white' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
           >
             {isKm ? 'មានគណនី' : 'Registered'}
           </button>
           <button
             type="button"
             onClick={() => setTypeFilter('guest')}
-            className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-semibold rounded-none transition-colors ${typeFilter === 'guest' ? 'bg-[#E84C3D] text-white' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+            className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${typeFilter === 'guest' ? 'bg-[#E84C3D] text-white' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
           >
             {isKm ? 'អតិថិជនទូទៅ' : 'Guest'}
           </button>
@@ -279,7 +279,7 @@ export default function AdminCustomersPage() {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'spent' | 'orders' | 'recent')}
-              className="appearance-none w-full sm:w-48 border border-gray-300 dark:border-white/15 bg-[#F4F7FE] dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-semibold pl-4 pr-9 py-2.5 rounded-none outline-none focus:ring-2 focus:ring-[#E84C3D] cursor-pointer"
+              className="appearance-none w-full sm:w-48 border border-gray-300 dark:border-white/15 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-semibold pl-4 pr-9 py-2.5 rounded-xl outline-none focus:ring-2 focus:ring-[#E84C3D] cursor-pointer"
             >
               <option value="spent">{isKm ? 'ចំណាយច្រើនបំផុត' : 'Highest Spent'}</option>
               <option value="orders">{isKm ? 'កុម្ម៉ង់ច្រើនបំផុត' : 'Most Orders'}</option>
@@ -295,18 +295,18 @@ export default function AdminCustomersPage() {
               placeholder={isKm ? 'ស្វែងរកឈ្មោះ លេខទូរស័ព្ទ អ៊ីមែល...' : 'Search name, phone, email, address...'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-white/15 rounded-none bg-[#F4F7FE] dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#E84C3D] outline-none"
+              className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-white/15 rounded-xl bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#E84C3D] outline-none"
             />
           </div>
         </div>
       </div>
 
       {/* Table */}
-      <div className="bg-white dark:bg-[#121212] border border-gray-100 dark:border-white/10 rounded-none shadow-[0_18px_40px_rgba(112,144,176,0.12)] dark:shadow-none overflow-hidden">
+      <div className="bg-white dark:bg-[#121212] border border-gray-200/80 dark:border-white/10 rounded-xl shadow-sm dark:shadow-none overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="bg-[#F4F7FE]/50 dark:bg-[#080808] border-b border-gray-100 dark:border-white/10">
+              <tr className="bg-gray-50/50 dark:bg-[#080808] border-b border-gray-200/80 dark:border-white/10">
                 <th className="px-6 py-4 text-[11px] font-bold text-gray-600 dark:text-gray-400 uppercase tracking-widest">
                   {isKm ? 'ឈ្មោះអតិថិជន' : 'Customer'}
                 </th>
@@ -329,17 +329,17 @@ export default function AdminCustomersPage() {
                 <tr
                   key={c.id}
                   onClick={() => setSelectedCustomer(c)}
-                  className="hover:bg-[#F4F7FE]/70 dark:hover:bg-gray-800/30 transition-colors cursor-pointer"
+                  className="hover:bg-gray-50/70 dark:hover:bg-gray-800/30 transition-colors cursor-pointer"
                 >
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-none bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-700 dark:text-gray-300 font-bold uppercase shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-700 dark:text-gray-300 font-bold uppercase shrink-0">
                         {c.name.charAt(0)}
                       </div>
                       <div>
                         <div className="font-bold text-gray-900 dark:text-white flex items-center gap-2">
                           <span>{c.name}</span>
-                          <span className={`px-1.5 py-0.5 text-[10px] rounded-none uppercase tracking-wider font-bold ${
+                          <span className={`px-1.5 py-0.5 text-[10px] rounded-xl uppercase tracking-wider font-bold ${
                             c.isGuest
                               ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400'
                               : 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400'
@@ -360,7 +360,7 @@ export default function AdminCustomersPage() {
                     {c.address && <div className="text-xs text-gray-400 dark:text-gray-500 truncate max-w-[220px]">{c.address}</div>}
                   </td>
                   <td className="px-6 py-4 text-center">
-                    <span className="inline-flex items-center justify-center px-3 py-1 bg-[#F4F7FE] dark:bg-gray-800 text-gray-900 dark:text-white rounded-none font-bold">
+                    <span className="inline-flex items-center justify-center px-3 py-1 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white rounded-xl font-bold">
                       {c.totalOrders}
                     </span>
                   </td>
@@ -386,7 +386,7 @@ export default function AdminCustomersPage() {
           </table>
         </div>
         {visibleCount < filteredCustomers.length && (
-          <button className="w-full border-t py-3 text-sm font-semibold" onClick={() => setVisibleCount(n => n + 50)}>
+          <button className="w-full border-t py-3 text-sm font-semibold rounded-xl" onClick={() => setVisibleCount(n => n + 50)}>
             {isKm ? 'មើលបន្ថែម' : 'Load more'} ({visibleCount}/{filteredCustomers.length})
           </button>
         )}
@@ -399,12 +399,12 @@ export default function AdminCustomersPage() {
           onClick={() => setSelectedCustomer(null)}
         >
           <div
-            className="w-full max-w-lg bg-white dark:bg-[#111111] border border-gray-200 dark:border-white/10 rounded-none shadow-2xl overflow-hidden"
+            className="w-full max-w-lg bg-white dark:bg-[#111111] border border-gray-200 dark:border-white/10 rounded-xl shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-5 border-b border-gray-100 dark:border-white/10 flex items-center justify-between bg-[#F4F7FE]/60 dark:bg-[#080808]">
+            <div className="p-5 border-b border-gray-200/80 dark:border-white/10 flex items-center justify-between bg-gray-50/60 dark:bg-[#080808]">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-none bg-[#E84C3D] text-white font-extrabold flex items-center justify-center text-lg uppercase">
+                <div className="w-11 h-11 rounded-xl bg-[#E84C3D] text-white font-extrabold flex items-center justify-center text-lg uppercase">
                   {selectedCustomer.name.charAt(0)}
                 </div>
                 <div>
@@ -425,7 +425,7 @@ export default function AdminCustomersPage() {
 
             <div className="p-5 space-y-5 max-h-[75vh] overflow-y-auto">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                <div className="p-3 bg-[#F4F7FE]/70 dark:bg-gray-900/60 border border-gray-100 dark:border-white/5 rounded-none">
+                <div className="p-3 bg-gray-50/70 dark:bg-gray-900/60 border border-gray-200/80 dark:border-white/5 rounded-xl">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1.5">
                     <Phone size={12} /> {isKm ? 'លេខទូរស័ព្ទ' : 'Phone'}
                   </div>
@@ -438,7 +438,7 @@ export default function AdminCustomersPage() {
                   </div>
                 </div>
 
-                <div className="p-3 bg-[#F4F7FE]/70 dark:bg-gray-900/60 border border-gray-100 dark:border-white/5 rounded-none">
+                <div className="p-3 bg-gray-50/70 dark:bg-gray-900/60 border border-gray-200/80 dark:border-white/5 rounded-xl">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1.5">
                     <Mail size={12} /> {isKm ? 'អ៊ីមែល' : 'Email'}
                   </div>
@@ -452,7 +452,7 @@ export default function AdminCustomersPage() {
                 </div>
 
                 {selectedCustomer.address && (
-                  <div className="sm:col-span-2 p-3 bg-[#F4F7FE]/70 dark:bg-gray-900/60 border border-gray-100 dark:border-white/5 rounded-none">
+                  <div className="sm:col-span-2 p-3 bg-gray-50/70 dark:bg-gray-900/60 border border-gray-200/80 dark:border-white/5 rounded-xl">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1 flex items-center gap-1.5">
                       <MapPin size={12} /> {isKm ? 'អាសយដ្ឋានដឹកជញ្ជូន' : 'Delivery Address'}
                     </div>
@@ -472,7 +472,7 @@ export default function AdminCustomersPage() {
                     selectedCustomer.recentOrders!.map((ord) => (
                       <div
                         key={ord._id}
-                        className="flex items-center justify-between p-3 border border-gray-100 dark:border-white/10 bg-white dark:bg-[#080808] rounded-none text-xs"
+                        className="flex items-center justify-between p-3 border border-gray-200/80 dark:border-white/10 bg-white dark:bg-[#080808] rounded-xl text-xs"
                       >
                         <div>
                           <div className="font-bold text-gray-900 dark:text-white font-mono">

@@ -136,6 +136,8 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
   ];
 
   const soft = themeStyle === 'soft-rounded';
+  const fashion = themeStyle === 'fashion-editorial';
+  const activeColor = fashion ? previewColor || primaryColor : soft ? primaryColor : undefined;
   const navClass = `fixed bottom-0 left-0 right-0 z-50 md:hidden select-none touch-manipulation ${soft
     ? 'bg-white/95 dark:bg-[#0D0F14]/95 backdrop-blur-md border-t border-gray-200/70 dark:border-white/10'
     : 'bg-white/95 dark:bg-[#111318]/95 backdrop-blur-lg border-t border-gray-200/80 dark:border-white/[0.08] shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.4)]'}`;
@@ -152,7 +154,7 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
           {navItems.map((item) => {
             const skin = themeStyle === 'skincare-clean';
             const target = item.href ? storeNavPath(item.href, slug) : null;
-            const isItemActive = skin
+            const isItemActive = skin || fashion
               ? (isSearchOpen ? !!item.onClick : target !== null && activeStoreSection(target) === section)
               : item.isActive;
             const itemClass = `flex flex-col items-center justify-center relative w-full h-full py-1 text-center transition-all touch-manipulation active:scale-95 select-none ${
@@ -162,7 +164,7 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
                   : 'text-black dark:text-white font-bold'
                 : 'text-gray-400 dark:text-gray-500 hover:text-black dark:hover:text-white'
             }`;
-            const activeStyle = isItemActive && soft ? { color: primaryColor } : undefined;
+            const activeStyle = isItemActive && activeColor ? { color: activeColor } : undefined;
 
             return item.onClick ? (
               <button
@@ -190,7 +192,7 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
                 key={item.label}
                 href={item.href!}
                 aria-current={isItemActive ? (route === target ? "page" : "location") : undefined}
-                onClick={(e) => handleItemClick(e, skin ? route === target : isItemActive)}
+                onClick={(e) => handleItemClick(e, skin || fashion ? route === target : isItemActive)}
                 className={itemClass}
                 style={activeStyle}
               >

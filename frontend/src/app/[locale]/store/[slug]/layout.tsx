@@ -1,4 +1,5 @@
 import StoreTheme from '@/components/store/StoreTheme';
+import StoreApp from '@/components/store/StoreApp';
 import { ArrowUpRight, MapPin, Phone } from 'lucide-react';
 import { socialUrl, storeSocials } from '@/lib/storeSocials';
 import StoreBottomNav from '@/components/store/StoreBottomNav';
@@ -30,6 +31,7 @@ export async function generateMetadata({
   const favicon = store.branding?.logoUrl || store.logo || '/logo/favicon.ico';
 
   return {
+    manifest: `/api/store-app/${encodeURIComponent(slug)}?lang=${locale}`,
     title: {
       default: store.name,
       template: `%s | ${store.name}`,
@@ -87,6 +89,7 @@ export default async function StorefrontLayout({
 
   return (
     <StoreTheme saved={themeStyle} color={store.branding?.primaryColor}>
+      <StoreApp locale={locale} />
 
       {/* App-like Splash Screen on first visit */}
       <StoreSplashScreen

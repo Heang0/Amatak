@@ -256,7 +256,7 @@ export default function OrderTracking() {
   const getStatusBadge = (order: any) => {
     if (order.orderStatus === 'COMPLETED' || order.orderStatus === 'DELIVERED') {
       return (
-        <span className="inline-flex items-center px-3 py-1 rounded-none text-xs font-bold bg-[#D1FAE5] dark:bg-emerald-950/40 text-[#047857] dark:text-emerald-300">
+        <span className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-bold bg-[#D1FAE5] dark:bg-emerald-950/40 text-[#047857] dark:text-emerald-300">
           {order.orderStatus === 'DELIVERED' ? (isKm ? 'បានដឹកជញ្ជូន' : 'Delivered') : (isKm ? 'បានបញ្ចប់' : 'Completed')}
         </span>
       );
@@ -266,27 +266,27 @@ export default function OrderTracking() {
     }
     if (order.paymentStatus === 'PAID' && !['PROCESSING','CANCELLED'].includes(order.orderStatus)) {
       return (
-        <span className="inline-flex items-center px-3 py-1 rounded-none text-xs font-bold bg-[#FEF3C7] dark:bg-amber-950/40 text-[#B45309] dark:text-amber-300">
+        <span className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-bold bg-[#FEF3C7] dark:bg-amber-950/40 text-[#B45309] dark:text-amber-300">
           {isKm ? 'បានបង់ប្រាក់' : 'Paid'}
         </span>
       );
     }
     if (order.orderStatus === 'PROCESSING') {
       return (
-        <span className="inline-flex items-center px-3 py-1 rounded-none text-xs font-bold bg-[#FFEDD5] dark:bg-orange-950/40 text-[#C2410C] dark:text-orange-300">
+        <span className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-bold bg-[#FFEDD5] dark:bg-orange-950/40 text-[#C2410C] dark:text-orange-300">
           {isKm ? 'កំពុងរៀបចំ' : 'Processing'}
         </span>
       );
     }
     if (order.orderStatus === 'CANCELLED') {
       return (
-        <span className="inline-flex items-center px-3 py-1 rounded-none text-xs font-bold bg-[#FFE4E6] dark:bg-rose-950/40 text-[#BE123C] dark:text-rose-300">
+        <span className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-bold bg-[#FFE4E6] dark:bg-rose-950/40 text-[#BE123C] dark:text-rose-300">
           {isKm ? 'បានបោះបង់' : 'Cancelled'}
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center px-3 py-1 rounded-none text-xs font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+      <span className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-bold bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
         {isKm ? 'រង់ចាំ' : 'Pending'}
       </span>
     );
@@ -309,7 +309,7 @@ export default function OrderTracking() {
             <select
               aria-label={isKm?'ស្ថានភាព':'Order status'} value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full min-w-0 min-h-11 appearance-none bg-white dark:bg-[#161922] border border-gray-200 dark:border-white/[0.08] text-gray-800 dark:text-gray-200 text-xs sm:text-sm font-semibold pl-4 pr-9 py-2.5 rounded-none shadow-xs hover:border-gray-300 dark:hover:border-white/20 focus:outline-none cursor-pointer transition-all"
+              className="w-full min-w-0 min-h-11 appearance-none bg-white dark:bg-[#161922] border border-gray-200 dark:border-white/[0.08] text-gray-800 dark:text-gray-200 text-xs sm:text-sm font-semibold pl-4 pr-9 py-2.5 rounded-xl shadow-xs hover:border-gray-300 dark:hover:border-white/20 focus:outline-none cursor-pointer transition-all"
             >
               <option value="ALL">{isKm ? 'ស្ថានភាពទាំងអស់' : 'Any status'}</option>
               <option value="PAID">{isKm ? 'បានបង់ប្រាក់ (Paid)' : 'Paid'}</option>
@@ -325,7 +325,7 @@ export default function OrderTracking() {
             <select
               aria-label={isKm?'តម្រៀប':'Sort orders'} value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="w-full min-w-0 min-h-11 appearance-none bg-white dark:bg-[#161922] border border-gray-200 dark:border-white/[0.08] text-gray-800 dark:text-gray-200 text-xs sm:text-sm font-semibold pl-4 pr-9 py-2.5 rounded-none shadow-xs hover:border-gray-300 dark:hover:border-white/20 focus:outline-none cursor-pointer transition-all"
+              className="w-full min-w-0 min-h-11 appearance-none bg-white dark:bg-[#161922] border border-gray-200 dark:border-white/[0.08] text-gray-800 dark:text-gray-200 text-xs sm:text-sm font-semibold pl-4 pr-9 py-2.5 rounded-xl shadow-xs hover:border-gray-300 dark:hover:border-white/20 focus:outline-none cursor-pointer transition-all"
             >
               <option value="newest">{isKm ? 'តម្រៀបតាម: ថ្មីបំផុត' : 'Sort by Date'}</option>
               <option value="oldest">{isKm ? 'តម្រៀបតាម: ចាស់បំផុត' : 'Sort by Oldest'}</option>
@@ -342,7 +342,7 @@ export default function OrderTracking() {
               placeholder={isKm ? 'ស្វែងរកឈ្មោះ ឬលេខកូដ...' : 'Search orders...'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white dark:bg-[#161922] border border-gray-200 dark:border-white/[0.08] text-gray-900 dark:text-white text-xs sm:text-sm font-medium pl-9 pr-4 py-2.5 rounded-none placeholder-gray-400 focus:outline-none focus:border-gray-400 dark:focus:border-white/20 transition-all"
+              className="w-full bg-white dark:bg-[#161922] border border-gray-200 dark:border-white/[0.08] text-gray-900 dark:text-white text-xs sm:text-sm font-medium pl-9 pr-4 py-2.5 rounded-xl placeholder-gray-400 focus:outline-none focus:border-gray-400 dark:focus:border-white/20 transition-all"
             />
           </div>
         </div>
@@ -354,7 +354,7 @@ export default function OrderTracking() {
           <option value="">{isKm?'ជ្រើសរើសស្ថានភាព':'Choose status'}</option>
           {['PROCESSING','SHIPPED','DELIVERED','COMPLETED'].map((s,i)=><option key={s} value={s}>{isKm?['កំពុងរៀបចំ','បានផ្ញើ','បានដឹកជូន','បានបញ្ចប់'][i]:s}</option>)}
         </select>
-        <button disabled={updatingStatus || !bulkStatus} onClick={applyStatus} className="bg-[#d93d30] px-4 py-2 font-bold text-white disabled:opacity-50">{isKm?'អនុវត្ត':'Apply'}</button>
+        <button disabled={updatingStatus || !bulkStatus} onClick={applyStatus} className="bg-[#d93d30] px-4 py-2 font-bold text-white disabled:opacity-50 rounded-xl">{isKm?'អនុវត្ត':'Apply'}</button>
       </div>}
 
       {/* Main Grid: Orders Table (Left) + Detail Slide-over (Right) */}
@@ -362,11 +362,11 @@ export default function OrderTracking() {
         
         {/* Table Container Column */}
         <div className={`min-w-0 ${detailsOpen ? "hidden xl:block" : ""} ${selectedOrder ? 'xl:col-span-8' : 'xl:col-span-12'} transition-all duration-300`}>
-          <div className="bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none shadow-sm overflow-hidden">
+          <div className="bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-xl shadow-sm overflow-hidden">
             
             {loading ? (
               <div className="p-16 flex flex-col items-center justify-center gap-3">
-                <div className="w-8 h-8 border-3 border-red-500/20 border-t-[#E84C3D] rounded-none animate-spin" />
+                <div className="w-8 h-8 border-3 border-red-500/20 border-t-[#E84C3D] rounded-xl animate-spin" />
                 <p className="text-sm font-medium text-gray-500 dark:text-gray-400">{t('loading')}</p>
               </div>
             ) : (
@@ -386,7 +386,7 @@ export default function OrderTracking() {
                         checked={selectedOrderIds.includes(id)} disabled={updatingStatus}
                         onChange={e=>toggleSelectOrder(id,e)}/>
                     </label>
-                    <button type="button" className="min-w-0 flex-1 space-y-2 py-4 pl-1 pr-3 text-left [overflow-wrap:anywhere]"
+                    <button type="button" className="min-w-0 flex-1 space-y-2 py-4 pl-1 pr-3 text-left [overflow-wrap:anywhere] rounded-xl"
                       onClick={e=>{lastCard.current=e.currentTarget;setSelectedOrder(order);setDetailsOpen(true)}}>
                       <span className="flex flex-wrap items-center justify-between gap-2">
                         <strong>#{id.slice(-6).toUpperCase()}</strong>
@@ -405,13 +405,13 @@ export default function OrderTracking() {
               <div className="hidden overflow-x-auto xl:block">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-gray-100 dark:border-white/[0.06] text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+                    <tr className="border-b border-gray-200/80 dark:border-white/[0.06] text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
                       <th className="py-4 pl-6 pr-3 w-10">
                         <button 
                           aria-label={isKm?'ជ្រើសរើសទាំងអស់':'Select all orders on page'}
                           disabled={updatingStatus}
                           onClick={toggleSelectAll}
-                          className={`w-4 h-4 rounded-none border flex items-center justify-center transition-colors ${
+                          className={`w-4 h-4 rounded-xl border flex items-center justify-center transition-colors ${
                             selectedOrderIds.length > 0 && selectedOrderIds.length === filteredOrders.length
                               ? 'bg-gray-900 dark:bg-white border-gray-900 dark:border-white text-white dark:text-gray-900'
                               : 'border-gray-300 dark:border-gray-600 bg-white dark:bg-transparent'
@@ -446,7 +446,7 @@ export default function OrderTracking() {
                         >
                           {/* Checkbox */}
                           <td className="py-4 pl-6 pr-3" onClick={(e) => toggleSelectOrder(order._id, e)}>
-                            <div className={`w-4 h-4 rounded-none border flex items-center justify-center transition-colors ${
+                            <div className={`w-4 h-4 rounded-xl border flex items-center justify-center transition-colors ${
                               isChecked
                                 ? (isSelected ? 'bg-white text-gray-900 border-white' : 'bg-gray-900 dark:bg-white text-white dark:text-gray-900 border-gray-900 dark:border-white')
                                 : (isSelected ? 'border-white/40' : 'border-gray-300 dark:border-gray-600')
@@ -463,7 +463,7 @@ export default function OrderTracking() {
                           {/* Customer */}
                           <td className="py-4 px-4 whitespace-nowrap">
                             <div className="flex items-center gap-3">
-                              <div className={`w-7 h-7 rounded-none flex items-center justify-center text-xs font-black shrink-0 ${
+                              <div className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${
                                 isSelected 
                                   ? 'bg-white/20 text-white dark:bg-gray-900/20 dark:text-gray-900' 
                                   : 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300'
@@ -496,7 +496,7 @@ export default function OrderTracking() {
                                 e.stopPropagation();
                                 setSelectedOrder(order);
                               }}
-                              className={`p-1 rounded-none transition-colors ${
+                              className={`p-1 rounded-xl transition-colors ${
                                 isSelected ? 'text-white dark:text-gray-900 hover:bg-white/10' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-200'
                               }`}
                             >
@@ -522,11 +522,11 @@ export default function OrderTracking() {
 
             {/* Pagination Controls */}
             {totalPages > 1 && (
-              <div className="px-6 py-4 border-t border-gray-100 dark:border-white/[0.06] flex items-center justify-between">
+              <div className="px-6 py-4 border-t border-gray-200/80 dark:border-white/[0.06] flex items-center justify-between">
                 <button
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="flex min-h-11 items-center gap-1.5 px-3 sm:px-4 py-2 border border-gray-200 dark:border-white/10 rounded-none text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 disabled:opacity-40 transition-colors"
+                  className="flex min-h-11 items-center gap-1.5 px-3 sm:px-4 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 disabled:opacity-40 transition-colors"
                 >
                   <ChevronLeft size={14} />
                   <span className="sr-only sm:not-sr-only">{t('previous')}</span>
@@ -537,7 +537,7 @@ export default function OrderTracking() {
                 <button
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="flex min-h-11 items-center gap-1.5 px-3 sm:px-4 py-2 border border-gray-200 dark:border-white/10 rounded-none text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 disabled:opacity-40 transition-colors"
+                  className="flex min-h-11 items-center gap-1.5 px-3 sm:px-4 py-2 border border-gray-200 dark:border-white/10 rounded-xl text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 disabled:opacity-40 transition-colors"
                 >
                   <span className="sr-only sm:not-sr-only">{t('next')}</span>
                   <ChevronRight size={14} />
@@ -549,13 +549,13 @@ export default function OrderTracking() {
 
         {/* Right Detail Slide-Over Panel (Matching Reference Design!) */}
         {selectedOrder && (
-          <div ref={details} tabIndex={-1} className={`${detailsOpen ? "" : "hidden xl:block"} min-w-0 [overflow-wrap:anywhere] xl:col-span-4 bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-none p-6 shadow-xl xl:sticky xl:top-6 space-y-6 outline-none`}>
-            <button className="flex min-h-11 items-center gap-2 text-sm font-bold xl:hidden" onClick={closeDetails}>
+          <div ref={details} tabIndex={-1} className={`${detailsOpen ? "" : "hidden xl:block"} min-w-0 [overflow-wrap:anywhere] xl:col-span-4 bg-white dark:bg-[#13161F] border border-gray-200/80 dark:border-white/[0.06] rounded-xl p-6 shadow-xl xl:sticky xl:top-6 space-y-6 outline-none`}>
+            <button className="flex min-h-11 items-center gap-2 text-sm font-bold xl:hidden rounded-xl" onClick={closeDetails}>
               <ChevronLeft size={18}/>{isKm?'ត្រឡប់ទៅបញ្ជីការបញ្ជាទិញ':'Back to orders'}
             </button>
             
             {/* Drawer Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-white/[0.06]">
+            <div className="flex items-center justify-between pb-4 border-b border-gray-200/80 dark:border-white/[0.06]">
               <div>
                 <h3 className="text-lg font-bold text-gray-900 dark:text-white">
                   Order #{selectedOrder._id.substring(selectedOrder._id.length - 6).toUpperCase()}
@@ -569,7 +569,7 @@ export default function OrderTracking() {
               </div>
               <button
                 onClick={closeDetails}
-                className="p-1.5 rounded-none text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/10 transition-colors"
+                className="p-1.5 rounded-xl text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/10 transition-colors rounded-xl"
                 title="Close"
               >
                 <X size={18} />
@@ -577,8 +577,8 @@ export default function OrderTracking() {
             </div>
 
             {/* Customer Profile Card with Quick Action Buttons */}
-            <div className="flex flex-col items-center text-center p-4 bg-gray-50 dark:bg-[#171B26] rounded-none border border-gray-100 dark:border-white/[0.04] space-y-3">
-              <div className="w-16 h-16 rounded-none bg-gradient-to-tr from-amber-400 to-amber-200 text-amber-950 font-black text-xl flex items-center justify-center shadow-md ring-4 ring-white dark:ring-gray-800">
+            <div className="flex flex-col items-center text-center p-4 bg-gray-50 dark:bg-[#171B26] rounded-xl border border-gray-200/80 dark:border-white/[0.04] space-y-3">
+              <div className="w-16 h-16 rounded-xl bg-gradient-to-tr from-amber-400 to-amber-200 text-amber-950 font-black text-xl flex items-center justify-center shadow-md ring-4 ring-white dark:ring-gray-800">
                 {(selectedOrder.isGuest ? selectedOrder.guestInfo?.name : selectedOrder.customerId?.name)?.charAt(0).toUpperCase() || 'C'}
               </div>
               <div>
@@ -600,7 +600,7 @@ export default function OrderTracking() {
                 {(selectedOrder.isGuest ? selectedOrder.guestInfo?.phone : selectedOrder.customerId?.phone) && (
                   <a
                     href={`tel:${selectedOrder.isGuest ? selectedOrder.guestInfo?.phone : selectedOrder.customerId?.phone}`}
-                    className="w-9 h-9 rounded-none bg-white dark:bg-gray-800 border border-gray-200 dark:border-white/10 flex items-center justify-center text-gray-700 dark:text-gray-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-500 transition-colors shadow-xs"
+                    className="w-9 h-9 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-white/10 flex items-center justify-center text-gray-700 dark:text-gray-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:border-emerald-500 transition-colors shadow-xs"
                     title="Call Customer"
                   >
                     <Phone size={15} />
@@ -609,14 +609,14 @@ export default function OrderTracking() {
                 {selectedOrder.customerId?.email && (
                   <a
                     href={`mailto:${selectedOrder.customerId?.email}`}
-                    className="w-9 h-9 rounded-none bg-white dark:bg-gray-800 border border-gray-200 dark:border-white/10 flex items-center justify-center text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-500 transition-colors shadow-xs"
+                    className="w-9 h-9 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-white/10 flex items-center justify-center text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-500 transition-colors shadow-xs"
                     title="Email Customer"
                   >
                     <Mail size={15} />
                   </a>
                 )}
                 {selectedOrder.deliveryPartner && (
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-none bg-white dark:bg-gray-800 border border-gray-200 dark:border-white/10 text-xs font-bold text-gray-700 dark:text-gray-300">
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-white/10 text-xs font-bold text-gray-700 dark:text-gray-300">
                     <Truck size={13} className="text-[#E84C3D]" />
                     <span>{selectedOrder.deliveryPartner}</span>
                   </div>
@@ -631,8 +631,8 @@ export default function OrderTracking() {
               </h4>
               <div className="space-y-2.5 xl:max-h-56 xl:overflow-y-auto xl:pr-1">
                 {selectedOrder.items?.map((item: any, idx: number) => (
-                  <div key={idx} className="flex items-center gap-3 p-2.5 rounded-none bg-gray-50 dark:bg-[#171B26] border border-gray-100 dark:border-white/[0.04]">
-                    <div className="w-11 h-11 rounded-none bg-white dark:bg-gray-800 border border-gray-200/60 dark:border-white/10 flex items-center justify-center overflow-hidden shrink-0">
+                  <div key={idx} className="flex items-center gap-3 p-2.5 rounded-xl bg-gray-50 dark:bg-[#171B26] border border-gray-200/80 dark:border-white/[0.04]">
+                    <div className="w-11 h-11 rounded-xl bg-white dark:bg-gray-800 border border-gray-200/60 dark:border-white/10 flex items-center justify-center overflow-hidden shrink-0">
                       {(item.productId?.imageUrl || item.productId?.images?.[0]) ? (
                         <img src={getOptimizedImageUrl(item.productId.imageUrl || item.productId.images[0], 150)} alt="Product" className="w-full h-full object-cover" loading="lazy" />
                       ) : (
@@ -656,7 +656,7 @@ export default function OrderTracking() {
             </div>
 
             {/* Pricing Summary */}
-            <div className="space-y-2 pt-3 border-t border-gray-100 dark:border-white/[0.06] text-xs">
+            <div className="space-y-2 pt-3 border-t border-gray-200/80 dark:border-white/[0.06] text-xs">
               <div className="flex justify-between text-gray-500 dark:text-gray-400">
                 <span>{isKm ? 'តម្លៃសរុបទំនិញ' : 'Subtotal'}</span>
                 <span className="font-semibold text-gray-900 dark:text-white">{money(selectedOrder.subtotal ?? selectedOrder.totalAmount)}</span>
@@ -673,7 +673,7 @@ export default function OrderTracking() {
                   <span className="font-bold">-{money(selectedOrder.discountApplied)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-base font-extrabold text-gray-900 dark:text-white pt-2 border-t border-gray-100 dark:border-white/[0.06]">
+              <div className="flex justify-between text-base font-extrabold text-gray-900 dark:text-white pt-2 border-t border-gray-200/80 dark:border-white/[0.06]">
                 <span>{isKm ? 'សរុបទាំងអស់' : 'Total'}</span>
                 <span className="text-[#E84C3D]">{money(selectedOrder.totalAmount)}</span>
               </div>
@@ -689,7 +689,7 @@ export default function OrderTracking() {
                   value={selectedOrder.orderStatus || 'PENDING'}
                   onChange={(e) => handleStatusChange(selectedOrder._id, e.target.value)}
                   disabled={updatingStatus}
-                  className="w-full bg-gray-50 dark:bg-[#171B26] border border-gray-200 dark:border-white/[0.08] text-gray-900 dark:text-white text-xs font-bold px-4 py-3 rounded-none focus:outline-none cursor-pointer"
+                  className="w-full bg-gray-50 dark:bg-[#171B26] border border-gray-200 dark:border-white/[0.08] text-gray-900 dark:text-white text-xs font-bold px-4 py-3 rounded-xl focus:outline-none cursor-pointer"
                 >
                   <option value="PENDING">{isKm ? 'រង់ចាំ (Pending)' : 'Pending'}</option>
                   <option value="PROCESSING">{isKm ? 'កំពុងរៀបចំ (Processing)' : 'Processing'}</option>
@@ -704,7 +704,7 @@ export default function OrderTracking() {
                 <button
                   type="button"
                   onClick={() => {setInvoice(false);setIsReceiptOpen(true)}}
-                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-none bg-gray-900 hover:bg-black dark:bg-white dark:hover:bg-gray-100 text-white dark:text-gray-900 text-xs font-bold transition-all shadow-sm"
+                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gray-900 hover:bg-black dark:bg-white dark:hover:bg-gray-100 text-white dark:text-gray-900 text-xs font-bold transition-all shadow-sm"
                 >
                   <Printer size={14} />
                   <span>{isKm ? 'បោះពុម្ពបង្កាន់ដៃ' : 'Print Receipt'}</span>
@@ -716,7 +716,7 @@ export default function OrderTracking() {
                 </button>
                 <button
                   onClick={() => handleStatusChange(selectedOrder._id, 'COMPLETED')}
-                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-none bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-bold transition-all shadow-sm"
+                  className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-bold transition-all shadow-sm"
                 >
                   <CheckCircle2 size={14} />
                   <span>{isKm ? 'បញ្ចប់ការលក់' : 'Complete'}</span>

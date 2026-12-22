@@ -50,11 +50,11 @@ export function PurchaseAlerts({ token }: { token?: string }) {
           </p>
         </div>
         {ending ? (
-          <button disabled={busy} className="text-sm font-semibold text-red-500" onClick={() => {
+          <button disabled={busy} className="text-sm font-semibold text-red-500 rounded-xl" onClick={() => {
             if (confirm('Stop Telegram purchase alerts for this account?')) void request('disconnect');
           }}>Disconnect</button>
         ) : (
-          <button disabled={busy || !token} className="bg-sky-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+          <button disabled={busy || !token} className="bg-sky-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50 rounded-xl"
             onClick={() => request('connect')}>{url ? 'New link' : 'Connect Telegram'}</button>
         )}
       </div>
@@ -64,7 +64,7 @@ export function PurchaseAlerts({ token }: { token?: string }) {
         <div className="flex flex-wrap gap-2">
           <input id="purchase-code" className="w-40 border bg-transparent px-3 py-2 tracking-widest" inputMode="numeric" autoComplete="one-time-code"
             placeholder="000000" required pattern="[0-9]{6}" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g,''))} />
-          <button className="bg-sky-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50" disabled={busy || code.length !== 6}>Confirm chat</button>
+          <button className="bg-sky-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50 rounded-xl" disabled={busy || code.length !== 6}>Confirm chat</button>
         </div>
       </form>}
       {error && <p role="alert" className="mt-2 text-sm text-red-500">{error}</p>}

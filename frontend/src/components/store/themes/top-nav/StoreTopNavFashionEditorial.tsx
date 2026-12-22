@@ -24,7 +24,8 @@ interface Category {
   nameKm?: string;
 }
 
-export default function StoreTopNavFashionEditorial({ categories, storeName, storeLogo, primaryColor, slug, locale }: {
+export default function StoreTopNavFashionEditorial({ storeId, categories, storeName, storeLogo, primaryColor, slug, locale }: {
+  storeId: string;
   categories: Category[];
   storeName: string;
   storeLogo?: string;
@@ -55,6 +56,8 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
   // Clean paths — middleware rewrites subdomain paths automatically
   const previewTheme = searchParams.get('theme');
   const previewColor = searchParams.get('color');
+  const badgeColor = previewColor || primaryColor;
+  const badgeStyle = { backgroundColor: badgeColor, color: getContrastTextColor(badgeColor) };
 
   const appendParams = (href: string) => {
     if (!previewTheme && !previewColor) return href;
@@ -175,7 +178,7 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
             {mounted && totalItems > 0 && (
               <span 
                 className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 text-[8px] font-bold text-white rounded-none flex items-center justify-center leading-none"
-                style={{ backgroundColor: primaryColor, color: getContrastTextColor(primaryColor) }}
+                style={badgeStyle}
               >
                 {totalItems > 99 ? '99+' : totalItems}
               </span>
@@ -235,7 +238,7 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
           </Link>
 
           {/* Categories Dropdown */}
-          <div className="relative group">
+          <div className="relative inline-flex items-center group shrink-0">
             <Link
               href={appendParams(`${basePath}/categories`)}
               className={`flex items-center gap-1 py-2 ${navTheme.base} ${
@@ -251,8 +254,8 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
 
             {/* Dropdown Menu */}
             {categories.length > 0 && (
-              <div className="absolute top-full left-1/2 -translate-x-1/2 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] rounded-none shadow-2xl py-2 min-w-[220px] flex flex-col">
+              <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-50 w-[220px] before:absolute before:inset-x-0 before:bottom-full before:h-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-opacity duration-200">
+                <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] rounded-none shadow-2xl py-2 flex flex-col [overflow-wrap:anywhere]">
                   {categories.map((cat: any) => {
                     const isCatActive = pathname?.includes(`/category/${cat.slug}`);
                     return (
@@ -284,7 +287,7 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
           <Link href={favoritesHref} className="relative p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity" title="Saved Items">
             <Bookmark size={18} strokeWidth={1.5} />
             {mounted && totalFavorites > 0 && (
-              <span className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 text-[8px] font-bold text-white bg-black dark:bg-white dark:text-black rounded-none flex items-center justify-center leading-none">
+              <span style={badgeStyle} className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 text-[8px] font-bold rounded-none flex items-center justify-center leading-none">
                 {totalFavorites > 99 ? '99+' : totalFavorites}
               </span>
             )}
@@ -294,7 +297,7 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
             <ShoppingBag size={18} strokeWidth={1.5} />
             {mounted && totalItems > 0 && (
               <span 
-                className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 text-[8px] font-bold text-white bg-black dark:bg-white dark:text-black rounded-none flex items-center justify-center leading-none shadow-xs"
+                style={badgeStyle} className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 text-[8px] font-bold rounded-none flex items-center justify-center leading-none shadow-xs"
               >
                 {totalItems > 99 ? '99+' : totalItems}
               </span>
@@ -343,9 +346,10 @@ export default function StoreTopNavFashionEditorial({ categories, storeName, sto
     />
 
     {mounted && (
-      <StoreSearchModal
+      <StoreSearchModal storeId={storeId}
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
+        themeStyle={themeStyle}
         slug={slug}
         locale={locale}
         primaryColor={primaryColor}

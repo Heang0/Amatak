@@ -25,7 +25,7 @@ interface Category {
   parentCategory?: string | null;
 }
 
-export default function StoreTopNavSoftRounded({
+export default function StoreTopNavSoftRounded({ storeId,
   categories,
   storeName,
   storeLogo,
@@ -33,6 +33,7 @@ export default function StoreTopNavSoftRounded({
   slug,
   locale,
 }: {
+  storeId: string;
   categories: Category[];
   storeName: string;
   storeLogo?: string;
@@ -290,7 +291,7 @@ export default function StoreTopNavSoftRounded({
         themeStyle="soft-rounded"
       />
 
-      <StoreSearchModal
+      <StoreSearchModal storeId={storeId}
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
         slug={slug}

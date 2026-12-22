@@ -60,7 +60,7 @@
     border-radius: 14px; overflow: hidden; background: var(--wash); font-weight: 700;
   }
   .skin-tools > :is(a,button), .skin-tools > div > button { width: clamp(34px, 4vw, 42px); }
-  .skin-tools svg { width: 20px; height: 20px; }
+  .skin-nav .lucide-menu, .skin-tools svg { width: 20px; height: 20px; }
   .skin-nav small, .skin-badge, .skin-discount, .skin-product button, .skin-cta {
     background: var(--skin-accent); color: var(--skin-contrast); border-color: transparent;
   }

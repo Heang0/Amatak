@@ -43,21 +43,17 @@ export default function StorefrontViewSoftRounded({
   const isKm = params.locale === 'km';
   const searchParams = useSearchParams();
 
-  const [products, setProducts] = useState<any[]>(initialProducts || []);
-  const [categories, setCategories] = useState<any[]>(initialCategories || []);
-  const [, setStoreId] = useState<string | null>(initialStore?._id || null);
-  const [primaryColor, setPrimaryColor] = useState(
-    searchParams?.get('color') || initialStore?.branding?.primaryColor || '#111111'
-  );
-  const [bannerUrls, setBannerUrls] = useState<string[]>(getStoreBannerUrls(initialStore?.branding));
-  const [, setStoreName] = useState<string>(initialStore?.name || '');
+  const products = initialProducts ?? [];
+  const categories = initialCategories ?? [];
+  const primaryColor = searchParams.get('color') || initialStore?.branding?.primaryColor || '#111111';
+  const bannerUrls = getStoreBannerUrls(initialStore?.branding);
   const categoryRow = useRef<HTMLElement>(null);
   const pendingCategoryScroll = useRef<number | null>(null);
   const [activeCategorySlug, setActiveCategorySlug] = useState<string>(categorySlug || 'All');
   const [allBestSellers, setAllBestSellers] = useState(false);
   const [sortOption, setSortOption] = useState<'newest' | 'best-seller' | 'price-asc' | 'price-desc' | 'name-asc' | 'name-desc'>('newest');
   const [visibleProductCount, setVisibleProductCount] = useState(24);
-  const [loading, setLoading] = useState(initialProducts === null);
+  const loading = initialProducts === null;
   const [toast, setToast] = useState<{ message: string; visible: boolean }>({ message: '', visible: false });
 
 
@@ -90,43 +86,6 @@ export default function StorefrontViewSoftRounded({
   useEffect(() => {
     setVisibleProductCount(24);
   }, [activeCategorySlug, sortOption, viewMode]);
-
-  useEffect(() => {
-    const colorParam = searchParams?.get('color');
-    if (colorParam) setPrimaryColor(colorParam);
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (initialProducts !== null && initialStore !== null) return;
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`);
-        if (!storeRes.ok) throw new Error('Store not found');
-        const store = await storeRes.json();
-        setStoreId(store._id);
-        setStoreName(store.name || '');
-        if (!searchParams?.get('color')) {
-          setPrimaryColor(store.branding?.primaryColor || '#111111');
-        }
-        setBannerUrls(getStoreBannerUrls(store.branding));
-
-        const [prodRes, catRes] = await Promise.all([
-          fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000&summary=1`),
-          fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/categories/store/${store._id}`),
-        ]);
-        const prodData = await prodRes.json();
-        const catData = await catRes.json();
-        setProducts(prodData.products || []);
-        setCategories(Array.isArray(catData) ? catData : []);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, [params.slug, initialProducts, initialStore, searchParams]);
 
   const showToast = () => {
     setToast({ message: isKm ? 'បានបញ្ចូលទៅកន្ត្រក!' : 'Added to bag!', visible: true });
@@ -203,7 +162,7 @@ export default function StorefrontViewSoftRounded({
 
         {/* Horizontal Scrollable Row of Circular Category Avatars */}
         {parentCategories.length > 0 && (viewMode === 'home' || viewMode === 'catalog' || viewMode === 'categories') && (
-          <section ref={categoryRow} className="overflow-x-auto scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
+          <section ref={categoryRow} className="overflow-x-auto scrollbar-hide -mx-3 px-3 sm:mx-0 sm:px-0">
             <div className="flex items-start gap-4 sm:gap-5 md:gap-6 lg:gap-8 min-w-max py-1">
               <button
                 type="button"

@@ -4,6 +4,17 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Merchant controls inherit the dashboard radius unless a component specifies one. */
+@layer base {
+  :where(.merchant-content) :where(
+    button, select, textarea, [role="button"],
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+    a.inline-flex, a.inline-block, label.cursor-pointer
+  ) {
+    @apply rounded-xl;
+  }
+}
+
 /* Store pages and their dialog host share one corner treatment. */
 [data-store-theme] {
   --store-field-radius: 0px;
@@ -12,6 +23,25 @@
 [data-store-theme="default"] { @apply bg-gray-50 dark:bg-[#111318]; }
 [data-store-theme="neo-brutalism"] { @apply bg-[#f4f4f4] dark:bg-[#111111]; }
 [data-store-theme="skincare-clean"] { @apply bg-[#FAF9F6] dark:bg-[#0C0C0C]; }
+
+[data-store-theme] :is(button, a, summary, input, select, textarea):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+@media (pointer: coarse), (max-width: 767px) {
+  /* Enlarge the touch area without making the quantity control taller. */
+  .cart-step { position: relative; }
+  .cart-step::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+  [data-store-theme] :is(input:not([type=checkbox]):not([type=radio]), textarea, select) { font-size: 16px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-store-theme] :is(*, *::before, *::after) {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
 
 [data-store-theme="fashion-editorial"] :is([class*="rounded"], button, input, select, textarea, [role="button"]):not(.animate-spin) {
   border-radius: 0;

@@ -3,6 +3,7 @@
 import { isStorePath, storePath } from '@/lib/storePath';
 import { appendThemeParams, useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 
+import { loadFavoriteProducts } from '@/lib/storeCatalog';
 import { useState, useEffect } from 'react';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { Bookmark, CheckCircle } from 'lucide-react';
@@ -61,27 +62,23 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
   const storeHomeHref = appendThemeParams(isPathRouting ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`, searchParams);
 
   useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
     const loadStoreAndProducts = async () => {
       try {
-        const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`);
+        const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`, { signal });
         if (!storeRes.ok) throw new Error('Store not found');
         const store = await storeRes.json();
         
         setPrimaryColor(store.branding?.primaryColor || '#000000');
 
-        const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000&summary=1`);
-        const prods = await prodRes.json();
-        
-        const storeProducts = prods.products || [];
-        const favoriteProducts = storeProducts.filter((p: any) => 
-          favorites.some(f => f.productId === p._id)
-        );
-        
-        setProducts(favoriteProducts);
+        const ids = new Set(favorites.map(f => f.productId));
+        const matches = await loadFavoriteProducts(store._id, ids, signal);
+        if (!signal.aborted) setProducts(matches);
       } catch (err) {
-        console.error(err);
+        if (!signal.aborted) console.error(err);
       } finally {
-        setLoading(false);
+        if (!signal.aborted) setLoading(false);
       }
     };
     
@@ -90,6 +87,7 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
     } else {
       setLoading(false);
     }
+    return () => controller.abort();
   }, [params.slug, favorites]);
 
   const displayProducts = products.filter(p => favorites.some(f => f.productId === p._id));

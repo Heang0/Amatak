@@ -1,34 +1,7 @@
+import { getStoreCatalog } from '@/lib/server/publicStore';
 import StorefrontView from '@/components/store/StorefrontView';
 import { Metadata } from 'next';
 
-async function getCategoryStoreData(slug: string) {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-  
-  try {
-    // 1. Fetch store
-    const storeRes = await fetch(`${apiUrl}/api/stores/${slug}`, { next: { revalidate: 60 } });
-    if (!storeRes.ok) return null;
-    const store = await storeRes.json();
-    
-    // 2. Fetch products and categories in parallel
-    const [prodRes, catRes] = await Promise.all([
-      fetch(`${apiUrl}/api/products/store/${store._id}?limit=1000&summary=1`, { next: { revalidate: 60 } }),
-      fetch(`${apiUrl}/api/categories/store/${store._id}`, { next: { revalidate: 60 } })
-    ]);
-    
-    const productsData = prodRes.ok ? await prodRes.json() : { products: [] };
-    const categories = catRes.ok ? await catRes.json() : [];
-    
-    return {
-      store,
-      products: productsData.products || [],
-      categories
-    };
-  } catch (err) {
-    console.error('Failed to pre-fetch category page data on server:', err);
-    return null;
-  }
-}
 
 export async function generateMetadata({
   params
@@ -36,7 +9,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string; categorySlug: string; locale: string }>;
 }): Promise<Metadata> {
   const { slug, categorySlug, locale } = await params;
-  const data = await getCategoryStoreData(slug);
+  const data = await getStoreCatalog(slug);
   if (!data) return { title: 'Category Not Found' };
 
   const category = data.categories.find((c: any) => c.slug === categorySlug);
@@ -53,7 +26,7 @@ export async function generateMetadata({
 
 export default async function CategoryPage({ params: route }: { params: Promise<{ locale: string; slug: string; categorySlug: string }> }) {
   const params = await route;
-  const data = await getCategoryStoreData(params.slug);
+  const data = await getStoreCatalog(params.slug);
   
   if (!data) {
     return (
@@ -67,7 +40,8 @@ export default async function CategoryPage({ params: route }: { params: Promise<
     <StorefrontView 
       params={params} 
       categorySlug={params.categorySlug}
-      initialProducts={data.products} 
+      initialProducts={data.products}
+      pages={data.pages}
       initialCategories={data.categories} 
       initialStore={data.store} 
     />

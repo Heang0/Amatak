@@ -1,5 +1,6 @@
 'use client';
 
+import { loadFavoriteProducts } from '@/lib/storeCatalog';
 import { useEffect, useState, useRef } from 'react';
 import { ChevronLeft, Heart, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
@@ -12,19 +13,12 @@ import { isStorePath, storePath } from '@/lib/storePath';
 type Product = { _id: string };
 type Catalog = { products: Product[]; color: string };
 
-async function loadCatalog(slug: string, signal: AbortSignal): Promise<Catalog> {
+async function loadCatalog(slug: string, ids: ReadonlySet<string>, signal: AbortSignal): Promise<Catalog> {
   const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
   const response = await fetch(api + '/api/stores/' + encodeURIComponent(slug), { signal });
   if (!response.ok) throw new Error('Store unavailable');
   const store = await response.json();
-  const products: Product[] = [];
-  for (let page = 1; ; page++) {
-    const result = await fetch(api + '/api/products/store/' + store._id + '?limit=1000&summary=1&page=' + page, { signal });
-    if (!result.ok) throw new Error('Products unavailable');
-    const data = await result.json();
-    products.push(...data.products);
-    if (!data.products.length || !(page < data.totalPages)) break;
-  }
+  const products = await loadFavoriteProducts(store._id, ids, signal);
   return { products, color: store.branding?.primaryColor || '#111111' };
 }
 
@@ -43,11 +37,11 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
   useEffect(() => {
     if (!hasFavorites) return;
     const controller = new AbortController();
-    loadCatalog(slug, controller.signal)
+    loadCatalog(slug, ids, controller.signal)
       .then(catalog => { if (!controller.signal.aborted) setResult({ key, catalog }); })
       .catch(() => { if (!controller.signal.aborted) setResult({ key, catalog: null }); });
     return () => controller.abort();
-  }, [slug, key, hasFavorites]);
+  }, [slug, key, hasFavorites, ids]);
 
   const [added, setAdded] = useState(false);
   const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

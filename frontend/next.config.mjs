@@ -1,6 +1,9 @@
 import createNextIntlPlugin from 'next-intl/plugin';
  
 const withNextIntl = createNextIntlPlugin();
+const development = process.env.NODE_ENV === 'development';
+const devScripts = development ? " 'unsafe-inline' 'unsafe-eval'" : '';
+const devConnections = development ? ' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*' : '';
  
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -30,7 +33,7 @@ const nextConfig = {
           },
           {
             key: 'Content-Security-Policy-Report-Only',
-            value: "default-src 'self'; script-src 'self' https://accounts.google.com https://telegram.org https://oauth.telegram.org; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https:; frame-src 'self' https:; object-src 'none'; base-uri 'self'"
+            value: `default-src 'self'; script-src 'self'${devScripts} https://accounts.google.com https://telegram.org https://oauth.telegram.org; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' https:${devConnections}; frame-src 'self' https:; object-src 'none'; base-uri 'self'`
           },
           {
             key: 'Permissions-Policy',

@@ -30,7 +30,7 @@ export function DashboardLayout({ children, sidebarItems, title, contentClassNam
   const isNavigating = Boolean(navigatingTo && navigatingTo !== pathname);
 
   return (
-    <div className="h-screen print:h-auto bg-[#F8F9FA] dark:bg-[#0E1117] print:bg-white flex print:block overflow-hidden print:overflow-visible font-sans">
+    <div className="h-screen supports-[height:100dvh]:h-dvh print:!h-auto bg-slate-50 dark:bg-[#0E1117] print:bg-white flex print:block overflow-hidden print:overflow-visible font-sans">
       {/* Sidebar */}
       <div className="print:hidden h-full shrink-0 flex">
         <Sidebar 
@@ -58,7 +58,7 @@ export function DashboardLayout({ children, sidebarItems, title, contentClassNam
         </div>
         
         <main className="flex-1 overflow-y-auto print:overflow-visible">
-          <div className={`${contentClassName} w-full px-3 sm:px-4 py-3 print:p-0 transition-opacity duration-100 ${isNavigating ? 'opacity-60 pointer-events-none' : 'opacity-100'}`}>
+          <div className={`${contentClassName} w-full max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 print:p-0 transition-opacity duration-100 ${isNavigating ? 'opacity-60 pointer-events-none' : 'opacity-100'}`}>
             {children}
           </div>
         </main>

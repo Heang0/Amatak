@@ -27,9 +27,6 @@ function AddToCartToast({ message, visible }: { message: string; visible: boolea
   );
 }
 
-// --- In-Memory Cache for SPA Navigation ---
-const storeCache: Record<string, any> = {};
-
 // --- Shared Storefront View ---
 export default function StorefrontViewSkincareClean({
   params,
@@ -47,26 +44,16 @@ export default function StorefrontViewSkincareClean({
   initialStore?: any
 }) {
   const searchParams = useSearchParams();
-  const previewTheme = searchParams.get('theme');
-  const previewColor = searchParams.get('color');
 
   const promotions = viewMode === 'promotions';
-  const cacheKey = `${promotions ? "promotions:" : ""}${params.slug}-${previewTheme || ''}-${previewColor || ''}`;
-  const cached = storeCache[cacheKey];
-
-  const [products, setProducts] = useState<any[]>(initialProducts || cached?.products || []);
-  const [categories, setCategories] = useState<any[]>(initialCategories || cached?.categories || []);
-  // We determine active category by the slug, or 'All'
+  const products = initialProducts ?? [];
+  const categories = initialCategories ?? [];
+  const primaryColor = searchParams.get('color') || initialStore?.branding?.primaryColor || '#111111';
+  const bannerUrls = getStoreBannerUrls(initialStore?.branding);
   const [activeCategorySlug, setActiveCategorySlug] = useState<string>(categorySlug || 'All');
-  const [loading, setLoading] = useState(!initialProducts && !cached);
+  const loading = !initialProducts;
   const categoryTabsRef = useRef<HTMLDivElement | null>(null);
-  const [primaryColor, setPrimaryColor] = useState<string>(previewColor || initialStore?.branding?.primaryColor || cached?.primaryColor || '#111111');
   const themeStyle = 'skincare-clean';
-  const [bannerUrls, setBannerUrls] = useState<string[]>(
-    initialStore
-      ? getStoreBannerUrls(initialStore.branding)
-      : getStoreBannerUrls(cached ? { bannerUrls: cached.bannerUrls, bannerUrl: cached.bannerUrl } : null)
-  );
   const [toast, setToast] = useState<{ message: string; visible: boolean }>({ message: '', visible: false });
   const [search, setSearch] = useState('');
   const [applied, setApplied] = useState(emptyFilters);
@@ -111,72 +98,6 @@ export default function StorefrontViewSkincareClean({
     }
   }, [activeCategorySlug, categories, centerCategoryTab]);
 
-  useEffect(() => {
-    if (initialProducts && initialCategories && initialStore && !storeCache[cacheKey]) {
-      storeCache[cacheKey] = {
-        products: initialProducts,
-        categories: initialCategories,
-        primaryColor: initialStore.branding?.primaryColor || '#111111',
-        themeStyle: initialStore.branding?.themeStyle || 'default',
-        bannerUrls: getStoreBannerUrls(initialStore.branding),
-        bannerUrl: initialStore.branding?.bannerUrl || null
-      };
-    }
-  }, [initialProducts, initialCategories, initialStore, cacheKey]);
-
-  useEffect(() => {
-    if (initialProducts && initialCategories && initialStore) {
-      setLoading(false);
-      return;
-    }
-
-    const loadProducts = async () => {
-      try {
-        const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`);
-        if (!storeRes.ok) throw new Error('Store not found');
-        const store = await storeRes.json();
-
-        const pColor = previewColor || store.branding?.primaryColor || '#111111';
-        const bUrls = getStoreBannerUrls(store.branding);
-
-        setPrimaryColor(pColor);
-        setBannerUrls(bUrls);
-
-        const url = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') +
-          '/api/products/store/' + store._id + '?limit=1000&summary=1';
-        const loadedProducts = [];
-        for (let page = 1; ; page++) {
-          const response = await fetch(url + (promotions ? '&discounted=1&page=' + page : ''));
-          if (!response.ok) throw new Error('Could not load products');
-          const data = await response.json();
-          loadedProducts.push(...data.products);
-          if (!promotions || !data.products.length || !(page < data.totalPages)) break;
-        }
-        setProducts(loadedProducts);
-
-        let loadedCategories = [];
-        const catRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/categories/store/${store._id}`);
-        if (catRes.ok) {
-          loadedCategories = await catRes.json();
-          setCategories(loadedCategories);
-        }
-
-        storeCache[cacheKey] = {
-          products: loadedProducts,
-          categories: loadedCategories,
-          primaryColor: store.branding?.primaryColor || '#111111',
-          themeStyle: store.branding?.themeStyle || 'default',
-          bannerUrls: bUrls,
-          bannerUrl: bUrls[0] || null
-        };
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadProducts();
-  }, [params.slug, previewColor, previewTheme, promotions, cacheKey, initialProducts, initialCategories, initialStore]);
 
   const showToast = useCallback(() => {
     const isKm = params.locale === 'km';

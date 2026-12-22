@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { X, Search, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useParams, useSearchParams } from 'next/navigation';
-import { useResolvedThemeStyle, appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
+import { useResolvedThemeStyle, appendThemeParams, getBrandTextProps } from '@/lib/hooks/useResolvedThemeStyle';
 import { getDiscountedPrice } from '@/lib/productPricing';
 import SkincareSearch from './themes/SkincareSearch';
 import ProductSalePrice from '@/components/store/ProductSalePrice';
@@ -20,7 +20,7 @@ interface Product {
   discountPercentage?: number;
 }
 
-export default function StoreSearchModal({ isOpen, onClose, slug, locale, themeStyle, storeId }: {
+export default function StoreSearchModal({ isOpen, onClose, slug, locale, primaryColor, themeStyle, storeId }: {
   isOpen: boolean; 
   onClose: () => void; 
   slug: string; 
@@ -36,39 +36,58 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, themeS
   const params = useParams();
   const searchParams = useSearchParams();
   const resolvedTheme = useResolvedThemeStyle(slug, themeStyle);
+  const accent = resolvedTheme === 'fashion-editorial' ? searchParams.get('color') || primaryColor : undefined;
+  const brand = getBrandTextProps(accent);
   const isSoftRounded = resolvedTheme === 'soft-rounded';
   const isSkincareClean = resolvedTheme === 'skincare-clean';
 
   const isPathRouting = isStorePath(pathname, String(params?.slug || ''));
   const basePath = isPathRouting && params?.slug ? `/${locale}${storePath(params.slug)}` : `/${locale}`;
 
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  const customSearch = isSkincareClean && !!storeId;
   useEffect(() => {
-    if (isSkincareClean && storeId) return;
-    if (isOpen) {
-      const fetchProducts = async () => {
-        setLoading(true);
-        try {
-          const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${slug}`);
-          if (!storeRes.ok) return;
-          const store = await storeRes.json();
-          const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000&summary=1`);
-          if (!prodRes.ok) return;
-          const prods = await prodRes.json();
-          setProducts(prods.products || []);
-        } catch (error) {
-          console.error(error);
-        } finally {
-          setLoading(false);
+    if (!isOpen) { setPage(1); setQuery(''); setProducts([]); setHasMore(false); return; }
+    if (customSearch) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
+  }, [customSearch, isOpen]);
+
+  useEffect(() => {
+    if (customSearch || !isOpen) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+    setLoading(true);
+    setFailed(false);
+    const timer = setTimeout(async () => {
+      try {
+        let id = storeId;
+        if (!id) {
+          const store = await fetch(api + '/api/stores/' + encodeURIComponent(slug), { signal });
+          if (!store.ok) throw new Error();
+          id = (await store.json())._id;
         }
-      };
-      fetchProducts();
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-      setQuery('');
-    }
-    return () => { document.body.style.overflow = 'unset'; };
-  }, [isOpen, slug, isSkincareClean, storeId]);
+        if (!id) throw new Error();
+        const params = new URLSearchParams({ page: String(page), limit: '12', summary: '1', search: query.trim() });
+        const res = await fetch(api + '/api/products/store/' + encodeURIComponent(id) + '?' + params, { signal });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (signal.aborted) return;
+        setProducts(previous => page === 1 ? data.products : [...previous, ...data.products]);
+        setHasMore(page < data.totalPages);
+      } catch {
+        if (!signal.aborted) setFailed(true);
+      } finally {
+        if (!signal.aborted) setLoading(false);
+      }
+    }, query && page === 1 ? 220 : 0);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [customSearch, isOpen, storeId, slug, query, page, attempt]);
 
   if (!isOpen) return null;
 
@@ -77,13 +96,6 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, themeS
   }
 
   const isKm = locale === 'km';
-
-  const filteredProducts = query 
-    ? products.filter(p => 
-        p.title.toLowerCase().includes(query.toLowerCase()) || 
-        (p.titleKm && p.titleKm.includes(query))
-      )
-    : products;
 
   return (
     <div 
@@ -98,20 +110,22 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, themeS
       >
         {/* Search Bar Header */}
         <div className="flex items-center px-5 py-4 border-b border-gray-100 dark:border-white/[0.06] shrink-0 gap-3">
-          <Search className="text-gray-400 shrink-0" size={18} />
+          <Search style={brand.style} className={`text-gray-400 shrink-0 ${brand.className}`} size={18} />
           
           <input
             autoFocus
+            style={{ caretColor: accent }}
             type="text"
             placeholder={isKm ? 'ស្វែងរកផលិតផល...' : 'Search for products, items, or collections...'}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="w-full bg-transparent border-none outline-none text-sm sm:text-base font-medium text-gray-900 dark:text-white placeholder-gray-400"
+            aria-label={isKm ? "ស្វែងរកផលិតផល" : "Search products"}
+            onChange={(e) => { setQuery(e.target.value); setPage(1); setProducts([]); }}
+            className={`w-full bg-transparent border-none outline-none text-sm sm:text-base font-medium text-gray-900 dark:text-white placeholder-gray-400 ${resolvedTheme === 'fashion-editorial' ? 'h-[52px]' : ''}`}
           />
 
           <button 
             onClick={onClose} 
-            className="p-1.5 text-gray-400 hover:text-black dark:hover:text-white transition-colors"
+            className="grid size-11 shrink-0 place-items-center text-gray-400 hover:text-black dark:hover:text-white transition-colors"
             title="Close"
           >
             <X size={18} />
@@ -120,11 +134,11 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, themeS
 
         {/* Results Container */}
         <div className="flex-1 overflow-y-auto p-5">
-          {loading ? (
+          {loading && page === 1 ? (
             <div className="flex justify-center py-16">
-              <div className={`w-7 h-7 border-2 border-gray-200 border-t-black dark:border-t-white animate-spin ${isSkincareClean ? 'rounded-full' : 'rounded-none'}`}></div>
+              <div style={{ borderTopColor: accent }} className={`w-7 h-7 border-2 border-gray-200 border-t-black dark:border-t-white animate-spin ${isSkincareClean ? 'rounded-full' : 'rounded-none'}`}></div>
             </div>
-          ) : filteredProducts.length === 0 ? (
+          ) : failed && page === 1 ? null : products.length === 0 ? (
             <div className="text-center py-16 text-xs font-bold uppercase tracking-wider text-gray-400">
               {isKm ? 'រកមិនឃើញលទ្ធផល' : 'No results found'} {query ? `for "${query}"` : ''}
             </div>
@@ -137,7 +151,7 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, themeS
               )}
               
               <div className="divide-y divide-gray-100 dark:divide-white/[0.04]">
-                {filteredProducts.map(product => {
+                {products.map(product => {
                   const title = isKm && product.titleKm ? product.titleKm : product.title;
 
                   return (
@@ -161,7 +175,7 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, themeS
                       </div>
 
                       {/* Info */}
-                      <div className="flex-1 min-w-0">
+                      <div className={`flex-1 min-w-0 ${brand.className}`} style={brand.style}>
                         <h4 className={`text-xs sm:text-sm font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} text-gray-900 dark:text-white line-clamp-1 group-hover:text-black dark:group-hover:text-white`}>
                           {title}
                         </h4>
@@ -169,17 +183,23 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, themeS
                           price={getDiscountedPrice(product.price, product.discountPercentage)}
                           originalPrice={product.price}
                           discountPercentage={product.discountPercentage}
-                          priceClassName="text-xs font-extrabold text-gray-900 dark:text-white mt-1"
+                          priceClassName={`text-xs font-extrabold mt-1 ${accent ? 'text-current' : 'text-gray-900 dark:text-white'}`}
                           locale={locale}
                         />
                       </div>
 
-                      <ArrowRight size={14} className="text-gray-300 dark:text-gray-600 group-hover:text-black dark:group-hover:text-white group-hover:translate-x-0.5 transition-all" />
+                      <ArrowRight size={14} style={brand.style} className={`text-gray-300 dark:text-gray-600 group-hover:text-black dark:group-hover:text-white group-hover:translate-x-0.5 transition-all ${brand.className}`} />
                     </Link>
                   );
                 })}
               </div>
             </div>
+          )}
+          {failed ? <button type="button" className="min-h-11 w-full underline" onClick={() => retry(n => n + 1)}>
+            {isKm ? 'សាកល្បងម្ដងទៀត' : 'Retry search'}
+          </button> : hasMore && products.length > 0 && (
+            <button type="button" className="mt-3 min-h-11 w-full border text-sm" disabled={loading}
+              onClick={() => setPage(n => n + 1)}>{isKm ? 'មើលបន្ថែម' : 'Show more'}</button>
           )}
         </div>
       </div>

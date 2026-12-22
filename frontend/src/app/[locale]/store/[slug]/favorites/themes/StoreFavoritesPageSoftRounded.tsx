@@ -1,6 +1,7 @@
 'use client';
 
 import { isStorePath, storePath } from '@/lib/storePath';
+import { loadFavoriteProducts } from '@/lib/storeCatalog';
 import { useState, useEffect } from 'react';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { Heart, CheckCircle } from 'lucide-react';
@@ -26,28 +27,30 @@ export default function StoreFavoritesPageSoftRounded({ params }: { params: { lo
   const storeHomeHref = appendThemeParams(basePath, searchParams);
 
   useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
     const loadStoreAndProducts = async () => {
       try {
-        const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`);
+        const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`, { signal });
         if (!storeRes.ok) throw new Error('Store not found');
         const store = await storeRes.json();
         if (!searchParams?.get('color') && store.branding?.primaryColor) {
           setPrimaryColor(store.branding.primaryColor);
         }
 
-        const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000&summary=1`);
-        const prods = await prodRes.json();
-        const storeProducts = prods.products || [];
-        setProducts(storeProducts.filter((p: any) => favorites.some((f) => f.productId === p._id)));
+        const ids = new Set(favorites.map(f => f.productId));
+        const matches = await loadFavoriteProducts(store._id, ids, signal);
+        if (!signal.aborted) setProducts(matches);
       } catch (err) {
-        console.error(err);
+        if (!signal.aborted) console.error(err);
       } finally {
-        setLoading(false);
+        if (!signal.aborted) setLoading(false);
       }
     };
 
     if (favorites.length > 0) loadStoreAndProducts();
     else setLoading(false);
+    return () => controller.abort();
   }, [params.slug, favorites, searchParams]);
 
   const displayProducts = products.filter((p) => favorites.some((f) => f.productId === p._id));

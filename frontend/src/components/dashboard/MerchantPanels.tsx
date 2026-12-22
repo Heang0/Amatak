@@ -6,8 +6,8 @@ import { useAuthStore } from '@/lib/store/useAuthStore';
 import { Link } from '@/navigation';
 
 const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
-const panel = 'border border-gray-200/80 bg-white p-4 text-sm text-gray-900 dark:border-white/10 dark:bg-[#13161F] dark:text-white sm:p-5';
-const row = 'flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 py-3 last:border-0 dark:border-white/10 [overflow-wrap:anywhere]';
+const panel = 'rounded-xl border border-gray-200/80 bg-white p-4 text-sm text-gray-900 dark:border-white/10 dark:bg-[#13161F] dark:text-white sm:p-5';
+const row = 'flex flex-wrap items-center justify-between gap-2 border-b border-gray-200/80 py-3 last:border-0 dark:border-white/10 [overflow-wrap:anywhere]';
 type Entry = {
   id: string; title: string; title_km: string; stock: number; old_stock: number; new_stock: number;
   created: string; expires: string; current: boolean; active: boolean; changed_at: string;
@@ -83,7 +83,7 @@ export function MerchantPanel({kind, version=0, dayFilter='all'}: {
     <section className={panel}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-bold">{title}</h2>
-        <button type="button" className="underline" onClick={()=>reload(n=>n+1)}>{t('Refresh','ផ្ទុកឡើងវិញ')}</button>
+        <button type="button" className="underline rounded-xl" onClick={()=>reload(n=>n+1)}>{t('Refresh','ផ្ទុកឡើងវិញ')}</button>
       </div>
       <div className="max-h-96 overflow-y-auto">
         {failure !== null ? <p role="alert">{problem}{failure ? ' ('+failure+')' : ''}</p> :

@@ -134,7 +134,7 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
       style={{ borderBottomColor: primaryColor }}>
       <div className="flex items-center gap-1">
         <button aria-label={km ? 'ម៉ឺនុយ' : 'Menu'} aria-haspopup="dialog" aria-expanded={isSidebarOpen}
-          aria-controls={isSidebarOpen ? 'skin-mobile-menu' : undefined} className="size-10 -ml-2 rounded-xl hover:bg-[var(--wash)] lg:!hidden" onClick={() => setOpen('mobile')}><Menu /></button>
+          aria-controls={isSidebarOpen ? 'skin-mobile-menu' : undefined} className="size-10 rounded-xl hover:bg-[var(--wash)] lg:!hidden flex items-center justify-center" onClick={() => setOpen('mobile')}><Menu /></button>
         <Link href={homeHref} aria-label={storeName} className="skin-logo">
           {logoUrl ? <Image width={52} height={52} unoptimized src={getOptimizedImageUrl(logoUrl, 150)} alt={storeName} className="size-full object-contain" /> : storeName.slice(0, 2)}
         </Link>

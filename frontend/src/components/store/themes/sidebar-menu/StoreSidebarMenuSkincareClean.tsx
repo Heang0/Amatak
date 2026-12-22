@@ -97,7 +97,7 @@ export default function StoreSidebarMenuSkincareClean({ isOpen, onClose, storeNa
   return (
     <dialog ref={modal} id="skin-mobile-menu" aria-label={km ? 'ម៉ឺនុយ' : 'Menu'} onCancel={onClose}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
-      className="fixed bottom-auto left-4 right-auto top-[4.5rem] m-0 w-[calc(100%-2rem)] max-w-sm max-h-[60vh] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] shadow-xl backdrop:bg-black/25 md:top-[5.5rem]">
+      className="fixed inset-x-0 bottom-auto top-[4.5rem] mx-auto w-[calc(100vw-2rem)] max-w-sm max-h-[60vh] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] shadow-xl backdrop:fixed backdrop:inset-0 backdrop:bg-black/25 md:top-[5.5rem]">
       <div className="flex flex-col">
         <div className="flex shrink-0 items-center gap-3 border-b border-[var(--line)] px-4 py-3">
           <div className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--wash)] text-sm font-bold text-[var(--skin-accent)]">

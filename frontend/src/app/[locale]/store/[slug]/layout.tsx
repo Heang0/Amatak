@@ -7,7 +7,6 @@ import StoreTopNav from '@/components/store/StoreTopNav';
 import CartDrawer from '@/components/store/CartDrawer';
 import StoreSplashScreen from '@/components/store/StoreSplashScreen';
 import { Metadata } from 'next';
-import { cookies } from 'next/headers';
 import { getPublicStore, getPublicCategories } from '@/lib/server/publicStore';
 
 export async function generateMetadata({
@@ -84,9 +83,6 @@ export default async function StorefrontLayout({
     label, href: socialUrl(store.contact?.[key], domain),
   })).filter(link => link.href);
 
-  const splashKey = `splash_shown_${slug}`;
-  const hasSeenSplash = (await cookies()).get(splashKey)?.value === '1';
-
   return (
     <StoreTheme saved={themeStyle} color={store.branding?.primaryColor}>
       <StoreApp locale={locale} />
@@ -98,7 +94,7 @@ export default async function StorefrontLayout({
         primaryColor={primaryColor}
         themeStyle={themeStyle}
         slug={slug}
-        hasSeenSplash={hasSeenSplash}
+        hasSeenSplash={false}
       />
 
       {/* Sleek App Top Bar */}

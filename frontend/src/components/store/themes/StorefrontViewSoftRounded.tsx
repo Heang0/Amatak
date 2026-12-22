@@ -11,6 +11,7 @@ import { appendThemeParams, getBrandTextProps, getContrastTextColor } from '@/li
 import StoreBannerCarousel from '@/components/store/StoreBannerCarousel';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
+import { useStoreCatalog } from '../StoreCatalogContext';
 
 function SoftRoundedToast({ message, visible, primaryColor }: { message: string; visible: boolean; primaryColor: string }) {
   return (
@@ -41,6 +42,7 @@ export default function StorefrontViewSoftRounded({
   initialStore?: any | null;
 }) {
   const isKm = params.locale === 'km';
+  const { hasMoreProducts, loadingMoreProducts, loadMoreProducts } = useStoreCatalog();
   const searchParams = useSearchParams();
 
   const products = initialProducts ?? [];
@@ -128,6 +130,11 @@ export default function StorefrontViewSoftRounded({
       }
     });
   const visibleCatalog = displayCatalog.slice(0, visibleProductCount);
+  const showMoreProducts = async () => {
+    if (displayCatalog.length > visibleProductCount || await loadMoreProducts()) {
+      setVisibleProductCount(count => count + 24);
+    }
+  };
 
   const parentCategories = categories
     .filter((cat) => !cat.parentCategory)
@@ -309,10 +316,10 @@ export default function StorefrontViewSoftRounded({
                 ))}
               </div>
             )}
-            {displayCatalog.length > visibleProductCount && (
+            {(displayCatalog.length > visibleProductCount || hasMoreProducts) && (
               <div className="mt-8 flex justify-center">
-                <button type="button" onClick={() => setVisibleProductCount(count => Math.min(count + 24, displayCatalog.length))} className="px-5 py-3 rounded-full border border-gray-300 dark:border-white/20 text-sm font-semibold text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-white/5">
-                  {isKm ? 'មើលបន្ថែម' : 'Load more'}
+                <button type="button" disabled={loadingMoreProducts} onClick={() => void showMoreProducts()} className="px-5 py-3 rounded-full border border-gray-300 dark:border-white/20 text-sm font-semibold text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-white/5">
+                  {loadingMoreProducts ? (isKm ? 'កំពុងផ្ទុក…' : 'Loading…') : (isKm ? 'មើលបន្ថែម' : 'Load more')}
                 </button>
               </div>
             )}

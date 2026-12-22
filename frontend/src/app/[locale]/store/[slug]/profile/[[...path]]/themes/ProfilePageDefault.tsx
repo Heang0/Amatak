@@ -5,6 +5,7 @@ import { storePath } from '@/lib/storePath';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
+import { useStagedProfileImage } from '@/lib/hooks/useStagedProfileImage';
 import { useCartStore } from '@/lib/store/useCartStore';
 import StoreCustomerAuth from '@/components/store/StoreCustomerAuth';
 import StoreEditProfileModal from '@/components/store/StoreEditProfileModal';
@@ -140,7 +141,9 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
   const primaryContrast = getContrastTextColor(primaryColor);
   const [orders, setOrders] = useState<any[]>([]);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const avatarImage = useStagedProfileImage(user?.token, params.locale, profilePic => {
+    if (user) setCustomerInfo({ ...user, profilePic });
+  });
 
   // Tabs State
   const [activeTab, setActiveTab] = useState<'orders' | 'address' | 'favorites'>('orders');
@@ -223,45 +226,6 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
   const handleLogout = () => {
     logout();
     window.location.assign(appendThemeParams(basePath, searchParams));
-  };
-
-  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !user) return;
-
-    setUploadingAvatar(true);
-    try {
-      const formData = new FormData();
-      formData.append('image', file);
-
-      // Upload image
-      const uploadRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/upload?type=profile`, {
-        method: 'POST',
-        body: formData,
-      });
-      const uploadData = await uploadRes.json();
-      if (!uploadRes.ok) throw new Error(uploadData.message || 'Upload failed');
-
-      // Update profile
-      const profileRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/users/profile`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${user.token}`
-        },
-        body: JSON.stringify({ profilePic: uploadData.url })
-      });
-
-      const profileData = await profileRes.json();
-      if (!profileRes.ok) throw new Error(profileData.message || 'Profile update failed');
-
-      setCustomerInfo({ ...user, profilePic: profileData.profilePic });
-    } catch (err) {
-      console.error(err);
-      alert(params.locale === 'km' ? 'បរាជ័យក្នុងការបញ្ចូលរូបភាព' : 'Failed to upload profile picture');
-    } finally {
-      setUploadingAvatar(false);
-    }
   };
 
   const handleDeleteAddress = async (id: string) => {
@@ -395,15 +359,15 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
         <div className="flex min-w-0 items-center gap-3 md:gap-5">
           <label className="relative cursor-pointer group block w-fit">
             <div className={avatarClass}>
-              {user.profilePic ? (
+              {avatarImage.previewUrl || user.profilePic ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={user.profilePic} referrerPolicy="no-referrer" alt="Profile" className="w-full h-full object-cover group-hover:opacity-80 transition-opacity" />
+                <img src={avatarImage.previewUrl || user.profilePic} referrerPolicy="no-referrer" alt="Profile" className="w-full h-full object-cover group-hover:opacity-80 transition-opacity" />
               ) : (
                 user.name?.charAt(0).toUpperCase() || 'U'
               )}
 
               {/* Loading Overlay */}
-              {uploadingAvatar && (
+              {avatarImage.saving && (
                 <div className="absolute inset-0 bg-black/60 flex items-center justify-center z-10">
                   <div className="animate-spin rounded-none h-5 w-5 border-2 border-white border-t-transparent"></div>
                 </div>
@@ -415,7 +379,7 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
               <Camera className="w-3.5 h-3.5 text-gray-700 dark:text-gray-300" />
             </div>
 
-            <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} disabled={uploadingAvatar} />
+            <input type="file" accept="image/*" className="hidden" onChange={avatarImage.selectImage} disabled={avatarImage.saving} />
           </label>
 
           <div className="min-w-0 max-md:[overflow-wrap:anywhere]">
@@ -429,6 +393,9 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
               <Edit2 size={13} />
               {params.locale === 'km' ? 'កែប្រែគណនី' : 'Edit Profile'}
             </button>
+            {avatarImage.previewUrl && <button type="button" onClick={() => void avatarImage.saveImage()} disabled={avatarImage.saving} className={`mt-2 ${t.buttonSecondary}`}>
+              {avatarImage.saving ? (params.locale === 'km' ? 'កំពុងរក្សាទុក…' : 'Saving…') : (params.locale === 'km' ? 'រក្សាទុករូបភាព' : 'Save photo')}
+            </button>}
           </div>
         </div>
 

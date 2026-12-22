@@ -1,10 +1,11 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { catalogUrl } from '@/lib/storeCatalog';
 import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 import FreeDeliveryBanner from './FreeDeliveryBanner';
+import { StoreCatalogProvider } from './StoreCatalogContext';
 
 const loading = () => (
   <div className="min-h-[70vh] animate-pulse">
@@ -24,38 +25,48 @@ const StorefrontViewFashionEditorial = dynamic(() => import('./themes/Storefront
 const StorefrontViewTechMinimal = dynamic(() => import('./themes/StorefrontViewTechMinimal'), { loading });
 const StorefrontViewSoftRounded = dynamic(() => import('./themes/StorefrontViewSoftRounded'), { loading });
 
+type StorefrontProduct = { _id: string; [key: string]: unknown };
+
 export default function StorefrontViewRouter(input: any) {
   const { initialProducts, initialStore, pages, viewMode } = input;
-  const [attempt, retry] = useState(0);
-  const [result, setResult] = useState<{ source: any[]; products: any[]; failed: boolean }>();
+  const [catalogResult, setCatalogResult] = useState<{ source: StorefrontProduct[]; products: StorefrontProduct[]; page: number; totalPages: number }>();
+  const [loadingMoreProducts, setLoadingMoreProducts] = useState(false);
+  const [catalogError, setCatalogError] = useState(false);
+  const loadingMoreRef = useRef(false);
   const storeId = initialStore?._id;
   const discounted = viewMode === 'promotions';
-  // Render the first batch immediately. Existing sort/filter controls need the
-  // complete collection, so finish loading it off the initial render path.
-  useEffect(() => {
-    if (!storeId || !initialProducts || !Number.isInteger(pages) || pages === 0 || pages === 1) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    async function completeCatalog() {
-      const products = new Map(initialProducts.map((item: any) => [item._id, item]));
-      try {
-        for (let page = pages === -1 ? 1 : 2; ; page++) {
-          const res = await fetch(catalogUrl(storeId, page, discounted), { signal });
-          if (!res.ok) throw new Error('Catalog unavailable');
-          const data = await res.json();
-          if (signal.aborted) return;
-          for (const item of data.products) products.set(item._id, item);
-          if (!data.products.length || !Number.isInteger(data.totalPages) || page >= data.totalPages) break;
-        }
-        setResult({ source: initialProducts, products: [...products.values()], failed: false });
-      } catch {
-        if (!signal.aborted) setResult({ source: initialProducts, products: [...products.values()], failed: true });
-      }
+  const current = catalogResult?.source === initialProducts ? catalogResult : undefined;
+  const loadedPage = current?.page ?? 1;
+  const totalPages = current?.totalPages ?? pages;
+  const hasMoreProducts = totalPages === -1 || (Number.isInteger(totalPages) && totalPages > loadedPage);
+  const loadMoreProducts = async () => {
+    if (!storeId || !initialProducts || !hasMoreProducts || loadingMoreRef.current) return false;
+    loadingMoreRef.current = true;
+    setLoadingMoreProducts(true);
+    setCatalogError(false);
+    try {
+      const nextPage = loadedPage + 1;
+      const response = await fetch(catalogUrl(storeId, nextPage, discounted));
+      if (!response.ok) throw new Error('Catalog unavailable');
+      const data = await response.json();
+      setCatalogResult(previous => {
+        const existing = previous && previous.source === initialProducts ? previous.products : initialProducts;
+        const products = new Map<string, StorefrontProduct>();
+        for (const product of existing) products.set(product._id, product);
+        for (const product of data.products) products.set(product._id, product);
+        const responsePages = Number.isInteger(data.totalPages) ? data.totalPages : pages;
+        const resultPages = data.products.length ? responsePages : nextPage;
+        return { source: initialProducts, products: [...products.values()], page: nextPage, totalPages: resultPages };
+      });
+      return true;
+    } catch {
+      setCatalogError(true);
+      return false;
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMoreProducts(false);
     }
-    completeCatalog();
-    return () => controller.abort();
-  }, [initialProducts, pages, storeId, discounted, attempt]);
-  const current = result?.source === initialProducts ? result : undefined;
+  };
   const props = { ...input, initialProducts: current?.products ?? initialProducts };
   const slug = props.params?.slug || props.slug || '';
   const initialTheme = props.initialStore?.branding?.themeStyle || props.themeStyle;
@@ -89,15 +100,12 @@ export default function StorefrontViewRouter(input: any) {
 
   return (
     <>
-      {view}
-      {!current && (pages > 1 || pages === -1) && <div role="status" className="p-4 text-center text-sm">
-        {locale === 'km' ? 'កំពុងផ្ទុកផលិតផល…' : 'Loading products…'}
-      </div>}
-      {current?.failed && <div className="p-4 text-center" role="status">
-        <button type="button" className="min-h-11 px-4 underline" onClick={() => { setResult(undefined); retry(n => n + 1); }}>
-          {locale === 'km' ? 'មិនអាចផ្ទុកផលិតផលទាំងអស់បានទេ។ សាកល្បងម្ដងទៀត' : 'Some products could not load. Retry'}
-        </button>
-      </div>}
+      <StoreCatalogProvider value={{ hasMoreProducts, loadingMoreProducts, loadMoreProducts }}>
+        {view}
+      </StoreCatalogProvider>
+      {catalogError && <p className="p-4 text-center text-sm text-red-600" role="status">
+        {locale === 'km' ? 'មិនអាចផ្ទុកផលិតផលបន្ថែមបានទេ។ សូមសាកល្បងម្ដងទៀត។' : 'More products could not load. Try again.'}
+      </p>}
       {withBottomBanner && (
         <div className={themeStyle === 'skincare-clean' ? 'skin-content mt-8 empty:hidden' : 'px-3 sm:px-5 lg:px-6 pb-6'}>
           <FreeDeliveryBanner

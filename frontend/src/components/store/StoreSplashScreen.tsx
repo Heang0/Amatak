@@ -31,12 +31,15 @@ export default function StoreSplashScreen({
       window.matchMedia('(display-mode: standalone)').matches ||
       ('standalone' in window.navigator && window.navigator.standalone === true);
 
-    if (!isStandalone || hasSeenSplash) {
-      setVisible(false);
+    const hasSplashCookie = document.cookie
+      .split(';')
+      .some(cookie => cookie.trim().startsWith(`splash_shown_${slug}=1`));
+
+    if (!isStandalone || hasSeenSplash || hasSplashCookie) {
       return;
     }
 
-    setVisible(true);
+    const frameId = requestAnimationFrame(() => setVisible(true));
 
     // Set cookie so the server knows next time
     const key = `splash_shown_${slug}`;
@@ -51,6 +54,7 @@ export default function StoreSplashScreen({
     const hideTimer = setTimeout(() => setVisible(false), 1900);
 
     return () => {
+      cancelAnimationFrame(frameId);
       clearTimeout(holdTimer);
       clearTimeout(outTimer);
       clearTimeout(hideTimer);

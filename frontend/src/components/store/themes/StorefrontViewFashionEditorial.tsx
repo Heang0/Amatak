@@ -12,6 +12,7 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
 import { getBrandTextProps, getContrastTextColor } from '@/lib/hooks/useResolvedThemeStyle';
 import FreeDeliveryBanner from '@/components/store/FreeDeliveryBanner';
+import { useStoreCatalog } from '../StoreCatalogContext';
 
 // --- Toast Component ---
 function AddToCartToast({ message, visible }: { message: string; visible: boolean }) {
@@ -61,6 +62,7 @@ export default function StorefrontViewFashionEditorial({
   const [sortOption, setSortOption] = useState<'name-asc' | 'name-desc' | 'price-asc' | 'price-desc' | 'newest' | 'best-seller'>('name-asc');
   const [visibleProductCount, setVisibleProductCount] = useState(24);
   const isKm = params.locale === 'km';
+  const { hasMoreProducts, loadingMoreProducts, loadMoreProducts } = useStoreCatalog();
 
   useEffect(() => {
     setActiveCategorySlug(categorySlug || 'All');
@@ -144,6 +146,11 @@ export default function StorefrontViewFashionEditorial({
   const showBestSellerViewAll = bestSellers.length > 8;
   const newArrivals = [...filteredProducts].reverse().slice(0, 8);
   const productList = viewMode === 'catalog' || activeCategorySlug !== 'All' ? sortedProducts : filteredProducts;
+  const showMoreProducts = async () => {
+    if (productList.length > visibleProductCount || await loadMoreProducts()) {
+      setVisibleProductCount(count => count + 24);
+    }
+  };
   const visibleProductList = productList.slice(0, visibleProductCount);
   const selectedCategory = categories.find(cat => cat.slug === activeCategorySlug);
 
@@ -496,12 +503,12 @@ export default function StorefrontViewFashionEditorial({
                 ))}
               </div>
             )}
-            {productList.length > visibleProductCount && (
+            {(productList.length > visibleProductCount || hasMoreProducts) && (
               <div className="mt-10 flex justify-center">
-                <button type="button" onClick={() => setVisibleProductCount(count => Math.min(count + 24, productList.length))}
+                <button type="button" disabled={loadingMoreProducts} onClick={() => void showMoreProducts()}
                   className="min-w-44 px-5 py-3 border text-sm font-bold transition-colors"
                   style={{ borderColor: primaryColor, color: primaryColor }}>
-                  {isKm ? 'មើលបន្ថែម' : 'Load more'}
+                  {loadingMoreProducts ? (isKm ? 'កំពុងផ្ទុក…' : 'Loading…') : (isKm ? 'មើលបន្ថែម' : 'Load more')}
                 </button>
               </div>
             )}

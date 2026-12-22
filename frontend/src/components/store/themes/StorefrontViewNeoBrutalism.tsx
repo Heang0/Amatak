@@ -9,6 +9,7 @@ import ProductCard from '@/components/store/ProductCard';
 import StoreBannerCarousel from '@/components/store/StoreBannerCarousel';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
+import { useStoreCatalog } from '../StoreCatalogContext';
 
 // --- Toast Component ---
 function AddToCartToast({ message, visible }: { message: string; visible: boolean }) {
@@ -68,6 +69,7 @@ export default function StorefrontViewNeoBrutalism({
   const [sortOption, setSortOption] = useState<'name-asc' | 'name-desc' | 'price-asc' | 'price-desc' | 'newest' | 'best-seller'>('name-asc');
   const [visibleProductCount, setVisibleProductCount] = useState(24);
   const isKm = params.locale === 'km';
+  const { hasMoreProducts, loadingMoreProducts, loadMoreProducts } = useStoreCatalog();
 
   const centerCategoryTab = useCallback((element: HTMLElement) => {
     const scrollContainer = element.closest('.overflow-x-auto');
@@ -227,6 +229,11 @@ export default function StorefrontViewNeoBrutalism({
   const showBestSellerViewAll = bestSellers.length > 8;
   const newArrivals = [...filteredProducts].reverse().slice(0, 8);
   const productList = viewMode === 'catalog' || activeCategorySlug !== 'All' ? sortedProducts : filteredProducts;
+  const showMoreProducts = async () => {
+    if (productList.length > visibleProductCount || await loadMoreProducts()) {
+      setVisibleProductCount(count => count + 24);
+    }
+  };
   const visibleProductList = productList.slice(0, visibleProductCount);
   const selectedCategory = categories.find(cat => cat.slug === activeCategorySlug);
 
@@ -564,10 +571,10 @@ export default function StorefrontViewNeoBrutalism({
                 ))}
               </div>
             )}
-            {productList.length > visibleProductCount && (
+            {(productList.length > visibleProductCount || hasMoreProducts) && (
               <div className="mt-8 flex justify-center">
-                <button type="button" onClick={() => setVisibleProductCount(count => Math.min(count + 24, productList.length))} className="px-5 py-3 border border-gray-300 dark:border-white/20 text-sm font-semibold text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-white/5">
-                  {isKm ? 'មើលបន្ថែម' : 'Load more'}
+                <button type="button" disabled={loadingMoreProducts} onClick={() => void showMoreProducts()} className="px-5 py-3 border border-gray-300 dark:border-white/20 text-sm font-semibold text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-white/5">
+                  {loadingMoreProducts ? (isKm ? 'កំពុងផ្ទុក…' : 'Loading…') : (isKm ? 'មើលបន្ថែម' : 'Load more')}
                 </button>
               </div>
             )}

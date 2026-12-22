@@ -89,6 +89,7 @@ const getProductsByStore = async (req, res) => {
       if (req.query.summary === '1') delete product.images;
     }
 
+    res.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
     res.json({
       products,
       page,

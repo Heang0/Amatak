@@ -4,7 +4,7 @@ import { isStorePath, storePath } from '@/lib/storePath';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { CheckCircle, ArrowRight, Search, ArrowUpDown, ChevronDown, LayoutGrid, Tag } from 'lucide-react';
 import Link from 'next/link';
-import { useSearchParams, usePathname } from 'next/navigation';
+import { useSearchParams, usePathname, useRouter } from 'next/navigation';
 import { getDiscountedPrice } from '@/lib/productPricing';
 import CatalogFilterDrawer, { emptyFilters, productBrands } from './CatalogFilterDrawer';
 import ProductCard from '@/components/store/ProductCard';
@@ -12,6 +12,7 @@ import StoreBannerCarousel from '@/components/store/StoreBannerCarousel';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
 import { appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
+import { useStoreCatalog } from '../StoreCatalogContext';
 
 // --- Toast Component ---
 function AddToCartToast({ message, visible }: { message: string; visible: boolean }) {
@@ -44,6 +45,9 @@ export default function StorefrontViewSkincareClean({
   initialStore?: any
 }) {
   const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
+  const { hasMoreProducts, loadingMoreProducts, loadMoreProducts } = useStoreCatalog();
 
   const promotions = viewMode === 'promotions';
   const products = initialProducts ?? [];
@@ -58,13 +62,37 @@ export default function StorefrontViewSkincareClean({
   const [search, setSearch] = useState('');
   const [applied, setApplied] = useState(emptyFilters);
   const brands = useMemo(() => Array.from(new Set(products.flatMap(productBrands))).sort((a,b) => a.localeCompare(b)), [products]);
-  const sortOption = searchParams.get('sort') || '';
+  const bestSellersPath = pathname.endsWith('/products/best-sellers');
+  const sortOption = bestSellersPath ? 'best-seller' : searchParams.get('sort') || '';
   const setSortOption = (value: string) => {
     const url = new URL(window.location.href);
-    if (value) url.searchParams.set('sort', value);
-    else url.searchParams.delete('sort');
-    window.history.replaceState(null, '', url);
+    const productsPath = bestSellersPath ? pathname.slice(0, -'/best-sellers'.length) : pathname;
+    const cleanProductsRoute = pathname.endsWith('/products') || bestSellersPath;
+    if (cleanProductsRoute && value === 'best-seller') {
+      url.pathname = productsPath + '/best-sellers';
+      url.searchParams.delete('sort');
+    } else {
+      if (bestSellersPath) url.pathname = productsPath;
+      if (value && value !== 'newest') url.searchParams.set('sort', value);
+      else url.searchParams.delete('sort');
+    }
+    if (url.pathname !== pathname) router.replace(url.pathname + url.search + url.hash, { scroll: false });
+    else window.history.replaceState(null, '', url);
   };
+  useEffect(() => {
+    if (!pathname.endsWith('/products')) return;
+    const requestedSort = searchParams.get('sort');
+    if (requestedSort !== 'newest' && requestedSort !== 'best-seller') return;
+
+    const url = new URL(window.location.href);
+    url.searchParams.delete('sort');
+    if (requestedSort === 'best-seller') {
+      url.pathname += '/best-sellers';
+      router.replace(url.pathname + url.search + url.hash, { scroll: false });
+    } else {
+      window.history.replaceState(null, '', url);
+    }
+  }, [pathname, router, searchParams]);
   const [visibleProductCount, setVisibleProductCount] = useState(24);
   const isKm = params.locale === 'km';
 
@@ -179,9 +207,13 @@ export default function StorefrontViewSkincareClean({
         return String(a.title || '').localeCompare(String(b.title || ''));
     }
   });
+  const showMoreProducts = async () => {
+    if (sortedProducts.length > visibleProductCount || await loadMoreProducts()) {
+      setVisibleProductCount(count => count + 24);
+    }
+  };
 
 
-  const pathname = usePathname();
   const base = '/' + params.locale + (isStorePath(pathname, params.slug) ? storePath(params.slug) : '');
   const link = (path: string) => appendThemeParams(base + '/' + path, searchParams);
   const home = viewMode === 'home' && !categorySlug;
@@ -239,9 +271,9 @@ export default function StorefrontViewSkincareClean({
   ];
   const empty = <p className="py-12 text-center">{isKm ? 'មិនទាន់មានផលិតផល' : 'No products yet'}</p>;
   return (
-    <div className={home ? "skin-content pt-3 md:pt-4" : viewMode === 'categories' ? "skin-content pt-4 md:pt-6 space-y-10 md:space-y-14" : "skin-catalog max-w-7xl mx-auto px-4"}>
+    <div className={home ? "skin-content pt-3 pb-24 md:pb-4 md:pt-4" : viewMode === 'categories' ? "skin-content pt-4 pb-24 md:pb-6 md:pt-6 space-y-10 md:space-y-14" : "skin-catalog max-w-7xl mx-auto px-4 pb-24 md:pb-0"}>
       <AddToCartToast {...toast} />
-      {home ? <div className="space-y-10 md:space-y-14">
+      {home ? <div className="space-y-6 md:space-y-14">
         {bannerUrls.length > 0 ? <StoreBannerCarousel images={bannerUrls.slice(0, 3)} wrapperClassName="w-full"
           containerClassName="relative rounded-2xl aspect-[2/1] md:aspect-[3/1] overflow-hidden w-full"
           activeDotColor={primaryColor} />
@@ -257,8 +289,8 @@ export default function StorefrontViewSkincareClean({
           </Link>}
         <div className="space-y-6 md:space-y-8">
           {collection(discounts, 'promotions', products.filter(p => Number(p.discountPercentage) > 0))}
-          {collection(popular, 'products?sort=best-seller', products.filter(p => p.isBestSeller))}
-          {collection(arrivals, 'products?sort=newest', products)}
+          {collection(popular, 'products/best-sellers', products.filter(p => p.isBestSeller))}
+          {collection(arrivals, 'products', products)}
           {!products.length && empty}
         </div>
       </div> : viewMode === 'categories' ? <>
@@ -311,10 +343,10 @@ export default function StorefrontViewSkincareClean({
             ))}
           </div>
         ) : sortedProducts.length ? grid(sortedProducts.slice(0,visibleProductCount)) : empty}
-        {sortedProducts.length > visibleProductCount && (
+        {(sortedProducts.length > visibleProductCount || hasMoreProducts) && (
           <div className="mt-6 flex justify-center">
-            <button type="button" className={productActionClass} onClick={() => setVisibleProductCount(n => n + 24)}>
-              {isKm ? 'មើលបន្ថែម' : 'Load more'}<ChevronDown size={16} aria-hidden="true" />
+            <button type="button" disabled={loadingMoreProducts} className={productActionClass} onClick={() => void showMoreProducts()}>
+              {loadingMoreProducts ? (isKm ? 'កំពុងផ្ទុក…' : 'Loading…') : (isKm ? 'មើលបន្ថែម' : 'Load more')}<ChevronDown size={16} aria-hidden="true" />
             </button>
           </div>
         )}

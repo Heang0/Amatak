@@ -183,60 +183,99 @@ export default function ManageProducts() {
   };
  }, [storeId, currentPage, searchQuery, filterCategoryId]);
 
- const [pending, setPending] = useState<{ gallery: boolean; urls: string[] } | null>(null);
+ const [pendingCover, setPendingCover] = useState<{ file: File; url: string } | null>(null);
+ const [pendingGallery, setPendingGallery] = useState<{ files: File[]; urls: string[] } | null>(null);
  const [uploadError, setUploadError] = useState('');
+ const [savingProduct, setSavingProduct] = useState(false);
  const km = locale === 'km';
- useEffect(() => () => pending?.urls.forEach(url => URL.revokeObjectURL(url)), [pending]);
+ const productPreviewUrls = useRef(new Set<string>());
+ useEffect(() => () => {
+  productPreviewUrls.current.forEach(url => URL.revokeObjectURL(url));
+  productPreviewUrls.current.clear();
+ }, []);
 
- const uploadPhotos = async (e: React.ChangeEvent<HTMLInputElement>, gallery: boolean) => {
-  const files = Array.from(e.target.files || []).slice(0, gallery ? 3 - images.length : 1);
+ const uploadPhotos = (e: React.ChangeEvent<HTMLInputElement>, gallery: boolean) => {
+  const files = Array.from(e.target.files || []).slice(0, gallery ? 3 - images.length - (pendingGallery?.files.length || 0) : 1);
   e.target.value = '';
-  if (!files.length || pending) return;
+  if (!files.length || savingProduct) return;
   setUploadError('');
-  setPending({ gallery, urls: files.map(file => URL.createObjectURL(file)) });
-  try {
-   const results = await Promise.allSettled(files.map(async file => {
-    const body = new FormData();
-    body.append('image', file);
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/upload?type=product`, {
-     method: 'POST', headers: { Authorization: 'Bearer ' + user?.token }, body,
-    });
-    const data = await response.json();
-    if (!response.ok || !data.url) throw new Error(data.code || 'Upload failed');
-    return data.url as string;
+  const urls = files.map(file => URL.createObjectURL(file));
+  urls.forEach(url => productPreviewUrls.current.add(url));
+  if (gallery) {
+   setPendingGallery(current => ({
+    files: [...(current?.files || []), ...files],
+    urls: [...(current?.urls || []), ...urls],
    }));
-   const uploaded = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
-   if (gallery) setImages(current => [...current, ...uploaded]);
-   else if (uploaded.length) setImageUrl(uploaded[0]);
-   const failure = results.find(result => result.status === 'rejected');
-   const code = failure?.status === 'rejected' ? failure.reason?.message : undefined;
-   if (code === 'UPLOAD_PERMISSION') setUploadError(km
-    ? 'Cloudinary មិនអនុញ្ញាតឱ្យបង្ហោះរូបភាពទេ។ សូមពិនិត្យសិទ្ធិថត amatak។'
-    : 'Cloudinary denied the upload. Check permissions for the amatak folder.');
-   else if (code === 'UPLOAD_CREDENTIALS') setUploadError(km
-    ? 'សូមពិនិត្យការកំណត់ API Key របស់ Cloudinary នៅលើម៉ាស៊ីនមេ។'
-    : 'Check the Cloudinary credentials on the server.');
-   else if (code === 'UPLOAD_PROVIDER') setUploadError(km
-    ? 'សេវាផ្ទុករូបភាពមានបញ្ហា។ សូមសាកល្បងម្ដងទៀត។'
-    : 'Image storage failed. Please retry or check the server logs.');
-   else if (uploaded.length !== files.length) setUploadError(km
-    ? 'មានរូបភាពបង្ហោះមិនបានជោគជ័យ។ សូមពិនិត្យរូបភាព ហើយសាកល្បងម្តងទៀត។'
-    : 'Some images could not be uploaded. Check the previews and retry with JPG, PNG or WebP.');
-  } finally { setPending(null); }
+  } else {
+   if (pendingCover) {
+    URL.revokeObjectURL(pendingCover.url);
+    productPreviewUrls.current.delete(pendingCover.url);
+   }
+   setPendingCover({ file: files[0], url: urls[0] });
+  }
  };
 
- const previewCover = pending && !pending.gallery ? pending.urls[0] : imageUrl;
- const previewGallery = [...images, ...(pending?.gallery ? pending.urls : [])];
+ const removeGalleryPreview = (index: number) => {
+  if (pendingGallery && index >= images.length) {
+   const pendingIndex = index - images.length;
+   const urls = pendingGallery.urls.filter((_, itemIndex) => itemIndex !== pendingIndex);
+   const files = pendingGallery.files.filter((_, itemIndex) => itemIndex !== pendingIndex);
+   URL.revokeObjectURL(pendingGallery.urls[pendingIndex]);
+   productPreviewUrls.current.delete(pendingGallery.urls[pendingIndex]);
+   setPendingGallery(urls.length ? { files, urls } : null);
+   return;
+  }
+  setImages(images.filter((_, itemIndex) => itemIndex !== index));
+ };
+
+ const removePendingCover = () => {
+  if (pendingCover) {
+   URL.revokeObjectURL(pendingCover.url);
+   productPreviewUrls.current.delete(pendingCover.url);
+   setPendingCover(null);
+  } else {
+   setImageUrl('');
+  }
+ };
+
+ const previewCover = pendingCover?.url || imageUrl;
+ const previewGallery = [...images, ...(pendingGallery?.urls || [])];
 
  const handleCreateOrUpdateProduct = async (e: React.FormEvent) => {
  e.preventDefault();
- if (pending) return;
+ if (savingProduct) return;
  if (!storeId) {
    router.push('/admin/setup');
    return;
  }
 
  try {
+  setSavingProduct(true);
+  let finalImageUrl = imageUrl;
+  let finalImages = images;
+  if (pendingCover) {
+   const body = new FormData();
+   body.append('image', pendingCover.file);
+   const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/upload?type=product`, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + user?.token }, body,
+   });
+   const data = await response.json() as { url?: unknown; code?: string; message?: string };
+   if (!response.ok || typeof data.url !== 'string') throw new Error(data.code || data.message || 'Upload failed');
+   finalImageUrl = data.url;
+  }
+  if (pendingGallery) {
+   const uploaded = await Promise.all(pendingGallery.files.map(async file => {
+    const body = new FormData();
+    body.append('image', file);
+    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/upload?type=product`, {
+     method: 'POST', headers: { Authorization: 'Bearer ' + user?.token }, body,
+    });
+    const data = await response.json() as { url?: unknown; code?: string; message?: string };
+    if (!response.ok || typeof data.url !== 'string') throw new Error(data.code || data.message || 'Upload failed');
+    return data.url;
+   }));
+   finalImages = [...images, ...uploaded];
+  }
   const parsedVariants = variants
   .filter(v => v.name && v.options)
   .map(v => ({
@@ -255,8 +294,8 @@ export default function ManageProducts() {
   discountPercentage: Number(discountPercentage) || 0,
   stock: Math.max(0, Number(stock) || 0),
 
-  imageUrl,
-  images,
+  imageUrl: finalImageUrl,
+  images: finalImages,
   isBestSeller,
   variants: parsedVariants
   };
@@ -277,6 +316,16 @@ export default function ManageProducts() {
   });
 
   if (res.ok) {
+  if (pendingCover) {
+   URL.revokeObjectURL(pendingCover.url);
+   productPreviewUrls.current.delete(pendingCover.url);
+  }
+  pendingGallery?.urls.forEach(url => {
+   URL.revokeObjectURL(url);
+   productPreviewUrls.current.delete(url);
+  });
+  setPendingCover(null);
+  setPendingGallery(null);
   setShowForm(false);
   setEditingProduct(null);
   setTitle(''); setTitleKm(''); setDescription(''); setDescriptionKm(''); setPrice(''); setDiscountPercentage('0'); setStock(''); setImageUrl(''); setImages([]); setCategoryId(''); setVariants([]); setIsBestSeller(false);
@@ -289,6 +338,21 @@ export default function ManageProducts() {
   }
  } catch (err) {
   console.error(err);
+  const code = err instanceof Error ? err.message : '';
+  if (code === 'UPLOAD_PERMISSION') setUploadError(km
+   ? 'Cloudinary មិនអនុញ្ញាតឱ្យបង្ហោះរូបភាពទេ។ សូមពិនិត្យសិទ្ធិថត amatak។'
+   : 'Cloudinary denied the upload. Check permissions for the amatak folder.');
+  else if (code === 'UPLOAD_CREDENTIALS') setUploadError(km
+   ? 'សូមពិនិត្យការកំណត់ API Key របស់ Cloudinary នៅលើម៉ាស៊ីនមេ។'
+   : 'Check the Cloudinary credentials on the server.');
+  else if (code === 'UPLOAD_PROVIDER') setUploadError(km
+   ? 'សេវាផ្ទុករូបភាពមានបញ្ហា។ សូមសាកល្បងម្ដងទៀត។'
+   : 'Image storage failed. Please retry or check the server logs.');
+  else setUploadError(km
+   ? 'មានរូបភាពបង្ហោះមិនបានជោគជ័យ។ សូមពិនិត្យរូបភាព ហើយសាកល្បងម្តងទៀត។'
+   : code || 'Image upload failed. Please try again.');
+ } finally {
+  setSavingProduct(false);
  }
  };
 
@@ -331,7 +395,7 @@ export default function ManageProducts() {
  try {
   // Actually, since products in the list might not have all fields populated in some setups,
   // let's use what we have, but ensure we have all fields.
-  if (pending) return;
+  if (pendingCover || pendingGallery) return;
   setUploadError("");
   setEditingProduct(product);
   setTitle(product.title || '');
@@ -372,6 +436,16 @@ export default function ManageProducts() {
 
   setVariants([]);
  } else {
+  if (pendingCover) {
+   URL.revokeObjectURL(pendingCover.url);
+   productPreviewUrls.current.delete(pendingCover.url);
+  }
+  pendingGallery?.urls.forEach(url => {
+   URL.revokeObjectURL(url);
+   productPreviewUrls.current.delete(url);
+  });
+  setPendingCover(null);
+  setPendingGallery(null);
   setEditingProduct(null);
  }
  setShowForm(!showForm);
@@ -385,7 +459,7 @@ export default function ManageProducts() {
    <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{km?'គ្រប់គ្រងទំនិញក្នុងហាងរបស់អ្នក':'Manage your store products'}</p>
   </div>
    <button
-    disabled={!!pending} onClick={handleToggleForm}
+    disabled={savingProduct} onClick={handleToggleForm}
     className="h-10 px-5 bg-[#E84C3D] hover:bg-red-600 text-white text-sm font-bold rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm shadow-red-500/20 whitespace-nowrap shrink-0 rounded-xl"
    >
     {showForm ? <X size={18} /> : <Plus size={18} />}
@@ -447,28 +521,28 @@ export default function ManageProducts() {
    </div>
    <div className="min-w-0">
     <label className="block text-sm font-medium mb-2">{t('image_upload')} ({km ? 'រូបភាពចម្បង' : 'Main'})
-     <input type="file" accept="image/jpeg,image/png,image/webp" disabled={!!pending} onChange={e => uploadPhotos(e, false)} className="mt-2 block w-full text-xs file:mr-3 file:border-0 file:bg-red-50 file:px-3 file:py-2 file:text-red-700" />
+     <input type="file" accept="image/jpeg,image/png,image/webp" disabled={savingProduct} onChange={e => uploadPhotos(e, false)} className="mt-2 block w-full text-xs file:mr-3 file:border-0 file:bg-red-50 file:px-3 file:py-2 file:text-red-700" />
     </label>
     {previewCover && <div className="relative w-40 max-w-full aspect-square bg-gray-100 dark:bg-gray-800">
      <img src={getOptimizedImageUrl(previewCover, 600)} alt={km ? 'រូបភាពចម្បង' : 'Main preview'} className="w-full h-full object-contain" />
-     <button type="button" disabled={!!pending} aria-label={km ? 'លុបរូបភាពចម្បង' : 'Remove main image'} onClick={() => setImageUrl('')} className="absolute top-1 right-1 bg-black/70 text-white w-7 h-7">✕</button>
+     <button type="button" disabled={savingProduct} aria-label={km ? 'លុបរូបភាពចម្បង' : 'Remove main image'} onClick={removePendingCover} className="absolute top-1 right-1 bg-black/70 text-white w-7 h-7">✕</button>
     </div>}
    </div>
    <div className="min-w-0">
     <label className="block text-sm font-medium mb-2">{t('gallery_images')} ({previewGallery.length}/3)
-     <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => uploadPhotos(e, true)} disabled={!!pending || images.length >= 3} className="mt-2 block w-full text-xs file:mr-3 file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-blue-700 disabled:opacity-50" />
+     <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => uploadPhotos(e, true)} disabled={savingProduct || previewGallery.length >= 3} className="mt-2 block w-full text-xs file:mr-3 file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-blue-700 disabled:opacity-50" />
     </label>
     <div className="grid grid-cols-3 gap-2">
      {previewGallery.map((img, i) => (
       <div key={img + i} className="relative aspect-square bg-gray-100 dark:bg-gray-800">
        <img src={getOptimizedImageUrl(img, 150)} alt={(km ? 'រូបភាព ' : 'Gallery preview ') + (i + 1)} className="w-full h-full object-contain" />
-       <button type="button" disabled={!!pending} aria-label={(km ? 'លុបរូបភាព ' : 'Remove image ') + (i + 1)} onClick={() => setImages(images.filter((_, idx) => idx !== i))} className="absolute top-1 right-1 bg-black/70 text-white w-7 h-7">✕</button>
+       <button type="button" disabled={savingProduct} aria-label={(km ? 'លុបរូបភាព ' : 'Remove image ') + (i + 1)} onClick={() => removeGalleryPreview(i)} className="absolute top-1 right-1 bg-black/70 text-white w-7 h-7">✕</button>
       </div>
      ))}
     </div>
     {!previewCover && previewGallery.length > 0 && <p className="mt-2 text-xs">{km ? 'រូបភាពទីមួយនឹងក្លាយជារូបភាពចម្បង' : 'The first gallery photo will be the main image.'}</p>}
    </div>
-   {pending && <p role="status" className="md:col-span-2 text-sm">{km ? 'កំពុងបង្ហោះរូបភាព…' : 'Uploading photos…'}</p>}
+   {(pendingCover || pendingGallery) && <p role="status" className="md:col-span-2 text-sm">{km ? 'រូបភាពមើលជាមុន—នឹងបង្ហោះពេលចុចរក្សាទុក' : 'Image preview — uploads when you save the product.'}</p>}
    {uploadError && <p role="alert" className="md:col-span-2 text-red-600 text-sm">{uploadError}</p>}
    <div className="col-span-1 md:col-span-2">
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">{t('flags')}</label>
@@ -591,8 +665,8 @@ export default function ManageProducts() {
    </div>
    </div>
    {(titles.error || descriptions.error) && <p role="alert" className="text-sm text-red-600">{titles.error || descriptions.error}</p>}
-   <button type="submit" disabled={!!(pending || titles.busy || descriptions.busy)} className="disabled:opacity-50 bg-[#E84C3D] hover:bg-red-600 text-white px-6 py-2.5 rounded-xl font-bold transition-all shadow-md shadow-red-500/20 rounded-xl">
-   {t('save_product')}
+   <button type="submit" disabled={!!(savingProduct || titles.busy || descriptions.busy)} className="disabled:opacity-50 bg-[#E84C3D] hover:bg-red-600 text-white px-6 py-2.5 rounded-xl font-bold transition-all shadow-md shadow-red-500/20 rounded-xl">
+   {savingProduct ? (km ? 'កំពុងរក្សាទុក…' : 'Saving…') : t('save_product')}
    </button>
   </form>
   )}

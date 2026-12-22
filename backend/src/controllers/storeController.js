@@ -354,6 +354,7 @@ const getStoreBySlug = async (req, res) => {
     if (store) {
       const { plan, expiresAt } = await storePlan(store);
       store.plan = { planId: plan, expiresAt, isActive: true };
+      res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=900');
       res.json(store);
     } else {
       res.status(404).json({ message: 'Store not found' });

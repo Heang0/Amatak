@@ -64,7 +64,7 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
       {/* Modern SaaS Sidebar */}
       <aside 
         aria-label={title}
-        className={`fixed lg:static inset-y-0 left-0 z-[61] lg:z-auto w-[min(88vw,300px)] lg:w-[248px] h-full supports-[height:100dvh]:h-dvh bg-white dark:bg-[#111622] text-gray-900 dark:text-white flex flex-col shrink-0 select-none transition-[transform,visibility] duration-200 ease-out border-r border-gray-200/80 dark:border-white/[0.06] pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] ${
+        className={`fixed lg:static inset-y-0 left-0 z-[61] lg:z-auto w-[min(88vw,300px)] lg:w-[220px] h-full supports-[height:100dvh]:h-dvh bg-white dark:bg-[#111622] text-gray-900 dark:text-white flex flex-col shrink-0 select-none transition-[transform,visibility] duration-200 ease-out border-r border-gray-200/80 dark:border-white/[0.06] pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] ${
           isOpen ? "translate-x-0" : "invisible -translate-x-full lg:visible lg:translate-x-0"
         }`}
       >

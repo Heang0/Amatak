@@ -21,6 +21,7 @@ export const getCategories = async (req, res) => {
 export const getCategoriesForStore = async (req, res) => {
   try {
     const categories = await Category.find({ storeId: req.params.storeId }).sort({ position: 1, createdAt: -1 });
+    res.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
     res.json(categories);
   } catch (error) {
     res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });

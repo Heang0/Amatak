@@ -8,7 +8,7 @@ import TelegramIcon from '@/components/ui/TelegramIcon';
 import TelegramGroup from './TelegramGroup';
 import { QRCodeSVG } from 'qrcode.react';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useRouter } from '@/navigation';
 import { useBaseDomain, storeUrl as buildStoreUrl } from '@/lib/hooks/useBaseDomain';
@@ -57,6 +57,11 @@ interface Store {
  tiktokUrl?: string;
  };
 }
+
+type StagedImage = {
+ file: File;
+ previewUrl: string;
+};
 
 function AdminToast({ message, visible }: { message: string; visible: boolean }) {
  return (
@@ -133,12 +138,47 @@ export default function AdminSettings() {
  const [storeLoading, setStoreLoading] = useState(true);
  
  const [loading, setLoading] = useState(false);
- const [uploading, setUploading] = useState(false);
  const [successMsg, setSuccessMsg] = useState('');
  const [copied, setCopied] = useState(false);
  
  const [profileUploaded, setProfileUploaded] = useState(false);
  const [logoUploaded, setLogoUploaded] = useState(false);
+ const [pendingProfileImage, setPendingProfileImage] = useState<StagedImage | null>(null);
+ const [pendingStoreLogo, setPendingStoreLogo] = useState<StagedImage | null>(null);
+ const [pendingBannerImages, setPendingBannerImages] = useState<Record<number, StagedImage | null>>({});
+ const previewUrls = useRef(new Set<string>());
+
+ useEffect(() => () => {
+  previewUrls.current.forEach(url => URL.revokeObjectURL(url));
+  previewUrls.current.clear();
+ }, []);
+
+ const stageImage = (file: File): StagedImage => {
+  const previewUrl = URL.createObjectURL(file);
+  previewUrls.current.add(previewUrl);
+  return { file, previewUrl };
+ };
+
+ const discardPreview = (image: StagedImage | null) => {
+  if (!image) return;
+  URL.revokeObjectURL(image.previewUrl);
+  previewUrls.current.delete(image.previewUrl);
+ };
+
+ const uploadImage = async (file: File, type: 'profile' | 'storeLogo' | 'banner') => {
+  const uploadData = new FormData();
+  uploadData.append('image', file);
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/upload?type=${type}`, {
+   method: 'POST',
+   headers: { Authorization: `Bearer ${user?.token}` },
+   body: uploadData,
+  });
+  const data = await res.json() as { url?: unknown; message?: string };
+  if (!res.ok || typeof data.url !== 'string') {
+   throw new Error(data.message || 'Image upload failed');
+  }
+  return data.url;
+ };
 
 
   const getStoreUrl = () => storeData ? buildStoreUrl(baseDomain, storeData.slug) : '';
@@ -208,13 +248,16 @@ export default function AdminSettings() {
  setLoading(true);
  setSuccessMsg('');
  try {
+  const profilePic = pendingProfileImage
+   ? await uploadImage(pendingProfileImage.file, 'profile')
+   : profileData.profilePic;
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/users/profile`, {
   method: 'PUT',
   headers: {
    'Content-Type': 'application/json',
    Authorization: `Bearer ${user?.token}`
   },
-  body: JSON.stringify(profileData)
+  body: JSON.stringify({ ...profileData, profilePic })
   });
   const data = await res.json();
   if (res.ok) {
@@ -224,13 +267,17 @@ export default function AdminSettings() {
     return;
   }
   setUser({ ...user, ...data, token: user?.token } as any);
+  setProfileData(prev => ({ ...prev, profilePic: data.profilePic || profilePic }));
+  discardPreview(pendingProfileImage);
+  setPendingProfileImage(null);
   setProfileUploaded(false);
   setTimeout(() => setSuccessMsg(''), 3000);
   } else {
-  alert(data.message || 'Failed to update profile');
+  throw new Error(data.message || 'Failed to update profile');
   }
  } catch (err) {
   console.error(err);
+  alert(err instanceof Error ? err.message : 'Failed to update profile');
  } finally {
   setLoading(false);
  }
@@ -243,10 +290,28 @@ export default function AdminSettings() {
  setSuccessMsg('');
  try {
   const payment = activeTab === 'payment';
+  let branding = storeData.branding;
+  if (activeTab === 'theme' && (pendingStoreLogo || Object.keys(pendingBannerImages).length > 0)) {
+    const logoUrl = pendingStoreLogo
+     ? await uploadImage(pendingStoreLogo.file, 'storeLogo')
+     : branding.logoUrl;
+    const currentBanners = getStoreBannerUrls(branding);
+    const bannerUrls = await Promise.all([0, 1, 2].map(async index => {
+     if (!Object.prototype.hasOwnProperty.call(pendingBannerImages, index)) return currentBanners[index] || '';
+     const pendingImage = pendingBannerImages[index];
+     return pendingImage ? uploadImage(pendingImage.file, 'banner') : '';
+    }));
+    branding = {
+     ...branding,
+     ...(logoUrl !== undefined ? { logoUrl } : {}),
+     bannerUrls: bannerUrls.filter(Boolean),
+     bannerUrl: bannerUrls.find(Boolean) || '',
+    };
+  }
   const body = payment ? {
     cutluyPaymentLink: storeData.paymentSettings?.cutluyPaymentLink || '',
     currency: storeData.paymentSettings?.currency || 'USD',
-  } : activeTab === 'theme' ? { branding: storeData.branding } : {
+  } : activeTab === 'theme' ? { branding } : {
     ...(activeTab === 'store' && draftName.trim() !== storeData.name ? { name: draftName.trim() } : {}),
     category: storeData.category || 'General Retail',
     contact: storeData.contact,
@@ -263,6 +328,14 @@ export default function AdminSettings() {
   if (payment) {
     setStoreData(prev => prev ? { ...prev, paymentSettings: updated.paymentSettings } : prev);
   }
+  if (activeTab === 'theme') {
+    setStoreData(prev => prev ? { ...prev, branding: updated.branding || branding } : prev);
+    discardPreview(pendingStoreLogo);
+    setPendingStoreLogo(null);
+    Object.values(pendingBannerImages).forEach(discardPreview);
+    setPendingBannerImages({});
+    setLogoUploaded(false);
+  }
   if (activeTab === 'store') {
     setStoreData(prev => prev ? { ...prev, name: updated.name, slug: updated.slug } : prev);
     setDraftName(updated.name);
@@ -270,7 +343,6 @@ export default function AdminSettings() {
     setCopied(false);
   }
   setSuccessMsg(t('store_success'));
-  setLogoUploaded(false);
   window.dispatchEvent(new CustomEvent('storeUpdated'));
   setTimeout(() => setSuccessMsg(''), 3000);
  } catch (err) {
@@ -281,96 +353,38 @@ export default function AdminSettings() {
  }
  };
 
- const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: 'profile' | 'storeLogo' | 'banner', bannerIndex?: number) => {
- const file = e.target.files?.[0];
- if (!file) return;
- e.currentTarget.value = '';
-
- setUploading(true);
- const uploadData = new FormData();
- uploadData.append('image', file);
-
- try {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/upload?type=${type}`, {
-  method: 'POST',
-  headers: { Authorization: `Bearer ${user?.token}` },
-  body: uploadData
-  });
-  const data = await res.json();
-  if (res.ok) {
+ const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, type: 'profile' | 'storeLogo' | 'banner', bannerIndex?: number) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  e.currentTarget.value = '';
+  const staged = stageImage(file);
   if (type === 'profile') {
-   setProfileData({ ...profileData, profilePic: data.url });
+   discardPreview(pendingProfileImage);
+   setPendingProfileImage(staged);
    setProfileUploaded(true);
-  } else if (type === 'storeLogo' && storeData) {
-   const newBranding = { ...storeData.branding, logoUrl: data.url };
-   setStoreData({ ...storeData, branding: newBranding });
+  } else if (type === 'storeLogo') {
+   discardPreview(pendingStoreLogo);
+   setPendingStoreLogo(staged);
    setLogoUploaded(true);
-   // Auto-save to DB immediately so it persists on refresh
-   await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeData._id}`, {
-   method: 'PUT',
-   headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user?.token}` },
-   body: JSON.stringify({ branding: newBranding })
-   });
-   setSuccessMsg('Logo saved successfully!');
-   setTimeout(() => setSuccessMsg(''), 3000);
-   window.dispatchEvent(new CustomEvent('storeUpdated'));
-  } else if (type === 'banner' && storeData && bannerIndex !== undefined) {
-   const currentBanners = getStoreBannerUrls(storeData.branding);
-   const bannerUrls = [0, 1, 2].map((index) => currentBanners[index] || '');
-   bannerUrls[bannerIndex] = data.url;
-   const savedBannerUrls = bannerUrls.filter(Boolean);
-   const newBranding = { ...storeData.branding, bannerUrls: savedBannerUrls, bannerUrl: savedBannerUrls[0] || '' };
-   const saveRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeData._id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user?.token}` },
-    body: JSON.stringify({ branding: newBranding })
-   });
-   if (!saveRes.ok) {
-    const saveData = await saveRes.json();
-    throw new Error(saveData.message || 'Failed to save banner');
-   }
-   setStoreData({ ...storeData, branding: newBranding });
-   setSuccessMsg('Banner saved successfully!');
-   setTimeout(() => setSuccessMsg(''), 3000);
-   window.dispatchEvent(new CustomEvent('storeUpdated'));
+  } else if (bannerIndex !== undefined) {
+   discardPreview(pendingBannerImages[bannerIndex] || null);
+   setPendingBannerImages({ ...pendingBannerImages, [bannerIndex]: staged });
   }
-  } else {
-  alert(data.message || 'Image upload failed');
-  }
- } catch (err) {
-  console.error(err);
-  alert(err instanceof Error ? err.message : 'Upload error');
- } finally {
-  setUploading(false);
- }
  };
 
- const handleRemoveBanner = async (bannerIndex: number) => {
+ const handleRemoveBanner = (bannerIndex: number) => {
   if (!storeData) return;
-
-  const bannerUrls = getStoreBannerUrls(storeData.branding).filter((_, index) => index !== bannerIndex);
-  const newBranding = { ...storeData.branding, bannerUrls, bannerUrl: bannerUrls[0] || '' };
-  setUploading(true);
-  try {
-   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeData._id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user?.token}` },
-    body: JSON.stringify({ branding: newBranding })
-   });
-   if (!res.ok) {
-    const data = await res.json();
-    throw new Error(data.message || 'Failed to remove banner');
-   }
-   setStoreData({ ...storeData, branding: newBranding });
-   setSuccessMsg('Banner removed successfully!');
-   setTimeout(() => setSuccessMsg(''), 3000);
-   window.dispatchEvent(new CustomEvent('storeUpdated'));
-  } catch (err) {
-   console.error(err);
-   alert(err instanceof Error ? err.message : 'Failed to remove banner');
-  } finally {
-   setUploading(false);
+  const savedBanners = getStoreBannerUrls(storeData.branding);
+  const pending = pendingBannerImages[bannerIndex];
+  if (!savedBanners[bannerIndex] && pending) {
+   discardPreview(pending);
+   const next = { ...pendingBannerImages };
+   delete next[bannerIndex];
+   setPendingBannerImages(next);
+   return;
   }
+  discardPreview(pending || null);
+  setPendingBannerImages({ ...pendingBannerImages, [bannerIndex]: null });
  };
 
  const isFreePlan = Boolean(storeData && (!storeData.plan?.planId || (storeData.plan?.planId as any)?.name === 'Free' || typeof storeData.plan?.planId === 'string'));
@@ -453,7 +467,9 @@ export default function AdminSettings() {
    <div className="flex items-center gap-3 sm:gap-6">
     <div className="shrink-0">
     <div className="h-16 w-16 sm:h-24 sm:w-24 rounded-xl bg-gray-200 dark:bg-gray-800 flex items-center justify-center overflow-hidden border-2 border-none dark:border-gray-700">
-     {profileData.profilePic ? (
+     {pendingProfileImage ? (
+     <img src={pendingProfileImage.previewUrl} alt="Profile preview" className="h-full w-full object-cover" />
+     ) : profileData.profilePic ? (
      <img src={getOptimizedImageUrl(profileData.profilePic, 150)} alt="Profile" className="h-full w-full object-cover" />
      ) : (
      <User className="w-10 h-10 text-gray-600 dark:text-gray-400" />
@@ -465,12 +481,12 @@ export default function AdminSettings() {
     <div className="flex flex-col space-y-2">
      <div className="flex items-center space-x-4">
      <label className="cursor-pointer bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-xl font-medium transition-colors">
-      {uploading ? t('uploading') : t('upload_image')}
-      <input type="file" className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'profile')} disabled={uploading} />
+      {t('upload_image')}
+      <input type="file" className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'profile')} disabled={loading} />
      </label>
      </div>
      {profileUploaded && (
-     <p className="text-xs text-green-600 dark:text-green-400">{t('image_uploaded_profile')}</p>
+     <p className="text-xs text-amber-700 dark:text-amber-300">{isKm ? 'រូបភាពមើលជាមុន—ចុចរក្សាទុកដើម្បីអនុវត្ត' : 'Preview only — click Save to apply'}</p>
      )}
     </div>
     </div>
@@ -508,7 +524,7 @@ export default function AdminSettings() {
    <div className="pt-4 border-t border-none border-none flex items-center space-x-4">
     <button
     type="submit"
-    disabled={loading || uploading}
+    disabled={loading}
     className="bg-[#E84C3D] text-white px-6 py-3 rounded-xl font-semibold hover:bg-red-600 transition-colors shadow-sm dark:shadow-none disabled:opacity-50"
     >
     {loading ? t('saving') : t('save_profile')}
@@ -732,7 +748,7 @@ export default function AdminSettings() {
     <div className="pt-4 border-t border-none border-none flex items-center space-x-4">
     <button
      type="submit"
-     disabled={loading || uploading}
+     disabled={loading}
      className="bg-[#E84C3D] text-white px-6 py-3 rounded-xl font-semibold hover:bg-red-600 transition-colors shadow-sm dark:shadow-none disabled:opacity-50"
     >
      {loading ? t('saving') : t('save_store')}
@@ -764,8 +780,8 @@ export default function AdminSettings() {
      <div className="flex items-center space-x-6 bg-gray-50 dark:bg-[#080808] p-6 rounded-xl border-none">
      <div className="shrink-0">
       <div className="h-20 w-20 rounded-xl bg-white dark:bg-gray-800 flex items-center justify-center overflow-hidden border-none shadow-sm dark:shadow-none">
-      {storeData.branding?.logoUrl ? (
-       <img src={getOptimizedImageUrl(storeData.branding.logoUrl, 150)} alt="Store Logo" className="h-full w-full object-cover" />
+      {pendingStoreLogo || storeData.branding?.logoUrl ? (
+       <img src={pendingStoreLogo?.previewUrl || getOptimizedImageUrl(storeData.branding.logoUrl || '', 150)} alt="Store Logo" className="h-full w-full object-cover" />
       ) : (
        <StoreIcon className="w-8 h-8 text-gray-600 dark:text-gray-400" />
       )}
@@ -773,11 +789,11 @@ export default function AdminSettings() {
      </div>
      <div className="flex flex-col space-y-2">
       <label className="cursor-pointer bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-xl text-sm font-medium transition-colors shadow-sm dark:shadow-none w-fit">
-      {uploading ? t('uploading') : t('upload_logo')}
-      <input type="file" className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'storeLogo')} disabled={uploading} />
+      {t('upload_logo')}
+      <input type="file" className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'storeLogo')} disabled={loading} />
       </label>
       {logoUploaded && (
-      <p className="text-xs text-green-600 dark:text-green-400">{t('image_uploaded_store')}</p>
+      <p className="text-xs text-amber-700 dark:text-amber-300">{isKm ? 'រូបភាពមើលជាមុន—ចុចរក្សាទុកដើម្បីអនុវត្ត' : 'Preview only — click Save to apply'}</p>
       )}
      </div>
      </div>
@@ -788,17 +804,23 @@ export default function AdminSettings() {
      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">{t('store_banner')}</label>
      <div className="bg-gray-50 dark:bg-[#080808] p-6 rounded-xl border-none space-y-4">
      <p className="text-xs text-gray-600 dark:text-gray-400">
-      {isKm ? 'អាចបង្ហោះបដាបានរហូតដល់ ៣ ហើយវានឹងប្តូរដោយស្វ័យប្រវត្តិ។' : 'Upload up to 3 banners. They will rotate automatically.'}
+      {isKm ? 'អាចបង្ហោះបដាបានរហូតដល់ ៣ ហើយវានឹងប្តូរដោយស្វ័យប្រវត្តិ។ ចុចរក្សាទុកដើម្បីអនុវត្តរូបភាពមើលជាមុន។' : 'Upload up to 3 banners. They rotate automatically. Save to apply the previews.'}
      </p>
      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
       {[0, 1, 2].map((bannerIndex) => {
-       const bannerUrl = storeBannerUrls[bannerIndex];
-       const bannerUploadDisabled = uploading || (!bannerUrl && bannerIndex !== storeBannerUrls.length);
+       const hasDraft = Object.prototype.hasOwnProperty.call(pendingBannerImages, bannerIndex);
+       const pendingImage = pendingBannerImages[bannerIndex];
+       const bannerUrl = hasDraft ? pendingImage?.previewUrl : storeBannerUrls[bannerIndex];
+       const nextBannerIndex = [0, 1, 2].find(index => {
+        if (Object.prototype.hasOwnProperty.call(pendingBannerImages, index)) return !pendingBannerImages[index];
+        return !storeBannerUrls[index];
+       });
+       const bannerUploadDisabled = loading || (!bannerUrl && bannerIndex !== nextBannerIndex);
        return (
         <div key={bannerIndex} className="space-y-2">
          <div className="relative h-20 w-full rounded-xl bg-white dark:bg-gray-800 overflow-hidden border border-gray-200 dark:border-gray-700">
           {bannerUrl ? (
-           <img src={getOptimizedImageUrl(bannerUrl, 800)} alt={`Store Banner ${bannerIndex + 1}`} className="h-full w-full object-cover" />
+           <img src={pendingImage?.previewUrl || getOptimizedImageUrl(bannerUrl, 800)} alt={`Store Banner ${bannerIndex + 1}`} className="h-full w-full object-cover" />
           ) : (
            <div className="h-full flex items-center justify-center text-xs text-gray-400">
             {isKm ? `បដា ${bannerIndex + 1}` : `Banner ${bannerIndex + 1}`}
@@ -808,7 +830,7 @@ export default function AdminSettings() {
            <button
             type="button"
             onClick={() => handleRemoveBanner(bannerIndex)}
-            disabled={uploading}
+            disabled={loading}
             aria-label={isKm ? `លុបបដា ${bannerIndex + 1}` : `Remove banner ${bannerIndex + 1}`}
             className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center bg-black/70 text-white disabled:opacity-50"
            >
@@ -817,7 +839,7 @@ export default function AdminSettings() {
           )}
          </div>
          <label className={`bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 px-3 py-2 rounded-xl text-xs font-medium transition-colors shadow-sm dark:shadow-none block w-fit ${bannerUploadDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}>
-          {uploading ? t('uploading') : bannerUrl ? (isKm ? 'ផ្លាស់ប្តូរ' : 'Replace') : t('upload_banner')}
+          {bannerUrl ? (isKm ? 'ផ្លាស់ប្តូរ' : 'Replace') : t('upload_banner')}
           <input type="file" className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'banner', bannerIndex)} disabled={bannerUploadDisabled} />
          </label>
         </div>
@@ -843,7 +865,7 @@ export default function AdminSettings() {
     <div className="pt-6 border-t border-none border-none flex justify-end">
     <button
      type="submit"
-     disabled={loading || uploading}
+     disabled={loading}
      className="bg-[#E84C3D] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-red-600 transition-all shadow-sm shadow-red-500/20 disabled:opacity-50 flex items-center gap-2 rounded-xl"
     >
      {loading ? (

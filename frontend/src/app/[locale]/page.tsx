@@ -155,12 +155,12 @@ const StorefrontPhoneDemo = ({ isKm }: { isKm: boolean }) => (
         </div>
       </div>
       <StoreDemo
-        title={isKm ? 'JebJob - ហាង' : 'JebJob live storefront'}
-        src={isKm ? '/jebjob' : '/en/jebjob'}
+        title={isKm ? 'Jong Sart - ហាង' : 'Jong Sart live storefront'}
+        src={isKm ? '/jong-sart' : '/en/jong-sart'}
       />
       <a href="https://amatak-kh.site/jong-sart" target="_blank" rel="noopener noreferrer"
         className="flex items-center justify-center gap-1 py-2 text-xs font-semibold text-slate-700 hover:underline">
-        amatak-kh.site/jebjob <ArrowRight size={13} />
+        amatak-kh.site/jong-sart <ArrowRight size={13} />
       </a>
       <div className="mx-auto mb-1.5 h-1 w-24 rounded-full bg-slate-950/80" />
     </div>

@@ -192,8 +192,8 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
           {categories.map(cat => <Link aria-current={route === '/category/' + cat.slug ? 'page' : undefined} key={cat._id} href={appendParams(basePath + '/category/' + cat.slug)}>{km && cat.nameKm || cat.name}</Link>)}
         </>)}
         {dropdown('more', km ? 'ផ្សេងៗ' : 'More', null, <>
-          <Link href={appendParams(basePath + '/products?sort=newest')}>{km ? 'មកដល់ថ្មី' : 'New arrivals'}</Link>
-          <Link href={appendParams(basePath + '/products?sort=best-seller')}>{km ? 'លក់ដាច់' : 'Best sellers'}</Link>
+          <Link href={appendParams(basePath + '/products')}>{km ? 'មកដល់ថ្មី' : 'New arrivals'}</Link>
+          <Link href={appendParams(basePath + '/products/best-sellers')}>{km ? 'លក់ដាច់' : 'Best sellers'}</Link>
           <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun /> : <Moon />}{km ? 'ប្តូរពន្លឺ' : 'Toggle theme'}</button>
         </>)}
       </nav>

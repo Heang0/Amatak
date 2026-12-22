@@ -39,13 +39,7 @@
     color: var(--skin-accent);
   }
   [data-skin-bottom] :is(a[aria-current], button[aria-expanded="true"])::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    width: 28px;
-    height: 3px;
-    border-radius: 0 0 4px 4px;
-    background: currentColor;
+    content: none;
   }
   #skin-mobile-menu nav :is([aria-current], button[aria-expanded="true"]) {
     background: var(--wash);

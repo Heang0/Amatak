@@ -1,4 +1,4 @@
-export const catalogBatch = 48;
+export const catalogBatch = 24;
 
 export function catalogUrl(storeId: string, page: number, discounted = false) {
   const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';

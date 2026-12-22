@@ -136,8 +136,8 @@ export default function StoreSidebarMenuSkincareClean({ isOpen, onClose, storeNa
             <ChevronDown size={16} className={'ml-auto motion-safe:transition-transform ' + (moreOpen ? 'rotate-180' : '')} />
           </button>
           <div id="skin-mobile-more" hidden={!moreOpen} className="my-1 ml-5 border-l border-[var(--line)] pl-3">
-            <Link className={row} href={href('/products?sort=newest')} onClick={onClose}>{km ? 'មកដល់ថ្មី' : 'New arrivals'}</Link>
-            <Link className={row} href={href('/products?sort=best-seller')} onClick={onClose}>{km ? 'លក់ដាច់' : 'Best sellers'}</Link>
+            <Link className={row} href={href('/products')} onClick={onClose}>{km ? 'មកដល់ថ្មី' : 'New arrivals'}</Link>
+            <Link className={row} href={href('/products/best-sellers')} onClick={onClose}>{km ? 'លក់ដាច់' : 'Best sellers'}</Link>
           </div>
           <div className="mx-3 my-2 border-t border-[var(--line)]" />
           {link('/favorites', km ? 'ចំណូលចិត្ត' : 'Favorites', Heart)}

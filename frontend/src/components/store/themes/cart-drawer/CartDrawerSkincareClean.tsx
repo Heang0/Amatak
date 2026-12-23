@@ -48,7 +48,7 @@ export default function CartDrawerSkincareClean() {
         <header className="flex shrink-0 items-center gap-3 border-b border-[var(--line)] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           <ShoppingBag size={21} className="text-[var(--skin-accent)]" />
           <h2 className="text-base font-semibold" id="skin-cart-heading">{tr('Shopping bag', 'កន្ត្រករបស់អ្នក')}</h2>
-          <span aria-live="polite" className="skin-badge rounded-full px-2 py-0.5 text-xs font-semibold">{count}</span>
+          <span aria-live="polite" className="skin-count-badge text-xs font-semibold">{count}</span>
           <button type="button" onClick={close} aria-label={tr('Close bag', 'បិទកន្ត្រក')}
             className="ml-auto grid size-10 shrink-0 place-items-center rounded-full bg-[var(--wash)]"><X size={18} /></button>
         </header>

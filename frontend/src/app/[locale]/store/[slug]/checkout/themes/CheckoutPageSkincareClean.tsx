@@ -754,7 +754,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
                 <div className="flex items-center gap-3">
                 <div className="relative size-16 shrink-0 rounded-xl bg-[var(--wash)]">
                   {item.imageUrl && <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt="" className="size-full rounded-xl object-cover" />}
-                  <span className="skin-badge absolute -right-1 -top-1 rounded-full px-1.5 text-xs font-semibold leading-5">{item.quantity}</span>
+                  <span className="skin-count-badge absolute -right-1 -top-1 text-xs font-semibold leading-5">{item.quantity}</span>
                 </div>
                 <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                   <h3 className="font-semibold">{isKm && item.titleKm || item.title}</h3>

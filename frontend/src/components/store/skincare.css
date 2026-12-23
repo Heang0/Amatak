@@ -115,6 +115,11 @@
   }
   .skin-cart-panel { background: var(--paper); }
   .skin-cart-panel :is(header, footer) { background: var(--paper); }
+  .skin-count-badge {
+    display: inline-grid; min-width: 24px; height: 24px; padding-inline: 5px;
+    place-items: center; border-radius: 9999px;
+    background: var(--skin-accent); color: var(--skin-contrast); font-variant-numeric: tabular-nums;
+  }
   .skin-search-field {
     background: var(--wash);
     border-color: var(--line);

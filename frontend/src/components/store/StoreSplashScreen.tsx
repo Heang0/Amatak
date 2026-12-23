@@ -45,13 +45,13 @@ export default function StoreSplashScreen({
     const key = `splash_shown_${slug}`;
     document.cookie = `${key}=1; path=/; max-age=86400`; // 1 day
 
-    // Phase 1: zoom in (0 → 600ms)
-    // Phase 2: hold (600ms → 1200ms)
-    const holdTimer = setTimeout(() => setPhase('hold'), 600);
-    // Phase 3: zoom out + fade (1200ms → 1800ms)
-    const outTimer = setTimeout(() => setPhase('out'), 1200);
+    // Phase 1: zoom in (0 → 250ms)
+    // Phase 2: hold (250ms → 550ms)
+    const holdTimer = setTimeout(() => setPhase('hold'), 250);
+    // Phase 3: zoom out + fade (550ms → 850ms)
+    const outTimer = setTimeout(() => setPhase('out'), 550);
     // Phase 4: hide completely
-    const hideTimer = setTimeout(() => setVisible(false), 1900);
+    const hideTimer = setTimeout(() => setVisible(false), 850);
 
     return () => {
       cancelAnimationFrame(frameId);
@@ -84,11 +84,11 @@ export default function StoreSplashScreen({
 
   return (
     <div
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center transition-opacity duration-700 md:hidden ${overlayOpacity}`}
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center transition-opacity duration-300 md:hidden ${overlayOpacity}`}
       style={{ backgroundColor: bgColor }}
     >
       {/* Logo */}
-      <div className={`transition-all duration-700 ease-out ${logoScale} flex flex-col items-center gap-4`}>
+      <div className={`transition-all duration-300 ease-out ${logoScale} flex flex-col items-center gap-4`}>
         {storeLogo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -111,7 +111,7 @@ export default function StoreSplashScreen({
 
         {/* Store name */}
         <p
-          className={`text-sm font-bold uppercase tracking-[0.3em] mt-2 transition-all duration-700 ${
+          className={`text-sm font-bold uppercase tracking-[0.3em] mt-2 transition-all duration-300 ${
             phase === 'in' ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'
           }`}
           style={{ color: textColor }}

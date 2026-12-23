@@ -13,6 +13,7 @@ import StoreBannerCarousel from '@/components/store/StoreBannerCarousel';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
 import { useStoreCatalog } from '../StoreCatalogContext';
+import { catalogBatch } from '@/lib/storeCatalog';
 
 function SoftRoundedToast({ message, visible, primaryColor }: { message: string; visible: boolean; primaryColor: string }) {
   return (
@@ -55,7 +56,7 @@ export default function StorefrontViewSoftRounded({
   const [activeCategorySlug, setActiveCategorySlug] = useState<string>(categorySlug || 'All');
   const [allBestSellers, setAllBestSellers] = useState(false);
   const [sortOption, setSortOption] = useState<'newest' | 'best-seller' | 'price-asc' | 'price-desc' | 'name-asc' | 'name-desc'>('newest');
-  const [visibleProductCount, setVisibleProductCount] = useState(24);
+  const [visibleProductCount, setVisibleProductCount] = useState(catalogBatch);
   const loading = initialProducts === null;
   const [toast, setToast] = useState<{ message: string; visible: boolean }>({ message: '', visible: false });
 
@@ -87,7 +88,7 @@ export default function StorefrontViewSoftRounded({
   }, [activeCategorySlug, categories, products, viewMode]);
 
   useEffect(() => {
-    setVisibleProductCount(24);
+    setVisibleProductCount(catalogBatch);
   }, [activeCategorySlug, sortOption, viewMode]);
 
   const showToast = () => {
@@ -133,7 +134,7 @@ export default function StorefrontViewSoftRounded({
   const visibleCatalog = displayCatalog.slice(0, visibleProductCount);
   const showMoreProducts = async () => {
     if (displayCatalog.length > visibleProductCount || await loadMoreProducts()) {
-      setVisibleProductCount(count => count + 24);
+      setVisibleProductCount(count => count + catalogBatch);
     }
   };
   const canLoadMoreProducts = displayCatalog.length > visibleProductCount || hasMoreProducts;

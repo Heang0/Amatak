@@ -14,6 +14,7 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
 import { appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
 import { useStoreCatalog } from '../StoreCatalogContext';
+import { catalogBatch } from '@/lib/storeCatalog';
 
 // --- Toast Component ---
 function AddToCartToast({ message, visible }: { message: string; visible: boolean }) {
@@ -94,7 +95,7 @@ export default function StorefrontViewSkincareClean({
       window.history.replaceState(null, '', url);
     }
   }, [pathname, router, searchParams]);
-  const [visibleProductCount, setVisibleProductCount] = useState(24);
+  const [visibleProductCount, setVisibleProductCount] = useState(catalogBatch);
   const isKm = params.locale === 'km';
 
   const centerCategoryTab = useCallback((element: HTMLElement) => {
@@ -116,7 +117,7 @@ export default function StorefrontViewSkincareClean({
   }, [categorySlug]);
 
   useEffect(() => {
-    setVisibleProductCount(24);
+    setVisibleProductCount(catalogBatch);
   }, [activeCategorySlug, sortOption, viewMode, search, applied]);
 
   // Auto-scroll active category tab to the center
@@ -210,7 +211,7 @@ export default function StorefrontViewSkincareClean({
   });
   const showMoreProducts = async () => {
     if (sortedProducts.length > visibleProductCount || await loadMoreProducts()) {
-      setVisibleProductCount(count => count + 24);
+      setVisibleProductCount(count => count + catalogBatch);
     }
   };
   const canLoadMoreProducts = sortedProducts.length > visibleProductCount || hasMoreProducts;

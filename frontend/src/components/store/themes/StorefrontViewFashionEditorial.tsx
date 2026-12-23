@@ -14,6 +14,7 @@ import { getStoreBannerUrls } from '@/lib/storeBanners';
 import { getBrandTextProps, getContrastTextColor } from '@/lib/hooks/useResolvedThemeStyle';
 import FreeDeliveryBanner from '@/components/store/FreeDeliveryBanner';
 import { useStoreCatalog } from '../StoreCatalogContext';
+import { catalogBatch } from '@/lib/storeCatalog';
 
 // --- Toast Component ---
 function AddToCartToast({ message, visible }: { message: string; visible: boolean }) {
@@ -61,7 +62,7 @@ export default function StorefrontViewFashionEditorial({
   const [toast, setToast] = useState<{ message: string; visible: boolean }>({ message: '', visible: false });
   const [allBestSellers, setAllBestSellers] = useState(false);
   const [sortOption, setSortOption] = useState<'name-asc' | 'name-desc' | 'price-asc' | 'price-desc' | 'newest' | 'best-seller'>('name-asc');
-  const [visibleProductCount, setVisibleProductCount] = useState(24);
+  const [visibleProductCount, setVisibleProductCount] = useState(catalogBatch);
   const isKm = params.locale === 'km';
   const { hasMoreProducts, loadingMoreProducts, loadMoreProducts } = useStoreCatalog();
 
@@ -70,7 +71,7 @@ export default function StorefrontViewFashionEditorial({
   }, [categorySlug]);
 
   useEffect(() => {
-    setVisibleProductCount(24);
+    setVisibleProductCount(catalogBatch);
   }, [activeCategorySlug, sortOption, viewMode]);
 
   // Auto-scroll active category tab to the center
@@ -149,7 +150,7 @@ export default function StorefrontViewFashionEditorial({
   const productList = viewMode === 'catalog' || activeCategorySlug !== 'All' ? sortedProducts : filteredProducts;
   const showMoreProducts = async () => {
     if (productList.length > visibleProductCount || await loadMoreProducts()) {
-      setVisibleProductCount(count => count + 24);
+      setVisibleProductCount(count => count + catalogBatch);
     }
   };
   const visibleProductList = productList.slice(0, visibleProductCount);

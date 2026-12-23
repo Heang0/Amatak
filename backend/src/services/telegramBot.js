@@ -176,13 +176,15 @@ if (token) {
   } else if (process.env.TELEGRAM_POLLING !== 'false') {
     client.on('message', ctx => processTelegramUpdate({message: ctx.message})
       .catch(() => console.error('Telegram update failed')));
-    client.startPolling().catch(error => {
-      const detail = error instanceof Error ? error.message : String(error);
-      const safeDetail = detail
-        .replaceAll(encodeURIComponent(token), '[REDACTED]')
-        .replaceAll(token, '[REDACTED]');
-      console.error('Telegram polling stopped:', safeDetail);
-    });
+    client.api.deleteWebhook({drop_pending_updates: false})
+      .then(() => client.startPolling())
+      .catch(error => {
+        const detail = error instanceof Error ? error.message : String(error);
+        const safeDetail = detail
+          .replaceAll(encodeURIComponent(token), '[REDACTED]')
+          .replaceAll(token, '[REDACTED]');
+        console.error('Telegram polling stopped:', safeDetail);
+      });
   }
 } else {
   console.log("⚠️  TELEGRAM_BOT_TOKEN not set. Telegram Bot disabled.");

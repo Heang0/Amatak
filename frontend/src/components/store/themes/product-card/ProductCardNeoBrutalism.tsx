@@ -133,7 +133,7 @@ export default function ProductCardNeoBrutalism({ product, onAddToCart, isBestSe
 
   // 4. ⚡ NEO-BRUTALISM & STREETWEAR (Bold Urban Pop)
   return (
-    <Link href={`${basePath}/product/${product.slug || product._id}`} className="group flex flex-col p-2.5 border-[2.5px] border-black dark:border-white bg-white dark:bg-[#111] shadow-[3px_3px_0px_#000] dark:shadow-[3px_3px_0px_#fff] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all rounded-none">
+    <Link prefetch={false} href={`${basePath}/product/${product.slug || product._id}`} className="group flex flex-col p-2.5 border-[2.5px] border-black dark:border-white bg-white dark:bg-[#111] shadow-[3px_3px_0px_#000] dark:shadow-[3px_3px_0px_#fff] hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none transition-all rounded-none">
       <div className="relative aspect-square w-full bg-[#f4f4f4] dark:bg-[#222] border-[1.5px] border-black dark:border-white overflow-hidden mb-2 rounded-none">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img

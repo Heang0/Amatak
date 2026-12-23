@@ -150,6 +150,7 @@ export default function ProductCardSoftRounded({
   return (
     <article className="group flex flex-col overflow-hidden rounded-[18px] border border-gray-200/80 bg-white shadow-sm dark:border-white/10 dark:bg-[#14171F]">
       <Link
+        prefetch={false}
         href={productHref}
         className="relative aspect-square w-full bg-gray-50/80 dark:bg-white/[0.04] overflow-hidden"
       >
@@ -189,7 +190,7 @@ export default function ProductCardSoftRounded({
       </Link>
 
       <div className="flex flex-1 flex-col p-3">
-        <Link href={productHref} className="mb-3">
+        <Link prefetch={false} href={productHref} className="mb-3">
           <h3 className="text-sm font-semibold leading-5 text-gray-900 dark:text-white truncate">
             {productTitle}
           </h3>

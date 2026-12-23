@@ -54,7 +54,7 @@ function Matches({ term, storeId, basePath, locale, onClose }: {
           {term && <span className="skin-badge rounded-full px-2.5 py-0.5 text-xs">{data.total}</span>}
         </div>
         {data.products.map(p => (
-          <Link key={p._id} prefetch={false} onClick={onClose}
+          <Link key={p._id} onClick={onClose}
             href={appendThemeParams(basePath + '/product/' + (p.slug || p._id), query)}
             className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-[var(--wash)] focus-visible:bg-[var(--wash)]">
             <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--wash)]">

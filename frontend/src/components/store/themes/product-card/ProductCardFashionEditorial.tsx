@@ -134,7 +134,7 @@ export default function ProductCardFashionEditorial({ product, primaryColor, onA
   return (
     <div className="group relative flex min-w-0 flex-col">
       {/* Square Image (Sharp Corners) */}
-      <Link prefetch={false} href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)} className="relative aspect-square w-full bg-stone-100 dark:bg-stone-900 rounded-none overflow-hidden mb-3">
+      <Link href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)} className="relative aspect-square w-full bg-stone-100 dark:bg-stone-900 rounded-none overflow-hidden mb-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={getOptimizedImageUrl(product.imageUrl, 600)}
@@ -164,7 +164,7 @@ export default function ProductCardFashionEditorial({ product, primaryColor, onA
 
       {/* Product Details - Aurum Reference Style */}
       <div className="flex flex-col flex-1 mt-0.5">
-          <Link prefetch={false} href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)} className="min-w-0 mb-0.5">
+          <Link href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)} className="min-w-0 mb-0.5">
             <h3 className={`text-gray-900 dark:text-white truncate ${isKhmerTitle ? 'font-normal text-sm leading-tight' : 'font-medium text-sm uppercase tracking-wider'}`}>
               {productTitle}
             </h3>

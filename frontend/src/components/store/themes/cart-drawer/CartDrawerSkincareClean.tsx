@@ -62,14 +62,14 @@ export default function CartDrawerSkincareClean() {
                 const product = href('/product/' + encodeURIComponent(item.productId));
                 return (
                   <li key={item.cartItemId} className="flex items-start gap-3 py-4">
-                    <Link href={product} onClick={close} aria-label={name} prefetch={false}
+                    <Link href={product} onClick={close} aria-label={name}
                       className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--wash)] min-[375px]:size-20">
                       {item.imageUrl ? <Image unoptimized width={80} height={80} src={getOptimizedImageUrl(item.imageUrl, 150)}
                         alt="" className="size-full object-cover" /> : <ShoppingBag size={22} className="opacity-40" />}
                     </Link>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start gap-1">
-                        <Link href={product} onClick={close} prefetch={false}
+                        <Link href={product} onClick={close}
                           className="flex-1 text-sm font-semibold leading-6 [overflow-wrap:anywhere]">{name}</Link>
                         <button type="button" aria-label={tr('Remove ', 'លុប ') + name} onClick={() => removeItem(item.cartItemId)}
                           className="-mr-2 -mt-2 grid size-11 shrink-0 place-items-center rounded-full opacity-65 hover:bg-[var(--wash)] hover:text-red-600 hover:opacity-100">

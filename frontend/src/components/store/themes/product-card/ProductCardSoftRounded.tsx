@@ -189,7 +189,7 @@ export default function ProductCardSoftRounded({
       </Link>
 
       <div className="flex flex-1 flex-col p-3">
-        <Link prefetch={false} href={productHref} className="mb-3">
+        <Link href={productHref} className="mb-3">
           <h3 className="text-sm font-semibold leading-5 text-gray-900 dark:text-white truncate">
             {productTitle}
           </h3>

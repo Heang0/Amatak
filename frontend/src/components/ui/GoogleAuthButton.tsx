@@ -50,8 +50,9 @@ function CustomGoogleButton({
   }, []);
 
   const handleCredential = async (credential?: string) => {
+    const requestStoreId = storeId;
     if (!credential || pending.current) return;
-    if (role === 'customer' && !storeId) {
+    if (role === 'customer' && !requestStoreId) {
       onError?.('The storefront is still loading. Please try again.');
       return;
     }
@@ -61,7 +62,7 @@ function CustomGoogleButton({
       const loginPayload = {
         credential,
         role,
-        ...(role === 'customer' && storeId ? { storeId } : {}),
+        ...(role === 'customer' && requestStoreId ? { storeId: requestStoreId } : {}),
       };
       let res = await startSocialLogin('google', JSON.stringify(loginPayload));
       let data = await res.json().catch(() => null);
@@ -73,6 +74,9 @@ function CustomGoogleButton({
       }
       if (!res.ok || !data?.token || data.role !== role) {
         throw new Error(data?.message || (isKm ? 'ការចូលដោយប្រើ Google បានបរាជ័យ' : 'Google login failed'));
+      }
+      if (role === 'customer' && useCustomerAuthStore.getState().activeStoreId !== requestStoreId) {
+        return;
       }
       if (onSuccess) {
         onSuccess(data);

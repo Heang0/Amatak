@@ -38,7 +38,8 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
   }, []);
 
   const handleDirectLogin = async () => {
-    if (!storeId) {
+    const requestStoreId = storeId;
+    if (!requestStoreId) {
       setError(isKm ? 'ហាងកំពុងផ្ទុក។ សូមព្យាយាមម្ដងទៀត។' : 'The storefront is still loading. Please try again.');
       return;
     }
@@ -79,7 +80,7 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
 
         try {
           checking = true;
-          const storeQuery = storeId ? `?storeId=${encodeURIComponent(storeId)}` : '';
+          const storeQuery = `?storeId=${encodeURIComponent(requestStoreId)}`;
           const checkRes = await fetch(`/api/auth/telegram/session/${data.sessionId}${storeQuery}`, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(8000) });
           if (pollIntervalRef.current !== timer) return;
           if ([401, 403, 404, 429].includes(checkRes.status)) {
@@ -93,6 +94,7 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
             if (checkData.status === 'authenticated' && checkData.user) {
               if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
               setIsWaiting(false);
+              if (useCustomerAuthStore.getState().activeStoreId !== requestStoreId) return;
               onAuth(checkData.user);
             }
           }

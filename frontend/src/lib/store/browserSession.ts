@@ -63,11 +63,11 @@ export function browserSession<T extends {token:string;_id:string}>(
         const data=await response.json();
         if(revision===expected && currentScope()===scope && data.token && data._id &&
            (!initial || data._id===initial._id) &&
-           (!scope || !data.storeId || data.storeId===scope))
+           (!scope || data.storeId===scope))
           apply(data as T);
       });
     } catch { /* Retry on focus or next timer */ }
-    finally {refreshing=false}
+    finally {if (revision === expected) refreshing=false}
   }
   if(typeof window!=='undefined'){
     try {

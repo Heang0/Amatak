@@ -151,9 +151,10 @@ export const useCartStore = create<CartState>()(
       migrate: () => ({ cartsByStore: {} }),
       onRehydrateStorage: () => (state) => {
         if (!state) return;
-        const active = state.activeStoreId;
+        const active = useCartStore.getState().activeStoreId;
+        const carts = state.cartsByStore || {};
         if (active) {
-          useCartStore.setState({ items: state.cartsByStore[active] || [] });
+          useCartStore.setState({ items: carts[active] || [] });
         }
         state.setHasHydrated(true);
       },

@@ -1,7 +1,7 @@
 'use client';
 
 import { usePaymentPolling } from '@/hooks/usePaymentPolling';
-import { storePath } from '@/lib/storePath';
+import { isStorePath, storePath } from '@/lib/storePath';
 import { readPendingCart, removePendingCart, savePendingCart } from '@/lib/pendingCartPayment';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
@@ -16,13 +16,15 @@ import Select from 'react-select';
 import { getBrandTextProps, getContrastTextColor, useResolvedThemeStyle, appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
 import { openPaymentPreparationWindow } from '@/lib/openPaymentPreparationWindow';
 import ProfileLocationSelect from '@/components/store/ProfileLocationSelect';
+import CheckoutLoading from '../loading';
 
 export default function CheckoutPageDefault({ params }: { params: { slug: string, locale: string } }) {
   const { items, getTotalPrice, clearCart, _hasHydrated } = useCartStore();
   const user = useCustomerAuthStore((state) => state.customerInfo);
   const setCustomerInfo = useCustomerAuthStore((state) => state.setCustomerInfo);
   const router = useRouter();
-  const basePath = usePathname()?.includes('/store/') ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`;
+  const pathname = usePathname();
+  const basePath = isStorePath(pathname, params.slug) ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`;
 
   const [loading, setLoading] = useState(false);
   const [storeId, setStoreId] = useState<string | null>(null);
@@ -281,7 +283,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
 
       const data = await res.json();
       if (!res.ok) {
-        if (res.status === 401 && user) {
+        if ((res.status === 401 || (res.status === 403 && data.code === 'STORE_SESSION_MISMATCH')) && user) {
           useCustomerAuthStore.getState().logout();
           throw new Error(text.sessionExpired);
         }
@@ -294,7 +296,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
         if (paymentWindow && !paymentWindow.closed) paymentWindow.close();
         removePendingCart(params.slug);
         clearCart();
-        window.location.assign(`${storePath(params.slug)}/orders/${data.orderId}`);
+        window.location.assign(appendThemeParams(`${basePath}/orders/${data.orderId}`, searchParams));
         return;
       }
 
@@ -345,7 +347,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
       if (directCheckout) {
         removePendingCart(params.slug);
         clearCart();
-        window.location.href = `${storePath(params.slug)}/orders/${orderId}`;
+        window.location.href = appendThemeParams(`${basePath}/orders/${orderId}`, searchParams);
       }
     }, () => {
       setPaymentStatus('FAILED');
@@ -397,7 +399,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
   };
 
 
-  if (!mounted) return null;
+  if (!mounted) return <CheckoutLoading />;
   if (_hasHydrated && items.length === 0 && !readPendingCart(params.slug)) {
     return (
       <div className="flex flex-col items-center justify-center h-full min-h-[60vh] px-4 text-center bg-white dark:bg-[#111111]">
@@ -459,7 +461,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
           isFailed={paymentStatus === 'FAILED'}
           locale={params.locale}
           onClose={handleClosePayment}
-          onSuccessClose={() => { clearPolling(); setQrData(null); removePendingCart(params.slug); clearCart(); window.location.href = `${storePath(params.slug)}/orders/${qrData.orderId}`; }}
+          onSuccessClose={() => { clearPolling(); setQrData(null); removePendingCart(params.slug); clearCart(); window.location.href = appendThemeParams(`${basePath}/orders/${qrData.orderId}`, searchParams); }}
         />
       )}
       {isAddressModalOpen && (

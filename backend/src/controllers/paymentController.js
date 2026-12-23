@@ -1,3 +1,4 @@
+import { storePlan } from '../services/storePlan.js';
 import SubscriptionPayment from '../models/SubscriptionPayment.js';
 import { confirmSubscription } from '../services/subscriptionPayment.js';
 import Order from '../models/Order.js';
@@ -33,7 +34,16 @@ export const generatePayment = async (req, res) => {
       });
     }
 
-    const store = await Store.findById(order.storeId).select('+paymentSettings.cutluyApiKey');
+    const store = await Store.findById(order.storeId)
+      .select('+paymentSettings.cutluyApiKey')
+      .populate('plan.planId');
+    if (!store || !store.isActive) {
+      return res.status(404).json({ message: 'Store not found or inactive' });
+    }
+    const { plan } = await storePlan(store);
+    if (!(plan.price > 0)) {
+      return res.status(400).json({ message: 'Online payments are not enabled for this store plan.' });
+    }
     const storeKey = openKey(store?.paymentSettings?.cutluyApiKey, order.storeId)?.trim();
     const apiKey = storeKey || process.env.CUTLUY_API_KEY;
     if (!apiKey) {
@@ -74,7 +84,15 @@ export const checkPaymentStatus = async (req, res) => {
 
     const order = await Order.findOne({ bakongMd5: paymentId });
     if (!order) {
-      return res.status(404).json({ message: 'Payment not found' });
+      const subscription = await SubscriptionPayment.findOne({ md5Hash: paymentId });
+      if (!subscription) {
+        return res.status(404).json({ message: 'Payment not found' });
+      }
+      const statusData = await checkCutLuyPaymentStatus(paymentId);
+      if (statusData.status === 'paid' || statusData.status === 'approved') {
+        await confirmSubscription(subscription, statusData);
+      }
+      return res.status(200).json(statusData);
     }
 
     const store = await Store.findById(order.storeId).select('+paymentSettings.cutluyApiKey');

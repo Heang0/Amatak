@@ -37,7 +37,6 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { theme, setTheme } = useTheme();
-  const cartReady = useCartStore(state => state._hasHydrated);
   const favoriteIds = useFavoriteIds();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -217,7 +216,7 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
           <Heart />
           {favoriteCount > 0 && <small>{favoriteCount}</small>}
         </Link>
-        <button className="relative" onClick={() => setDrawerOpen(true)} aria-expanded={drawerOpen} aria-current={current('cart')} aria-label="Cart"><ShoppingBag />{cartReady && totalItems > 0 && <small>{totalItems}</small>}</button>
+        <button className="relative" onClick={() => setDrawerOpen(true)} aria-expanded={drawerOpen} aria-current={current('cart')} aria-label="Cart"><ShoppingBag />{mounted && totalItems > 0 && <small>{totalItems}</small>}</button>
         <Link aria-current={current('profile')} href={profileHref} aria-label="Profile"><CustomerAvatar><User /></CustomerAvatar></Link>
       </div>
       </div>

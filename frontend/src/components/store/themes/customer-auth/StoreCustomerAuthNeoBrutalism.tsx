@@ -55,6 +55,9 @@ export default function StoreCustomerAuthNeoBrutalism({ primaryColor, isKm }: { 
         throw new Error('Admins cannot log in as customers on the storefront.');
       }
 
+      if (!data.storeId || data.storeId !== storeId) {
+        throw new Error(isKm ? 'សម័យចូលប្រើមិនត្រឹមត្រូវសម្រាប់ហាងនេះ។ សូមព្យាយាមម្ដងទៀត។' : 'Could not verify your session for this store. Please try again.');
+      }
       setSuccess(true);
       setCustomerInfo({
         _id: data._id,
@@ -62,6 +65,7 @@ export default function StoreCustomerAuthNeoBrutalism({ primaryColor, isKm }: { 
         email: data.email,
         role: data.role,
         token: data.token,
+        storeId: data.storeId,
         profilePic: data.profilePic,
         phone: data.phone,
         address: data.address,
@@ -81,6 +85,9 @@ export default function StoreCustomerAuthNeoBrutalism({ primaryColor, isKm }: { 
     try {
       // NEW: Session-based flow - widget already returns authenticated user with token
       if (response.token && response._id) {
+        if (!response.storeId || response.storeId !== storeId) {
+          throw new Error(isKm ? 'សម័យចូលប្រើមិនត្រឹមត្រូវសម្រាប់ហាងនេះ។ សូមព្យាយាមម្ដងទៀត។' : 'Could not verify your session for this store. Please try again.');
+        }
         setSuccess(true);
         setCustomerInfo({
           _id: response._id,
@@ -88,6 +95,7 @@ export default function StoreCustomerAuthNeoBrutalism({ primaryColor, isKm }: { 
           email: response.email,
           role: response.role,
           token: response.token,
+          storeId: response.storeId,
           profilePic: response.profilePic,
           phone: response.phone,
           address: response.address,
@@ -110,6 +118,9 @@ export default function StoreCustomerAuthNeoBrutalism({ primaryColor, isKm }: { 
         throw new Error(data.message || 'Telegram authentication failed');
       }
 
+      if (!data.storeId || data.storeId !== storeId) {
+        throw new Error(isKm ? 'សម័យចូលប្រើមិនត្រឹមត្រូវសម្រាប់ហាងនេះ។ សូមព្យាយាមម្ដងទៀត។' : 'Could not verify your session for this store. Please try again.');
+      }
       setSuccess(true);
       setCustomerInfo({
         _id: data._id,
@@ -117,6 +128,7 @@ export default function StoreCustomerAuthNeoBrutalism({ primaryColor, isKm }: { 
         email: data.email,
         role: data.role,
         token: data.token,
+        storeId: data.storeId,
         profilePic: data.profilePic,
         phone: data.phone,
         address: data.address,
@@ -196,6 +208,10 @@ export default function StoreCustomerAuthNeoBrutalism({ primaryColor, isKm }: { 
             role="customer"
             onError={(err) => setError(err)}
             onSuccess={(data) => {
+              if (!data.storeId || data.storeId !== storeId) {
+                setError(isKm ? 'សម័យចូលប្រើមិនត្រឹមត្រូវសម្រាប់ហាងនេះ។ សូមព្យាយាមម្ដងទៀត។' : 'Could not verify your session for this store. Please try again.');
+                return;
+              }
               setSuccess(true);
               setCustomerInfo({
                 _id: data._id,
@@ -203,6 +219,7 @@ export default function StoreCustomerAuthNeoBrutalism({ primaryColor, isKm }: { 
                 email: data.email,
                 role: data.role,
                 token: data.token,
+                storeId: data.storeId,
                 profilePic: data.profilePic,
                 phone: data.phone,
                 address: data.address,

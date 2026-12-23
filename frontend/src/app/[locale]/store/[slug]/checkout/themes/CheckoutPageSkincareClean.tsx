@@ -308,7 +308,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
 
       const data = await res.json();
       if (!res.ok) {
-        if (res.status === 401 && user) {
+        if ((res.status === 401 || (res.status === 403 && data.code === 'STORE_SESSION_MISMATCH')) && user) {
           useCustomerAuthStore.getState().logout();
           throw new Error(text.sessionExpired);
         }
@@ -321,7 +321,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
         if (paymentWindow && !paymentWindow.closed) paymentWindow.close();
         removePendingCart(params.slug);
         clearCart();
-        window.location.assign(`${storePath(params.slug)}/orders/${data.orderId}`);
+        window.location.assign(appendThemeParams(`${homePath}/orders/${data.orderId}`, searchParams));
         return;
       }
 
@@ -623,28 +623,31 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
 
                   if (user) {
                     try {
-                      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/auth/profile`, {
-                        method: 'PUT',
+                      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/users/addresses`, {
+                        method: 'POST',
                         headers: {
                           'Content-Type': 'application/json',
                           'Authorization': `Bearer ${user.token}`
                         },
                         body: JSON.stringify({
-                          address: {
-                            recipientName: tempName,
-                            phoneNumber: tempPhone,
-                            addressString: finalAddressString,
-                            isDefault: true
-                          }
+                          recipientName: tempName,
+                          phoneNumber: tempPhone,
+                          addressString: finalAddressString,
+                          isDefault: true
                         })
                       });
 
                       if (res.ok) {
-                        const updatedUser = await res.json();
-                        setCustomerInfo({ ...user, ...updatedUser });
+                        const addresses = await res.json();
+                        setCustomerInfo({ ...user, addresses });
+                      } else {
+                        const errData = await res.json().catch(() => null);
+                        throw new Error(errData?.message || 'Failed to save address');
                       }
                     } catch (error) {
                       console.error("Failed to save address to profile:", error);
+                      alert(error instanceof Error ? error.message : 'Failed to save address');
+                      return;
                     }
                   }
 

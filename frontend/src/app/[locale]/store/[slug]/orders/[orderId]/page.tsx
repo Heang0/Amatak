@@ -6,11 +6,13 @@ import { Package, Truck, CheckCircle2, XCircle, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useResolvedThemeStyle, appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
+import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
 
 export default function OrderTrackingPage() {
   const params = useParams<{locale:string;slug:string;orderId:string}>();
   const searchParams = useSearchParams();
   const resolvedTheme = useResolvedThemeStyle(params.slug as string);
+  const customer = useCustomerAuthStore(state => state.customerInfo);
   const isSoftRounded = resolvedTheme === 'soft-rounded';
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -22,23 +24,34 @@ export default function OrderTrackingPage() {
   useEffect(() => {
     if (!orderId) return;
 
+    const controller = new AbortController();
     const fetchOrder = async () => {
       try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/${orderId}`);
+        const headers: Record<string, string> = {};
+        if (customer?.token) headers.Authorization = `Bearer ${customer.token}`;
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/${orderId}`, {
+          headers,
+          signal: controller.signal,
+        });
         if (!res.ok) {
           throw new Error('Order not found');
         }
         const data = await res.json();
+        if (data?.storeId?.slug && String(data.storeId.slug).toLowerCase() !== String(params.slug).toLowerCase()) {
+          throw new Error('Order not found');
+        }
         setOrder(data);
+        setError(null);
       } catch (err: any) {
-        setError(err.message);
+        if (!controller.signal.aborted) setError(err.message);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     fetchOrder();
-  }, [orderId]);
+    return () => controller.abort();
+  }, [orderId, params.slug, customer?.token]);
 
   const getStatusIcon = (status: string) => {
     switch (status) {

@@ -202,14 +202,31 @@ const createOrderAndGenerateQR = async (req, res) => {
       });
     }
 
-    const paymentData = await generateCutLuyPayment(chargeAmountUsd, order._id.toString(), {
-      apiKey: cutluyApiKey,
-      idempotencyKey: `amatak-order-${order._id}`,
-      metadata: {
-        order_id: order._id.toString(),
-        store_id: store._id.toString(),
-      },
-    });
+    let paymentData;
+    try {
+      paymentData = await generateCutLuyPayment(chargeAmountUsd, order._id.toString(), {
+        apiKey: cutluyApiKey,
+        idempotencyKey: `amatak-order-${order._id}`,
+        metadata: {
+          order_id: order._id.toString(),
+          store_id: store._id.toString(),
+        },
+      });
+    } catch (paymentError) {
+      await failPendingPayment(order._id).catch(() => {});
+      if (appliedPromotion) {
+        await PromoCode.findOneAndUpdate(
+          { _id: appliedPromotion.id, storeId, usedCount: { $gt: 0 } },
+          { $inc: { usedCount: -1 } }
+        ).catch(() => {});
+      }
+      console.error('CutLuy payment creation failed for order:', order._id, paymentError.message);
+      const status = paymentError.statusCode === 400 ? 400 : 502;
+      const safeMessage = paymentError.statusCode === 400 && /minimum/i.test(paymentError.message || '')
+        ? paymentError.message
+        : 'Unable to start online payment right now. Please try again or contact the store.';
+      return res.status(status).json({ message: safeMessage });
+    }
 
     order.bakongMd5 = paymentData.id;
     order.qrString = paymentData.qr_string;
@@ -345,7 +362,7 @@ const verifyOrderPayment = async (req, res) => {
         const amountMatches = Number.isFinite(paidAmount)
           && Math.round(paidAmount * 100) === Math.round(order.totalAmount * 100);
         if (!amountMatches || verificationResult.currency?.toUpperCase() !== order.paymentCurrency ||
-            String(verificationResult.id) !== order.bakongMd5 || String(verificationResult.reference_id) !== order._id) {
+            String(verificationResult.id) !== order.bakongMd5 || String(verificationResult.reference_id) !== String(order._id)) {
           return res.status(409).json({ status: 'PENDING', message: 'The payment amount does not match this order.' });
         }
       } else if (['expired', 'failed'].includes(verificationResult.status)) {
@@ -422,7 +439,7 @@ const getOrderById = async (req, res) => {
   try {
     let order = await Order.findById(req.params.id)
       .populate('items.productId', 'title imageUrl price')
-      .populate('storeId', 'name branding ownerId');
+      .populate('storeId', 'name slug branding ownerId');
       
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });

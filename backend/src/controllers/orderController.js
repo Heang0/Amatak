@@ -2,7 +2,7 @@ import { paidOrderPage } from '../db/storePages.js';
 import { storePlan, monthlyTransactions } from '../services/storePlan.js';
 import {orderStatusEnum} from '../db/schema.ts';
 import { authenticate } from '../utils/generateToken.js';
-import { confirmPaidOrder, notifyOrder } from '../services/orderNotifications.js';
+import { confirmPaidOrder, notifyNewOrder, notifyOrder } from '../services/orderNotifications.js';
 import Order from '../models/Order.js';
 import Store from '../models/Store.js';
 import Product from '../models/Product.js';
@@ -25,7 +25,7 @@ import {
 const createOrderAndGenerateQR = async (req, res) => {
   try {
     const { storeId, items, totalAmount, guestInfo, deliveryPartner, deliveryFee, deliveryNote, subtotal, orderSource, paymentMethod, cashReceived, changeGiven, promoCode } = req.body;
-    const isInstantCash = paymentMethod === 'CASH';
+    const isCashPayment = paymentMethod === 'CASH';
 
     const store = await Store.findById(storeId)
       .select('+paymentSettings.cutluyApiKey')
@@ -39,15 +39,20 @@ const createOrderAndGenerateQR = async (req, res) => {
     const isGuest = !customerId;
 
     const isPOS = orderSource === 'POS';
-    if ((isPOS || isInstantCash) && (!isPOS || !customerId || !store.ownerId || String(store.ownerId) !== String(req.user._id))) {
+    if (isPOS && (!customerId || !store.ownerId || String(store.ownerId) !== String(req.user._id))) {
       return res.status(403).json({ message: 'Only the store owner can record POS sales' });
     }
 
     const { plan } = await storePlan(store);
-    if (!isPOS && !(plan.price > 0)) {
-      return res.status(403).json({
-        code: 'CUSTOMER_CHECKOUT_DISABLED',
-        message: 'This store is not accepting online orders.',
+    const freePlanOrder = !isPOS && !(plan.price > 0);
+    const isInstantCash = isCashPayment && isPOS;
+    if (isCashPayment && !isPOS && !freePlanOrder) {
+      return res.status(403).json({ message: 'Cash payments can only be recorded by the store owner.' });
+    }
+    if (freePlanOrder && (!store.telegramGroupId || !process.env.TELEGRAM_BOT_TOKEN)) {
+      return res.status(400).json({
+        code: 'FREE_PLAN_TELEGRAM_REQUIRED',
+        message: 'The store must connect Telegram notifications before accepting orders.',
       });
     }
     const { maxOrders } = plan;
@@ -57,12 +62,12 @@ const createOrderAndGenerateQR = async (req, res) => {
 
     const storeCutluyKey = openKey(store.paymentSettings?.cutluyApiKey,storeId)?.trim();
     const hasSubmittedBankLink = Boolean(store.paymentSettings?.cutluyPaymentLink?.trim());
-    if (!isInstantCash && !storeCutluyKey && hasSubmittedBankLink) {
+    if (!freePlanOrder && !isInstantCash && !storeCutluyKey && hasSubmittedBankLink) {
       return res.status(400).json({ message: 'Store payment link is waiting for Amatak admin activation.' });
     }
 
     const cutluyApiKey = storeCutluyKey || process.env.CUTLUY_API_KEY;
-    if (!isInstantCash && !cutluyApiKey) {
+    if (!freePlanOrder && !isInstantCash && !cutluyApiKey) {
       return res.status(400).json({ message: 'This store has not set up online payments yet.' });
     }
     
@@ -147,7 +152,7 @@ const createOrderAndGenerateQR = async (req, res) => {
       promoCode: appliedPromoCode,
       discountApplied,
       orderSource: isPOS ? 'POS' : 'ONLINE',
-      paymentMethod: paymentMethod || 'KHQR',
+      paymentMethod: freePlanOrder ? 'CASH' : paymentMethod || 'KHQR',
       paymentStatus: isInstantCash ? 'PAID' : 'PENDING',
       paymentCurrency: orderCurrency,
       stockDeducted: isInstantCash,
@@ -170,7 +175,18 @@ const createOrderAndGenerateQR = async (req, res) => {
       await notifyLowStockIfNeeded(storeId, cashUpdatedProducts);
     }
 
-    if (order.paymentMethod === 'CASH') {
+    if (freePlanOrder) {
+      notifyNewOrder(order);
+      return res.status(201).json({
+        orderId: order._id,
+        totalAmount: chargeAmountUsd,
+        currency: order.paymentCurrency,
+        status: 'PENDING',
+        freePlanOrder: true,
+      });
+    }
+
+    if (isInstantCash) {
       notifyOrder(order, true);
       return res.status(201).json({
         orderId: order._id,

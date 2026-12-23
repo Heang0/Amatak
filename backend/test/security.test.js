@@ -172,9 +172,9 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
     return result;
   }
   for (const user of [undefined, merchant]) {
-    const blocked = await checkout(user);
-    assert.equal(blocked.code, 403);
-    assert.equal(blocked.data.code, 'CUSTOMER_CHECKOUT_DISABLED');
+    const telegramRequired = await checkout(user);
+    assert.equal(telegramRequired.code, 400);
+    assert.equal(telegramRequired.data.code, 'FREE_PLAN_TELEGRAM_REQUIRED');
     assert.equal((await checkout(user, 'POS')).code, 403);
   }
   assert.match((await checkout(owner, 'POS')).data.message, /at least one item/);
@@ -238,7 +238,7 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   await getStoreSlugByDomain({ params: { domain } }, resolved);
   assert.equal(resolved.data.slug, 'first');
   await Store.updateOne({ _id:store.id }, { $set:{ plan:{ ...active, expiresAt:'2025-01-01T00:00:00Z' } } });
-  assert.equal((await checkout()).data.code, 'CUSTOMER_CHECKOUT_DISABLED');
+  assert.equal((await checkout()).data.code, 'FREE_PLAN_TELEGRAM_REQUIRED');
   const expired = response();
   await getStoreSlugByDomain({ params:{ domain } }, expired);
   assert.equal(expired.code, 404);

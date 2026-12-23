@@ -48,6 +48,43 @@ export function notifyOrder(order, purchase) {
   sendOrderAlerts(order, purchase).catch(error => console.error('Order alert failed', error.message));
 }
 
+export async function sendNewOrderAlert(order, send) {
+  if (!send) {
+    const { default: bot } = await import('./telegramBot.js');
+    if (!bot) throw new Error('Telegram bot is disabled');
+    send = (chatId, message) => bot.sendMessage(chatId, message);
+  }
+
+  const store = await Store.findById(order.storeId).select('name telegramGroupId');
+  if (!store?.telegramGroupId) throw new Error('Store Telegram group is not connected');
+
+  await order.populate('items.productId', 'title');
+  const { name, phone, address } = order.guestInfo || {};
+  const message = [
+    '🛍️ ការបញ្ជាទិញថ្មី • New order',
+    '⚠️ មិនទាន់បានទូទាត់ • Payment not collected',
+    store.name + ' • #' + String(order._id).slice(0, 10).toUpperCase(),
+    'សរុប • Total: $' + Number(order.totalAmount).toFixed(2),
+    name && 'អតិថិជន • Customer: ' + name,
+    phone && 'ទូរស័ព្ទ • Phone: ' + phone,
+    address && 'អាសយដ្ឋាន • Address: ' + address,
+    order.deliveryPartner && 'ដឹកជញ្ជូន • Delivery: ' + order.deliveryPartner,
+    order.deliveryNote && 'ចំណាំ • Note: ' + order.deliveryNote,
+    'ទំនិញ • Items:',
+    ...order.items.map(item =>
+      item.quantity + ' × ' + (item.productId?.title || 'Product') + ' — $' +
+      (Number(item.price) * Number(item.quantity)).toFixed(2)
+    ),
+    'សូមទាក់ទងអតិថិជនដើម្បីរៀបចំការទូទាត់ • Arrange payment directly with the customer.',
+  ].filter(Boolean).join('\n').slice(0, 4000);
+
+  await send(store.telegramGroupId, message, {});
+}
+
+export function notifyNewOrder(order) {
+  sendNewOrderAlert(order).catch(error => console.error('New order Telegram alert failed', error.message));
+}
+
 export async function confirmPaidOrder(order, deduct = deductPaidOrderStock, notify = notifyOrder) {
   // Only the first verified callback claims the transition.
   const claim = async session => {

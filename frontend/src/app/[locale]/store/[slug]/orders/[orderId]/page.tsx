@@ -119,6 +119,13 @@ export default function OrderTrackingPage() {
           {order.paymentStatus === 'PAID' && order.orderStatus !== 'CANCELLED' && (
             <p className="text-sm font-semibold text-green-700 dark:text-green-400">✅ {isKm ? 'ការទូទាត់បានជោគជ័យ។ ហាងបានទទួលការបញ្ជាទិញរបស់អ្នកហើយ។' : 'Payment successful. Your order is confirmed.'}</p>
           )}
+          {order.orderSource === 'ONLINE' && order.paymentMethod === 'CASH' && order.paymentStatus === 'PENDING' && (
+            <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">
+              {isKm
+                ? 'ហាងបានទទួលការបញ្ជាទិញរបស់អ្នកហើយ។ ហាងនឹងទាក់ទងមកអ្នក ដើម្បីរៀបចំការទូទាត់។'
+                : 'The store received your order and will contact you to arrange payment.'}
+            </p>
+          )}
           <h1 className={`text-lg font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} text-gray-900 dark:text-white`}>
             {getStatusText(order.orderStatus)}
           </h1>
@@ -163,7 +170,11 @@ export default function OrderTrackingPage() {
               <p className="text-gray-600 dark:text-gray-300 flex items-center gap-1.5">
                 <span className="text-gray-400">{isKm ? 'វិធីទូទាត់: ' : 'Method: '}</span>
                 {order.paymentMethod === 'bakong_app' ? 'Bakong App' : 
-                 order.paymentMethod === 'CASH' ? 'Cash' : 
+                 order.paymentMethod === 'CASH'
+                   ? order.orderSource === 'ONLINE' && order.paymentStatus === 'PENDING'
+                     ? (isKm ? 'ទូទាត់ជាមួយហាង' : 'Arrange with store')
+                     : 'Cash'
+                   :
                  <span className="flex items-center gap-2 text-gray-900 dark:text-white font-bold">
                    <span className="flex items-center justify-center bg-[#E1232E] w-7 h-4 rounded-none px-1">
                      {/* eslint-disable-next-line @next/next/no-img-element */}

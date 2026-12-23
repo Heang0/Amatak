@@ -1,6 +1,5 @@
 'use client';
 
-import CheckoutUnavailable from '../CheckoutUnavailable';
 import { usePaymentPolling } from '@/hooks/usePaymentPolling';
 import { storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
@@ -24,7 +23,6 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
 
   const [loading, setLoading] = useState(false);
   const [storeId, setStoreId] = useState<string | null>(null);
-  const [checkoutBlocked, setCheckoutBlocked] = useState(false);
   const [store, setStore] = useState<any>(null);
   const [mounted, setMounted] = useState(false);
   const [qrData, setQrData] = useState<{ qrString?: string; paymentUrl?: string; expiresIn?: number; md5: string; orderId: string; totalAmount: number; currency: string; deepLink?: string; directCheckout?: boolean } | null>(null);
@@ -65,6 +63,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
     checkout: isKm ? 'ការទូទាត់' : 'CHECKOUT',
     fillGuest: isKm ? 'សូមបំពេញព័ត៌មានទំនាក់ទំនងទាំងអស់ដើម្បីបន្ត។' : 'Please fill in all contact details to proceed.',
     createOrderError: isKm ? 'មានបញ្ហាក្នុងការបង្កើតការបញ្ជាទិញ' : 'Error creating order',
+    telegramRequired: isKm ? 'ហាងនេះត្រូវភ្ជាប់ Telegram មុនពេលទទួលការបញ្ជាទិញ។' : 'This store must connect Telegram before accepting orders.',
     sessionExpired: isKm ? 'សម័យចូលប្រើរបស់អ្នកត្រូវបានបដិសេធ ហើយអ្នកត្រូវបានចេញពីគណនី។ សូមចូលគណនីម្ដងទៀត ឬសាកល្បងបញ្ជាទិញជាភ្ញៀវ។' : 'Your storefront session was rejected and you have been signed out. Sign in again or retry checkout as a guest.',
     guestDetails: isKm ? 'អាសយដ្ឋានដឹកជញ្ជូន' : 'SHIPPING ADDRESS',
     fullName: isKm ? 'ឈ្មោះពេញ' : 'Full Name',
@@ -87,8 +86,8 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
     grandTotal: isKm ? 'តម្លៃសរុបទាំងអស់' : 'GRAND TOTAL',
     onlinePaymentsUnavailable: isKm ? 'មិនអាចទូទាត់តាមអនឡាញបានទេ' : 'Online Payments Unavailable',
     freePlanMessage: isKm
-      ? 'ហាងនេះកំពុងប្រើគម្រោងឥតគិតថ្លៃ ហើយមិនអាចទទួលការទូទាត់តាមអនឡាញ បានទេ។'
-      : 'This store is on a Free Plan and cannot accept online payments.',
+      ? 'ហាងនេះមិនអាចទទួលការទូទាត់តាមអនឡាញបានទេ។ ដាក់ការបញ្ជាទិញរបស់អ្នក ហើយហាងនឹងទាក់ទងមកអ្នក ដើម្បីរៀបចំការទូទាត់។'
+      : 'This store cannot accept online payments. Place your order and the store will contact you to arrange payment.',
     processing: isKm ? 'កំពុងដំណើរការ...' : 'PROCESSING...',
     cancelPaymentError: isKm ? 'មិនអាចបោះបង់ការទូទាត់បានទេ។ សូមព្យាយាមម្តងទៀត។' : 'Could not cancel this payment. Please try again.',
     checkoutBtn: isKm ? 'បញ្ជាទិញ' : 'PLACE ORDER',
@@ -237,12 +236,13 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
 
     if (!storeId || items.length === 0) return;
 
-    const paymentWindow = openPaymentPreparationWindow(params.locale, 'store');
-    if (!paymentWindow) {
+    const freePlanCheckout = store?.plan?.planId?.price === 0;
+    const paymentWindow = freePlanCheckout ? null : openPaymentPreparationWindow(params.locale, 'store');
+    if (!freePlanCheckout && !paymentWindow) {
       alert(isKm ? 'សូមអនុញ្ញាតការបើកបង្អួចថ្មី ដើម្បីបន្តការទូទាត់។' : 'Please allow pop-ups so the payment page can open in a new tab.');
       return;
     }
-    paymentWindow.opener = null;
+    if (paymentWindow) paymentWindow.opener = null;
 
     setLoading(true);
     try {
@@ -261,7 +261,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
         deliveryNote,
         promoCode: appliedPromo,
         guestInfo: { name: guestName, phone: guestPhone, address: guestAddress },
-        paymentMethod
+        paymentMethod: freePlanCheckout ? 'CASH' : paymentMethod
       };
 
       const endpoint = user ? `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders` : `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/guest`;
@@ -280,11 +280,17 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
           useCustomerAuthStore.getState().logout();
           throw new Error(text.sessionExpired);
         }
-        if (data.code === 'CUSTOMER_CHECKOUT_DISABLED') {
-          setCheckoutBlocked(true);
-          return;
-        }
+        if (data.code === 'FREE_PLAN_TELEGRAM_REQUIRED') throw new Error(text.telegramRequired);
         throw new Error(data.message || text.createOrderError);
+      }
+
+      if (data.freePlanOrder) {
+        setLoading(false);
+        if (paymentWindow && !paymentWindow.closed) paymentWindow.close();
+        sessionStorage.removeItem('pendingCartQR');
+        clearCart();
+        window.location.assign(`${storePath(params.slug)}/orders/${data.orderId}`);
+        return;
       }
 
       setLoading(false);
@@ -293,15 +299,18 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
       sessionStorage.setItem('pendingCartQR', JSON.stringify({ ...data, directCheckout, timestamp: Date.now() }));
       pollPaymentStatus(data.orderId, data.md5, data.expiresIn, directCheckout);
       if (directCheckout) {
-        if (paymentWindow.closed) window.location.assign(data.paymentUrl);
-        else paymentWindow.location.href = data.paymentUrl;
+        if (paymentWindow && !paymentWindow.closed) {
+          paymentWindow.location.replace(data.paymentUrl);
+          return;
+        }
+        setQrData(data);
         return;
       }
-      if (!paymentWindow.closed) paymentWindow.close();
+      if (paymentWindow && !paymentWindow.closed) paymentWindow.close();
       setQrData(data);
 
     } catch (err: any) {
-      if (!paymentWindow.closed) paymentWindow.close();
+      if (paymentWindow && !paymentWindow.closed) paymentWindow.close();
       console.error(err);
       alert(err.message || text.createOrderError);
       setLoading(false);
@@ -383,8 +392,6 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
 
 
   if (!mounted) return null;
-  if (!qrData && (checkoutBlocked || store?.plan?.planId?.price === 0)) return <CheckoutUnavailable km={isKm} />;
-
   if (_hasHydrated && items.length === 0 && !sessionStorage.getItem('pendingCartQR')) {
     return (
       <div className="flex flex-col items-center justify-center h-full min-h-[60vh] px-4 text-center bg-white dark:bg-[#111111]">

@@ -5,7 +5,7 @@ import Store from '../src/models/Store.js';
 import User from '../src/models/User.js';
 import Product from '../src/models/Product.js';
 import { savePresets, pairTelegram } from '../src/controllers/storeController.js';
-import { confirmPaidOrder, sendOrderAlerts } from '../src/services/orderNotifications.js';
+import { confirmPaidOrder, sendNewOrderAlert, sendOrderAlerts } from '../src/services/orderNotifications.js';
 
 test('concurrent verified callbacks trigger one alert and stock deduction', async t => {
   const order = { _id: 'a', orderStatus: 'PENDING', paymentStatus: 'PENDING' };
@@ -43,6 +43,28 @@ test('paid alerts and shipping updates go to customer and group, guest details s
   messages.clear();
   await sendOrderAlerts({ ...order, isGuest: true }, true, send);
   assert.deepEqual([...messages.keys()], ['group']);
+});
+
+test('unpaid free-plan orders send item and customer details to the store Telegram group', async t => {
+  t.mock.method(Store, 'findById', () => ({ select: () => ({ name: 'Shop', telegramGroupId: 'group' }) }));
+  const order = {
+    _id: 'abc123',
+    storeId: 'shop',
+    guestInfo: { name: 'Customer', phone: '12345', address: 'Street 1' },
+    deliveryPartner: 'J&T Express',
+    deliveryNote: 'Call on arrival',
+    totalAmount: 25,
+    items: [{ quantity: 2, price: 10, productId: { title: 'Tea' } }],
+    populate: async () => {},
+  };
+  const messages = [];
+  await sendNewOrderAlert(order, (chatId, message) => messages.push({ chatId, message }));
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].chatId, 'group');
+  assert.match(messages[0].message, /payment not collected/i);
+  assert.match(messages[0].message, /Customer: Customer/);
+  assert.match(messages[0].message, /2 × Tea — \$20\.00/);
+  assert.match(messages[0].message, /Total: \$25\.00/);
 });
 
 test('preset writes require store ownership and normalize saved choices', async t => {

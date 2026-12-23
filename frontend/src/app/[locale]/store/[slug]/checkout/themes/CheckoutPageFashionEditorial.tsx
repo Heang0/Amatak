@@ -301,9 +301,9 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
       if (directCheckout) {
         if (paymentWindow && !paymentWindow.closed) {
           paymentWindow.location.replace(data.paymentUrl);
-          return;
+        } else {
+          window.location.assign(data.paymentUrl);
         }
-        setQrData(data);
         return;
       }
       if (paymentWindow && !paymentWindow.closed) paymentWindow.close();

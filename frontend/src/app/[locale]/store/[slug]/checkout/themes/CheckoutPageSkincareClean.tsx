@@ -339,9 +339,9 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
       if (directCheckout) {
         if (paymentWindow && !paymentWindow.closed) {
           paymentWindow.location.replace(data.paymentUrl);
-          return;
+        } else {
+          window.location.assign(data.paymentUrl);
         }
-        setQrData(data);
         return;
       }
       if (paymentWindow && !paymentWindow.closed) paymentWindow.close();

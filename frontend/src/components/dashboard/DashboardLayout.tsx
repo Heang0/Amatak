@@ -112,7 +112,7 @@ export function DashboardLayout({ children, sidebarItems, title, contentClassNam
                   className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-1 text-[10px] font-medium transition-colors ${isActive ? 'text-[#F97316]' : 'text-slate-500 dark:text-slate-400'}`}
                 >
                   <span className="[&_svg]:size-[18px]">{item.icon}</span>
-                  <span className="max-w-full truncate">{mobileShortLabel(item.href)}</span>
+                  <span className="max-w-full truncate !text-[10px]">{mobileShortLabel(item.href)}</span>
                 </Link>
               );
             })}
@@ -124,7 +124,7 @@ export function DashboardLayout({ children, sidebarItems, title, contentClassNam
               className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-1 text-[10px] font-medium transition-colors ${isMoreActive ? 'text-[#F97316]' : 'text-slate-500 dark:text-slate-400'}`}
             >
               <MoreHorizontal size={18} />
-              <span>{isKm ? 'ច្រើនទៀត' : 'More'}</span>
+              <span className="!text-[10px]">{isKm ? 'ច្រើនទៀត' : 'More'}</span>
             </button>
           </div>
         </nav>

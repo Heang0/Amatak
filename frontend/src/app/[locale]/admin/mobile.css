@@ -86,7 +86,7 @@
 
   .merchant-content :is(input, select, textarea) {
     max-width: 100%;
-    font-size: 1rem;
+    font-size: 16px !important;
   }
 
   .merchant-content .text-xs {

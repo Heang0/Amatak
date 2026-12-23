@@ -28,12 +28,17 @@ export const getPublicCategories = cache(async (id: string) => {
   }
 });
 
+export async function firstCatalogPage(storeId: string, discounted = false) {
+  const response = await fetch(catalogUrl(storeId, 1, discounted), { next: { revalidate: 60 } });
+  if (!response.ok) throw new Error('Catalog unavailable');
+  return response.json();
+}
+
 export const getStoreCatalog = cache(async (slug: string, discounted = false) => {
   const store = await getPublicStore(slug);
   if (!store) return null;
   const [first, categories] = await Promise.all([
-    fetch(catalogUrl(store._id, 1, discounted), { next: { revalidate: 60 } })
-      .then(res => res.ok ? res.json() : null).catch(() => null),
+    firstCatalogPage(store._id, discounted).catch(() => null),
     getPublicCategories(store._id),
   ]);
   return { store, categories, products: first?.products ?? [], pages: first?.totalPages ?? -1 };

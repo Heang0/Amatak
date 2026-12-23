@@ -248,8 +248,8 @@ export default function StorefrontViewSkincareClean({
         themeStyle={themeStyle} onAddToCart={showToast} isBestSeller={product.isBestSeller} />)}
     </div>
   );
-  const collection = (label: string, path: string, items: any[]) => items.length > 0 && (
-    <section>{heading(label)}{grid(items.slice(0, 8))}{items.length > 8 && viewAll(path)}</section>
+  const collection = (label: string, path: string, items: any[], limit = 8) => items.length > 0 && (
+    <section>{heading(label)}{grid(items.slice(0, limit))}{items.length > limit && viewAll(path)}</section>
   );
   const tiles = viewMode === 'categories' && (
     <section>
@@ -294,7 +294,14 @@ export default function StorefrontViewSkincareClean({
         <div className="space-y-6 md:space-y-8">
           {collection(discounts, 'promotions', products.filter(p => Number(p.discountPercentage) > 0))}
           {collection(popular, 'products/best-sellers', products.filter(p => p.isBestSeller))}
-          {collection(arrivals, 'products', products)}
+          {collection(arrivals, 'products', products, visibleProductCount)}
+          {canLoadMoreProducts && (
+            <div className="flex justify-center">
+              <button ref={loadMoreButtonRef} type="button" disabled={loadingMoreProducts} className={productActionClass} onClick={() => void showMoreProducts()}>
+                {loadingMoreProducts ? (isKm ? 'កំពុងផ្ទុក…' : 'Loading…') : (isKm ? 'មើលបន្ថែម' : 'Load more')}<ChevronDown size={16} aria-hidden="true" />
+              </button>
+            </div>
+          )}
           {!products.length && empty}
         </div>
       </div> : viewMode === 'categories' ? <>

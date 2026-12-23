@@ -1,10 +1,27 @@
 import { socialPhoto, syncTelegramPhoto } from '../services/socialPhoto.js';
 import User from '../models/User.js';
-import { issueSession, passwordRequirements, validPassword } from '../utils/generateToken.js';
+import Store from '../models/Store.js';
+import { issueSession, normalizeStoreId, passwordRequirements, validPassword } from '../utils/generateToken.js';
 import crypto from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
 
 const publicRole = role => role === undefined || role === 'store_admin' ? 'store_admin' : 'customer';
+
+async function resolveCustomerStore(req, res) {
+  const raw = req?.get?.('X-Amatak-Store-Id') ?? req?.body?.storeId ?? req?.query?.storeId;
+  if (raw === undefined || raw === null || raw === '') return { ok: true, storeId: null };
+  const storeId = normalizeStoreId(String(raw));
+  if (!storeId) {
+    res.status(400).json({ message: 'Invalid store' });
+    return { ok: false, storeId: null };
+  }
+  const store = await Store.findById(storeId).select('isActive');
+  if (!store || store.isActive === false) {
+    res.status(404).json({ message: 'Store not found' });
+    return { ok: false, storeId: null };
+  }
+  return { ok: true, storeId };
+}
 
 // @desc    Auth user & get token
 // @route   POST /api/auth/login
@@ -34,6 +51,12 @@ const authUser = async (req, res) => {
         }
       }
 
+      let storeId = null;
+      if (user.role === 'customer') {
+        const scoped = await resolveCustomerStore(req, res);
+        if (!scoped.ok) return;
+        storeId = scoped.storeId;
+      }
       const token = await issueSession(req,res,user);
       if (typeof token !== "string") return;
       res.json({
@@ -45,6 +68,7 @@ const authUser = async (req, res) => {
         phone: user.phone,
         address: user.address,
         addresses: user.addresses,
+        ...(storeId && { storeId }),
         token,
       });
     } else {
@@ -74,6 +98,12 @@ const registerUser = async (req, res) => {
 
     // Default to store_admin for public registration, superadmin needs manual DB entry or auth
     const userRole = publicRole(role);
+    let storeId = null;
+    if (userRole === 'customer') {
+      const scoped = await resolveCustomerStore(req, res);
+      if (!scoped.ok) return;
+      storeId = scoped.storeId;
+    }
 
     const user = await User.create({
       name,
@@ -94,6 +124,7 @@ const registerUser = async (req, res) => {
         phone: user.phone,
         address: user.address,
         addresses: user.addresses,
+        ...(storeId && { storeId }),
         token,
       });
     } else {
@@ -171,6 +202,8 @@ const telegramLogin = async (req, res) => {
     }
 
     // 5. Return token
+    const scoped = await resolveCustomerStore(req, res);
+    if (!scoped.ok) return;
     const token = await issueSession(req,res,user);
     if (typeof token !== "string") return;
     res.json({
@@ -182,6 +215,7 @@ const telegramLogin = async (req, res) => {
       phone: user.phone,
       address: user.address,
       addresses: user.addresses,
+      ...(scoped.storeId && { storeId: scoped.storeId }),
       token,
     });
   } catch (error) {
@@ -330,6 +364,12 @@ const googleLogin = async (req, res) => {
     }
 
     // 3. Return user profile and JWT
+    let storeId = null;
+    if (user.role === 'customer') {
+      const scoped = await resolveCustomerStore(req, res);
+      if (!scoped.ok) return;
+      storeId = scoped.storeId;
+    }
     const token = await issueSession(req,res,user);
     if (typeof token !== "string") return;
     res.json({
@@ -341,6 +381,7 @@ const googleLogin = async (req, res) => {
       phone: user.phone,
       address: user.address,
       addresses: user.addresses,
+      ...(storeId && { storeId }),
       token,
     });
   } catch (error) {
@@ -386,6 +427,8 @@ const checkTelegramSession = async (req, res) => {
       if (user.role !== 'customer') {
         return res.status(403).json({ message: 'Telegram login is for customers only' });
       }
+      const scoped = await resolveCustomerStore(req, res);
+      if (!scoped.ok) return;
       const token = await issueSession(req,res,user);
       if (typeof token !== "string") return;
       return res.json({
@@ -399,6 +442,7 @@ const checkTelegramSession = async (req, res) => {
           phone: user.phone,
           address: user.address,
           addresses: user.addresses,
+          ...(scoped.storeId && { storeId: scoped.storeId }),
           token,
         },
       });

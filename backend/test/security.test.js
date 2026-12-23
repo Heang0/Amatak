@@ -20,7 +20,7 @@ const {default:Store} = await import('../src/models/Store.js');
 const {default:Product} = await import('../src/models/Product.js');
 const {default:Order} = await import('../src/models/Order.js');
 const {confirmPaidOrder} = await import('../src/services/orderNotifications.js');
-const {authenticate,issueSession,rotateSession,revokeAll,validPassword,setRotatedCookie} = await import('../src/utils/generateToken.js');
+const {authenticate,issueSession,rotateSession,revokeAll,validPassword,setRotatedCookie,tokenStoreId} = await import('../src/utils/generateToken.js');
 const {allowedOrigin,redact} = await import('../src/middleware/httpSecurity.js');
 const {sealKey,openKey} = await import('../src/utils/merchantKeys.js');
 
@@ -111,6 +111,42 @@ test('customer and merchant sessions rotate and log out independently',async t=>
   await revokeAll(merchant._id);
 });
 
+test('customer refresh sessions remain isolated between storefronts',async t=>{
+  const customer={_id:'multi-store-customer',role:'customer',name:'Shopper'};
+  t.mock.method(User,'findById',()=>({select:()=>customer}));
+  const firstStore='0123456789abcdef01234567';
+  const secondStore='abcdef0123456789abcdef01';
+  const firstResponse=response(), secondResponse=response();
+  const firstToken=await issueSession({body:{storeId:firstStore}},firstResponse,customer);
+  const secondToken=await issueSession({body:{storeId:secondStore}},secondResponse,customer);
+  assert.notEqual(firstResponse.header.split('=')[0],secondResponse.header.split('=')[0]);
+  assert.equal(tokenStoreId(firstToken),firstStore);
+  assert.equal(tokenStoreId(secondToken),secondStore);
+
+  const refresh=(storeId,cookie)=>({
+    path:'/refresh',
+    get:key=>({
+      'X-Amatak-Session':'1',
+      'X-Amatak-Session-Type':'customer',
+      'X-Amatak-Store-Id':storeId,
+      cookie,
+    })[key],
+  });
+  const wrongStore=response();
+  await rotateSession(refresh(firstStore,secondResponse.header),wrongStore);
+  assert.equal(wrongStore.code,401);
+
+  const firstRefresh=response();
+  await rotateSession(refresh(firstStore,firstResponse.header+'; '+secondResponse.header),firstRefresh);
+  assert.equal(firstRefresh.data.storeId,firstStore);
+  assert.equal(tokenStoreId(firstRefresh.data.token),firstStore);
+
+  const secondRefresh=response();
+  await rotateSession(refresh(secondStore,firstRefresh.header+'; '+secondResponse.header),secondRefresh);
+  assert.equal(secondRefresh.data.storeId,secondStore);
+  assert.equal(tokenStoreId(secondRefresh.data.token),secondStore);
+});
+
 test('PostgreSQL migration, password updates, tenant filters and payment replay',async t=>{
   const client=new PGlite();
   t.after(()=>client.close());
@@ -164,6 +200,14 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   const {getStores,updateStore,getStoreCustomers,updatePaymentSettings}=await import('../src/controllers/storeController.js');
   const {deleteProduct,updateProduct}=await import('../src/controllers/productController.js');
   const {updateOrderStatus, createOrderAndGenerateQR}=await import('../src/controllers/orderController.js');
+  const crossStoreCheckout=response();
+  await createOrderAndGenerateQR({
+    user:{_id:'customer-session',role:'customer'},
+    authStoreId:store.id,
+    body:{storeId:second.id,items:[]},
+  },crossStoreCheckout);
+  assert.equal(crossStoreCheckout.code,403);
+  assert.equal(crossStoreCheckout.data.code,'STORE_SESSION_MISMATCH');
   const {default:SubscriptionPlan}=await import('../src/models/SubscriptionPlan.js');
   const freePlan = await SubscriptionPlan.create({ name:'Free', nameKm:'Free', price:0, durationDays:30, maxProducts:20, maxCategories:5, maxOrders:50 });
   async function checkout(user, orderSource) {

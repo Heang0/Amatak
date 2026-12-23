@@ -6,6 +6,7 @@ import { startSocialLogin } from '@/lib/startSocialLogin';
 import { memo, useState, useEffect, useRef } from 'react';
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 import { useAuthStore } from '@/lib/store/useAuthStore';
+import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
 import { useRouter } from '@/navigation';
 
 interface GoogleAuthButtonProps {
@@ -26,6 +27,7 @@ function CustomGoogleButton({
   const router = useRouter();
   const theme = useResolvedThemeStyle();
   const setUser = useAuthStore((state) => state.setUser);
+  const storeId = useCustomerAuthStore((state) => state.activeStoreId);
   const [loading, setLoading] = useState(false);
 
   const container = useRef<HTMLDivElement>(null);
@@ -49,15 +51,24 @@ function CustomGoogleButton({
 
   const handleCredential = async (credential?: string) => {
     if (!credential || pending.current) return;
+    if (role === 'customer' && !storeId) {
+      onError?.('The storefront is still loading. Please try again.');
+      return;
+    }
     pending.current = true;
     setLoading(true);
     try {
-      let res = await startSocialLogin('google', JSON.stringify({ credential, role }));
+      const loginPayload = {
+        credential,
+        role,
+        ...(role === 'customer' && storeId ? { storeId } : {}),
+      };
+      let res = await startSocialLogin('google', JSON.stringify(loginPayload));
       let data = await res.json().catch(() => null);
       if (res.status === 401 && data?.message === 'Authenticator code required or invalid') {
         const otp = window.prompt(isKm ? 'បញ្ចូលលេខកូដបញ្ជាក់ពីកម្មវិធី Authenticator' : 'Enter your authenticator code');
         if (!otp) return;
-        res = await startSocialLogin('google', JSON.stringify({credential,role,otp}));
+        res = await startSocialLogin('google', JSON.stringify({ ...loginPayload, otp }));
         data = await res.json().catch(() => null);
       }
       if (!res.ok || !data?.token || data.role !== role) {

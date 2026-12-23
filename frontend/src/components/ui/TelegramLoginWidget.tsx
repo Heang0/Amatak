@@ -4,6 +4,7 @@ import TelegramIcon from '@/components/ui/TelegramIcon';
 import { startSocialLogin } from '@/lib/startSocialLogin';
 
 import { StoreThemeContext } from '@/lib/hooks/useResolvedThemeStyle';
+import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Loader2, X, ExternalLink } from 'lucide-react';
 import { createPortal } from 'react-dom';
@@ -16,6 +17,7 @@ interface TelegramWidgetProps {
 
 export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: TelegramWidgetProps) {
   const skin = useContext(StoreThemeContext) === 'skincare-clean';
+  const storeId = useCustomerAuthStore(state => state.activeStoreId);
   const dialog = useRef<HTMLDialogElement>(null);
   const active = useRef(false);
   const [isWaiting, setIsWaiting] = useState(false);
@@ -36,6 +38,10 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
   }, []);
 
   const handleDirectLogin = async () => {
+    if (!storeId) {
+      setError(isKm ? 'ហាងកំពុងផ្ទុក។ សូមព្យាយាមម្ដងទៀត។' : 'The storefront is still loading. Please try again.');
+      return;
+    }
     setError('');
     setLoading(true);
 
@@ -73,7 +79,8 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
 
         try {
           checking = true;
-          const checkRes = await fetch(`/api/auth/telegram/session/${data.sessionId}`, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(8000) });
+          const storeQuery = storeId ? `?storeId=${encodeURIComponent(storeId)}` : '';
+          const checkRes = await fetch(`/api/auth/telegram/session/${data.sessionId}${storeQuery}`, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(8000) });
           if (pollIntervalRef.current !== timer) return;
           if ([401, 403, 404, 429].includes(checkRes.status)) {
             clearInterval(timer);

@@ -2,6 +2,7 @@
 
 import { usePaymentPolling } from '@/hooks/usePaymentPolling';
 import { isStorePath, storePath } from '@/lib/storePath';
+import { readPendingCart, removePendingCart, savePendingCart } from '@/lib/pendingCartPayment';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { useState, useEffect, useEffectEvent } from 'react';
@@ -25,19 +26,12 @@ interface Commune { name_en: string; name_km: string }
 interface District extends Commune { communes: Commune[] }
 interface Province extends Commune { districts: District[] }
 
-function savePendingPayment(payment: object) {
-  sessionStorage.setItem('pendingCartQR', JSON.stringify({ ...payment, timestamp: Date.now() }));
+function savePendingPayment(slug: string, payment: object) {
+  savePendingCart(slug, payment);
 }
 
-function readPendingPayment() {
-  try {
-    const data = JSON.parse(sessionStorage.getItem('pendingCartQR') || 'null');
-    if (data && Date.now() - data.timestamp < 300000) return data;
-  } catch {
-    // Discard incomplete payment data.
-  }
-  sessionStorage.removeItem('pendingCartQR');
-  return null;
+function readPendingPayment(slug: string) {
+  return readPendingCart(slug);
 }
 
 type ProductOptions = { stock?: number; variants?: { name: string; options: string[] }[] };
@@ -325,7 +319,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
       if (data.freePlanOrder) {
         setLoading(false);
         if (paymentWindow && !paymentWindow.closed) paymentWindow.close();
-        sessionStorage.removeItem('pendingCartQR');
+        removePendingCart(params.slug);
         clearCart();
         window.location.assign(`${storePath(params.slug)}/orders/${data.orderId}`);
         return;
@@ -334,7 +328,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
       setLoading(false);
       const directCheckout = Boolean(data.paymentUrl);
       setPaymentStatus('PENDING');
-      savePendingPayment({ ...data, directCheckout });
+      savePendingPayment(params.slug, { ...data, directCheckout });
       pollPaymentStatus(data.orderId, data.md5, data.expiresIn, directCheckout);
       if (directCheckout) {
         if (paymentWindow && !paymentWindow.closed) {
@@ -366,7 +360,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
     if (!confirmed) return;
 
     clearPolling();
-    sessionStorage.removeItem('pendingCartQR');
+    removePendingCart(params.slug);
     setQrData(null);
     setPaymentStatus('IDLE');
     setLoading(false);
@@ -377,14 +371,14 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
       setPaymentStatus('PAID');
       setLoading(false);
       if (directCheckout) {
-        sessionStorage.removeItem('pendingCartQR');
+        removePendingCart(params.slug);
         clearCart();
         router.push(appendThemeParams(homePath + '/orders/' + orderId, searchParams));
       }
     }, () => {
       setPaymentStatus('FAILED');
       setLoading(false);
-      sessionStorage.removeItem('pendingCartQR');
+      removePendingCart(params.slug);
     });
   };
 
@@ -396,7 +390,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
       setQrData(null);
       setPaymentStatus('IDLE');
       setLoading(false);
-      sessionStorage.removeItem('pendingCartQR');
+      removePendingCart(params.slug);
       return;
     }
 
@@ -423,7 +417,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
       setQrData(null);
       setPaymentStatus('IDLE');
       setLoading(false);
-      sessionStorage.removeItem('pendingCartQR');
+      removePendingCart(params.slug);
     } catch (cause) {
       const error = cause instanceof Error ? cause : new Error(text.cancelPaymentError);
       console.error('Payment cancellation failed', error);
@@ -442,7 +436,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
         expiresIn: 300,
         directCheckout: true,
       };
-      savePendingPayment(callbackData);
+      savePendingPayment(params.slug, callbackData);
       setPaymentStatus('PENDING');
       pollPaymentStatus(callbackData.orderId, callbackData.md5, callbackData.expiresIn, true);
 
@@ -452,7 +446,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
       returnUrl.searchParams.delete('reference_id');
       router.replace(`${returnUrl.pathname}${returnUrl.search}${returnUrl.hash}`, { scroll: false });
     } else {
-      const data = readPendingPayment();
+      const data = readPendingPayment(params.slug);
       if (!data) return;
       if (!data.directCheckout) setQrData(data);
       setPaymentStatus('PENDING');
@@ -465,7 +459,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
   }, [params.slug, searchParams]);
 
   if (!_hasHydrated) return <CheckoutLoading />;
-  if (_hasHydrated && items.length === 0 && !sessionStorage.getItem('pendingCartQR')) {
+  if (_hasHydrated && items.length === 0 && !readPendingCart(params.slug)) {
     return (
       <div className="flex flex-col items-center justify-center h-full min-h-[60vh] px-4 text-center bg-white dark:bg-[#111111]">
         <div className="w-24 h-24 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-6">
@@ -519,7 +513,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
           isFailed={paymentStatus === 'FAILED'}
           locale={params.locale}
           onClose={handleClosePayment}
-          onSuccessClose={() => { clearPolling(); setQrData(null); sessionStorage.removeItem('pendingCartQR'); clearCart(); router.push(appendThemeParams(homePath + '/orders/' + qrData.orderId, searchParams)); }}
+          onSuccessClose={() => { clearPolling(); setQrData(null); removePendingCart(params.slug); clearCart(); router.push(appendThemeParams(homePath + '/orders/' + qrData.orderId, searchParams)); }}
         />
       )}
       {isAddressModalOpen && (

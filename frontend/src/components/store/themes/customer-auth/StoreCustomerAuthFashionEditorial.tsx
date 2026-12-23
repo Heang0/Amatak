@@ -17,11 +17,16 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
   const [success, setSuccess] = useState(false);
   
   const setCustomerInfo = useCustomerAuthStore(state => state.setCustomerInfo);
+  const storeId = useCustomerAuthStore(state => state.activeStoreId);
   const searchParams = useSearchParams();
   const isSessionExpired = searchParams?.get('session') === 'expired';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!storeId) {
+      setError(isKm ? 'ហាងកំពុងផ្ទុក។ សូមព្យាយាមម្ដងទៀត។' : 'The storefront is still loading. Please try again.');
+      return;
+    }
     const issue = !isLogin && passwordError(password, isKm);
     if (issue) { setError(issue); return; }
     setError('');
@@ -29,7 +34,9 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
 
     try {
       const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
-      const body = isLogin ? { email, password, role: 'customer' } : { name, email, password, role: 'customer' };
+      const body = isLogin
+        ? { email, password, role: 'customer', storeId }
+        : { name, email, password, role: 'customer', storeId };
 
       const res = await fetch(endpoint, {
         method: 'POST', credentials: 'include',
@@ -94,7 +101,7 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
       const res = await fetch(`/api/auth/telegram`, {
         method: 'POST', credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(response),
+        body: JSON.stringify({ ...response, storeId }),
       });
 
       const data = await res.json();

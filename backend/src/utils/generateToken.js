@@ -13,9 +13,21 @@ const fresh = () => randomBytes(32).toString('base64url');
 const baseCookie = production ? '__Host-amatak-refresh' : 'amatak-refresh';
 const options = { httpOnly:true, secure:production, sameSite:'strict', path:'/' };
 const issuer = 'amatak-api';
-const sign = (userId,sid) => jwt.sign({ userId,sid },process.env.JWT_SECRET,{
-  issuer, audience:'amatak', algorithm:'HS256', expiresIn:'15m'
-});
+export const normalizeStoreId = value =>
+  typeof value === 'string' && /^[a-f0-9]{24}$/i.test(value.trim()) ? value.trim().toLowerCase() : null;
+const requestStoreId = req => normalizeStoreId(req?.get?.('X-Amatak-Store-Id') ?? req?.body?.storeId ?? req?.query?.storeId);
+const cookieName = (isCustomer, storeId) =>
+  isCustomer ? `${baseCookie}-customer${storeId ? '-' + storeId : ''}` : baseCookie;
+const sessionDigest = (raw, storeId) => digest(storeId ? `${storeId}:${raw}` : raw);
+const sign = (userId,sid,storeId=null) => jwt.sign(
+  { userId,sid,...(storeId ? { storeId } : {}) },
+  process.env.JWT_SECRET,
+  { issuer, audience:'amatak', algorithm:'HS256', expiresIn:'15m' }
+);
+export function tokenStoreId(token) {
+  const raw = typeof token === 'string' && token.startsWith('Bearer ') ? token.slice(7) : token;
+  return raw ? normalizeStoreId(jwt.decode(raw)?.storeId) : null;
+}
 
 export const passwordRequirements = 'Use at least 6 characters, including a number and a symbol (maximum 72 bytes).';
 export const validPassword = value => typeof value === 'string' &&
@@ -40,9 +52,11 @@ export async function issueSession(req,res,user) {
     if (delta == null) return res.status(401).json({message:'Authenticator code required or invalid'});
     step = Math.floor(timestamp / 30000) + delta;
   }
+  const isCustomer = user.role === 'customer';
+  const storeId = isCustomer ? requestStoreId(req) : null;
   const sid = randomUUID();
   const raw = fresh();
-  const hash = digest(raw);
+  const hash = sessionDigest(raw, storeId);
   const expires = new Date(Date.now()+ttl);
   if (persistent) {
     const inserted = await sql`insert into private.amatak_sessions
@@ -55,12 +69,12 @@ export async function issueSession(req,res,user) {
       else if (step !== null && row.step === step && row.id === id)
         return res.status(401).json({message:'Wait for a new authenticator code'});
     }
-    cache.set(sid,{id,hash,expires,step,created:new Date()});
+    cache.set(sid,{id,hash,expires,step,storeId,created:new Date()});
   }
-  const cookie = user.role === 'customer' ? baseCookie+'-customer' : baseCookie;
+  const cookie = cookieName(isCustomer, storeId);
   res.cookie?.(cookie,raw,{...options,maxAge:ttl});
-  if (production) console.info(JSON.stringify({event:'session_created',userId:id,role:user.role}));
-  return sign(id,sid);
+  if (production) console.info(JSON.stringify({event:'session_created',userId:id,role:user.role,...(storeId && {storeId})}));
+  return sign(id,sid,storeId);
 }
 
 export async function authenticate(token) {
@@ -105,21 +119,23 @@ export function setRotatedCookie(res, cookie, next, expires) {
 export async function rotateSession(req,res) {
   if (req.get('X-Amatak-Session') !== '1') return res.sendStatus(403);
   const customer = req.get('X-Amatak-Session-Type') === 'customer';
-  const cookie = customer ? baseCookie+'-customer' : baseCookie;
+  const storeId = customer ? normalizeStoreId(req.get('X-Amatak-Store-Id')) : null;
+  const cookie = cookieName(customer, storeId);
   const logout = req.path === '/logout';
   const raw = req.get('cookie')?.split(/;\s*/).find(v=>v.startsWith(cookie+'='))?.slice(cookie.length+1);
   const next = fresh();
   let session;
   if (raw) {
-    const hash = digest(raw);
+    const hash = sessionDigest(raw, storeId);
+    const nextHash = sessionDigest(next, storeId);
     if (persistent) {
-      [session] = await sql`update private.amatak_sessions set refresh_hash=${digest(next)},
+      [session] = await sql`update private.amatak_sessions set refresh_hash=${nextHash},
         revoked_at=${logout ? new Date().toISOString() : null}::timestamptz
         where refresh_hash=${hash} and revoked_at is null
         and expires_at>now() returning sid,user_id as id,expires_at as expires`;
     } else {
       for (const [sid,row] of cache) if (row.hash === hash && !row.revoked && row.expires > new Date()) {
-        row.hash=digest(next);
+        row.hash=nextHash;
         row.revoked=logout;
         session={...row,sid};
         break;
@@ -135,8 +151,9 @@ export async function rotateSession(req,res) {
   if (!user || (user.role === 'customer') !== customer) return res.sendStatus(401);
   setRotatedCookie(res,cookie,next,session.expires);
   res.json({
-    _id:session.id,token:sign(session.id,session.sid),role:user.role,
+    _id:session.id,token:sign(session.id,session.sid,storeId),role:user.role,
     name:user.name,email:user.email,phone:user.phone,address:user.address,profilePic:user.profilePic,
     ...(customer && {addresses:user.addresses, favorites:user.favorites}),
+    ...(customer && storeId && {storeId}),
   });
 }

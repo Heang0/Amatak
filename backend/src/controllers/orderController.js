@@ -1,7 +1,7 @@
 import { paidOrderPage } from '../db/storePages.js';
 import { storePlan, monthlyTransactions } from '../services/storePlan.js';
 import {orderStatusEnum} from '../db/schema.ts';
-import { authenticate } from '../utils/generateToken.js';
+import { authenticate, tokenStoreId } from '../utils/generateToken.js';
 import { confirmPaidOrder, notifyNewOrder, notifyOrder } from '../services/orderNotifications.js';
 import Order from '../models/Order.js';
 import Store from '../models/Store.js';
@@ -41,6 +41,12 @@ const createOrderAndGenerateQR = async (req, res) => {
     const isPOS = orderSource === 'POS';
     if (isPOS && (!customerId || !store.ownerId || String(store.ownerId) !== String(req.user._id))) {
       return res.status(403).json({ message: 'Only the store owner can record POS sales' });
+    }
+    if (!isPOS && req.user?.role === 'customer' && req.authStoreId && String(req.authStoreId) !== String(store._id)) {
+      return res.status(403).json({
+        code: 'STORE_SESSION_MISMATCH',
+        message: 'Please sign in to this store to place an order.',
+      });
     }
 
     const { plan } = await storePlan(store);
@@ -396,7 +402,9 @@ const getOrdersForStore = async (req, res) => {
 // @access  Private
 const getCustomerOrders = async (req, res) => {
   try {
-    const orders = await Order.find({ customerId: req.user._id, paymentStatus: 'PAID' })
+    const filter = { customerId: req.user._id, paymentStatus: 'PAID' };
+    if (req.authStoreId) filter.storeId = req.authStoreId;
+    const orders = await Order.find(filter)
       .populate('storeId', 'name slug')
       .populate('items.productId', 'title titleKm imageUrl price')
       .sort({ createdAt: -1 });
@@ -429,8 +437,11 @@ const getOrderById = async (req, res) => {
         const user = await authenticate(token);
         
         if (user) {
+          const scopedStore = tokenStoreId(token);
+          const orderStoreId = String(order.storeId?._id || order.storeId);
           if (
-            (order.customerId && order.customerId.toString() === user._id.toString()) ||
+            (order.customerId && order.customerId.toString() === user._id.toString() &&
+              (!scopedStore || scopedStore === orderStoreId)) ||
             (order.storeId.ownerId && order.storeId.ownerId.toString() === user._id.toString()) ||
             user.role === 'superadmin'
           ) {

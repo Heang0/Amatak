@@ -2,6 +2,7 @@
 
 import { usePaymentPolling } from '@/hooks/usePaymentPolling';
 import { storePath } from '@/lib/storePath';
+import { readPendingCart, removePendingCart, savePendingCart } from '@/lib/pendingCartPayment';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -130,7 +131,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
   useEffect(() => {
     setMounted(true);
 
-    const savedQR = sessionStorage.getItem('pendingCartQR');
+    const savedQR = readPendingCart(params.slug);
     const callbackOrderId = searchParams.get('reference_id');
     const callbackPaymentId = searchParams.get('payment_id');
     if (callbackOrderId && /^[a-f0-9]{24}$/i.test(callbackOrderId) && callbackPaymentId && callbackPaymentId.length <= 128) {
@@ -141,7 +142,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
         directCheckout: true,
         timestamp: Date.now(),
       };
-      sessionStorage.setItem('pendingCartQR', JSON.stringify(callbackData));
+      savePendingCart(params.slug, callbackData);
       setPaymentStatus('PENDING');
       pollPaymentStatus(callbackData.orderId, callbackData.md5, callbackData.expiresIn, true);
 
@@ -152,13 +153,13 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
       router.replace(`${returnUrl.pathname}${returnUrl.search}${returnUrl.hash}`, { scroll: false });
     } else if (savedQR) {
       try {
-        const data = JSON.parse(savedQR);
+        const data = savedQR;
         if (Date.now() - data.timestamp < 300000) {
           if (!data.directCheckout) setQrData(data);
           setPaymentStatus('PENDING');
           pollPaymentStatus(data.orderId, data.md5, data.expiresIn, Boolean(data.directCheckout));
         } else {
-          sessionStorage.removeItem('pendingCartQR');
+          removePendingCart(params.slug);
         }
       } catch { }
     }
@@ -291,7 +292,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
       if (data.freePlanOrder) {
         setLoading(false);
         if (paymentWindow && !paymentWindow.closed) paymentWindow.close();
-        sessionStorage.removeItem('pendingCartQR');
+        removePendingCart(params.slug);
         clearCart();
         window.location.assign(`${storePath(params.slug)}/orders/${data.orderId}`);
         return;
@@ -300,7 +301,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
       setLoading(false);
       const directCheckout = Boolean(data.paymentUrl);
       setPaymentStatus('PENDING');
-      sessionStorage.setItem('pendingCartQR', JSON.stringify({ ...data, directCheckout, timestamp: Date.now() }));
+      savePendingCart(params.slug, { ...data, directCheckout });
       pollPaymentStatus(data.orderId, data.md5, data.expiresIn, directCheckout);
       if (directCheckout) {
         if (paymentWindow && !paymentWindow.closed) {
@@ -331,7 +332,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
     if (!confirmed) return;
 
     clearPolling();
-    sessionStorage.removeItem('pendingCartQR');
+    removePendingCart(params.slug);
     setQrData(null);
     setPaymentStatus('IDLE');
     setLoading(false);
@@ -342,14 +343,14 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
       setPaymentStatus('PAID');
       setLoading(false);
       if (directCheckout) {
-        sessionStorage.removeItem('pendingCartQR');
+        removePendingCart(params.slug);
         clearCart();
         window.location.href = `${storePath(params.slug)}/orders/${orderId}`;
       }
     }, () => {
       setPaymentStatus('FAILED');
       setLoading(false);
-      sessionStorage.removeItem('pendingCartQR');
+      removePendingCart(params.slug);
     });
   };
 
@@ -361,7 +362,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
       setQrData(null);
       setPaymentStatus('IDLE');
       setLoading(false);
-      sessionStorage.removeItem('pendingCartQR');
+      removePendingCart(params.slug);
       return;
     }
 
@@ -388,7 +389,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
       setQrData(null);
       setPaymentStatus('IDLE');
       setLoading(false);
-      sessionStorage.removeItem('pendingCartQR');
+      removePendingCart(params.slug);
     } catch (error: any) {
       console.error('Payment cancellation failed', error);
       alert(error.message || text.cancelPaymentError);
@@ -397,7 +398,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
 
 
   if (!mounted) return null;
-  if (_hasHydrated && items.length === 0 && !sessionStorage.getItem('pendingCartQR')) {
+  if (_hasHydrated && items.length === 0 && !readPendingCart(params.slug)) {
     return (
       <div className="flex flex-col items-center justify-center h-full min-h-[60vh] px-4 text-center bg-white dark:bg-[#111111]">
         <div className="w-24 h-24 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-6">
@@ -458,7 +459,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
           isFailed={paymentStatus === 'FAILED'}
           locale={params.locale}
           onClose={handleClosePayment}
-          onSuccessClose={() => { clearPolling(); setQrData(null); sessionStorage.removeItem('pendingCartQR'); clearCart(); window.location.href = `${storePath(params.slug)}/orders/${qrData.orderId}`; }}
+          onSuccessClose={() => { clearPolling(); setQrData(null); removePendingCart(params.slug); clearCart(); window.location.href = `${storePath(params.slug)}/orders/${qrData.orderId}`; }}
         />
       )}
       {isAddressModalOpen && (

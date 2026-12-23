@@ -1,24 +1,59 @@
 import SubscriptionPayment from '../models/SubscriptionPayment.js';
 import { confirmSubscription } from '../services/subscriptionPayment.js';
 import Order from '../models/Order.js';
+import Store from '../models/Store.js';
+import { openKey } from '../utils/merchantKeys.js';
 import { generateCutLuyPayment, checkCutLuyPaymentStatus } from '../services/cutluyService.js';
 import { confirmPaidOrder } from '../services/orderNotifications.js';
 import { isValidCutLuyWebhookSignature } from '../utils/cutluyWebhookSignature.js';
 
 // @desc    Generate a CutLuy Payment QR Code
 // @route   POST /api/payments/generate
-// @access  Public
+// @access  Public (requires an existing pending order reference)
 export const generatePayment = async (req, res) => {
   try {
-    const { amount, reference_id } = req.body;
+    const { reference_id } = req.body;
 
-    if (!amount || !reference_id) {
-      return res.status(400).json({ message: 'Amount and reference_id are required' });
+    if (!reference_id || typeof reference_id !== 'string') {
+      return res.status(400).json({ message: 'Valid reference_id is required' });
     }
 
-    const paymentData = await generateCutLuyPayment(amount, reference_id);
-    
-    // The paymentData should contain qr_string and id
+    const order = await Order.findById(reference_id);
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+    if (order.paymentStatus !== 'PENDING') {
+      return res.status(409).json({ message: 'Order is no longer pending payment' });
+    }
+    if (order.bakongMd5 && order.qrString) {
+      return res.status(200).json({
+        id: order.bakongMd5,
+        qr_string: order.qrString,
+        checkout_url: order.paymentUrl,
+      });
+    }
+
+    const store = await Store.findById(order.storeId).select('+paymentSettings.cutluyApiKey');
+    const storeKey = openKey(store?.paymentSettings?.cutluyApiKey, order.storeId)?.trim();
+    const apiKey = storeKey || process.env.CUTLUY_API_KEY;
+    if (!apiKey) {
+      return res.status(400).json({ message: 'This store has not set up online payments yet.' });
+    }
+
+    const paymentData = await generateCutLuyPayment(order.totalAmount, order._id.toString(), {
+      apiKey,
+      idempotencyKey: `amatak-order-${order._id}`,
+      metadata: {
+        order_id: order._id.toString(),
+        store_id: String(order.storeId),
+      },
+    });
+
+    order.bakongMd5 = paymentData.id;
+    order.qrString = paymentData.qr_string;
+    order.paymentUrl = paymentData.checkout_url;
+    await order.save();
+
     res.status(200).json(paymentData);
   } catch (error) {
     console.error('Payment generation failed:', error);
@@ -37,12 +72,19 @@ export const checkPaymentStatus = async (req, res) => {
       return res.status(400).json({ message: 'Payment ID is required' });
     }
 
-    const statusData = await checkCutLuyPaymentStatus(paymentId);
-    
+    const order = await Order.findOne({ bakongMd5: paymentId });
+    if (!order) {
+      return res.status(404).json({ message: 'Payment not found' });
+    }
+
+    const store = await Store.findById(order.storeId).select('+paymentSettings.cutluyApiKey');
+    const apiKey = openKey(store?.paymentSettings?.cutluyApiKey, order.storeId)?.trim() || process.env.CUTLUY_API_KEY;
+    const statusData = await checkCutLuyPaymentStatus(paymentId, { apiKey });
+
     // If status equals "paid", update order and deduct stock idempotently
     if ((statusData.status === 'paid' || statusData.status === 'approved') && statusData.reference_id) {
-      const order = await Order.findById(statusData.reference_id);
-      if (order && order.bakongMd5 === paymentId &&
+      if (String(statusData.reference_id) === String(order._id) &&
+          String(statusData.id) === String(paymentId) &&
           statusData.currency?.toUpperCase() === order.paymentCurrency &&
           Math.round(Number(statusData.amount) * 100) === Math.round(order.totalAmount * 100) &&
           order.paymentStatus !== 'PAID') {

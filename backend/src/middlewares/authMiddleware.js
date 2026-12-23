@@ -1,4 +1,4 @@
-import { authenticate } from '../utils/generateToken.js';
+import { authenticate, tokenStoreId } from '../utils/generateToken.js';
 
 const protect = async (req,res,next) => {
   const token = /^Bearer ([^\s]+)$/.exec(req.get('authorization') || '')?.[1];
@@ -9,6 +9,7 @@ const protect = async (req,res,next) => {
     if (!['TokenExpiredError','JsonWebTokenError','NotBeforeError'].includes(error.name)) return next(error);
   }
   if (!req.user) return res.status(401).json({message:'Sign in again'});
+  req.authStoreId = tokenStoreId(token);
   next();
 };
 

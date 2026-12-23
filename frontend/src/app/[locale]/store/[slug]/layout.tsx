@@ -6,6 +6,7 @@ import StoreBottomNav from '@/components/store/StoreBottomNav';
 import StoreTopNav from '@/components/store/StoreTopNav';
 import CartDrawer from '@/components/store/CartDrawer';
 import StoreSplashScreen from '@/components/store/StoreSplashScreen';
+import StoreScope from '@/components/store/StoreScope';
 import { Metadata } from 'next';
 import { getPublicStore, getPublicCategories } from '@/lib/server/publicStore';
 
@@ -85,6 +86,7 @@ export default async function StorefrontLayout({
 
   return (
     <StoreTheme saved={themeStyle} color={store.branding?.primaryColor}>
+      <StoreScope storeId={store._id} />
       <StoreApp locale={locale} />
 
       {/* App-like Splash Screen on first visit */}

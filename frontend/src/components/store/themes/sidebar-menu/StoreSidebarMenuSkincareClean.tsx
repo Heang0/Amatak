@@ -13,6 +13,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useEffect, useRef, useState } from 'react';
 import { navigateStoreLocale } from '@/lib/localeNavigation';
+import { useCartStore } from '@/lib/store/useCartStore';
 
 interface Category {
   _id: string;
@@ -36,6 +37,7 @@ export default function StoreSidebarMenuSkincareClean({ isOpen, onClose, storeNa
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { resolvedTheme, setTheme } = useTheme();
+  const setDrawerOpen = useCartStore(state => state.setDrawerOpen);
   const dark = resolvedTheme === 'dark';
   const modal = useRef<HTMLDialogElement>(null);
   const [expanded, setExpanded] = useState<'categories' | 'more' | null>(null);
@@ -141,7 +143,9 @@ export default function StoreSidebarMenuSkincareClean({ isOpen, onClose, storeNa
           </div>
           <div className="mx-3 my-2 border-t border-[var(--line)]" />
           {link('/favorites', km ? 'ចំណូលចិត្ត' : 'Favorites', Heart)}
-          {link('/cart', km ? 'កន្ត្រក' : 'Shopping bag', ShoppingBag)}
+          <button type="button" className={row} onClick={() => { onClose(); setDrawerOpen(true); }}>
+            <ShoppingBag size={19} strokeWidth={1.75} />{km ? 'កន្ត្រក' : 'Shopping bag'}
+          </button>
           {link('/profile', km ? 'គណនី' : 'Account', User)}
         </nav>
         <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-[var(--line)] p-3 text-sm font-medium">

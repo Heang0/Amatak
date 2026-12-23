@@ -11,6 +11,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useEffect, useRef, useState } from 'react';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
+import { useCartStore } from '@/lib/store/useCartStore';
 import { navigateStoreLocale } from '@/lib/localeNavigation';
 import { appendThemeParams, getContrastTextColor } from '@/lib/hooks/useResolvedThemeStyle';
 
@@ -51,6 +52,7 @@ export default function StoreSidebarMenuSoftRounded({
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const favorites = useFavoritesStore((state) => state.favorites);
+  const setDrawerOpen = useCartStore(state => state.setDrawerOpen);
   const isKm = locale === 'km';
 
   useEffect(() => {
@@ -84,7 +86,6 @@ export default function StoreSidebarMenuSoftRounded({
   const homeHref = appendThemeParams(basePath, searchParams);
   const productsHref = appendThemeParams(`${basePath}/products`, searchParams);
   const promotionsHref = appendThemeParams(`${basePath}/promotions`, searchParams);
-  const cartHref = appendThemeParams(`${basePath}/cart`, searchParams);
   const profileHref = appendThemeParams(`${basePath}/profile`, searchParams);
   const favoritesHref = appendThemeParams(`${basePath}/favorites`, searchParams);
 
@@ -215,10 +216,10 @@ export default function StoreSidebarMenuSoftRounded({
             )}
           </Link>
 
-          <Link href={cartHref} onClick={onClose} className={navItemClass}>
+          <button type="button" onClick={() => { onClose(); setDrawerOpen(true); }} className={navItemClass}>
             <ShoppingBag size={18} />
             <span>{isKm ? 'កន្ត្រកទំនិញ' : 'Shopping Bag'}</span>
-          </Link>
+          </button>
 
           <Link href={profileHref} onClick={onClose} className={navItemClass}>
             <CustomerAvatar><User size={18} /></CustomerAvatar>

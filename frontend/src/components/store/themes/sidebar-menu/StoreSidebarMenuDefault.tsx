@@ -9,6 +9,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 import { navigateStoreLocale } from '@/lib/localeNavigation';
+import { useCartStore } from '@/lib/store/useCartStore';
 
 interface Category {
   _id: string;
@@ -32,6 +33,7 @@ export default function StoreSidebarMenuDefault({ isOpen, onClose, storeName, st
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { theme, setTheme } = useTheme();
+  const setDrawerOpen = useCartStore(state => state.setDrawerOpen);
   const [mounted, setMounted] = useState(false);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const isKm = locale === 'km';
@@ -54,7 +56,6 @@ export default function StoreSidebarMenuDefault({ isOpen, onClose, storeName, st
   const basePath = isPathRouting ? `/${locale}${storePath(slug)}` : `/${locale}`;
 
   const homeHref = appendParams(basePath);
-  const cartHref = appendParams(`${basePath}/cart`);
   const profileHref = appendParams(`${basePath}/profile`);
   const favoritesHref = appendParams(`${basePath}/favorites`);
   const homeLabel = isKm ? 'ទំព័រដើម' : 'HOME';
@@ -134,10 +135,10 @@ export default function StoreSidebarMenuDefault({ isOpen, onClose, storeName, st
         )}
 
         <div className="pt-4 grid grid-cols-2 gap-4">
-          <Link href={cartHref} onClick={onClose} className="flex flex-col items-center justify-center gap-3 p-5 bg-white dark:bg-white/5 rounded-3xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] dark:shadow-none border border-gray-100 dark:border-white/5 active:scale-95 transition-all">
+          <button type="button" onClick={() => { onClose(); setDrawerOpen(true); }} className="flex flex-col items-center justify-center gap-3 p-5 bg-white dark:bg-white/5 rounded-3xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] dark:shadow-none border border-gray-100 dark:border-white/5 active:scale-95 transition-all">
             <ShoppingBag size={26} className="text-gray-800 dark:text-white" strokeWidth={2} />
             <span className="text-base font-bold text-gray-900 dark:text-white">{cartLabel}</span>
-          </Link>
+          </button>
           <Link href={favoritesHref} onClick={onClose} className="flex flex-col items-center justify-center gap-3 p-5 bg-white dark:bg-white/5 rounded-3xl shadow-[0_2px_10px_rgba(0,0,0,0.04)] dark:shadow-none border border-gray-100 dark:border-white/5 active:scale-95 transition-all">
             <Bookmark size={26} className="text-gray-800 dark:text-white" strokeWidth={2} />
             <span className="text-base font-bold text-gray-900 dark:text-white">{favoritesLabel}</span>

@@ -207,7 +207,7 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
               <Link
                 key={item.label}
                 href={item.href!}
-                prefetch={false}
+                prefetch={item.href === productsHref}
                 aria-current={isItemActive ? (route === target ? "page" : "location") : undefined}
                 onClick={(e) => handleItemClick(e, skin || fashion ? route === target : isItemActive)}
                 className={itemClass}

@@ -11,6 +11,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 import { navigateStoreLocale } from '@/lib/localeNavigation';
+import { useCartStore } from '@/lib/store/useCartStore';
 
 interface Category {
   _id: string;
@@ -34,6 +35,7 @@ export default function StoreSidebarMenuFashionEditorial({ isOpen, onClose, stor
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { theme, setTheme } = useTheme();
+  const setDrawerOpen = useCartStore(state => state.setDrawerOpen);
   const [mounted, setMounted] = useState(false);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const isKm = locale === 'km';
@@ -56,7 +58,6 @@ export default function StoreSidebarMenuFashionEditorial({ isOpen, onClose, stor
   const basePath = isPathRouting ? `/${locale}${storePath(slug)}` : `/${locale}`;
 
   const homeHref = appendParams(basePath);
-  const cartHref = appendParams(`${basePath}/cart`);
   const profileHref = appendParams(`${basePath}/profile`);
   const favoritesHref = appendParams(`${basePath}/favorites`);
   const homeLabel = isKm ? 'ទំព័រដើម' : 'HOME';
@@ -138,9 +139,9 @@ export default function StoreSidebarMenuFashionEditorial({ isOpen, onClose, stor
 
         {/* Secondary Links */}
         <nav className="flex flex-col space-y-6 mt-auto">
-          <Link href={cartHref} onClick={onClose} className={`text-base sm:text-sm font-bold text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
+          <button type="button" onClick={() => { onClose(); setDrawerOpen(true); }} className={`text-left text-base sm:text-sm font-bold text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
             {cartLabel}
-          </Link>
+          </button>
           <Link href={favoritesHref} onClick={onClose} className={`text-base sm:text-sm font-bold text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
             {favoritesLabel}
           </Link>

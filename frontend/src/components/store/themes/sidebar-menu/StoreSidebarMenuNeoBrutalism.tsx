@@ -9,6 +9,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 import { navigateStoreLocale } from '@/lib/localeNavigation';
+import { useCartStore } from '@/lib/store/useCartStore';
 
 interface Category {
   _id: string;
@@ -32,6 +33,7 @@ export default function StoreSidebarMenuNeoBrutalism({ isOpen, onClose, storeNam
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { theme, setTheme } = useTheme();
+  const setDrawerOpen = useCartStore(state => state.setDrawerOpen);
   const [mounted, setMounted] = useState(false);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const isKm = locale === 'km';
@@ -54,7 +56,6 @@ export default function StoreSidebarMenuNeoBrutalism({ isOpen, onClose, storeNam
   const basePath = isPathRouting ? `/${locale}${storePath(slug)}` : `/${locale}`;
 
   const homeHref = appendParams(basePath);
-  const cartHref = appendParams(`${basePath}/cart`);
   const profileHref = appendParams(`${basePath}/profile`);
   const favoritesHref = appendParams(`${basePath}/favorites`);
   const homeLabel = isKm ? 'ទំព័រដើម' : 'HOME';
@@ -122,10 +123,10 @@ export default function StoreSidebarMenuNeoBrutalism({ isOpen, onClose, storeNam
         )}
 
         <div className="grid grid-cols-2 gap-4 mt-6">
-           <Link href={cartHref} onClick={onClose} className="flex flex-col items-center gap-2 p-4 border-[3px] border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all" style={{ backgroundColor: primaryColor || '#f87171' }}>
+          <button type="button" onClick={() => { onClose(); setDrawerOpen(true); }} className="flex flex-col items-center gap-2 p-4 border-[3px] border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all" style={{ backgroundColor: primaryColor || '#f87171' }}>
             <ShoppingBag size={28} className="text-black dark:text-white" strokeWidth={2.5} />
             <span className="text-base font-black text-black dark:text-white uppercase">{cartLabel}</span>
-          </Link>
+          </button>
           <Link href={favoritesHref} onClick={onClose} className="flex flex-col items-center gap-2 p-4 border-[3px] border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all" style={{ backgroundColor: primaryColor || '#c084fc' }}>
             <Bookmark size={28} className="text-black dark:text-white" strokeWidth={2.5} />
             <span className="text-base font-black text-black dark:text-white uppercase">{favoritesLabel}</span>

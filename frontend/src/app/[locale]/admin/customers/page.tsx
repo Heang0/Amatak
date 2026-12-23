@@ -1,10 +1,11 @@
 'use client';
 
 import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
+import { AdminDataToolbar, AdminToolbarIconButton } from '@/components/dashboard/AdminDataToolbar';
 import { useState, useEffect, useMemo } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useLocale } from 'next-intl';
-import { Users, Search, Download, UserCheck, UserX, DollarSign, Phone, Mail, MapPin, X, ShoppingBag, ChevronDown } from 'lucide-react';
+import { Users, Download, UserCheck, UserX, DollarSign, Phone, Mail, MapPin, X, ShoppingBag, RefreshCw } from 'lucide-react';
 import { getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 
 interface CustomerOrderSummary {
@@ -45,6 +46,8 @@ export default function AdminCustomersPage() {
   const [typeFilter, setTypeFilter] = useState<'all' | 'registered' | 'guest'>('all');
   const [sortBy, setSortBy] = useState<'spent' | 'orders' | 'recent'>('spent');
   const [visibleCount, setVisibleCount] = useState(50);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
   useEffect(() => setVisibleCount(50), [searchQuery, typeFilter, sortBy]);
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
 
@@ -62,7 +65,7 @@ export default function AdminCustomersPage() {
         const myStore = await getMyStore(user.token, user._id);
         if (myStore?._id) {
           const customersRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${myStore._id}/customers`, {
-            signal: controller.signal, headers: { Authorization: `Bearer ${user.token}` }
+            signal: controller.signal, cache: 'no-store', headers: { Authorization: `Bearer ${user.token}` }
           });
           const data = await customersRes.json();
           if (!controller.signal.aborted && customersRes.ok && Array.isArray(data)) {
@@ -73,13 +76,16 @@ export default function AdminCustomersPage() {
       } catch (err) {
         if (!controller.signal.aborted) console.error('Error fetching customers:', err);
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     };
 
     fetchCustomers();
     return () => controller.abort();
-  }, [user, cacheKey]);
+  }, [user, cacheKey, refreshKey]);
 
   const stats = useMemo(() => {
     const total = customers.length;
@@ -150,7 +156,7 @@ export default function AdminCustomersPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
@@ -160,15 +166,6 @@ export default function AdminCustomersPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleExportCSV}
-          disabled={filteredCustomers.length === 0}
-          className="flex items-center gap-2 px-4 py-2.5 bg-[#F97316] text-white rounded-xl text-sm font-bold shadow-sm hover:bg-orange-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed self-start sm:self-auto rounded-xl"
-        >
-          <Download size={16} />
-          {isKm ? 'ទាញយក CSV' : 'Export CSV'}
-        </button>
       </div>
 
       {/* KPI Cards */}
@@ -249,57 +246,65 @@ export default function AdminCustomersPage() {
       </div>
 
       {/* Filters & Search */}
-      <div className="bg-white dark:bg-[#121212] p-4 border border-gray-200/80 dark:border-white/10 rounded-xl flex flex-col lg:flex-row gap-4 justify-between items-stretch lg:items-center shadow-sm dark:shadow-none">
-        <div className="flex bg-gray-50 dark:bg-gray-900 rounded-xl p-1">
+      <AdminDataToolbar
+        search={{
+          value: searchQuery,
+          onChange: setSearchQuery,
+          placeholder: isKm ? 'ស្វែងរកឈ្មោះ លេខទូរស័ព្ទ អ៊ីមែល...' : 'Search name, phone, email, address...',
+          ariaLabel: isKm ? 'ស្វែងរកអតិថិជន' : 'Search customers',
+        }}
+        actions={
+          <>
+            <AdminToolbarIconButton
+              label={isKm ? 'ផ្ទុកឡើងវិញ' : 'Refresh'}
+              loading={refreshing}
+              onClick={() => { setRefreshing(true); setRefreshKey(key => key + 1); }}
+            >
+              <RefreshCw size={14} />
+            </AdminToolbarIconButton>
+            <AdminToolbarIconButton label={isKm ? 'នាំចេញ CSV' : 'Export CSV'} onClick={handleExportCSV} disabled={!filteredCustomers.length}>
+              <Download size={14} />
+            </AdminToolbarIconButton>
+          </>
+        }
+      >
+        <div className="flex rounded-md bg-slate-50 p-1">
           <button
             type="button"
             onClick={() => setTypeFilter('all')}
-            className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${typeFilter === 'all' ? 'bg-[#F97316] text-white' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+            className={`flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${typeFilter === 'all' ? 'bg-orange-50 text-[#F97316]' : 'text-slate-600 hover:text-slate-900'}`}
           >
             {isKm ? 'ទាំងអស់' : 'All'}
           </button>
           <button
             type="button"
             onClick={() => setTypeFilter('registered')}
-            className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${typeFilter === 'registered' ? 'bg-[#F97316] text-white' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+            className={`flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${typeFilter === 'registered' ? 'bg-orange-50 text-[#F97316]' : 'text-slate-600 hover:text-slate-900'}`}
           >
             {isKm ? 'មានគណនី' : 'Registered'}
           </button>
           <button
             type="button"
             onClick={() => setTypeFilter('guest')}
-            className={`flex-1 sm:flex-none px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${typeFilter === 'guest' ? 'bg-[#F97316] text-white' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+            className={`flex-1 sm:flex-none rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${typeFilter === 'guest' ? 'bg-orange-50 text-[#F97316]' : 'text-slate-600 hover:text-slate-900'}`}
           >
             {isKm ? 'អតិថិជនទូទៅ' : 'Guest'}
           </button>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative">
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as 'spent' | 'orders' | 'recent')}
-              className="appearance-none w-full sm:w-48 border border-gray-300 dark:border-white/15 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-semibold pl-4 pr-9 py-2.5 rounded-xl outline-none focus:ring-2 focus:ring-[#F97316] cursor-pointer"
-            >
-              <option value="spent">{isKm ? 'ចំណាយច្រើនបំផុត' : 'Highest Spent'}</option>
-              <option value="orders">{isKm ? 'កុម្ម៉ង់ច្រើនបំផុត' : 'Most Orders'}</option>
-              <option value="recent">{isKm ? 'ទិញថ្មីៗបំផុត' : 'Most Recent'}</option>
-            </select>
-            <ChevronDown size={14} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-          </div>
-
-          <div className="relative w-full sm:w-72">
-            <Search className="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              placeholder={isKm ? 'ស្វែងរកឈ្មោះ លេខទូរស័ព្ទ អ៊ីមែល...' : 'Search name, phone, email, address...'}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-white/15 rounded-xl bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#F97316] outline-none"
-            />
-          </div>
+        <div className="relative">
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'spent' | 'orders' | 'recent')}
+            aria-label={isKm ? 'តម្រៀបអតិថិជន' : 'Sort customers'}
+            className="h-8 w-40 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700"
+          >
+            <option value="spent">{isKm ? 'ចំណាយច្រើនបំផុត' : 'Highest Spent'}</option>
+            <option value="orders">{isKm ? 'កុម្ម៉ង់ច្រើនបំផុត' : 'Most Orders'}</option>
+            <option value="recent">{isKm ? 'ទិញថ្មីៗបំផុត' : 'Most Recent'}</option>
+          </select>
         </div>
-      </div>
+      </AdminDataToolbar>
 
       {/* Table */}
       <div className="bg-white dark:bg-[#121212] border border-gray-200/80 dark:border-white/10 rounded-xl shadow-sm dark:shadow-none overflow-hidden">

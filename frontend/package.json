@@ -21,10 +21,8 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-select": "^5.10.2",
-    "read-excel-file": "^9.3.30",
     "recharts": "^3.8.1",
     "tailwind-merge": "^3.6.0",
-    "write-excel-file": "^4.1.21",
     "zustand": "^5.0.14"
   },
   "devDependencies": {

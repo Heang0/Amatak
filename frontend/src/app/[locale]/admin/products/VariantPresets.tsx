@@ -56,8 +56,8 @@ export default function VariantPresets({ km, storeId, token, presets, setPresets
       <div className="flex-1 min-w-32 break-words"><strong>{p.name}</strong>
         {p.variants.map(v => <p key={v.name} className="text-xs text-gray-500 dark:text-gray-400">{v.name} · {v.options.join(', ')}</p>)}
       </div>
-      <button type="button" className="font-semibold text-[#F97316] rounded-xl" onClick={() => applyPreset(p)}>{km ? 'ប្រើគំរូ' : 'Apply'}</button>
-      <button type="button" disabled={busy} className="text-gray-500 rounded-xl" onClick={() => {
+      <button type="button" className="min-h-10 rounded-md px-2 font-semibold text-[#F97316]" onClick={() => applyPreset(p)}>{km ? 'ប្រើគំរូ' : 'Apply'}</button>
+      <button type="button" disabled={busy} className="min-h-10 rounded-md px-2 text-gray-500" onClick={() => {
         if (confirm((km ? 'លុបគំរូ ' : 'Delete preset ') + p.name + '?')) persist(presets.filter(item => item !== p));
       }}>{km ? 'លុប' : 'Delete'}</button>
     </div>)}
@@ -66,7 +66,7 @@ export default function VariantPresets({ km, storeId, token, presets, setPresets
         onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}
         placeholder={km ? 'ឈ្មោះគំរូ (ឧ. ខ្សែនាឡិកា)' : 'Preset name (e.g. Watch bands)'}
         className="bg-transparent border dark:border-gray-600 px-3 py-2 flex-1 min-w-0 w-full" />
-      <button type="button" disabled={busy || !name.trim()} onClick={save} className="bg-gray-900 dark:bg-gray-700 text-white px-3 py-2 disabled:opacity-50 rounded-xl">
+      <button type="button" disabled={busy || !name.trim()} onClick={save} className="min-h-11 w-full rounded-md bg-gray-900 px-3 py-2 text-white disabled:opacity-50 dark:bg-gray-700 sm:w-auto">
         {km ? 'រក្សាទុកជាគំរូ' : 'Save current options'}
       </button>
     </div> : <p className="text-xs text-gray-500">{km ? 'បន្ថែមជម្រើសដើម្បីរក្សាទុកជាគំរូសម្រាប់ផលិតផលផ្សេងទៀត។' : 'Add options to save them for other products.'}</p>}

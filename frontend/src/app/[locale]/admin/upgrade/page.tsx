@@ -24,7 +24,7 @@ interface Plan {
 }
 
 export default function UpgradePlan() {
- const router = useRouter();
+  const router = useRouter();
   const user = useAuthStore((state) => state.user);
   const t = useTranslations('AdminUpgrade');
   const locale = useLocale();
@@ -32,7 +32,7 @@ export default function UpgradePlan() {
   const initialPlans = getCachedAdminData<Plan[]>('superadmin:plans');
   const [plans, setPlans] = useState<Plan[]>(initialPlans || []);
   const [loading, setLoading] = useState(!initialPlans);
-  
+
   const [storeId, setStoreId] = useState<string | null>(null);
   const [currentPlanId, setCurrentPlanId] = useState<string | null>(null);
   const [currentStorePlan, setCurrentStorePlan] = useState<any>(null);
@@ -153,7 +153,7 @@ export default function UpgradePlan() {
       try {
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/subscription/free-plan`, {
           method: 'POST',
-          headers: { 
+          headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${user?.token}`
           },
@@ -180,7 +180,7 @@ export default function UpgradePlan() {
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/subscription/generate-qr`, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${user?.token}`
         },
@@ -230,13 +230,13 @@ export default function UpgradePlan() {
   const current = plans.find(plan => plan._id === currentPlanId) || currentStorePlan?.planId;
   const expired = isExpired();
   const name = (plan: Plan) => (isKm && plan?.nameKm) || plan?.name || 'Free';
-  const daysLeft = currentStorePlan?.expiresAt ? Math.ceil((Date.parse(currentStorePlan.expiresAt)-Date.now())/86400000) : null;
+  const daysLeft = currentStorePlan?.expiresAt ? Math.ceil((Date.parse(currentStorePlan.expiresAt) - Date.now()) / 86400000) : null;
   const annual = billingCycle === 'annually';
   const muted = 'text-gray-500 dark:text-gray-400';
   const panel = 'rounded-xl border border-gray-200/80 bg-white dark:border-white/[0.06] dark:bg-[#13161F]';
 
   return (
-    <div className="space-y-3 text-gray-900 dark:text-white">
+    <div className="space-y-4 text-gray-900 dark:text-white">
       <header className="mb-0">
         <AdminPageTitle>{t('title')}</AdminPageTitle>
         <p className={muted + ' mt-0.5 text-sm leading-6'}>
@@ -245,7 +245,7 @@ export default function UpgradePlan() {
       </header>
       {daysLeft !== null && daysLeft <= 7 && <p className="border-l-4 border-amber-500 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
         {expired ? (isKm ? 'គម្រោងផុតកំណត់ហើយ' : 'Your plan has expired.') :
-          isKm ? 'សូមបន្តគម្រោងក្នុងរយៈពេល '+daysLeft+' ថ្ងៃ' : 'Renew your plan within '+daysLeft+' days to keep paid features.'}
+          isKm ? 'សូមបន្តគម្រោងក្នុងរយៈពេល ' + daysLeft + ' ថ្ងៃ' : 'Renew your plan within ' + daysLeft + ' days to keep paid features.'}
       </p>}
       {paid && <p role="status" className="border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300">
         {isKm ? 'ការទូទាត់បានជោគជ័យ។ គម្រោងរបស់អ្នកបានដំណើរការ។' : 'Payment successful. Your subscription is active.'}
@@ -264,12 +264,12 @@ export default function UpgradePlan() {
             </div>
             {currentStorePlan?.expiresAt && <p className={muted + ' text-xs'}>
               {expired ? (isKm ? 'បានផុតកំណត់នៅ ' : 'Expired on ') : (isKm ? 'ផុតកំណត់នៅ ' : 'Expires on ')}
-              {new Date(currentStorePlan.expiresAt).toLocaleDateString(isKm ? 'km-KH-u-nu-latn' : 'en-US', {year:'numeric', month:'short', day:'numeric'})}
+              {new Date(currentStorePlan.expiresAt).toLocaleDateString(isKm ? 'km-KH-u-nu-latn' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
             </p>}
           </>}
         </div>
         <div className="grid w-full grid-cols-2 border border-gray-200 sm:w-auto dark:border-white/10">
-          {(['monthly','annually'] as const).map(cycle => (
+          {(['monthly', 'annually'] as const).map(cycle => (
             <button key={cycle} aria-pressed={billingCycle === cycle} onClick={() => setBillingCycle(cycle)}
               className={'min-h-11 rounded-xl px-3 text-sm font-bold transition-colors sm:px-6 ' + (billingCycle === cycle ? 'bg-[#F97316] text-white' : muted + ' hover:bg-gray-50 dark:hover:bg-white/5')}>
               {cycle === 'monthly' ? (isKm ? 'ប្រចាំខែ' : 'Monthly') : (isKm ? 'ប្រចាំឆ្នាំ' : 'Yearly')}
@@ -314,7 +314,7 @@ export default function UpgradePlan() {
                 </div>}
                 <ul className="my-5 flex-1 space-y-2.5 border-t border-gray-200/80 pt-4 text-sm leading-6 text-gray-600 dark:border-white/10 dark:text-gray-300">
                   {planBenefits(plan, isKm).map(benefit => (
-                    <li key={benefit} className="flex gap-2"><Check aria-hidden className="mt-1 shrink-0 text-emerald-600" size={16}/>{benefit}</li>
+                    <li key={benefit} className="flex gap-2"><Check aria-hidden className="mt-1 shrink-0 text-emerald-600" size={16} />{benefit}</li>
                   ))}
                 </ul>
                 <button disabled={startingCheckout || (free && selected) || included || (selected && !expired)} onClick={() => handleUpgrade(plan._id)}
@@ -322,8 +322,8 @@ export default function UpgradePlan() {
                     (free ? 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300' : 'bg-[#F97316] text-white hover:bg-orange-700 disabled:opacity-60')}>
                   {selected && !expired ? (free ? (isKm ? 'កំពុងប្រើ' : 'Active') : (isKm ? 'កំពុងប្រើប្រាស់' : 'Currently active'))
                     : selected ? (isKm ? 'បន្តគម្រោង' : 'Renew plan')
-                    : included ? (isKm ? 'បានរួមបញ្ចូល' : 'Included')
-                    : free ? (isKm ? 'ប្រើគម្រោងឥតគិតថ្លៃ' : 'Activate free plan') : t('upgrade_button')}
+                      : included ? (isKm ? 'បានរួមបញ្ចូល' : 'Included')
+                        : free ? (isKm ? 'ប្រើគម្រោងឥតគិតថ្លៃ' : 'Activate free plan') : t('upgrade_button')}
                 </button>
               </article>
             );
@@ -342,7 +342,7 @@ export default function UpgradePlan() {
             <div className="min-w-0">
               <h3 className="text-sm font-bold text-gray-900 dark:text-white">ABA KHQR</h3>
               <p className={muted + ' mt-1 text-xs leading-5'}>
-                {isKm ? 'ស្កេន KHQR ជាមួយ ABA Mobile ឬកម្មវិធីធនាគារដែលគាំទ្រ KHQR។' : 'Scan the KHQR code with ABA Mobile or another KHQR-compatible banking app.'}
+                {isKm ? 'ស្កេន KHQR ជាមួយ ABA Mobile ឬKHQR។' : 'Scan the KHQR code with ABA Mobile or KHQR.'}
               </p>
             </div>
           </label>

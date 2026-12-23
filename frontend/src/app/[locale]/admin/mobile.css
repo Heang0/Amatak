@@ -3,7 +3,7 @@
     width: 100%;
     max-width: none;
     margin-inline: 0;
-    padding-top: 0.75rem;
+    padding-top: 0.5rem;
   }
 }
 
@@ -20,13 +20,33 @@
     gap: 1rem;
   }
 
-  .merchant-content :is(.space-y-8, .space-y-10, .space-y-12) > :not([hidden]) ~ :not([hidden]) {
-    margin-top: 1.5rem;
+  .merchant-content :is(.space-y-6, .space-y-8, .space-y-10, .space-y-12) > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 1rem;
   }
 
   .merchant-content :is(.py-8, .py-10) {
-    padding-top: 1.25rem;
-    padding-bottom: 1.25rem;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+
+  .merchant-content :is(.shadow-sm, .shadow-md) {
+    box-shadow: none;
+  }
+
+  .merchant-content table :is(th, td) {
+    padding: 0.5rem 0.75rem !important;
+  }
+
+  .merchant-content table th {
+    background-color: rgb(248 250 252 / 0.9);
+    color: rgb(100 116 139);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .merchant-content table td {
+    font-size: 13px;
   }
 }
 
@@ -88,5 +108,23 @@
   .merchant-content .overflow-x-auto > table {
     overflow-wrap: normal;
     min-width: max(100%, 36rem);
+  }
+}
+
+.merchant-admin-shell {
+  --merchant-admin-radius: 0.5rem;
+}
+
+.merchant-admin-shell :where(button, a, input, select, textarea, [role="button"]) {
+  border-radius: var(--merchant-admin-radius) !important;
+}
+
+.merchant-admin-shell :where([class*="rounded"]):not([class~="rounded-full"]):not(.animate-spin) {
+  border-radius: var(--merchant-admin-radius) !important;
+}
+
+@media screen and (max-width: 1023px) {
+  .merchant-admin-shell main > .merchant-content {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
 }

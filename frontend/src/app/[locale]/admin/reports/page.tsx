@@ -2,6 +2,7 @@
 
 import './print.css';
 import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
+import { AdminDataToolbar, AdminToolbarIconButton } from '@/components/dashboard/AdminDataToolbar';
 import { Link } from '@/navigation';
 import { useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
@@ -24,7 +25,6 @@ interface Report {
 }
 
 const card = 'rounded-xl bg-white dark:bg-[#131822] border border-gray-200 dark:border-white/10 break-inside-avoid print:bg-white print:text-black';
-const control = 'h-10 inline-flex items-center justify-center gap-2 px-3 border border-gray-200 dark:border-white/15 bg-white dark:bg-[#131822] text-sm font-semibold hover:border-gray-400 disabled:opacity-50';
 const avg = (row: Totals) => row.orders ? row.revenue / row.orders : 0;
 
 function csvCell(value: string | number) {
@@ -112,32 +112,43 @@ export default function ReportsPage() {
   }
 
   return (
-    <div className="sales-report space-y-5 text-gray-900 dark:text-gray-100 tabular-nums print:text-black">
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 sm:flex-wrap">
-        <div className="min-w-0">
-          <AdminPageTitle>{tr('Sales report', 'របាយការណ៍លក់')}</AdminPageTitle>
-          {data && <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5 break-words">{data.store.name} · {date(daily[0].date, true)} – {date(daily[daily.length - 1].date, true)} · {currency}</p>}
-        </div>
-        <div className="flex flex-wrap items-center gap-2 print:hidden">
-          <select className={control} aria-label={tr('Period', 'រយៈពេល')} value={preset} onChange={e => setDays(Number(e.target.value))}>
+    <div className="sales-report space-y-4 text-gray-900 dark:text-gray-100 tabular-nums print:text-black">
+      <div className="min-w-0">
+        <AdminPageTitle>{tr('Sales report', 'របាយការណ៍លក់')}</AdminPageTitle>
+        {data && <p className="mt-0.5 break-words text-xs text-slate-500">{data.store.name} · {date(daily[0].date, true)} – {date(daily[daily.length - 1].date, true)} · {currency}</p>}
+      </div>
+      <AdminDataToolbar
+        actions={
+          <>
+            <AdminToolbarIconButton label={tr('Refresh', 'ផ្ទុកឡើងវិញ')} loading={loading} onClick={() => refresh(v => v + 1)}>
+              <RefreshCw size={14} />
+            </AdminToolbarIconButton>
+            <AdminToolbarIconButton label={tr('Print or save PDF', 'បោះពុម្ព ឬរក្សាទុក PDF')} onClick={async () => {
+              await document.fonts.ready;
+              window.print();
+            }} disabled={!data}>
+              <Printer size={14} />
+            </AdminToolbarIconButton>
+            <AdminToolbarIconButton label={tr('Export CSV', 'នាំចេញ CSV')} onClick={exportCsv} disabled={!data}>
+              <Download size={14} />
+            </AdminToolbarIconButton>
+          </>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-1.5 print:hidden">
+          <select className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700" aria-label={tr('Period', 'រយៈពេល')} value={preset} onChange={e => setDays(Number(e.target.value))}>
             {[7, 30, 90, 365].map(n => <option key={n} value={n}>{km ? n + ' ថ្ងៃចុងក្រោយ' : 'Last ' + n + ' days'}</option>)}
             <option value={0}>{tr('Custom dates','ជ្រើសរើសកាលបរិច្ឆេទ')}</option>
           </select>
           {!preset && <>
-            <label className="grid gap-1 text-xs">{tr('From','ចាប់ពី')}<input type="date" className={control} max={today} value={from} onChange={e=>setFrom(e.target.value)}/></label>
-            <label className="grid gap-1 text-xs">{tr('Through','ដល់')}<input type="date" className={control} min={from} max={today} value={to} onChange={e=>setTo(e.target.value)}/></label>
+            <label className="flex items-center gap-1 text-xs text-slate-500">{tr('From','ចាប់ពី')}<input type="date" className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700" max={today} value={from} onChange={e=>setFrom(e.target.value)}/></label>
+            <label className="flex items-center gap-1 text-xs text-slate-500">{tr('Through','ដល់')}<input type="date" className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700" min={from} max={today} value={to} onChange={e=>setTo(e.target.value)}/></label>
           </>}
-          <select className={control} aria-label={tr('Currency', 'រូបិយប័ណ្ណ')} value={currency} onChange={e => setCurrency(e.target.value)}>
+          <select className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700" aria-label={tr('Currency', 'រូបិយប័ណ្ណ')} value={currency} onChange={e => setCurrency(e.target.value)}>
             <option>USD</option><option>KHR</option>
           </select>
-          <button className={control} title={tr('Refresh', 'ផ្ទុកឡើងវិញ')} onClick={() => refresh(v => v + 1)}><RefreshCw size={16} className={loading ? 'animate-spin' : ''} /></button>
-          <button className={control} disabled={!data} title={tr('Print or save PDF', 'បោះពុម្ព ឬរក្សាទុក PDF')} onClick={async () => {
-            await document.fonts.ready;
-            window.print();
-          }}><Printer size={17} /> {tr('Print', 'បោះពុម្ព')} / PDF</button>
-          <button disabled={!data} onClick={exportCsv} className="inline-flex h-10 items-center justify-center gap-2 bg-[#F97316] px-4 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50 rounded-xl"><Download size={16} /> CSV</button>
         </div>
-      </div>
+      </AdminDataToolbar>
       {!valid ? <p role="alert">{tr('Choose 1–365 days ending no later than today.','ជ្រើសរើសពី ១ ដល់ ៣៦៥ ថ្ងៃ ត្រឹមថ្ងៃនេះ។')}</p> : !loading && result?.locked ? (
         <section className={card + ' p-8 text-center'}>
           <p>{tr('Choose a plan with advanced analytics to view sales reports.', 'សូមជ្រើសរើសគម្រោងដែលមានការវិភាគកម្រិតខ្ពស់ ដើម្បីមើលរបាយការណ៍លក់។')}</p>

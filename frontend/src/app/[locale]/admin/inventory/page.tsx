@@ -1,11 +1,12 @@
 'use client';
 
 import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
+import { AdminDataToolbar, AdminToolbarIconButton } from '@/components/dashboard/AdminDataToolbar';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import { useAuthStore } from '@/lib/store/useAuthStore';
-import { Search, AlertCircle, CheckCircle2, XCircle, PackageX, Package, Layers, Plus, Minus } from 'lucide-react';
+import { AlertCircle, CheckCircle2, XCircle, PackageX, Package, Layers, Plus, Minus, RefreshCw, Download } from 'lucide-react';
 import { useDebounce } from '@/hooks/useDebounce';
 import { loadAdminCatalog } from '@/lib/adminCatalog';
 import { getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
@@ -38,6 +39,7 @@ export default function InventoryPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'low' | 'out'>('all');
   const [visibleProductCount, setVisibleProductCount] = useState(50);
+  const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState<Set<string>>(new Set());
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -173,6 +175,29 @@ export default function InventoryPage() {
   }, [products, debouncedSearch, filter]);
   const visibleProducts = filteredProducts.slice(0, visibleProductCount);
 
+  const exportInventory = () => {
+    const cell = (value: string | number) => {
+      const text = String(value);
+      return `"${(/^\s*[=+@-]/.test(text) ? "'" : '') + text.replaceAll('"', '""')}"`;
+    };
+    const rows = [
+      ['Product', 'SKU', 'Barcode', 'Available stock'],
+      ...filteredProducts.map(product => [
+        product.title,
+        product.sku || '',
+        product.barcode || '',
+        product.stock,
+      ]),
+    ];
+    const csv = rows.map(row => row.map(cell).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'inventory.csv';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   useEffect(() => {
     setVisibleProductCount(50);
   }, [debouncedSearch, filter]);
@@ -276,41 +301,53 @@ export default function InventoryPage() {
       </div>
 
       {/* Controls */}
-      <div className="bg-white dark:bg-[#121212] p-4 border border-gray-200/80 dark:border-white/10 rounded-xl flex flex-col sm:flex-row gap-4 justify-between items-center shadow-sm dark:shadow-none">
-        <div className="flex flex-nowrap overflow-x-auto bg-gray-50 dark:bg-gray-900 rounded-xl p-1 w-full sm:w-auto">
+      <AdminDataToolbar
+        search={{
+          value: searchQuery,
+          onChange: setSearchQuery,
+          placeholder: isKm ? 'ស្វែងរកតាមឈ្មោះ SKU ឬ Barcode...' : 'Search by name, SKU, or barcode...',
+          ariaLabel: isKm ? 'ស្វែងរកស្តុក' : 'Search inventory',
+        }}
+        actions={
+          <>
+            <AdminToolbarIconButton
+              label={isKm ? 'ផ្ទុកឡើងវិញ' : 'Refresh'}
+              loading={refreshing}
+              onClick={() => {
+                setRefreshing(true);
+                void fetchProducts().finally(() => setRefreshing(false));
+              }}
+            >
+              <RefreshCw size={14} />
+            </AdminToolbarIconButton>
+            <AdminToolbarIconButton label={isKm ? 'នាំចេញ CSV' : 'Export CSV'} onClick={exportInventory} disabled={!filteredProducts.length}>
+              <Download size={14} />
+            </AdminToolbarIconButton>
+          </>
+        }
+      >
+        <div className="flex flex-nowrap overflow-x-auto rounded-md bg-slate-50 p-1">
           <button
             onClick={() => setFilter('all')}
-            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${filter === 'all' ? 'bg-[#F97316] text-white shadow-sm' : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white'}`}
+            className={`shrink-0 whitespace-nowrap rounded-md px-2 sm:px-3 py-1.5 text-xs font-medium transition-colors ${filter === 'all' ? 'bg-orange-50 text-[#F97316]' : 'text-slate-600 hover:text-slate-900'}`}
           >
             {isKm ? 'ទំនិញទាំងអស់' : 'All Items'}
           </button>
           <button
             onClick={() => setFilter('low')}
-            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${filter === 'low' ? 'bg-[#F97316] text-white shadow-sm' : 'text-[#F97316] hover:text-[#EA580C]'}`}
+            className={`shrink-0 whitespace-nowrap rounded-md px-2 sm:px-3 py-1.5 text-xs font-medium transition-colors ${filter === 'low' ? 'bg-orange-50 text-[#F97316]' : 'text-[#F97316] hover:text-[#EA580C]'}`}
           >
             {isKm ? 'ស្តុកជិតអស់' : 'Low Stock'}
           </button>
           <button
             onClick={() => setFilter('out')}
-            className={`shrink-0 whitespace-nowrap px-2 sm:px-4 py-1.5 text-sm font-semibold rounded-xl transition-colors ${filter === 'out' ? 'bg-[#F97316] text-white shadow-sm' : 'text-red-500 hover:text-red-600'}`}
+            className={`shrink-0 whitespace-nowrap rounded-md px-2 sm:px-3 py-1.5 text-xs font-medium transition-colors ${filter === 'out' ? 'bg-orange-50 text-[#F97316]' : 'text-red-500 hover:text-red-600'}`}
           >
             {isKm ? 'អស់ពីស្តុក' : 'Out of Stock'}
           </button>
         </div>
 
-        <div className="relative w-full sm:w-80">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <Search className="h-4 w-4 text-gray-400" />
-          </div>
-          <input
-            type="text"
-            placeholder={isKm ? 'ស្វែងរកតាមឈ្មោះ SKU ឬ Barcode...' : 'Search by name, SKU, or barcode...'}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="block w-full pl-10 pr-3 py-2.5 border border-gray-300 dark:border-white/15 rounded-xl bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#F97316] outline-none"
-          />
-        </div>
-      </div>
+      </AdminDataToolbar>
 
       {/* Data Table */}
       <div className="bg-white dark:bg-[#121212] rounded-xl border border-gray-200/80 dark:border-white/10 shadow-sm dark:shadow-none overflow-hidden">

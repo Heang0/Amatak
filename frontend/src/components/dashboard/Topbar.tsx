@@ -7,10 +7,12 @@ import { Link, usePathname, useRouter } from '@/navigation';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useLocale } from 'next-intl';
 import { useDebounce } from '@/hooks/useDebounce';
+import { StoreLogo, useMerchantBrand } from './StoreLogo';
 
 interface TopbarProps {
   onMenuClick: () => void;
   pageTitle: string;
+  showMenuButton?: boolean;
 }
 
 interface NotificationItem {
@@ -24,13 +26,14 @@ interface NotificationItem {
   link: string;
 }
 
-export function Topbar({ onMenuClick }: TopbarProps) {
+export function Topbar({ onMenuClick, showMenuButton = true }: TopbarProps) {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   
   const user = useAuthStore((state) => state.user);
+  const brand = useMerchantBrand();
   const logout = useAuthStore((state) => state.logout);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -195,27 +198,32 @@ export function Topbar({ onMenuClick }: TopbarProps) {
   };
 
   return (
-    <header className="min-h-14 bg-white dark:bg-[#111622] border-b border-gray-200/80 dark:border-white/[0.06] z-30 flex items-center shrink-0 relative transition-colors">
-      <div className="w-full min-w-0 max-w-[1500px] mx-auto px-3 sm:px-6 lg:px-8 flex flex-wrap md:flex-nowrap items-center justify-between py-2 md:py-1 gap-2 sm:gap-3">
+    <header className="h-12 bg-white dark:bg-[#111622] border-b border-slate-200/80 dark:border-white/[0.06] z-30 flex items-center shrink-0 relative transition-colors">
+      <div className="w-full min-w-0 max-w-[1500px] mx-auto px-3 sm:px-5 lg:px-6 flex flex-nowrap items-center justify-between py-1 gap-2 sm:gap-3">
         
         {/* Left: Mobile hamburger + Global Search */}
         <div className="contents md:flex md:items-center md:gap-3 md:min-w-0 md:flex-1">
-          <button
+          {!showMenuButton && (
+            <div className="flex shrink-0 items-center lg:hidden">
+              <StoreLogo src={brand?.logo} name={brand?.name} size={28} />
+            </div>
+          )}
+          {showMenuButton && <button
             onClick={onMenuClick}
             aria-label={isKm ? "ម៉ឺនុយ" : "Menu"}
-            className="lg:hidden grid size-10 shrink-0 place-items-center text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors rounded-xl"
+            className="lg:hidden grid size-8 shrink-0 place-items-center text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors rounded-md"
           >
             <Menu size={18} />
-          </button>
+          </button>}
           
-          <div ref={searchRef} className="relative order-last md:order-none w-full min-w-0 md:max-w-md md:flex-1">
-            <label className="flex items-center gap-2.5 h-11 px-3.5 bg-gray-50 dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.08] rounded-xl w-full text-gray-600 dark:text-gray-400 focus-within:border-gray-400 dark:focus-within:border-white/20 focus-within:ring-2 focus-within:ring-gray-200 dark:focus-within:ring-white/5 transition-colors">
-              <Search size={16} className="text-gray-400 shrink-0" />
+          <div ref={searchRef} className="relative order-none w-full min-w-0 max-w-md md:flex-1">
+            <label className="flex items-center gap-2 h-8 px-2.5 bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] rounded-md w-full text-gray-600 dark:text-gray-400 focus-within:border-gray-400 dark:focus-within:border-white/20 focus-within:ring-2 focus-within:ring-gray-200 dark:focus-within:ring-white/5 transition-colors">
+              <Search size={14} className="text-gray-400 shrink-0" />
               <input 
                 type="text"
                 aria-label={isKm ? "ស្វែងរកផលិតផល ឬការបញ្ជាទិញ" : "Search products or orders"}
                 placeholder={locale === 'km' ? 'ស្វែងរកផលិតផល ឬការបញ្ជាទិញ...' : 'Search anything...'}
-                className="bg-transparent border-none outline-none min-w-0 w-full flex-1 h-full py-0 leading-7 text-[16px] md:text-sm md:leading-7 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 font-medium"
+                className="bg-transparent border-none outline-none min-w-0 w-full flex-1 h-full py-0 leading-5 text-xs text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 font-medium"
                 value={searchQuery}
                 onChange={(e) => { setSearchQuery(e.target.value); setShowSearchResults(true); }}
                 onKeyDown={e => { if (e.key === "Escape") setShowSearchResults(false); }}
@@ -457,7 +465,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
           {mounted && (
             <button
               onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-              className="w-10 h-10 rounded-xl bg-gray-50 dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.08] flex items-center justify-center text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/[0.08] transition-colors"
+              className="hidden h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-gray-50 text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-gray-400 dark:hover:bg-white/[0.08] dark:hover:text-white sm:flex"
               aria-label="Toggle Dark Mode"
             >
               {resolvedTheme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
@@ -468,14 +476,14 @@ export function Topbar({ onMenuClick }: TopbarProps) {
           <Link
             href={pathname}
             locale={locale === 'en' ? 'km' : 'en'}
-            className="w-10 h-10 rounded-xl bg-gray-50 dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.08] flex items-center justify-center hover:bg-gray-100 dark:hover:bg-white/[0.08] transition-colors"
+            className="flex h-10 w-10 shrink-0 items-center justify-center transition-opacity hover:opacity-80"
             title="Toggle Language"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={locale === 'en' ? 'https://flagcdn.com/w40/us.png' : 'https://flagcdn.com/w40/kh.png'}
               alt={locale === 'en' ? 'English' : 'Khmer'}
-              className="w-5 h-auto rounded-sm"
+              className="h-auto w-6"
             />
           </Link>
 
@@ -484,9 +492,9 @@ export function Topbar({ onMenuClick }: TopbarProps) {
             <div className="relative" ref={dropdownRef}>
               <button 
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                className="flex items-center gap-3 pl-2 pr-3 py-1.5 rounded-xl bg-gray-50 dark:bg-white/[0.04] border border-gray-200 dark:border-white/[0.08] hover:bg-gray-100 dark:hover:bg-white/[0.08] transition-all"
+                className="flex items-center gap-1 rounded-xl border border-gray-200 bg-gray-50 px-1.5 py-1.5 transition-all hover:bg-gray-100 dark:border-white/[0.08] dark:bg-white/[0.04] dark:hover:bg-white/[0.08] sm:gap-3 sm:pl-2 sm:pr-3"
               >
-                <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#F97316] to-orange-400 overflow-hidden flex items-center justify-center text-white text-xs font-black shadow-sm ring-1 ring-gray-200 dark:ring-white/10 shrink-0">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#F97316] to-orange-400 overflow-hidden flex items-center justify-center text-white text-xs font-black shadow-sm ring-1 ring-gray-200 dark:ring-white/10 shrink-0">
                   {user.profilePic ? (
                     <img src={user.profilePic} referrerPolicy="no-referrer" alt="Profile" className="w-full h-full object-cover" />
                   ) : (
@@ -497,7 +505,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
                   <span className="text-xs font-bold text-gray-900 dark:text-white truncate max-w-[120px]">{user.name || 'Admin'}</span>
                   <span className="text-[10px] text-gray-500 dark:text-gray-400 truncate max-w-[120px]">{user.email}</span>
                 </div>
-                <ChevronDown size={14} className={`text-gray-400 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown size={14} className={`hidden text-gray-400 transition-transform duration-200 sm:block ${isDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
 
               {isDropdownOpen && (

@@ -64,12 +64,12 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
       {/* Modern SaaS Sidebar */}
       <aside 
         aria-label={title}
-        className={`fixed lg:static inset-y-0 left-0 z-[61] lg:z-auto w-[min(88vw,300px)] lg:w-[220px] h-full supports-[height:100dvh]:h-dvh bg-white dark:bg-[#111622] text-gray-900 dark:text-white flex flex-col shrink-0 select-none transition-[transform,visibility] duration-200 ease-out border-r border-gray-200/80 dark:border-white/[0.06] pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] ${
+        className={`fixed lg:static inset-y-0 left-0 z-[61] lg:z-auto w-[min(88vw,280px)] lg:w-[220px] h-full supports-[height:100dvh]:h-dvh bg-white dark:bg-[#111622] text-gray-900 dark:text-white flex flex-col shrink-0 select-none transition-[transform,visibility] duration-200 ease-out border-r border-slate-200/80 dark:border-white/[0.06] pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] ${
           isOpen ? "translate-x-0" : "invisible -translate-x-full lg:visible lg:translate-x-0"
         }`}
       >
         {/* Keep the close control visible while all menu sections scroll together. */}
-        <div className="h-16 lg:h-[72px] flex items-center justify-between px-4 lg:px-5 border-b border-gray-200/80 dark:border-white/[0.06] shrink-0">
+        <div className="h-14 flex items-center justify-between px-3.5 border-b border-slate-200/80 dark:border-white/[0.06] shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <StoreLogo src={brand?.logo} name={brand?.name} />
             <div className="min-w-0">
@@ -92,7 +92,7 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
 
         <div className="min-h-0 flex-1 flex flex-col overflow-y-auto overscroll-contain [scrollbar-width:thin]">
           <nav className="px-3 py-3 space-y-1 grow shrink-0">
-            <p className="px-3 pb-1 pt-1 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400 dark:text-gray-500">
+            <p className="px-2.5 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400 dark:text-gray-500">
               {isKm ? 'ការងារ' : 'Workspace'}
             </p>
             {mainItems.map((item) => {
@@ -114,17 +114,17 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
                     }
                     onClose();
                   }}
-                  className={`flex min-h-12 items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-100 lg:min-h-0 lg:py-2.5 ${
+                  className={`flex min-h-10 items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-[13px] font-medium transition-colors duration-100 lg:min-h-0 ${
                     isActive
                       ? "bg-[#F97316]/10 text-[#F97316] dark:bg-[#F97316]/15 dark:text-[#F97316] font-semibold"
                       : "text-gray-600 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-white/[0.06]"
                   }`}
                 >
-                  <span className="flex items-center gap-3 min-w-0">
-                    <span className={`shrink-0 transition-colors [&_svg]:w-[17px] [&_svg]:h-[17px] ${isActive ? 'text-[#F97316] dark:text-[#F97316]' : 'text-gray-500 dark:text-gray-400'}`}>
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span className={`shrink-0 transition-colors [&_svg]:w-4 [&_svg]:h-4 ${isActive ? 'text-[#F97316] dark:text-[#F97316]' : 'text-gray-500 dark:text-gray-400'}`}>
                       {item.icon}
                     </span>
-                    <span className="min-w-0 leading-6 [overflow-wrap:anywhere]">{item.label}</span>
+                    <span className="min-w-0 leading-5 [overflow-wrap:anywhere]">{item.label}</span>
                   </span>
                   {pendingHref === item.href && pathname !== item.href && (
                     <Loader2 size={14} className="shrink-0 animate-spin text-[#F97316]" />
@@ -135,9 +135,9 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
           </nav>
 
           {/* Bottom Section: Secondary Items + Logout */}
-          <div className="px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-gray-200/80 dark:border-white/[0.06] space-y-1 shrink-0">
+          <div className="px-3 pt-2.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-slate-200/80 dark:border-white/[0.06] space-y-1 shrink-0">
             {/* Secondary Nav (Settings, Upgrade, etc.) */}
-            <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400 dark:text-gray-500">
+            <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400 dark:text-gray-500">
               {isKm ? 'គណនី' : 'Account'}
             </p>
             {bottomItems.length > 0 && (
@@ -161,17 +161,17 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
                         }
                         onClose();
                       }}
-                      className={`flex min-h-12 items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-100 lg:min-h-0 lg:py-2.5 ${
+                      className={`flex min-h-10 items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-[13px] font-medium transition-colors duration-100 lg:min-h-0 ${
                         isActive
                           ? "bg-[#F97316]/10 text-[#F97316] dark:bg-[#F97316]/15 dark:text-[#F97316] font-semibold"
                           : "text-gray-600 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-white/[0.06]"
                       }`}
                     >
-                      <span className="flex items-center gap-3 min-w-0">
-                        <span className={`shrink-0 transition-colors [&_svg]:w-[17px] [&_svg]:h-[17px] ${isActive ? 'text-[#F97316] dark:text-[#F97316]' : 'text-gray-500 dark:text-gray-400'}`}>
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <span className={`shrink-0 transition-colors [&_svg]:w-4 [&_svg]:h-4 ${isActive ? 'text-[#F97316] dark:text-[#F97316]' : 'text-gray-500 dark:text-gray-400'}`}>
                           {item.icon}
                         </span>
-                        <span className="min-w-0 leading-6 [overflow-wrap:anywhere]">{item.label}</span>
+                        <span className="min-w-0 leading-5 [overflow-wrap:anywhere]">{item.label}</span>
                       </span>
                       {pendingHref === item.href && pathname !== item.href && (
                         <Loader2 size={14} className="shrink-0 animate-spin text-[#F97316]" />
@@ -185,7 +185,7 @@ export function Sidebar({ items, title, isOpen, onClose, pendingHref: controlled
             {/* Clean Logout Button */}
             <button
               onClick={handleLogout}
-              className="w-full flex min-h-12 items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-600 hover:text-red-600 hover:bg-red-50 dark:text-gray-400 dark:hover:text-red-400 dark:hover:bg-red-500/10 transition-colors group lg:min-h-0 lg:py-2.5"
+              className="w-full flex min-h-10 items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] font-medium text-gray-600 hover:text-red-600 hover:bg-red-50 dark:text-gray-400 dark:hover:text-red-400 dark:hover:bg-red-500/10 transition-colors group lg:min-h-0"
             >
               <LogOut size={17} className="shrink-0 transition-transform group-hover:-translate-x-0.5" />
               <span>{isKm ? 'ចាកចេញ' : 'Log out'}</span>

@@ -149,7 +149,7 @@ export default function ThemeCustomizer() {
   return (
     <>
       <AdminToast message={t('toast_success')} visible={toastVisible} />
-      <div className="space-y-6 pb-10 max-w-7xl mx-auto">
+      <div className="mx-auto max-w-7xl space-y-4 pb-10">
 
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

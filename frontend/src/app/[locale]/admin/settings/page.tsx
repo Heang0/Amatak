@@ -1,5 +1,4 @@
 'use client';
-import { MerchantPanel } from '@/components/dashboard/MerchantPanels';
 import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
 import { passwordError, passwordHint } from '@/lib/passwordPolicy';
 import { socialUrl, storeSocials } from '@/lib/storeSocials';
@@ -14,7 +13,7 @@ import { useRouter } from '@/navigation';
 import { useBaseDomain, storeUrl as buildStoreUrl } from '@/lib/hooks/useBaseDomain';
 import { slugFromName } from '@/components/dashboard/StoreUrlField';
 import { getMyStore } from '@/lib/cache/adminCache';
-import { User, Store as StoreIcon, Palette, CreditCard, Copy, Check, Save, X, ScrollText } from 'lucide-react';
+import { User, Store as StoreIcon, Palette, CreditCard, Copy, Check, Save, X } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
@@ -83,9 +82,7 @@ export default function AdminSettings() {
  const locale = useLocale();
  const isKm = locale === 'km';
  
- const [activeTab, setActiveTab] = useState<'profile' | 'store' | 'theme' | 'payment' | 'telegram' | 'audit'>('profile');
- const [auditSection, setAuditSection] = useState<'all' | 'sessions' | 'stock'>('all');
- const [auditDays, setAuditDays] = useState<'all' | 'today' | '7' | '30'>('all');
+ const [activeTab, setActiveTab] = useState<'profile' | 'store' | 'theme' | 'payment' | 'telegram'>('profile');
  
  // Profile Form
  const [profileData, setProfileData] = useState({
@@ -393,61 +390,36 @@ export default function AdminSettings() {
  return (
  <>
   <AdminToast message={successMsg} visible={!!successMsg} />
-  <div className="space-y-2">
+  <div className="min-w-0 space-y-4">
   
-  <div className="flex flex-col md:flex-row md:items-start justify-between">
+  <div className="flex flex-col gap-1">
   <div>
    <AdminPageTitle>{t('settings')}</AdminPageTitle>
    <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">{isKm ? 'គ្រប់គ្រងការកំណត់ហាង និងគណនីរបស់អ្នក' : 'Manage your store and profile settings'}</p>
   </div>
   </div>
 
-  <nav aria-label={t('settings')} className="grid grid-cols-3 gap-1 sm:grid-cols-6">
+  <div className="grid min-w-0 gap-4 md:grid-cols-[12rem_minmax(0,1fr)]">
+  <aside className="min-w-0 md:rounded-md md:border md:border-slate-200/80 md:bg-white md:p-2 md:dark:border-white/10 md:dark:bg-[#121212]">
+  <nav aria-label={t('settings')} className="flex min-w-0 gap-1 overflow-x-auto border-b border-slate-200 pb-px [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-white/10 md:flex-col md:gap-1 md:overflow-visible md:border-b-0 md:pb-0">
    {([
     ['profile', User, isKm ? 'គណនី' : 'Profile'],
     ['store', StoreIcon, isKm ? 'ហាង' : 'Store'],
     ['theme', Palette, isKm ? 'រចនាប័ទ្ម' : 'Theme'],
     ['payment', CreditCard, isKm ? 'ការទូទាត់' : 'Payments'],
     ['telegram', TelegramIcon, 'Telegram'],
-    ['audit', ScrollText, isKm ? 'កំណត់ហេតុ' : 'Audit log'],
    ] as const).map(([key, Icon, label]) => (
     <button key={key} type="button" aria-pressed={activeTab === key}
      onClick={() => { setActiveTab(key); setSuccessMsg(''); }}
-     className={`rounded-xl flex min-h-12 items-center justify-center gap-2 border px-2 py-3 text-sm font-semibold transition-colors sm:flex-col xl:flex-row ${activeTab === key
-      ? 'border-[#F97316] bg-[#F97316]/10 text-[#F97316] dark:bg-[#F97316]/10 dark:text-[#F97316]'
-      : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400 dark:border-white/10 dark:bg-[#121212] dark:text-gray-300'}`}>
-     <Icon size={17} aria-hidden />{label}
+       className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap border-b-2 px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F97316] sm:text-sm md:w-full md:justify-start md:rounded-md md:border-b-0 md:border-l-2 md:px-3 md:py-2.5 md:text-left md:whitespace-normal ${activeTab === key
+        ? 'border-[#F97316] bg-[#F97316]/5 text-[#F97316] dark:bg-[#F97316]/10 md:border-l-[#F97316]'
+        : 'border-transparent text-slate-500 hover:bg-gray-50 hover:text-slate-900 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-white md:border-l-transparent'}`}>
+      <Icon size={16} aria-hidden />{label}
     </button>
    ))}
   </nav>
-  {activeTab === 'audit' ? (
-   <div key="audit-tab" className="grid min-h-64 gap-4">
-    <div className="rounded-xl flex flex-col gap-3 border border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-[#121212] sm:flex-row">
-     <label className="flex flex-1 items-center gap-2 text-sm font-semibold">
-      <span className="shrink-0">{isKm ? 'ប្រភេទកំណត់ហេតុ' : 'Audit type'}</span>
-      <select value={auditSection} onChange={(e) => setAuditSection(e.target.value as 'all' | 'sessions' | 'stock')}
-       className="min-w-0 flex-1 border border-gray-300 bg-white px-3 py-2 text-sm dark:border-white/15 dark:bg-[#080808]">
-       <option value="all">{isKm ? 'ទាំងអស់' : 'All'}</option>
-       <option value="sessions">{isKm ? 'សកម្មភាពចូលគណនី' : 'Account sessions'}</option>
-       <option value="stock">{isKm ? 'ប្រវត្តិកែប្រែស្តុក' : 'Stock adjustments'}</option>
-      </select>
-     </label>
-     <label className="flex flex-1 items-center gap-2 text-sm font-semibold">
-      <span className="shrink-0">{isKm ? 'រយៈពេល' : 'Period'}</span>
-      <select value={auditDays} onChange={(e) => setAuditDays(e.target.value as 'all' | 'today' | '7' | '30')}
-       className="min-w-0 flex-1 border border-gray-300 bg-white px-3 py-2 text-sm dark:border-white/15 dark:bg-[#080808]">
-       <option value="all">{isKm ? 'ទាំងអស់' : 'All time'}</option>
-       <option value="today">{isKm ? 'ថ្ងៃនេះ' : 'Today'}</option>
-       <option value="7">{isKm ? '៧ ថ្ងៃចុងក្រោយ' : 'Last 7 days'}</option>
-       <option value="30">{isKm ? '៣០ ថ្ងៃចុងក្រោយ' : 'Last 30 days'}</option>
-      </select>
-     </label>
-    </div>
-    {(auditSection === 'all' || auditSection === 'sessions') && <MerchantPanel kind="sessions" dayFilter={auditDays} />}
-    {(auditSection === 'all' || auditSection === 'stock') && <MerchantPanel kind="stock" dayFilter={auditDays} />}
-   </div>
-  ) : (
-  <div className="rounded-xl min-w-0 bg-white dark:bg-[#121212] dark:border dark:border-white/10 p-4 sm:p-6 lg:p-8 shadow-sm">
+  </aside>
+  <div className="min-w-0 rounded-md border border-slate-200/80 bg-white p-3 shadow-sm dark:border-white/10 dark:bg-[#121212] sm:p-5">
   <section hidden={activeTab !== 'telegram'} className="w-full min-w-0 max-w-3xl space-y-5 [overflow-wrap:anywhere]">
     <header>
      <h3 className="text-lg font-bold">{isKm ? 'ការជូនដំណឹងតាម Telegram' : 'Telegram order alerts'}</h3>
@@ -525,7 +497,7 @@ export default function AdminSettings() {
     <button
     type="submit"
     disabled={loading}
-    className="bg-[#F97316] text-white px-6 py-3 rounded-xl font-semibold hover:bg-orange-600 transition-colors shadow-sm dark:shadow-none disabled:opacity-50"
+    className="w-full rounded-xl bg-[#F97316] px-6 py-3 text-center font-semibold text-white shadow-sm transition-colors hover:bg-orange-600 disabled:opacity-50 dark:shadow-none sm:w-auto"
     >
     {loading ? t('saving') : t('save_profile')}
     </button>
@@ -749,7 +721,7 @@ export default function AdminSettings() {
     <button
      type="submit"
      disabled={loading}
-     className="bg-[#F97316] text-white px-6 py-3 rounded-xl font-semibold hover:bg-orange-600 transition-colors shadow-sm dark:shadow-none disabled:opacity-50"
+     className="w-full rounded-xl bg-[#F97316] px-6 py-3 text-center font-semibold text-white shadow-sm transition-colors hover:bg-orange-600 disabled:opacity-50 dark:shadow-none sm:w-auto"
     >
      {loading ? t('saving') : t('save_store')}
     </button>
@@ -862,11 +834,11 @@ export default function AdminSettings() {
     </div>
     </div>
     
-    <div className="pt-6 border-t border-none border-none flex justify-end">
+    <div className="flex justify-end border-t border-none border-none pt-6">
     <button
      type="submit"
      disabled={loading}
-     className="bg-[#F97316] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-orange-600 transition-all shadow-sm shadow-orange-500/20 disabled:opacity-50 flex items-center gap-2 rounded-xl"
+     className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] px-6 py-2.5 font-medium text-white shadow-sm shadow-orange-500/20 transition-all hover:bg-orange-600 disabled:opacity-50 sm:w-auto"
     >
      {loading ? (
      <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-xl animate-spin" />
@@ -957,7 +929,7 @@ export default function AdminSettings() {
     <button
      type="submit"
      disabled={loading}
-     className="bg-[#F97316] text-white px-6 py-2.5 rounded-xl font-medium hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#F97316] transition-all shadow-sm shadow-orange-500/20 disabled:opacity-50 flex items-center gap-2 rounded-xl"
+     className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] px-6 py-2.5 font-medium text-white shadow-sm shadow-orange-500/20 transition-all hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#F97316] disabled:opacity-50 sm:w-auto"
     >
      {loading ? (
      <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-xl animate-spin" />
@@ -984,7 +956,7 @@ export default function AdminSettings() {
    )
   )}
   </div>
- )}
+ </div>
  </div>
  </>
  );

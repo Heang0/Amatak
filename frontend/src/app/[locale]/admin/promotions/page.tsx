@@ -2,10 +2,11 @@
 
 import { use } from 'react';
 import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
+import { AdminDataToolbar, AdminToolbarIconButton } from '@/components/dashboard/AdminDataToolbar';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuthStore } from '@/lib/store/useAuthStore';
-import { Tag, Plus, Trash2, Edit2, CheckCircle2, XCircle } from 'lucide-react';
+import { Tag, Plus, Trash2, Edit2, CheckCircle2, XCircle, RefreshCw } from 'lucide-react';
 import { format } from 'date-fns';
 import { getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 
@@ -16,6 +17,9 @@ export default function AdminPromotionsPage({ params: route }: { params: Promise
  const initialPromoCache = user?._id ? getCachedAdminData<any[]>(`promos:${user._id}`) : null;
  const [promos, setPromos] = useState<any[]>(initialPromoCache || []);
  const [loading, setLoading] = useState(!initialPromoCache);
+ const [searchQuery, setSearchQuery] = useState('');
+ const [refreshKey, setRefreshKey] = useState(0);
+ const [refreshing, setRefreshing] = useState(false);
  const [showModal, setShowModal] = useState(false);
  const [error, setError] = useState('');
  const [editingPromoId, setEditingPromoId] = useState<string | null>(null);
@@ -34,6 +38,7 @@ export default function AdminPromotionsPage({ params: route }: { params: Promise
   const cacheKey = user?._id ? `promos:${user._id}` : '';
   try {
    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/promos/store/${currentStoreId}`, {
+   cache: 'no-store',
    headers: { Authorization: `Bearer ${user?.token}` }
    });
    const data = await res.json();
@@ -50,21 +55,29 @@ export default function AdminPromotionsPage({ params: route }: { params: Promise
 
  useEffect(() => {
   if (!user?.token || !user?._id) return;
-  const cacheKey = `promos:${user._id}`;
-  const cached = getCachedAdminData<any[]>(cacheKey);
-  if (cached) {
-   setPromos(cached);
-   setLoading(false);
-  }
-  getMyStore(user.token, user._id).then((myStore) => {
-   if (myStore) {
-    setStoreId(myStore._id);
-    fetchPromos(myStore._id);
-   } else {
+  const loadPromos = async () => {
+   const cacheKey = `promos:${user._id}`;
+   const cached = getCachedAdminData<any[]>(cacheKey);
+   if (cached) {
+    setPromos(cached);
     setLoading(false);
    }
-  }).catch(() => setLoading(false));
- }, [user]);
+   try {
+    const myStore = await getMyStore(user.token, user._id);
+    if (myStore) {
+     setStoreId(myStore._id);
+     await fetchPromos(myStore._id);
+    } else {
+     setLoading(false);
+    }
+   } catch {
+    setLoading(false);
+   } finally {
+    setRefreshing(false);
+   }
+  };
+  void loadPromos();
+ }, [user, refreshKey]);
 
  const handleSubmit = async (e: React.FormEvent) => {
  e.preventDefault();
@@ -154,6 +167,8 @@ export default function AdminPromotionsPage({ params: route }: { params: Promise
  setEditingPromoId(null);
  };
 
+ const filteredPromos = promos.filter(promo => promo.code?.toLowerCase().includes(searchQuery.trim().toLowerCase()));
+
  const handleEditPromo = (promo: any) => {
  setEditingPromoId(promo._id);
  setCode(promo.code);
@@ -168,7 +183,7 @@ export default function AdminPromotionsPage({ params: route }: { params: Promise
  if (loading) return <div className="p-8">Loading...</div>;
 
  return (
- <div className="space-y-6">
+ <div className="space-y-4">
   <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-2">
   <div>
    <AdminPageTitle>{isKm ? 'លេខកូដបញ្ចុះតម្លៃ' : 'Promo Codes'}</AdminPageTitle>
@@ -181,6 +196,26 @@ export default function AdminPromotionsPage({ params: route }: { params: Promise
    <Plus size={18} /> {isKm ? 'បង្កើតលេខកូដថ្មី' : 'New Promo Code'}
   </button>
   </div>
+
+  <AdminDataToolbar
+   search={{
+    value: searchQuery,
+    onChange: setSearchQuery,
+    placeholder: isKm ? 'ស្វែងរកលេខកូដ...' : 'Search promo codes...',
+    ariaLabel: isKm ? 'ស្វែងរកលេខកូដបញ្ចុះតម្លៃ' : 'Search promo codes',
+   }}
+   actions={
+    <>
+     <AdminToolbarIconButton
+      label={isKm ? 'ផ្ទុកឡើងវិញ' : 'Refresh'}
+      loading={refreshing}
+      onClick={() => { setRefreshing(true); setRefreshKey(key => key + 1); }}
+     >
+      <RefreshCw size={14} />
+     </AdminToolbarIconButton>
+    </>
+   }
+  />
 
   <div className="bg-white dark:bg-[#121212] dark:border dark:border-white/10 rounded-xl border border-none border-none overflow-x-auto">
   <div className="flex flex-wrap gap-4 p-4 text-sm">
@@ -201,11 +236,11 @@ export default function AdminPromotionsPage({ params: route }: { params: Promise
    </tr>
    </thead>
    <tbody className="divide-y divide-gray-100 dark:divide-white/10">
-   {promos.length === 0 ? (
+   {filteredPromos.length === 0 ? (
     <tr>
-    <td colSpan={6} className="p-8 text-center text-gray-600 dark:text-gray-400">{isKm ? 'មិនមានលេខកូដបញ្ចុះតម្លៃទេ។ សូមបង្កើតមួយ!' : 'No promo codes found. Create one above!'}</td>
+    <td colSpan={6} className="p-8 text-center text-gray-600 dark:text-gray-400">{promos.length ? (isKm ? 'រកមិនឃើញលេខកូដទេ។' : 'No promo codes match your search.') : (isKm ? 'មិនមានលេខកូដបញ្ចុះតម្លៃទេ។ សូមបង្កើតមួយ!' : 'No promo codes found. Create one above!')}</td>
     </tr>
-   ) : promos.map((promo) => (
+   ) : filteredPromos.map((promo) => (
     <tr key={promo._id} className="hover:bg-gray-50 dark:hover:bg-gray-900/20 transition-colors">
     <td className="p-4">
      <div className="flex items-center gap-2">

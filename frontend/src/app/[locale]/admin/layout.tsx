@@ -5,7 +5,7 @@ import { useRouter } from '@/navigation';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import './mobile.css';
-import { LayoutDashboard, Settings, Package, ShoppingCart, ArrowUpCircle, Layers, Tags, Users, Box, BarChart3 } from 'lucide-react';
+import { LayoutDashboard, Settings, Package, ShoppingCart, ArrowUpCircle, Layers, Tags, Users, Box, BarChart3, ScrollText } from 'lucide-react';
 
 import { useTranslations, useLocale } from 'next-intl';
 
@@ -47,12 +47,13 @@ export default function StoreAdminLayout({
  { label: locale === 'km' ? 'ស្តុក' : 'Inventory', href: '/admin/inventory', icon: <Box size={20} /> },
  { label: locale === 'km' ? 'ប្រូម៉ូសិន' : 'Promotions', href: '/admin/promotions', icon: <Tags size={20} /> },
  { label: t('order_tracking'), href: '/admin/orders', icon: <ShoppingCart size={20} /> },
+ { label: locale === 'km' ? 'កំណត់ហេតុ' : 'Audit log', href: '/admin/audit', icon: <ScrollText size={20} /> },
  { label: t('upgrade_plan'), href: '/admin/upgrade', icon: <ArrowUpCircle size={20} /> },
  { label: t('settings'), href: '/admin/settings', icon: <Settings size={20} /> },
  ];
 
  return (
- <DashboardLayout contentClassName="merchant-content" sidebarItems={sidebarItems} title={t('merchant_panel')}>
+ <DashboardLayout contentClassName="merchant-content" shellClassName="merchant-admin-shell" mobileAppNavigation sidebarItems={sidebarItems} title={t('merchant_panel')}>
   {children}
  </DashboardLayout>
  );

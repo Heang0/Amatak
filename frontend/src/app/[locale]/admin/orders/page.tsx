@@ -1,11 +1,12 @@
 'use client';
 
 import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
+import { AdminDataToolbar, AdminToolbarIconButton } from '@/components/dashboard/AdminDataToolbar';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { useTranslations, useLocale } from 'next-intl';
-import { Search, ChevronDown, Check, X, Phone, Mail, Package, Truck, MoreHorizontal, ChevronLeft, ChevronRight, Printer, CheckCircle2, MapPin } from 'lucide-react';
+import { ChevronDown, Check, X, Phone, Mail, Package, Truck, MoreHorizontal, ChevronLeft, ChevronRight, Printer, CheckCircle2, MapPin, RefreshCw } from 'lucide-react';
 import { getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 import { ReceiptDocument, ReceiptPreviewModal, type ReceiptData } from '@/components/receipt/ReceiptDocument';
 
@@ -45,6 +46,7 @@ export default function OrderTracking() {
   const [selectedOrderIds, setSelectedOrderIds] = useState<string[]>([]);
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const ordersRequest = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -70,6 +72,7 @@ export default function OrderTracking() {
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/store?page=${page}&limit=12`, {
         signal: request.signal,
+        cache: 'no-store',
         headers: { Authorization: `Bearer ${user?.token}` }
       });
       const data = await res.json();
@@ -296,20 +299,36 @@ export default function OrderTracking() {
     <>
     <div className="space-y-4 print:hidden">
       
-      {/* Top Header & Filter Controls (Matching Reference Design) */}
-      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
-        <div>
-          <AdminPageTitle>{isKm ? 'ការបញ្ជាទិញ' : 'Orders'}</AdminPageTitle>
-        </div>
-
-        {/* Filter Pills Row */}
-        <div className={`${detailsOpen ? "hidden xl:flex" : "grid lg:flex"} min-w-0 gap-2 sm:grid-cols-2 lg:flex-wrap`}>
+      <AdminPageTitle>{isKm ? 'ការបញ្ជាទិញ' : 'Orders'}</AdminPageTitle>
+      <AdminDataToolbar
+        search={{
+          value: searchQuery,
+          onChange: setSearchQuery,
+          placeholder: isKm ? 'ស្វែងរកឈ្មោះ ឬលេខកូដ...' : 'Search orders...',
+          ariaLabel: isKm ? 'ស្វែងរកការបញ្ជាទិញ' : 'Search orders',
+        }}
+        actions={
+          <>
+            <AdminToolbarIconButton
+              label={isKm ? 'ផ្ទុកឡើងវិញ' : 'Refresh'}
+              loading={refreshing}
+              onClick={() => {
+                setRefreshing(true);
+                void fetchOrders(currentPage).finally(() => setRefreshing(false));
+              }}
+            >
+              <RefreshCw size={14} />
+            </AdminToolbarIconButton>
+          </>
+        }
+      >
+        <div className={`${detailsOpen ? "hidden xl:flex" : "flex"} min-w-0 flex-wrap gap-1.5`}>
           {/* Status Dropdown */}
           <div className="relative">
             <select
               aria-label={isKm?'ស្ថានភាព':'Order status'} value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full min-w-0 min-h-11 appearance-none bg-white dark:bg-[#161922] border border-gray-200 dark:border-white/[0.08] text-gray-800 dark:text-gray-200 text-xs sm:text-sm font-semibold pl-4 pr-9 py-2.5 rounded-xl shadow-xs hover:border-gray-300 dark:hover:border-white/20 focus:outline-none cursor-pointer transition-all"
+              className="h-8 min-w-32 appearance-none rounded-md border border-slate-200 bg-white py-1 pl-2 pr-7 text-xs text-slate-700 focus:border-[#F97316] focus:outline-none"
             >
               <option value="ALL">{isKm ? 'ស្ថានភាពទាំងអស់' : 'Any status'}</option>
               <option value="PAID">{isKm ? 'បានបង់ប្រាក់ (Paid)' : 'Paid'}</option>
@@ -317,7 +336,7 @@ export default function OrderTracking() {
               <option value="SHIPPED">{isKm ? 'កំពុងដឹកជញ្ជូន (Shipped)' : 'Shipped'}</option>
               <option value="DELIVERED">{isKm ? 'បានដឹកជញ្ជូន (Delivered)' : 'Delivered'}</option>
             </select>
-            <ChevronDown size={14} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            <ChevronDown size={14} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-400" />
           </div>
 
           {/* Sort By Dropdown */}
@@ -325,28 +344,16 @@ export default function OrderTracking() {
             <select
               aria-label={isKm?'តម្រៀប':'Sort orders'} value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="w-full min-w-0 min-h-11 appearance-none bg-white dark:bg-[#161922] border border-gray-200 dark:border-white/[0.08] text-gray-800 dark:text-gray-200 text-xs sm:text-sm font-semibold pl-4 pr-9 py-2.5 rounded-xl shadow-xs hover:border-gray-300 dark:hover:border-white/20 focus:outline-none cursor-pointer transition-all"
+              className="h-8 min-w-32 appearance-none rounded-md border border-slate-200 bg-white py-1 pl-2 pr-7 text-xs text-slate-700 focus:border-[#F97316] focus:outline-none"
             >
               <option value="newest">{isKm ? 'តម្រៀបតាម: ថ្មីបំផុត' : 'Sort by Date'}</option>
               <option value="oldest">{isKm ? 'តម្រៀបតាម: ចាស់បំផុត' : 'Sort by Oldest'}</option>
               <option value="highest">{isKm ? 'តម្រៀបតាម: តម្លៃខ្ពស់' : 'Sort by Highest'}</option>
             </select>
-            <ChevronDown size={14} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-          </div>
-
-          {/* Quick Search */}
-          <div className="relative order-first min-w-0 sm:col-span-2 lg:order-last lg:w-56">
-            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="search"
-              placeholder={isKm ? 'ស្វែងរកឈ្មោះ ឬលេខកូដ...' : 'Search orders...'}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white dark:bg-[#161922] border border-gray-200 dark:border-white/[0.08] text-gray-900 dark:text-white text-xs sm:text-sm font-medium pl-9 pr-4 py-2.5 rounded-xl placeholder-gray-400 focus:outline-none focus:border-gray-400 dark:focus:border-white/20 transition-all"
-            />
+            <ChevronDown size={14} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-400" />
           </div>
         </div>
-      </div>
+      </AdminDataToolbar>
       {bulkResult && <p role="status">{bulkResult}</p>}
       {!!selectedOrderIds.length && <div className={`${detailsOpen ? "hidden xl:flex" : "flex"} flex-wrap items-center gap-3 text-sm`}>
         <strong>{selectedOrderIds.length} {isKm?'បានជ្រើស':'selected'}</strong>

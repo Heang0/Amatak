@@ -33,13 +33,29 @@ export function DashboardLayout({ children, sidebarItems, title, contentClassNam
   }, [navigatingTo]);
 
   const isNavigating = Boolean(navigatingTo && navigatingTo !== pathname);
-  const mobileTabHrefs = ['/admin/orders', '/admin/products'];
+  const mobileTabHrefs = ['/admin', '/admin/orders', '/admin/products', '/admin/settings'];
   const mobileTabItems = mobileTabHrefs
     .map(href => sidebarItems.find(item => item.href === href))
     .filter((item): item is SidebarItem => Boolean(item));
   const isMobileTabActive = (href: string) =>
     pathname === href || (href !== '/admin' && Boolean(pathname?.startsWith(href)));
   const isMoreActive = !mobileTabItems.some(item => isMobileTabActive(item.href));
+  const mobileShortLabel = (href: string) => {
+    if (isKm) {
+      return {
+        '/admin': 'ទំព័រដើម',
+        '/admin/orders': 'ការបញ្ជាទិញ',
+        '/admin/products': 'ផលិតផល',
+        '/admin/settings': 'កំណត់',
+      }[href] || '';
+    }
+    return {
+      '/admin': 'Home',
+      '/admin/orders': 'Orders',
+      '/admin/products': 'Products',
+      '/admin/settings': 'Settings',
+    }[href] || '';
+  };
 
   return (
     <div className={`h-screen supports-[height:100dvh]:h-dvh print:!h-auto bg-slate-50/70 dark:bg-[#0E1117] print:bg-white flex print:block overflow-hidden print:overflow-visible font-sans ${shellClassName}`}>
@@ -81,7 +97,7 @@ export function DashboardLayout({ children, sidebarItems, title, contentClassNam
           aria-label={isKm ? 'ការរុករកចម្បង' : 'Main navigation'}
           className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white pb-[env(safe-area-inset-bottom)] text-slate-500 shadow-lg shadow-black/5 dark:border-white/[0.08] dark:bg-[#111622] lg:hidden"
         >
-          <div className="grid min-h-14 grid-cols-3">
+          <div className="grid min-h-14 grid-cols-5">
             {mobileTabItems.map(item => {
               const isActive = isMobileTabActive(item.href);
               return (
@@ -96,7 +112,7 @@ export function DashboardLayout({ children, sidebarItems, title, contentClassNam
                   className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 py-1 text-[10px] font-medium transition-colors ${isActive ? 'text-[#F97316]' : 'text-slate-500 dark:text-slate-400'}`}
                 >
                   <span className="[&_svg]:size-[18px]">{item.icon}</span>
-                  <span className="max-w-full truncate">{item.label}</span>
+                  <span className="max-w-full truncate">{mobileShortLabel(item.href)}</span>
                 </Link>
               );
             })}

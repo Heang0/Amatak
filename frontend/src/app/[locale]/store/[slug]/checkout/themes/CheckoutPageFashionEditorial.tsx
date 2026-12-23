@@ -301,6 +301,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
       if (directCheckout) {
         if (paymentWindow && !paymentWindow.closed) {
           paymentWindow.location.replace(data.paymentUrl);
+          paymentWindow.focus();
         } else {
           window.location.assign(data.paymentUrl);
         }

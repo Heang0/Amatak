@@ -301,6 +301,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
       if (directCheckout) {
         if (paymentWindow && !paymentWindow.closed) {
           paymentWindow.location.replace(data.paymentUrl);
+          paymentWindow.focus();
         } else {
           window.location.assign(data.paymentUrl);
         }

@@ -305,6 +305,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
       if (directCheckout) {
         if (paymentWindow && !paymentWindow.closed) {
           paymentWindow.location.replace(data.paymentUrl);
+          paymentWindow.focus();
         } else {
           window.location.assign(data.paymentUrl);
         }

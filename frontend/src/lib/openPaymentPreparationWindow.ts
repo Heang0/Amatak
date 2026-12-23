@@ -1,4 +1,7 @@
 export function openPaymentPreparationWindow(locale: string, source?: 'store'): Window | null {
   const localePath = encodeURIComponent(locale);
-  return window.open(`/${localePath}/payment/redirect${source === 'store' ? '?source=store' : ''}`, '_blank');
+  const destination = source === 'store' ? 'about:blank' : `/${localePath}/payment/redirect`;
+  const paymentWindow = window.open(destination, '_blank');
+  paymentWindow?.focus();
+  return paymentWindow;
 }

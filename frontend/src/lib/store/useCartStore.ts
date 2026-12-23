@@ -63,7 +63,10 @@ export const useCartStore = create<CartState>()(
         setHasHydrated: (state) => set({ _hasHydrated: state }),
         setActiveStore: (storeId) => {
           const normalized = storeId ? storeId.trim().toLowerCase() : null;
-          if (get().activeStoreId === normalized) return;
+          if (get().activeStoreId === normalized) {
+            set({ items: normalized ? get().cartsByStore[normalized] || [] : [] });
+            return;
+          }
           set({
             activeStoreId: normalized,
             items: normalized ? get().cartsByStore[normalized] || [] : [],
@@ -149,14 +152,11 @@ export const useCartStore = create<CartState>()(
       version: 2,
       partialize: (state) => ({ cartsByStore: state.cartsByStore }),
       migrate: () => ({ cartsByStore: {} }),
-      onRehydrateStorage: () => (state) => {
-        if (!state) return;
-        const active = useCartStore.getState().activeStoreId;
-        const carts = state.cartsByStore || {};
-        if (active) {
-          useCartStore.setState({ items: carts[active] || [] });
-        }
-        state.setHasHydrated(true);
+      onRehydrateStorage: (initialState) => (state, error) => {
+        if (error) console.error('Cart storage hydration failed:', error);
+        const hydratedState = state || initialState;
+        hydratedState.setActiveStore(hydratedState.activeStoreId);
+        hydratedState.setHasHydrated(true);
       },
     }
   )

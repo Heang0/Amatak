@@ -3,6 +3,7 @@
 import { storePath } from '@/lib/storePath';
 import { centerCategoryTab } from '../centerCategoryTab';
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useAutoLoadMore } from '@/lib/hooks/useAutoLoadMore';
 import { CheckCircle, Grid, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -152,6 +153,8 @@ export default function StorefrontViewFashionEditorial({
     }
   };
   const visibleProductList = productList.slice(0, visibleProductCount);
+  const canLoadMoreProducts = productList.length > visibleProductCount || hasMoreProducts;
+  const loadMoreButtonRef = useAutoLoadMore(canLoadMoreProducts, loadingMoreProducts, showMoreProducts);
   const selectedCategory = categories.find(cat => cat.slug === activeCategorySlug);
 
   let bannerContainerClass = "w-full mx-auto px-3 pt-4 sm:pt-6 mb-4 md:mb-6 ";
@@ -503,9 +506,9 @@ export default function StorefrontViewFashionEditorial({
                 ))}
               </div>
             )}
-            {(productList.length > visibleProductCount || hasMoreProducts) && (
+            {canLoadMoreProducts && (
               <div className="mt-10 flex justify-center">
-                <button type="button" disabled={loadingMoreProducts} onClick={() => void showMoreProducts()}
+                <button ref={loadMoreButtonRef} type="button" disabled={loadingMoreProducts} onClick={() => void showMoreProducts()}
                   className="min-w-44 px-5 py-3 border text-sm font-bold transition-colors"
                   style={{ borderColor: primaryColor, color: primaryColor }}>
                   {loadingMoreProducts ? (isKm ? 'កំពុងផ្ទុក…' : 'Loading…') : (isKm ? 'មើលបន្ថែម' : 'Load more')}

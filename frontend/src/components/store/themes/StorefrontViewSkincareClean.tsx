@@ -2,6 +2,7 @@
 
 import { isStorePath, storePath } from '@/lib/storePath';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useAutoLoadMore } from '@/lib/hooks/useAutoLoadMore';
 import { CheckCircle, ArrowRight, Search, ArrowUpDown, ChevronDown, LayoutGrid, Tag } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams, usePathname, useRouter } from 'next/navigation';
@@ -212,6 +213,8 @@ export default function StorefrontViewSkincareClean({
       setVisibleProductCount(count => count + 24);
     }
   };
+  const canLoadMoreProducts = sortedProducts.length > visibleProductCount || hasMoreProducts;
+  const loadMoreButtonRef = useAutoLoadMore(canLoadMoreProducts, loadingMoreProducts, showMoreProducts);
 
 
   const base = '/' + params.locale + (isStorePath(pathname, params.slug) ? storePath(params.slug) : '');
@@ -343,9 +346,9 @@ export default function StorefrontViewSkincareClean({
             ))}
           </div>
         ) : sortedProducts.length ? grid(sortedProducts.slice(0,visibleProductCount)) : empty}
-        {(sortedProducts.length > visibleProductCount || hasMoreProducts) && (
+        {canLoadMoreProducts && (
           <div className="mt-6 flex justify-center">
-            <button type="button" disabled={loadingMoreProducts} className={productActionClass} onClick={() => void showMoreProducts()}>
+            <button ref={loadMoreButtonRef} type="button" disabled={loadingMoreProducts} className={productActionClass} onClick={() => void showMoreProducts()}>
               {loadingMoreProducts ? (isKm ? 'កំពុងផ្ទុក…' : 'Loading…') : (isKm ? 'មើលបន្ថែម' : 'Load more')}<ChevronDown size={16} aria-hidden="true" />
             </button>
           </div>

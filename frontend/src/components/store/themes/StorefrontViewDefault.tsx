@@ -2,6 +2,7 @@
 
 import { storePath } from '@/lib/storePath';
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useAutoLoadMore } from '@/lib/hooks/useAutoLoadMore';
 import { CheckCircle, Grid, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -247,6 +248,8 @@ export default function StorefrontViewDefault({
     }
   };
   const visibleProductList = productList.slice(0, visibleProductCount);
+  const canLoadMoreProducts = productList.length > visibleProductCount || hasMoreProducts;
+  const loadMoreButtonRef = useAutoLoadMore(canLoadMoreProducts, loadingMoreProducts, showMoreProducts);
   const selectedCategory = categories.find(cat => cat.slug === activeCategorySlug);
 
   let bannerContainerClass = "w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 pt-3 sm:pt-4 mb-3 md:mb-4 ";
@@ -587,9 +590,9 @@ export default function StorefrontViewDefault({
                 ))}
               </div>
             )}
-            {(productList.length > visibleProductCount || hasMoreProducts) && (
+            {canLoadMoreProducts && (
               <div className="mt-8 flex justify-center">
-                <button type="button" disabled={loadingMoreProducts} onClick={() => void showMoreProducts()} className="px-5 py-3 border border-gray-300 dark:border-white/20 text-sm font-semibold text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-white/5">
+                <button ref={loadMoreButtonRef} type="button" disabled={loadingMoreProducts} onClick={() => void showMoreProducts()} className="px-5 py-3 border border-gray-300 dark:border-white/20 text-sm font-semibold text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-white/5">
                   {loadingMoreProducts ? (isKm ? 'កំពុងផ្ទុក…' : 'Loading…') : (isKm ? 'មើលបន្ថែម' : 'Load more')}
                 </button>
               </div>

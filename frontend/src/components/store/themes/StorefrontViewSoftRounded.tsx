@@ -3,6 +3,7 @@
 import { storePath } from '@/lib/storePath';
 import { centerCategoryTab } from '../centerCategoryTab';
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { useAutoLoadMore } from '@/lib/hooks/useAutoLoadMore';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import ProductCard from '../ProductCard';
@@ -135,6 +136,8 @@ export default function StorefrontViewSoftRounded({
       setVisibleProductCount(count => count + 24);
     }
   };
+  const canLoadMoreProducts = displayCatalog.length > visibleProductCount || hasMoreProducts;
+  const loadMoreButtonRef = useAutoLoadMore(canLoadMoreProducts, loadingMoreProducts, showMoreProducts);
 
   const parentCategories = categories
     .filter((cat) => !cat.parentCategory)
@@ -316,9 +319,9 @@ export default function StorefrontViewSoftRounded({
                 ))}
               </div>
             )}
-            {(displayCatalog.length > visibleProductCount || hasMoreProducts) && (
+            {canLoadMoreProducts && (
               <div className="mt-8 flex justify-center">
-                <button type="button" disabled={loadingMoreProducts} onClick={() => void showMoreProducts()} className="px-5 py-3 rounded-full border border-gray-300 dark:border-white/20 text-sm font-semibold text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-white/5">
+                <button ref={loadMoreButtonRef} type="button" disabled={loadingMoreProducts} onClick={() => void showMoreProducts()} className="px-5 py-3 rounded-full border border-gray-300 dark:border-white/20 text-sm font-semibold text-gray-900 dark:text-white hover:bg-gray-50 dark:hover:bg-white/5">
                   {loadingMoreProducts ? (isKm ? 'កំពុងផ្ទុក…' : 'Loading…') : (isKm ? 'មើលបន្ថែម' : 'Load more')}
                 </button>
               </div>

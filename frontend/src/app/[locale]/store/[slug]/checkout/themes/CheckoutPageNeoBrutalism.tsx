@@ -26,6 +26,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
   const basePath = isStorePath(pathname, params.slug) ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`;
 
   const [loading, setLoading] = useState(false);
+  const [cancellingPayment, setCancellingPayment] = useState(false);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [store, setStore] = useState<any>(null);
   const [mounted, setMounted] = useState(false);
@@ -242,10 +243,6 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
 
     const freePlanCheckout = store?.plan?.planId?.price === 0;
     const paymentWindow = freePlanCheckout ? null : openPaymentPreparationWindow(params.locale, 'store');
-    if (!freePlanCheckout && !paymentWindow) {
-      alert(isKm ? 'សូមអនុញ្ញាតការបើកបង្អួចថ្មី ដើម្បីបន្តការទូទាត់។' : 'Please allow pop-ups so the payment page can open in a new tab.');
-      return;
-    }
     if (paymentWindow) paymentWindow.opener = null;
 
     setLoading(true);
@@ -324,11 +321,42 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
 
   const { startPolling, clearPolling } = usePaymentPolling();
 
-  const handleRetryCheckout = () => {
+  const handleCancelPending = async () => {
+    if (cancellingPayment) return;
     const confirmed = window.confirm(isKm
-      ? 'តើអ្នកចង់ចាប់ផ្តើមការទូទាត់ថ្មីមែនទេ?'
-      : 'Start a new payment?');
+      ? 'តើអ្នកចង់បោះបង់ការទូទាត់នេះមែនទេ?'
+      : 'Cancel this payment?');
     if (!confirmed) return;
+
+    const pending = readPendingCart(params.slug);
+    if (pending?.orderId && pending?.md5) {
+      setCancellingPayment(true);
+      try {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/${pending.orderId}/cancel`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ md5: pending.md5 }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (data.status === 'PAID') {
+          clearPolling();
+          setPaymentStatus('PAID');
+          setLoading(false);
+          removePendingCart(params.slug);
+          clearCart();
+          window.location.href = appendThemeParams(`${basePath}/orders/${pending.orderId}`, searchParams);
+          return;
+        }
+        if (!res.ok) {
+          throw new Error(data.message || text.cancelPaymentError);
+        }
+      } catch (error: any) {
+        alert(error.message || text.cancelPaymentError);
+        return;
+      } finally {
+        setCancellingPayment(false);
+      }
+    }
 
     clearPolling();
     removePendingCart(params.slug);
@@ -424,12 +452,17 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
   const modalsJsx = (
     <>
       {!qrData && paymentStatus === 'PENDING' && (
-        <div role="status" className="fixed top-4 left-4 right-4 z-[9998] mx-auto flex max-w-xl flex-col items-center gap-2 rounded-lg bg-white px-4 py-3 text-center text-sm text-gray-700 shadow-lg dark:bg-[#111318] dark:text-gray-200 sm:flex-row sm:justify-between sm:text-left">
+        <div role="status" className="fixed top-4 left-4 right-4 z-[9998] mx-auto flex max-w-xl flex-col items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-center text-sm text-gray-700 shadow-lg dark:border-white/10 dark:bg-[#111318] dark:text-gray-200 sm:flex-row sm:justify-between sm:text-left">
           <span className="min-w-0 break-words">
             {isKm ? 'កំពុងរង់ចាំការបញ្ជាក់ការទូទាត់...' : 'Waiting for payment confirmation...'}
           </span>
-          <button type="button" onClick={handleRetryCheckout} className="shrink-0 whitespace-nowrap rounded px-2 py-1 text-xs font-semibold underline underline-offset-2">
-            {isKm ? 'មិនបានទូទាត់? ព្យាយាមម្តងទៀត' : "Didn't pay? Retry"}
+          <button
+            type="button"
+            disabled={cancellingPayment}
+            onClick={handleCancelPending}
+            className="shrink-0 whitespace-nowrap rounded-lg bg-red-50 px-3.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-100 disabled:opacity-50 dark:bg-red-950/60 dark:text-red-300 dark:hover:bg-red-950"
+          >
+            {cancellingPayment ? (isKm ? 'កំពុងបោះបង់...' : 'Cancelling...') : (isKm ? 'បោះបង់' : 'Cancel')}
           </button>
         </div>
       )}

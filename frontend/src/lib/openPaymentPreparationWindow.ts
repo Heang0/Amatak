@@ -1,7 +1,8 @@
 export function openPaymentPreparationWindow(locale: string, source?: 'store'): Window | null {
-  const localePath = encodeURIComponent(locale);
-  const destination = source === 'store' ? 'about:blank' : `/${localePath}/payment/redirect`;
-  const paymentWindow = window.open(destination, '_blank');
+  const lang = locale === 'km' ? 'km' : 'en';
+  const query = source === 'store' ? '?source=store' : '';
+  // Static HTML loads immediately without Next.js SSR or showing about:blank.
+  const paymentWindow = window.open(`/payment-redirect-${lang}.html${query}`, '_blank');
   paymentWindow?.focus();
   return paymentWindow;
 }

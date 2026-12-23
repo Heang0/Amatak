@@ -840,7 +840,7 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
           {!user?.favorites || user.favorites.length === 0 ? (
             <div className={`text-center py-16 ${t.card}`}>
               <Bookmark className="w-10 h-10 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-1">{params.locale === 'km' ? 'មិនមានសំណព្វនៅឡើយទេ' : 'No Favorites Yet'}</h3>
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-1">{params.locale === 'km' ? 'អ្នកមិនទាន់មានផលិតផលក្នុងបញ្ជីចំណូលចិត្តនៅឡើយទេ' : 'No Favorites Yet'}</h3>
               <p className="text-gray-500 dark:text-gray-400 mb-6 text-sm">{params.locale === 'km' ? 'អ្នកមិនទាន់បានរក្សាទុកផលិតផលណាមួយជាសំណព្វទេ' : "You haven't saved any products to your favorites yet."}</p>
               <Link
                 href={appendThemeParams(`/${params.locale}${storePath(params.slug)}`, searchParams)}

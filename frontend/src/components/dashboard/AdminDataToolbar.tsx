@@ -27,7 +27,7 @@ export function AdminDataToolbar({ children, search, actions }: AdminDataToolbar
                 value={search.value}
                 onChange={event => search.onChange(event.target.value)}
                 placeholder={search.placeholder}
-                className="h-8 w-full rounded-md border border-slate-200 bg-white pl-8 pr-2 text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316]/20"
+                className="h-10 lg:h-8 w-full rounded-md border border-slate-200 bg-white pl-8 pr-2 text-base lg:text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316]/20"
               />
             </label>
           )}

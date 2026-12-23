@@ -386,6 +386,19 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   assert.equal(await call(merchant,'/categories',ids),409);
   assert.equal(await call(owner,'/categories',ids),204);
   assert.deepEqual((await client.query('select id from categories where store_id=$1 order by position',[store.id])).rows.map(c=>c.id),ids);
+  // Deleting an ordered product reports 409 PRODUCT_IN_ORDERS instead of 500.
+  const orderedDelete=response();
+  await deleteProduct({user:owner,params:{id:product.id}},orderedDelete);
+  assert.equal(orderedDelete.code,409);
+  assert.equal(orderedDelete.data.code,'PRODUCT_IN_ORDERS');
+  assert.ok(await Product.findById(product.id));
+  // Deleting an unreferenced product succeeds under amatak_runtime and cascades favorites.
+  const unused=await Product.create({storeId:store.id,title:'Unused',price:5,stock:1});
+  await client.query('insert into user_favorites(user_id,product_id) values ($1,$2)',[owner.id,unused.id]);
+  const unusedDelete=response();
+  await deleteProduct({user:owner,params:{id:unused.id}},unusedDelete);
+  assert.equal(unusedDelete.data.message,'Product removed');
+  assert.equal(await Product.findById(unused.id),null);
   await client.exec('reset role');
 });
 

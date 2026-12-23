@@ -304,7 +304,7 @@ export default function POSPage() {
    placeholder="Search products, SKU, or Barcode..."
    value={searchQuery}
    onChange={(e) => setSearchQuery(e.target.value)}
-   className="flex-1 px-4 py-3 bg-white dark:bg-gray-900 border border-gray-300 dark:border-white/15 rounded-xl shadow-sm dark:shadow-none focus:ring-2 focus:ring-[#F97316]"
+   className="flex-1 px-4 py-3 text-base lg:text-sm bg-white dark:bg-gray-900 border border-gray-300 dark:border-white/15 rounded-xl shadow-sm dark:shadow-none focus:ring-2 focus:ring-[#F97316]"
    />
    <div className="bg-white dark:bg-gray-900 px-4 py-3 rounded-xl shadow-sm dark:shadow-none text-sm font-medium text-gray-600 dark:text-gray-400">
    Scanner Ready 🟢

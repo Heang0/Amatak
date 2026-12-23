@@ -129,15 +129,15 @@ body {
 }
 
 /* Navbar, Buttons, and Medium Text (15px) */
-.lang-km nav, 
-.lang-km button, 
-.lang-km .text-base {
+.lang-km nav,
+.lang-km button,
+.lang-km .text-base:not(input, select, textarea) {
   font-size: 15px !important;
 }
 
 /* Small detail text (12px) */
-.lang-km .text-xs,
-.lang-km .text-sm {
+.lang-km .text-xs:not(input, select, textarea),
+.lang-km .text-sm:not(input, select, textarea) {
   font-size: 13px !important;
 }
 

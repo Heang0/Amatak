@@ -92,6 +92,8 @@ export function ManageProducts({ formMode = 'list', productId }: {
  const [searchQuery, setSearchQuery] = useState('');
  const [filterCategoryId, setFilterCategoryId] = useState('');
  const [refreshing, setRefreshing] = useState(false);
+ const [deletingId, setDeletingId] = useState<string | null>(null);
+ const [deleteError, setDeleteError] = useState('');
 
  const getCategoryName = (category: any) =>
  locale === 'km' && category.nameKm ? category.nameKm : category.name;
@@ -440,15 +442,42 @@ export function ManageProducts({ formMode = 'list', productId }: {
  };
 
  const handleDelete = async (id: string) => {
+ if (deletingId) return;
  if (!confirm(t('confirm_delete'))) return;
+ setDeleteError('');
+ setDeletingId(id);
  try {
-  await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/${id}`, {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/${encodeURIComponent(id)}`, {
   method: 'DELETE',
   headers: { Authorization: `Bearer ${user?.token}` }
   });
-  if (storeId) fetchProducts(storeId, currentPage);
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+  if (data?.code === 'PRODUCT_IN_ORDERS') {
+   setDeleteError(km
+    ? 'មិនអាចលុបផលិតផលនេះបានទេ ព្រោះវាមានក្នុងការបញ្ជាទិញ។ អ្នកអាចកំណត់ស្តុកទៅ 0 ជំនួសវិញ។'
+    : 'This product cannot be deleted because it is used in existing orders. You can set its stock to 0 instead.');
+  } else {
+   setDeleteError(data?.message || (km
+    ? 'មិនអាចលុបផលិតផលបានទេ។ សូមព្យាយាមម្ដងទៀត។'
+    : 'Could not delete product. Please try again.'));
+  }
+  return;
+  }
+  setChecked(ids => ids.filter(checkedId => checkedId !== id));
+  window.dispatchEvent(new Event('storeUpdated'));
+  if (storeId) {
+  const nextPage = products.length === 1 && currentPage > 1 ? currentPage - 1 : currentPage;
+  if (nextPage !== currentPage) setCurrentPage(nextPage);
+  else await fetchProducts(storeId, nextPage);
+  }
  } catch (err) {
   console.error(err);
+  setDeleteError(km
+   ? 'មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ។ សូមព្យាយាមម្ដងទៀត។'
+   : 'Could not connect to the server. Please try again.');
+ } finally {
+  setDeletingId(null);
  }
  };
 
@@ -505,6 +534,18 @@ export function ManageProducts({ formMode = 'list', productId }: {
    )}
    </div>
 
+  {formMode === 'list' && deleteError && (
+   <div role="alert" className="flex items-start justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-300">
+    <span>{deleteError}</span>
+    <button
+     type="button"
+     onClick={() => setDeleteError('')}
+     className="shrink-0 text-xs font-semibold underline underline-offset-2"
+    >
+     {km ? 'បិទ' : 'Dismiss'}
+    </button>
+   </div>
+  )}
   {formMode === 'list' && storeId && user?.token && <ProductTools km={km} token={user.token}
     selected={products.filter(p=>checked.includes(p._id)).map(p=>p._id)}
     onSaved={()=>{setChecked([]);fetchProducts(storeId,currentPage)}}/>}
@@ -544,7 +585,7 @@ export function ManageProducts({ formMode = 'list', productId }: {
    </div>
    <div className="min-w-0">
     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('stock')}</label>
-    <input type="number" min="0" required value={stock} onChange={e => setStock(e.target.value)} className="w-full min-w-0 rounded-xl border border-gray-300 bg-white px-3 py-2.5 transition-colors focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316] dark:border-gray-700 dark:bg-gray-900 sm:px-4" />
+    <input type="number" inputMode="numeric" min="0" required value={stock} onChange={e => setStock(e.target.value)} className="w-full min-w-0 rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-base sm:text-sm transition-colors focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316] dark:border-gray-700 dark:bg-gray-900 sm:px-4" />
    </div>
    <div className="min-w-0">
     <label htmlFor="product-sku" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{km ? 'កូដទំនិញ (SKU)' : 'SKU'}</label>
@@ -830,7 +871,13 @@ export function ManageProducts({ formMode = 'list', productId }: {
     <td className="px-6 py-4 whitespace-nowrap text-right">
      <div className="flex items-center justify-end gap-2">
      <button onClick={() => handleEdit(product)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors">{t('edit')}</button>
-     <button onClick={() => handleDelete(product._id)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">{t('delete')}</button>
+     <button
+      onClick={() => handleDelete(product._id)}
+      disabled={deletingId === product._id}
+      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50 transition-colors"
+     >
+      {deletingId === product._id ? (km ? 'កំពុងលុប...' : 'Deleting...') : t('delete')}
+     </button>
      </div>
     </td>
     </tr>

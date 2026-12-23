@@ -223,7 +223,7 @@ export function Topbar({ onMenuClick, showMenuButton = true }: TopbarProps) {
                 type="text"
                 aria-label={isKm ? "ស្វែងរកផលិតផល ឬការបញ្ជាទិញ" : "Search products or orders"}
                 placeholder={locale === 'km' ? 'ស្វែងរកផលិតផល ឬការបញ្ជាទិញ...' : 'Search anything...'}
-                className="bg-transparent border-none outline-none min-w-0 w-full flex-1 h-full py-0 leading-5 text-xs text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 font-medium"
+                className="bg-transparent border-none outline-none min-w-0 w-full flex-1 h-full py-0 leading-5 text-base lg:text-xs text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 font-medium"
                 value={searchQuery}
                 onChange={(e) => { setSearchQuery(e.target.value); setShowSearchResults(true); }}
                 onKeyDown={e => { if (e.key === "Escape") setShowSearchResults(false); }}

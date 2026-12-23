@@ -20,7 +20,8 @@ import { catalogBatch } from '@/lib/storeCatalog';
 function AddToCartToast({ message, visible }: { message: string; visible: boolean }) {
   return (
     <div
-      className={`fixed top-4 left-4 right-4 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-max md:max-w-sm z-[200] flex items-center gap-2 bg-black dark:bg-white text-white dark:text-black px-4 py-2.5 rounded-xl shadow-2xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${
+      role="status"
+      className={`skin-cta fixed top-4 left-4 right-4 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-max md:max-w-sm z-[200] flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-2xl text-xs font-bold uppercase tracking-wider transition-all duration-300 ${
         visible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-3 pointer-events-none'
       }`}
     >

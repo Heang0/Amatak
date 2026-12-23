@@ -428,6 +428,7 @@ export default function InventoryPage() {
 
                           <input
                             type="number"
+                            inputMode="numeric"
                             min="0"
                             disabled={isUpdating} value={draftVal}
                             onChange={(e) =>
@@ -446,7 +447,7 @@ export default function InventoryPage() {
                                 (e.target as HTMLInputElement).blur();
                               }
                             }}
-                            className={`w-20 px-2.5 py-1.5 text-sm text-center font-bold border rounded-xl outline-none transition-all ${
+                            className={`w-20 px-2.5 py-1.5 text-base lg:text-sm text-center font-bold border rounded-xl outline-none transition-all ${
                               isUpdating
                                 ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
                                 : 'border-gray-300 dark:border-gray-700 bg-white dark:bg-[#080808] text-gray-900 dark:text-white focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316]'

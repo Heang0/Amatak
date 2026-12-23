@@ -300,13 +300,21 @@ const deleteProduct = async (req, res) => {
     }
 
     const store = await Store.findById(product.storeId);
-    if (store.ownerId.toString() !== req.user._id.toString()) {
+    if (!store || store.ownerId.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: 'Not authorized to delete this product' });
     }
 
     await product.deleteOne();
     res.json({ message: 'Product removed' });
   } catch (error) {
+    const pgCode = error?.code || error?.cause?.code;
+    if (pgCode === '23001' || pgCode === '23503') {
+      return res.status(409).json({
+        code: 'PRODUCT_IN_ORDERS',
+        message: 'This product cannot be deleted because it is used in existing orders.',
+      });
+    }
+    console.error('Failed to delete product:', req.params.id, error);
     res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
 };

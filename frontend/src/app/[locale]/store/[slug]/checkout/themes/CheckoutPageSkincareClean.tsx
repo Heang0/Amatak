@@ -338,8 +338,8 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
       pollPaymentStatus(data.orderId, data.md5, data.expiresIn, directCheckout);
       if (directCheckout) {
         if (paymentWindow && !paymentWindow.closed) {
-          paymentWindow.location.replace(data.paymentUrl);
           paymentWindow.focus();
+          paymentWindow.location.replace(data.paymentUrl);
         } else {
           window.location.assign(data.paymentUrl);
         }

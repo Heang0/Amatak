@@ -58,13 +58,22 @@ test('unpaid free-plan orders send item and customer details to the store Telegr
     populate: async () => {},
   };
   const messages = [];
-  await sendNewOrderAlert(order, (chatId, message) => messages.push({ chatId, message }));
+  await sendNewOrderAlert(order, (chatId, message, options) => messages.push({ chatId, message, options }));
   assert.equal(messages.length, 1);
   assert.equal(messages[0].chatId, 'group');
+  assert.equal(messages[0].options.parse_mode, 'HTML');
+  assert.deepEqual(
+    messages[0].options.reply_markup.inline_keyboard,
+    [[{
+      text: 'View Orders',
+      url: 'https://amatak-kh.site/admin/orders'
+    }]]
+  );
+  assert.match(messages[0].message, /J&amp;T Express/);
   assert.match(messages[0].message, /payment not collected/i);
-  assert.match(messages[0].message, /Customer: Customer/);
-  assert.match(messages[0].message, /2 × Tea — \$20\.00/);
-  assert.match(messages[0].message, /Total: \$25\.00/);
+  assert.match(messages[0].message, /Customer<\/b>\nCustomer/);
+  assert.match(messages[0].message, /2 × Tea — 20\.00 USD/);
+  assert.match(messages[0].message, /<b>25\.00 USD<\/b>/);
 });
 
 test('preset writes require store ownership and normalize saved choices', async t => {

@@ -12,7 +12,7 @@ import { consumeTelegramSignature } from '../services/telegramMiniAppReplay.js';
 export async function telegramMiniAppLogin(req, res) {
   res.set('Cache-Control', 'no-store');
 
-  if (process.env.NODE_ENV !== 'test' || process.env.TELEGRAM_MINI_APP_LOGIN !== 'true') { // Isolated testing only
+  if (process.env.TELEGRAM_MINI_APP_LOGIN !== 'true') {
     return res.status(503).json({
       code: 'MINI_APP_LOGIN_DISABLED',
       message: 'Mini App login is unavailable'

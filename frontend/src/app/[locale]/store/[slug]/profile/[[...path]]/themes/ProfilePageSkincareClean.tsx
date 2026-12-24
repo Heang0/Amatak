@@ -158,6 +158,8 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
         setPrimaryColor(storeData.branding?.primaryColor || '#000000');
         setThemeStyle('skincare-clean');
 
+        setLoading(false);
+
         // 2. Fetch Customer Orders if Logged In
         if (user) {
           const ordersRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/customer`, {

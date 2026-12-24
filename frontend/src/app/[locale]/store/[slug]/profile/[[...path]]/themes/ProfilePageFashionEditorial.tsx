@@ -158,6 +158,8 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
         setStoreName(storeData.name || '');
         setPrimaryColor(storeData.branding?.primaryColor || '#000000');
 
+        setLoading(false);
+
         // 2. Fetch Customer Orders if Logged In
         if (user) {
           const ordersRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/customer`, {

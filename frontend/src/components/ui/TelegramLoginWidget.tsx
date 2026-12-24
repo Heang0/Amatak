@@ -24,6 +24,114 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
   const [deepLink, setDeepLink] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [verificationCode, setVerificationCode] = useState('');
+  const [verificationError, setVerificationError] = useState('');
+  const [verifying, setVerifying] = useState(false);
+  const verificationSession = useRef<{
+    sessionId: string;
+    storeId: string;
+    browserKey: string;
+  } | null>(null);
+
+  const verifyCode = async () => {
+    const session = verificationSession.current;
+    if (!session || verifying) return;
+
+    if (!/^[0-9]{8}$/.test(verificationCode)) {
+      setVerificationError('Enter the 8-digit verification code.');
+      return;
+    }
+
+    setVerifying(true);
+    setVerificationError('');
+
+    try {
+      const response = await fetch(
+        `/api/auth/telegram/session/${session.sessionId}/verify`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          cache: 'no-store',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Amatak-Browser-Key': session.browserKey,
+            'X-Amatak-Store-Id': session.storeId
+          },
+          body: JSON.stringify({
+            storeId: session.storeId,
+            verificationCode
+          }),
+          signal: AbortSignal.timeout(10000)
+        }
+      );
+
+      const data = await response.json();
+
+      if (!active.current ||
+          verificationSession.current !== session) return;
+
+      if (response.ok &&
+          data.status === 'authenticated' &&
+          data.user) {
+        if (useCustomerAuthStore.getState().activeStoreId !== session.storeId) return;
+
+        if (pollIntervalRef.current) {
+          clearInterval(pollIntervalRef.current);
+        }
+
+        pollIntervalRef.current = null;
+        verificationSession.current = null;
+        setVerificationCode('');
+        setIsWaiting(false);
+        onAuth(data.user);
+        return;
+      }
+
+      setVerificationError(
+        response.status === 404 || response.status === 429
+          ? 'Session expired or attempt limit reached. Please start again.'
+          : 'Incorrect code or Telegram confirmation incomplete.'
+      );
+    } catch {
+      setVerificationError('Unable to verify. Please try again.');
+    } finally {
+      if (active.current) setVerifying(false);
+    }
+  };
+
+  const verificationForm = (
+    <div className="mt-4 space-y-3">
+      <label className="block text-sm font-medium">
+        {isKm ? 'លេខកូដផ្ទៀងផ្ទាត់' : 'Verification code'}
+      </label>
+      <input
+        type="text"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        maxLength={8}
+        value={verificationCode}
+        onChange={event =>
+          setVerificationCode(event.target.value.replace(/\D/g, ''))
+        }
+        placeholder="00000000"
+        aria-label="Telegram verification code"
+        className="w-full rounded-lg border bg-transparent px-3 py-3 text-center text-xl tracking-widest"
+      />
+      {verificationError && (
+        <p role="alert" className="text-xs text-red-500">
+          {verificationError}
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={verifyCode}
+        disabled={verifying || verificationCode.length !== 8}
+        className="w-full rounded-lg bg-[#229ED9] py-3 text-sm font-semibold text-white disabled:opacity-50"
+      >
+        {verifying ? 'Verifying...' : isKm ? 'ផ្ទៀងផ្ទាត់' : 'Verify & Continue'}
+      </button>
+    </div>
+  );
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const activeBotUsername = botUsername || process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || 'amatakshop_bot';
@@ -67,6 +175,14 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
       }
 
       const sessionLink = data.deepLink || `https://t.me/${activeBotUsername}?start=login_${data.sessionId}`;
+      verificationSession.current = {
+        sessionId: data.sessionId,
+        storeId: requestStoreId,
+        browserKey
+      };
+
+      setVerificationCode('');
+      setVerificationError('');
       setDeepLink(sessionLink);
       setIsWaiting(true);
       setLoading(false);
@@ -125,6 +241,9 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
   };
 
   const handleCloseModal = () => {
+    verificationSession.current = null;
+    setVerificationCode('');
+    setVerificationError('');
     if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
     pollIntervalRef.current = null;
     setIsWaiting(false);
@@ -178,8 +297,9 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
             </h3>
             <p className="mt-2 text-sm leading-6 opacity-75">
               {isKm ? 'ចុចប៊ូតុងខាងក្រោម រួចចុច «Start» ក្នុង Telegram។ បន្ទាប់មកត្រឡប់មកទំព័រនេះវិញ។'
-                : 'Open Telegram using the button below, tap Start, then return to this page.'}
+                : 'Open Telegram using the button below, tap Start, then enter the verification code sent by the bot.'}
             </p>
+            {verificationForm}
             <a href={deepLink} target="_blank" rel="noopener noreferrer"
               className="skin-cta mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold">
               {isKm ? 'បើកកម្មវិធី Telegram' : 'Open Telegram'} <ExternalLink size={16} />
@@ -215,10 +335,11 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1.5 leading-relaxed">
                 {isKm 
                   ? 'សូមបើក Telegram ហើយចុច "Start" ដើម្បីបញ្ចប់ការចូលគណនី។' 
-                  : 'Please open Telegram and tap "Start" to complete your sign in.'}
+                  : 'Open Telegram, tap Start and enter the verification code below.'}
               </p>
             </div>
 
+            {verificationForm}
             <div className="pt-2 space-y-2">
               <a
                 href={deepLink}

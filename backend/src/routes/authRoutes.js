@@ -30,6 +30,16 @@ router.post('/telegram', authLimiter, telegramLogin);
 router.post('/telegram/mini-app', authLimiter, telegramMiniAppLogin);
 router.post('/telegram/session', authLimiter, createTelegramSession);
 router.get('/telegram/session/:sessionId', checkTelegramSession);
+
+router.post(
+  '/telegram/session/:sessionId/verify',
+  rateLimit({
+    windowMs: 5 * 60 * 1000,
+    max: 5,
+    message: 'Too many verification attempts. Please try again later.'
+  }),
+  checkTelegramSession
+);
 router.post('/telegram/webhook', telegramWebhook); // Telegram sends updates here in production
 router.put('/telegram/link', protect, linkTelegramAccount);
 

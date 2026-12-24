@@ -37,7 +37,7 @@ export const createAuthSession = async (storeId, browserKey) => {
   return sessionId;
 };
 
-export const getAuthSession = async (sessionId, storeId, browserKey) => {
+export const getAuthSession = async (sessionId, storeId, browserKey, verificationCode) => {
   if (!/^[a-f0-9]{32}$/.test(sessionId || '') ||
       !/^[a-f0-9]{24}$/.test(storeId || '') ||
       !/^[a-f0-9]{64}$/.test(browserKey || '')) {
@@ -59,7 +59,39 @@ export const getAuthSession = async (sessionId, storeId, browserKey) => {
   }
 
   if (session.status === 'authenticated') {
+    if (typeof verificationCode !== 'string' ||
+        !/^[0-9]{8}$/.test(verificationCode)) {
+      return { status: 'verification_required' };
+    }
+
+    const codeHash = crypto.createHmac(
+        'sha256',
+        process.env.TELEGRAM_BOT_TOKEN
+      )
+      .update(sessionId + ':' + verificationCode)
+      .digest('hex');
+
     const { sql } = await import('../db/index.ts');
+
+    const [attempt] = await sql`
+      update telegram_sessions
+      set "user" = jsonb_set(
+        "user",
+        '{attempts}',
+        to_jsonb(coalesce(("user"->>'attempts')::int, 0) + 1)
+      )
+      where session_id = ${sessionId}
+        and status = 'authenticated'
+        and expires_at > now()
+        and "user"->>'storeId' = ${storeId}
+        and "user"->>'browserHash' = ${browserHash}
+        and coalesce(("user"->>'attempts')::int, 0) < 5
+      returning session_id
+    `;
+
+    if (!attempt) {
+      return { status: 'expired' };
+    }
 
     const [claimed] = await sql`
       delete from telegram_sessions
@@ -68,6 +100,7 @@ export const getAuthSession = async (sessionId, storeId, browserKey) => {
         and expires_at > now()
         and "user"->>'storeId' = ${storeId}
         and "user"->>'browserHash' = ${browserHash}
+        and "user"->>'codeHash' = ${codeHash}
       returning "user"
     `;
 
@@ -177,17 +210,31 @@ export const processTelegramUpdate = async (update, botClient = bot) => {
 
       await syncTelegramPhoto(user, undefined, token);
 
+      const verificationCode = crypto.randomInt(0, 100000000)
+        .toString().padStart(8, '0');
+
+      const codeHash = crypto.createHmac(
+        'sha256',
+        process.env.TELEGRAM_BOT_TOKEN
+      )
+        .update(sessionId + ':' + verificationCode)
+        .digest('hex');
+
       // Update session to authenticated in DB
       const confirmed = await TelegramSession.findOneAndUpdate(
         { sessionId, status: "pending", expiresAt: { $gt: new Date() } },
         {
           status: "authenticated",
-          user: { ...session.user, _id: user._id },
+          user: { ...session.user, _id: user._id, codeHash },
         },
       );
 
       if (!confirmed) return;
-      await botClient?.sendMessage(chatId, telegramLoginMessage(user.name, isNew), {
+      await botClient?.sendMessage(chatId, `Amatak verification code: <code>${verificationCode}</code>
+
+Enter this code in the Amatak login page you opened yourself.
+
+This code expires with your login session. Never share it with anyone.`, {
         parse_mode: "HTML",
       }).catch(err => console.error("Telegram confirmation failed:", err.message));
     } catch (err) {

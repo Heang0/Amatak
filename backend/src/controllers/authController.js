@@ -443,7 +443,8 @@ const checkTelegramSession = async (req, res) => {
     const session = await getAuthSession(
       sessionId,
       requestedStore.storeId,
-      req.get('X-Amatak-Browser-Key')
+      req.get('X-Amatak-Browser-Key'),
+      req.method === 'POST' ? req.body?.verificationCode : undefined
     );
 
     if (!session) {
@@ -480,7 +481,11 @@ const checkTelegramSession = async (req, res) => {
       });
     }
 
-    res.json({ status: 'pending' });
+    res.json({
+      status: session.status === 'verification_required'
+        ? 'verification_required'
+        : 'pending'
+    });
   } catch (error) {
     res.status(500).json({ message: error.message || 'Failed to check session' });
   }

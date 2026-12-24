@@ -192,7 +192,7 @@ export async function rotateSession(req,res) {
     email:telegramScope ? '' : user.email,
     phone:telegramScope ? '' : user.phone,
     address:telegramScope ? '' : user.address,
-    profilePic:telegramScope ? '' : user.profilePic,
+    profilePic:user.profilePic || '',
     ...(customer && {
       addresses:telegramScope ? [] : user.addresses,
       favorites:telegramScope ? [] : user.favorites

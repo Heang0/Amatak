@@ -1,3 +1,4 @@
+import { socialPhoto } from '../services/socialPhoto.js';
 import User from '../models/User.js';
 import {
   findStoreTelegramIdentity,
@@ -137,6 +138,22 @@ export async function telegramMiniAppLogin(req, res) {
       });
     }
 
+    // Only use a photo from the verified Telegram identity.
+    try {
+      const photo = socialPhoto(
+        user.profilePic,
+        identity.photo_url,
+        'telegram'
+      );
+
+      if (photo && photo !== user.profilePic) {
+        user.profilePic = photo;
+        await user.save();
+      }
+    } catch {
+      // Optional profile photo must not prevent authentication.
+    }
+
     const token = await issueSession(req, res, user);
 
     if (typeof token !== 'string') return;
@@ -149,7 +166,7 @@ export async function telegramMiniAppLogin(req, res) {
         email: '',
         role: user.role,
         merchantTelegramCustomer: true,
-        profilePic: '',
+        profilePic: user.profilePic || '',
         phone: '',
         address: '',
         addresses: [],

@@ -9,7 +9,12 @@ export default function StoreApp({ locale }: { locale: string }) {
     update();
     window.addEventListener('online', update);
     window.addEventListener('offline', update);
-    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
+    const isTelegram = Boolean(
+      window.Telegram?.WebApp?.initData ||
+      /[#?&]tgWebApp(?:Data|Platform|Version|StartParam)=/
+        .test(window.location.hash + window.location.search)
+    );
+    if (!isTelegram && process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/store-worker.js', { updateViaCache: 'none' })
         .catch(error => console.warn('Offline page unavailable', error));
     }

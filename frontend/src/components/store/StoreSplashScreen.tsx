@@ -26,6 +26,13 @@ export default function StoreSplashScreen({
   const [phase, setPhase] = useState<'in' | 'hold' | 'out'>('in');
 
   useEffect(() => {
+    const isTelegram = Boolean(
+      window.Telegram?.WebApp?.initData ||
+      /[#?&]tgWebApp(?:Data|Platform|Version|StartParam)=/
+        .test(window.location.hash + window.location.search)
+    );
+    if (isTelegram) return;
+
     // Only show splash screen if the app is running as a PWA (standalone mode)
     const isStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||

@@ -86,8 +86,11 @@ export default function TelegramAuthGate({
     let stopped = false;
     const deadline = Date.now() + 12000;
 
-    const timer = window.setInterval(() => {
-      if (stopped) return;
+    let timer: number | undefined;
+    let started = false;
+
+    const authenticate = () => {
+      if (stopped || started) return;
 
       const initData = window.Telegram?.WebApp?.initData;
 
@@ -99,7 +102,11 @@ export default function TelegramAuthGate({
         return;
       }
 
+      started = true;
       window.clearInterval(timer);
+      window.removeEventListener(
+        'amatak-telegram-ready', authenticate
+      );
 
       if (attempted.current === storeId) {
         setError(true);
@@ -124,11 +131,22 @@ export default function TelegramAuthGate({
         .catch(() => {
           if (!stopped) setError(true);
         });
-    }, 200);
+    };
+
+    timer = window.setInterval(authenticate, 200);
+
+    window.addEventListener(
+      'amatak-telegram-ready', authenticate
+    );
+
+    authenticate();
 
     return () => {
       stopped = true;
       window.clearInterval(timer);
+      window.removeEventListener(
+        'amatak-telegram-ready', authenticate
+      );
     };
   }, [
     enabled,

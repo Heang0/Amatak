@@ -1,5 +1,6 @@
 'use client';
 
+import { useCheckoutStore } from "@/components/store/CheckoutStoreProvider";
 import { usePaymentPolling } from '@/hooks/usePaymentPolling';
 import { isStorePath, storePath } from '@/lib/storePath';
 import { readPendingCart, removePendingCart, savePendingCart } from '@/lib/pendingCartPayment';
@@ -14,11 +15,13 @@ import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
 import { ChevronLeft, ShieldCheck } from 'lucide-react';
 import Select from 'react-select';
 import { getBrandTextProps, getContrastTextColor, useResolvedThemeStyle, appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
+import { isTelegramCheckout, openTelegramCheckout } from '@/lib/telegramCheckout';
 import { openPaymentPreparationWindow } from '@/lib/openPaymentPreparationWindow';
 import ProfileLocationSelect from '@/components/store/ProfileLocationSelect';
 import CheckoutLoading from '../loading';
 
 export default function CheckoutPageDefault({ params }: { params: { slug: string, locale: string } }) {
+  const sharedStore = useCheckoutStore();
   const { items, getTotalPrice, clearCart, _hasHydrated } = useCartStore();
   const user = useCustomerAuthStore((state) => state.customerInfo);
   const setCustomerInfo = useCustomerAuthStore((state) => state.setCustomerInfo);
@@ -31,6 +34,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
   const [storeId, setStoreId] = useState<string | null>(null);
   const [store, setStore] = useState<any>(null);
   const [mounted, setMounted] = useState(false);
+  const [telegramPaymentUrl, setTelegramPaymentUrl] = useState<string | null>(null);
   const [qrData, setQrData] = useState<{ qrString?: string; paymentUrl?: string; expiresIn?: number; md5: string; orderId: string; totalAmount: number; currency: string; deepLink?: string; directCheckout?: boolean } | null>(null);
   const [paymentStatus, setPaymentStatus] = useState<'IDLE' | 'PENDING' | 'PAID' | 'FAILED'>('IDLE');
   const [paymentMethod, setPaymentMethod] = useState<'KHQR' | 'bakong_app'>('KHQR');
@@ -43,7 +47,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
   const [addressError, setAddressError] = useState('');
   const [tempName, setTempName] = useState('');
   const [tempPhone, setTempPhone] = useState('');
-  
+
   // Geo Data State
   const [geoData, setGeoData] = useState<any[]>([]);
   const [tempProvince, setTempProvince] = useState<any>(null);
@@ -112,7 +116,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
 
   const currentDeliveryFee = useMemo(() => {
     let fee = store?.deliverySettings?.standardDeliveryFee || 0;
-    
+
     // Override if a specific partner has an extra fee defined in the future
     const partnerFee = deliveryOptions.find(d => d.id === deliveryPartner)?.fee;
     if (partnerFee && partnerFee > 0) {
@@ -159,6 +163,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
         const data = savedQR;
         if (Date.now() - data.timestamp < 300000) {
           if (!data.directCheckout) setQrData(data);
+          else if (isTelegramCheckout() && typeof data.paymentUrl === 'string' && /^https:\/\//i.test(data.paymentUrl)) setTelegramPaymentUrl(data.paymentUrl);
           setPaymentStatus('PENDING');
           pollPaymentStatus(data.orderId, data.md5, data.expiresIn, Boolean(data.directCheckout));
         } else {
@@ -172,6 +177,13 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
   const previewColor = searchParams.get('color');
   const previewTheme = searchParams.get('theme');
   useEffect(() => {
+    if (sharedStore) {
+      setStoreId(sharedStore._id);
+      setStore(sharedStore);
+      setPrimaryColor(previewColor || sharedStore.branding?.primaryColor || '#000000');
+
+      return;
+    }
     const controller = new AbortController();
     fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`, { signal: controller.signal })
       .then(res => res.json())
@@ -182,7 +194,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
       })
       .catch(error => { if (!controller.signal.aborted) console.error(error); });
     return () => controller.abort();
-  }, [params.slug, previewColor, previewTheme]);
+  }, [params.slug, previewColor, previewTheme, sharedStore]);
 
   useEffect(() => {
     fetch('/data/cambodia_geo.json', { cache: 'force-cache' })
@@ -245,8 +257,10 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
     if (!storeId || items.length === 0) return;
 
     const freePlanCheckout = store?.plan?.planId?.price === 0;
-    const paymentWindow = freePlanCheckout ? null : openPaymentPreparationWindow(params.locale, 'store');
+    const inTelegram = isTelegramCheckout();
+    const paymentWindow = freePlanCheckout || inTelegram ? null : openPaymentPreparationWindow(params.locale, 'store');
     if (paymentWindow) paymentWindow.opener = null;
+    setTelegramPaymentUrl(null);
 
     setLoading(true);
     try {
@@ -278,7 +292,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
         body: JSON.stringify(orderData),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({ message: `Request failed (${res.status})` }));
       if (!res.ok) {
         if ((res.status === 401 || (res.status === 403 && data.code === 'STORE_SESSION_MISMATCH')) && user) {
           useCustomerAuthStore.getState().logout();
@@ -299,10 +313,18 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
 
       setLoading(false);
       const directCheckout = Boolean(data.paymentUrl);
+      if (inTelegram && directCheckout && (typeof data.paymentUrl !== 'string' || !/^https:\/\//i.test(data.paymentUrl))) {
+        throw new Error('Invalid HTTPS payment URL');
+      }
       setPaymentStatus('PENDING');
       savePendingCart(params.slug, { ...data, directCheckout });
       pollPaymentStatus(data.orderId, data.md5, data.expiresIn, directCheckout);
       if (directCheckout) {
+        if (inTelegram) {
+          setTelegramPaymentUrl(data.paymentUrl);
+          openTelegramCheckout(data.paymentUrl);
+          return;
+        }
         if (paymentWindow && !paymentWindow.closed) {
           paymentWindow.focus();
           paymentWindow.location.replace(data.paymentUrl);
@@ -362,6 +384,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
     }
 
     clearPolling();
+    setTelegramPaymentUrl(null);
     removePendingCart(params.slug);
     setQrData(null);
     setPaymentStatus('IDLE');
@@ -463,6 +486,11 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
     <>
       {!qrData && paymentStatus === 'PENDING' && (
         <div role="status" className="fixed top-4 left-4 right-4 z-[9998] mx-auto flex max-w-xl flex-col items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-center text-sm text-gray-700 shadow-lg dark:border-white/10 dark:bg-[#111318] dark:text-gray-200 sm:flex-row sm:justify-between sm:text-left">
+          {telegramPaymentUrl && (
+            <button type="button" className="shrink-0 rounded-lg bg-black px-4 py-2 font-semibold text-white dark:bg-white dark:text-black" onClick={() => openTelegramCheckout(telegramPaymentUrl)}>
+              {isKm ? 'បើកទំព័រទូទាត់' : 'Open payment page'}
+            </button>
+          )}
           <span className="min-w-0 break-words">
             {isKm ? 'កំពុងរង់ចាំការបញ្ជាក់ការទូទាត់...' : 'Waiting for payment confirmation...'}
           </span>
@@ -651,7 +679,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
                   } else {
                     finalAddressString = tempStreet;
                   }
-                  
+
                   if (!tempName.trim() || !tempPhone.trim() || !finalAddressString) {
                     setAddressError(isKm ? 'សូមបំពេញព័ត៌មានអាសយដ្ឋានទាំងអស់។' : 'Please fill in all address details.');
                     return;
@@ -676,7 +704,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
                           isDefault: true
                         })
                       });
-                      
+
                       if (res.ok) {
                         const addresses = await res.json();
                         setCustomerInfo({ ...user, addresses });
@@ -728,7 +756,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
 
         <div className="max-w-7xl mx-auto w-full px-4 lg:grid lg:grid-cols-12 lg:gap-10 items-start">
           <div className="lg:col-span-5 space-y-8 lg:sticky lg:top-20 order-1">
-            
+
             {/* ITEMS CARD */}
             <div className="bg-white dark:bg-black border-[4px] border-black dark:border-white p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,1)]">
               <h3 className="text-lg font-black uppercase border-b-[4px] border-black dark:border-white pb-3 mb-4">
@@ -1124,7 +1152,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
 
         <div className="max-w-7xl mx-auto w-full px-4 lg:grid lg:grid-cols-12 lg:gap-8 items-start">
           <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-8 order-1">
-            
+
             {/* ITEMS CARD */}
             <div className={checkoutCardClass}>
               <div className="space-y-4">
@@ -1360,7 +1388,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
 
       <div className="max-w-5xl mx-auto w-full px-4 lg:grid lg:grid-cols-12 lg:gap-10 items-start">
         <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-8 order-1">
-          
+
           {/* ITEMS CARD */}
           <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
             <h3 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 mb-5 border-b border-gray-100 dark:border-white/[0.08]">

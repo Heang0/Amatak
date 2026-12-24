@@ -5,7 +5,7 @@ import { useRouter } from '@/navigation';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import './mobile.css';
-import { LayoutDashboard, Settings, Package, ShoppingCart, ArrowUpCircle, Layers, Tags, Users, Box, BarChart3, ScrollText } from 'lucide-react';
+import { LayoutDashboard, Settings, Package, ShoppingCart, ArrowUpCircle, Layers, Tags, Users, Box, BarChart3, ScrollText, Send } from 'lucide-react';
 
 import { useTranslations, useLocale } from 'next-intl';
 
@@ -42,6 +42,7 @@ export default function StoreAdminLayout({
  { label: t('dashboard'), href: '/admin', icon: <LayoutDashboard size={20} /> },
  { label: locale === 'km' ? 'របាយការណ៍' : 'Reports', href: '/admin/reports', icon: <BarChart3 size={20} /> },
  { label: locale === 'km' ? 'អតិថិជន' : 'Customers', href: '/admin/customers', icon: <Users size={20} /> },
+ { label: locale === 'km' ? 'អ្នកចូលមើល Telegram' : 'Telegram Visitors', href: '/admin/telegram-visitors', icon: <Send size={20} /> },
  { label: t('categories'), href: '/admin/categories', icon: <Layers size={20} /> },
  { label: t('manage_products'), href: '/admin/products', icon: <Package size={20} /> },
  { label: locale === 'km' ? 'ស្តុក' : 'Inventory', href: '/admin/inventory', icon: <Box size={20} /> },

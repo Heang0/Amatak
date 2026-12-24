@@ -1,17 +1,17 @@
 import createNextIntlPlugin from 'next-intl/plugin';
- 
+
 const withNextIntl = createNextIntlPlugin();
 const development = process.env.NODE_ENV === 'development';
 const devScripts = development ? " 'unsafe-inline' 'unsafe-eval'" : '';
 const devConnections = development ? ' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:*' : '';
- 
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
   outputFileTracingRoot: import.meta.dirname,
   async rewrites() {
     // Keep the HttpOnly refresh cookie first-party on Vercel and Render.
-    const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+    const api = process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
     return [{source:'/api/auth/:path*',destination:api.replace(/\/$/,'')+'/api/auth/:path*'}];
   },
   async headers() {

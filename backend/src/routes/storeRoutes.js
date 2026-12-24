@@ -1,3 +1,5 @@
+import { getTelegramVisitors } from '../controllers/telegramVisitorStatsController.js';
+import { registerTelegramVisitor } from '../controllers/telegramVisitorController.js';
 import { groupStatus, manageGroup } from '../controllers/telegramGroupController.js';
 import { getStoreBotStatus, connectStoreBot, disconnectStoreBot, handleStoreBotWebhook } from '../controllers/storeBotController.js';
 import express from 'express';
@@ -35,6 +37,8 @@ router.get('/:id/telegram-bot', protect, getStoreBotStatus);
 router.put('/:id/telegram-bot', protect, connectStoreBot);
 router.delete('/:id/telegram-bot', protect, disconnectStoreBot);
 router.post('/:id/telegram-bot/webhook', handleStoreBotWebhook);
+router.post('/:id/telegram-visitors', registerTelegramVisitor);
+router.get('/:id/telegram-visitors', protect, getTelegramVisitors);
 router.put('/:id/variant-presets', protect, savePresets);
 
 router.route('/:id')

@@ -1,3 +1,5 @@
+import CheckoutStoreProvider from "@/components/store/CheckoutStoreProvider";
+import TelegramVisitorTracker from "@/components/store/TelegramVisitorTracker";
 import StoreTheme from '@/components/store/StoreTheme';
 import StoreApp from '@/components/store/StoreApp';
 import { ArrowUpRight, MapPin, Phone } from 'lucide-react';
@@ -87,6 +89,7 @@ export default async function StorefrontLayout({
   return (
     <StoreTheme saved={themeStyle} color={store.branding?.primaryColor}>
       <StoreScope storeId={store._id} />
+      <TelegramVisitorTracker storeId={store._id} />
       <StoreApp locale={locale} />
 
       {/* App-like Splash Screen on first visit */}
@@ -104,7 +107,24 @@ export default async function StorefrontLayout({
 
       {/* Content Area */}
       <main className="w-full pb-8 md:pb-12 min-h-[calc(100vh-180px)] lg:w-[68%] lg:mx-auto">
-        {children}
+        <CheckoutStoreProvider
+  store={{
+    _id: store._id,
+    name: store.name,
+    deliverySettings: store.deliverySettings,
+    plan: {
+      planId: {
+        price: store.plan?.planId?.price,
+      },
+    },
+    branding: {
+      primaryColor: store.branding?.primaryColor,
+      themeStyle: store.branding?.themeStyle,
+    },
+  }}
+>
+  {children}
+</CheckoutStoreProvider>
       </main>
 
       {/* Powered By Footer */}

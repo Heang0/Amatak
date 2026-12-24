@@ -1,5 +1,6 @@
 'use client';
 
+import { useCheckoutStore } from "@/components/store/CheckoutStoreProvider";
 import { usePaymentPolling } from '@/hooks/usePaymentPolling';
 import { isStorePath, storePath } from '@/lib/storePath';
 import { readPendingCart, removePendingCart, savePendingCart } from '@/lib/pendingCartPayment';
@@ -16,6 +17,7 @@ import { loadCheckoutStore, type CheckoutStore } from '@/lib/checkoutStore';
 import { ChevronLeft, Truck, ShoppingBag, MapPin, LockKeyhole, Pencil, Minus, Plus, Trash2 } from 'lucide-react';
 import type AddressSelectComponent from '@/components/store/themes/AddressSelect';
 import { appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
+import { isTelegramCheckout, openTelegramCheckout } from '@/lib/telegramCheckout';
 import { openPaymentPreparationWindow } from '@/lib/openPaymentPreparationWindow';
 
 const BakongKHQRModal = dynamic(() => import('@/components/payment/BakongKHQRModal'));
@@ -109,6 +111,7 @@ function ItemEditor({ item, km, close }: {
 }
 
 export default function CheckoutPageSkincareClean({ params }: { params: { slug: string, locale: string } }) {
+  const sharedStore = useCheckoutStore();
   const { items, getTotalPrice, clearCart, _hasHydrated } = useCartStore();
   const user = useCustomerAuthStore((state) => state.customerInfo);
   const setCustomerInfo = useCustomerAuthStore((state) => state.setCustomerInfo);
@@ -119,8 +122,10 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
   const [storeId, setStoreId] = useState<string | null>(null);
   const [store, setStore] = useState<CheckoutStore | null>(null);
   const [storeFailed, setStoreFailed] = useState(false);
+  const [storeRetry, setStoreRetry] = useState(0);
   const [qrData, setQrData] = useState<{ qrString?: string; paymentUrl?: string; expiresIn?: number; md5: string; orderId: string; totalAmount: number; currency: string; deepLink?: string; directCheckout?: boolean } | null>(null);
   const [paymentStatus, setPaymentStatus] = useState<'IDLE' | 'PENDING' | 'PAID' | 'FAILED'>('IDLE');
+  const [telegramPaymentUrl, setTelegramPaymentUrl] = useState<string | null>(null);
   const paymentMethod = 'KHQR';
 
   // Checkout State
@@ -218,13 +223,18 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
   useEffect(() => {
     let current = true;
     setStoreFailed(false);
+    if (sharedStore) {
+      setStoreId(sharedStore._id);
+      setStore(sharedStore);
+      return;
+    }
     loadCheckoutStore(params.slug).then(data => {
       if (!current) return;
       setStoreId(data._id);
       setStore(data);
     }).catch(() => { if (current) setStoreFailed(true); });
     return () => { current = false; };
-  }, [params.slug]);
+  }, [params.slug, storeRetry, sharedStore]);
 
   useEffect(() => {
     if (!isAddressModalOpen || geoData.length) return;
@@ -270,9 +280,11 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
     if (!storeId || items.length === 0) return;
 
     const freePlanCheckout = store?.plan?.planId?.price === 0;
-    const paymentWindow = freePlanCheckout ? null : openPaymentPreparationWindow(params.locale, 'store');
+    const inTelegram = isTelegramCheckout();
+    const paymentWindow = freePlanCheckout || inTelegram ? null : openPaymentPreparationWindow(params.locale, 'store');
     if (paymentWindow) paymentWindow.opener = null;
 
+    setTelegramPaymentUrl(null);
     setLoading(true);
     try {
       const orderData = {
@@ -303,7 +315,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
         body: JSON.stringify(orderData),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({ message: `Request failed (${res.status})` }));
       if (!res.ok) {
         if ((res.status === 401 || (res.status === 403 && data.code === 'STORE_SESSION_MISMATCH')) && user) {
           useCustomerAuthStore.getState().logout();
@@ -324,10 +336,18 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
 
       setLoading(false);
       const directCheckout = Boolean(data.paymentUrl);
+      if (inTelegram && directCheckout && (typeof data.paymentUrl !== 'string' || !/^https:\/\//i.test(data.paymentUrl))) {
+        throw new Error('Invalid HTTPS payment URL');
+      }
       setPaymentStatus('PENDING');
       savePendingPayment(params.slug, { ...data, directCheckout });
       pollPaymentStatus(data.orderId, data.md5, data.expiresIn, directCheckout);
       if (directCheckout) {
+        if (inTelegram) {
+          setTelegramPaymentUrl(data.paymentUrl);
+          openTelegramCheckout(data.paymentUrl);
+          return;
+        }
         if (paymentWindow && !paymentWindow.closed) {
           paymentWindow.focus();
           paymentWindow.location.replace(data.paymentUrl);
@@ -389,6 +409,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
     }
 
     clearPolling();
+    setTelegramPaymentUrl(null);
     removePendingCart(params.slug);
     setQrData(null);
     setPaymentStatus('IDLE');
@@ -478,6 +499,9 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
       const data = readPendingPayment(params.slug);
       if (!data) return;
       if (!data.directCheckout) setQrData(data);
+      else if (isTelegramCheckout() && 'paymentUrl' in data && typeof data.paymentUrl === 'string' && /^https:\/\//i.test(data.paymentUrl)) {
+        setTelegramPaymentUrl(data.paymentUrl);
+      }
       setPaymentStatus('PENDING');
       pollPaymentStatus(data.orderId, data.md5, data.expiresIn, Boolean(data.directCheckout));
     }
@@ -516,6 +540,12 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
     <>
       {!qrData && paymentStatus === 'PENDING' && (
         <div role="status" className="fixed top-4 left-4 right-4 z-[9998] mx-auto flex max-w-xl flex-col items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-center text-sm text-gray-700 shadow-lg dark:border-white/10 dark:bg-[#111318] dark:text-gray-200 sm:flex-row sm:justify-between sm:text-left">
+          {telegramPaymentUrl && (
+            <button type="button" className="skin-cta shrink-0 rounded-lg px-4 py-2 font-semibold"
+              onClick={() => openTelegramCheckout(telegramPaymentUrl)}>
+              {isKm ? 'បើកទំព័រទូទាត់' : 'Open payment page'}
+            </button>
+          )}
           <span className="min-w-0 break-words">
             {isKm ? 'កំពុងរង់ចាំការបញ្ជាក់ការទូទាត់...' : 'Waiting for payment confirmation...'}
           </span>
@@ -841,7 +871,18 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
             <img src="/logo/aba-khqr.png" alt="" width={44} height={44} className="rounded-lg" />
             <div><strong>ABA KHQR</strong><p className="text-xs leading-5 opacity-70">{text.bakongPayment}</p></div>
           </div>
-          {storeFailed && <p role="alert" className="mt-3">{tr('Store unavailable. Reload to retry.', 'មិនអាចផ្ទុកហាងបានទេ។ សូមផ្ទុកទំព័រឡើងវិញ។')}</p>}
+          {storeFailed && (
+            <div role="alert" className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-red-600 dark:text-red-300">
+              <span>{tr('Store unavailable. Reload to retry.', 'មិនអាចផ្ទុកហាងបានទេ។ សូមផ្ទុកទំព័រឡើងវិញ។')}</span>
+              <button
+                type="button"
+                onClick={() => setStoreRetry(n => n + 1)}
+                className="rounded-lg border border-current px-3 py-1 text-xs font-semibold hover:opacity-80"
+              >
+                {tr('Retry', 'ព្យាយាមម្ដងទៀត')}
+              </button>
+            </div>
+          )}
           <button onClick={handleCheckout} disabled={!!editing || !storeId || submitting || applyingPromo || !items.length}
             className="skin-cta mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-3 py-3 text-base font-semibold disabled:opacity-60">
             <LockKeyhole size={17} />

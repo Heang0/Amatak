@@ -1,3 +1,4 @@
+import { trackTelegramVisitor } from '../services/telegramVisitorService.js';
 import crypto from 'node:crypto';
 import Store from '../models/Store.js';
 import { openKey, sealKey } from '../utils/merchantKeys.js';
@@ -194,6 +195,11 @@ export const handleStoreBotWebhook = async (req, res) => {
 
     const text = msg.text.trim();
     if (/^\/start(\s|$)/.test(text) || /^\/shop(\s|$)/.test(text)) {
+      if (process.env.TELEGRAM_VISITOR_TRACKING === 'true') {
+        await trackTelegramVisitor(store, msg.from, 'bot_start')
+          .catch(() => console.error('Telegram visitor tracking failed'));
+      }
+
       const botToken = openKey(botCfg.token, String(store._id));
       const launchUrl = getLaunchUrl(store);
       await telegramApi(botToken, 'sendMessage', {

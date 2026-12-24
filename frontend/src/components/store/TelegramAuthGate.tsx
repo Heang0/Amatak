@@ -37,24 +37,41 @@ export default function TelegramAuthGate({
   useEffect(() => {
     if (!enabled) return;
 
-    const launch =
-      /[#?&]tgWebApp(?:Data|Platform|Version|StartParam)=/
-        .test(location.hash + location.search);
+    const detect = () => {
+      const launch =
+        /[#?&]tgWebApp(?:Data|Platform|Version|StartParam)=/
+          .test(location.hash + location.search);
 
-    let remembered = false;
+      let remembered = false;
 
-    try {
-      remembered =
-        sessionStorage.getItem('amatak-telegram') === '1';
-    } catch {
-      // Embedded browser storage may be unavailable.
-    }
+      try {
+        remembered =
+          sessionStorage.getItem('amatak-telegram') === '1';
+      } catch {}
 
-    setMode(
-      launch || remembered || window.Telegram?.WebApp?.initData
-        ? 'telegram'
-        : 'browser'
-    );
+      const telegram = Boolean(
+        launch ||
+        remembered ||
+        window.Telegram?.WebApp?.initData
+      );
+
+      setMode(telegram ? 'telegram' : 'browser');
+    };
+
+    window.addEventListener('amatak-telegram-ready', detect);
+
+    detect();
+
+    const timer = window.setInterval(detect, 250);
+    const timeout = window.setTimeout(() => {
+      window.clearInterval(timer);
+    }, 15000);
+
+    return () => {
+      window.removeEventListener('amatak-telegram-ready', detect);
+      window.clearInterval(timer);
+      window.clearTimeout(timeout);
+    };
   }, [enabled]);
 
   useEffect(() => {

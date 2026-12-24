@@ -1,4 +1,4 @@
-﻿import { create } from 'zustand';
+import { create } from 'zustand';
 import { browserSession } from './browserSession';
 
 interface CustomerAddress {
@@ -16,6 +16,7 @@ export interface CustomerInfo {
   role: string;
   token: string;
   storeId?: string;
+  merchantTelegramCustomer?: boolean;
   profilePic?: string;
   phone?: string;
   address?: string;

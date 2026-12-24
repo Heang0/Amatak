@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -63,7 +63,7 @@ export default function TelegramAuthGate({
       mode !== 'telegram' ||
       !sessionReady ||
       activeStoreId !== storeId ||
-      customer
+      customer?.merchantTelegramCustomer === true
     ) return;
 
     let stopped = false;
@@ -99,7 +99,7 @@ export default function TelegramAuthGate({
 
           if (
             state.activeStoreId === storeId &&
-            !state.customerInfo
+            state.customerInfo?.merchantTelegramCustomer !== true
           ) {
             state.setCustomerInfo(user);
           }
@@ -130,7 +130,8 @@ export default function TelegramAuthGate({
     mode === 'telegram' &&
     sessionReady &&
     activeStoreId === storeId &&
-    customer?.storeId === storeId
+    customer?.storeId === storeId &&
+    customer?.merchantTelegramCustomer === true
   ) {
     return <>{children}</>;
   }

@@ -1,4 +1,4 @@
-﻿import type { CustomerInfo } from '@/lib/store/useCustomerAuthStore';
+import type { CustomerInfo } from '@/lib/store/useCustomerAuthStore';
 
 export async function loginTelegramMiniApp(
   storeId: string,
@@ -62,6 +62,7 @@ export async function loginTelegramMiniApp(
     typeof user?._id !== 'string' ||
     typeof user?.token !== 'string' ||
     user.role !== 'customer' ||
+    user.merchantTelegramCustomer !== true ||
     user.storeId !== scope
   ) {
     throw new Error('INVALID_CUSTOMER_SESSION');

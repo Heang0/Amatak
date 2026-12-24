@@ -5,6 +5,7 @@ import { socialUrl, storeSocials } from '@/lib/storeSocials';
 
 import TelegramIcon from '@/components/ui/TelegramIcon';
 import TelegramGroup from './TelegramGroup';
+import TelegramMiniAppCard from './TelegramMiniAppCard';
 import { QRCodeSVG } from 'qrcode.react';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useState, useEffect, useRef } from 'react';
@@ -421,6 +422,18 @@ export default function AdminSettings() {
   </aside>
   <div className="min-w-0 rounded-md border border-slate-200/80 bg-white p-3 shadow-sm dark:border-white/10 dark:bg-[#121212] sm:p-5">
   <section hidden={activeTab !== 'telegram'} className="w-full min-w-0 max-w-3xl space-y-5 [overflow-wrap:anywhere]">
+    {storeData && user && (
+     <TelegramMiniAppCard
+      storeId={storeData._id}
+      token={user.token}
+      storeName={storeData.name}
+      slug={storeData.slug}
+      logoUrl={storeData.branding?.logoUrl}
+      customDomain={storeData.customDomain}
+      baseDomain={baseDomain}
+      km={isKm}
+     />
+    )}
     <header>
      <h3 className="text-lg font-bold">{isKm ? 'ការជូនដំណឹងតាម Telegram' : 'Telegram order alerts'}</h3>
      <p className="mt-1 text-sm leading-6 text-gray-600 dark:text-gray-400">

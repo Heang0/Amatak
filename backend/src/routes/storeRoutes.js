@@ -1,4 +1,5 @@
 import { groupStatus, manageGroup } from '../controllers/telegramGroupController.js';
+import { getStoreBotStatus, connectStoreBot, disconnectStoreBot, handleStoreBotWebhook } from '../controllers/storeBotController.js';
 import express from 'express';
 import {
   pairTelegram, savePresets,
@@ -30,6 +31,10 @@ router.route('/domain/:domain')
 router.post('/:id/telegram-link', protect, pairTelegram);
 router.get('/:id/telegram-link', protect, groupStatus);
 router.post('/:id/telegram-link/:action', protect, manageGroup);
+router.get('/:id/telegram-bot', protect, getStoreBotStatus);
+router.put('/:id/telegram-bot', protect, connectStoreBot);
+router.delete('/:id/telegram-bot', protect, disconnectStoreBot);
+router.post('/:id/telegram-bot/webhook', handleStoreBotWebhook);
 router.put('/:id/variant-presets', protect, savePresets);
 
 router.route('/:id')

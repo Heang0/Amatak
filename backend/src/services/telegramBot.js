@@ -73,6 +73,39 @@ export const processTelegramUpdate = async (update, botClient = bot) => {
   const alertMatch = text.match(/^\/start\s+alerts_([a-f0-9]{48})$/);
   if (alertMatch) return pairPurchaseChat(alertMatch[1], msg, botClient);
 
+  // /start store_<slug> — Launch store storefront as a Telegram Mini App
+  const storeMatch = text.match(/^\/start\s+store_([a-zA-Z0-9_-]+)$/);
+  if (storeMatch && msg.chat.type === "private") {
+    try {
+      const requestedSlug = storeMatch[1].toLowerCase();
+      const store = await Store.findOne({ slug: requestedSlug, isActive: true }).select("name slug customDomain");
+      if (!store) {
+        return botClient?.sendMessage(chatId, "Store not found or currently unavailable.");
+      }
+
+      const appBaseUrl = (process.env.STOREFRONT_BASE_URL || process.env.NEXT_PUBLIC_BASE_URL || "https://amatak-kh.vercel.app").replace(/\/+$/, "");
+      const launchUrl = store.customDomain
+        ? `https://${store.customDomain.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`
+        : `${appBaseUrl}/store/${encodeURIComponent(store.slug)}`;
+
+      return botClient?.sendMessage(
+        chatId,
+        `Welcome to <b>${escapeTelegramHtml(store.name)}</b>!\n\nTap the button below to browse and shop directly inside Telegram.`,
+        {
+          parse_mode: "HTML",
+          reply_markup: {
+            inline_keyboard: [
+              [{ text: `🛍️ Open ${store.name}`, web_app: { url: launchUrl } }],
+            ],
+          },
+        },
+      );
+    } catch (err) {
+      console.error("Telegram Mini App launch error:", err);
+      return botClient?.sendMessage(chatId, "Could not open the store right now. Please try again.");
+    }
+  }
+
   // /start login_xxx — 1-click login from deep link
   const loginMatch = text.match(/^\/start\s+login_([a-zA-Z0-9_-]+)/);
   if (loginMatch) {

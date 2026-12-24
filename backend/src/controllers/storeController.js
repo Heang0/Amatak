@@ -12,6 +12,12 @@ const sanitizeStorePaymentSettings = (storeDoc) => {
   if (obj?.paymentSettings) {
     const rawKey = obj.paymentSettings.cutluyApiKey;
     delete obj.paymentSettings.cutluyApiKey;
+    if (obj.paymentSettings.telegramBot) {
+      obj.paymentSettings.telegramBot = {
+        connected: Boolean(obj.paymentSettings.telegramBot.token && obj.paymentSettings.telegramBot.username),
+        username: obj.paymentSettings.telegramBot.username || null,
+      };
+    }
     obj.paymentSettings.hasCutluyApiKey = Boolean(rawKey);
     if (rawKey) {
       obj.paymentSettings.cutluyApiKeyPreview =

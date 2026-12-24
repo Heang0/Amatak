@@ -47,7 +47,18 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
     setLoading(true);
 
     try {
-      const res = await startSocialLogin('telegram/session');
+      const browserKey = Array.from(
+        crypto.getRandomValues(new Uint8Array(32)),
+        byte => byte.toString(16).padStart(2, '0')
+      ).join('');
+
+      const res = await startSocialLogin(
+        'telegram/session',
+        JSON.stringify({
+          storeId: requestStoreId,
+          browserKey
+        })
+      );
 
       const data = await res.json();
       if (!active.current) return;
@@ -81,7 +92,7 @@ export default function TelegramLoginWidget({ botUsername, onAuth, isKm }: Teleg
         try {
           checking = true;
           const storeQuery = `?storeId=${encodeURIComponent(requestStoreId)}`;
-          const checkRes = await fetch(`/api/auth/telegram/session/${data.sessionId}${storeQuery}`, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(8000) });
+          const checkRes = await fetch(`/api/auth/telegram/session/${data.sessionId}${storeQuery}`, { credentials: 'include', cache: 'no-store', headers: { 'X-Amatak-Browser-Key': browserKey }, signal: AbortSignal.timeout(8000) });
           if (pollIntervalRef.current !== timer) return;
           if ([401, 403, 404, 429].includes(checkRes.status)) {
             clearInterval(timer);

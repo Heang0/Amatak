@@ -1,5 +1,7 @@
 'use client';
 
+import { getTelegramOrderContact } from '@/lib/telegramCheckout';
+
 import { useCheckoutStore } from "@/components/store/CheckoutStoreProvider";
 import { usePaymentPolling } from '@/hooks/usePaymentPolling';
 import { isStorePath, storePath } from '@/lib/storePath';
@@ -262,6 +264,7 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
     setLoading(true);
     try {
       const orderData = {
+        telegramInitData: getTelegramOrderContact(),
         storeId,
         items: items.map(i => ({
           productId: i.productId,

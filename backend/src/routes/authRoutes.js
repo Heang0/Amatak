@@ -1,3 +1,4 @@
+import { telegramMiniAppLogin } from '../controllers/telegramMiniAppAuthController.js';
 import { forgotPassword, resetPassword } from '../controllers/passwordReset.js';
 import { rotateSession } from '../utils/generateToken.js';
 import express from 'express';
@@ -26,9 +27,11 @@ router.post('/login', authLimiter, authUser);
 router.post('/superadmin-login', authLimiter, superAdminLogin);
 router.post('/google', authLimiter, googleLogin);
 router.post('/telegram', authLimiter, telegramLogin);
+router.post('/telegram/mini-app', authLimiter, telegramMiniAppLogin);
 router.post('/telegram/session', authLimiter, createTelegramSession);
 router.get('/telegram/session/:sessionId', checkTelegramSession);
 router.post('/telegram/webhook', telegramWebhook); // Telegram sends updates here in production
 router.put('/telegram/link', protect, linkTelegramAccount);
 
 export default router;
+

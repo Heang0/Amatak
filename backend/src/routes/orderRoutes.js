@@ -15,7 +15,15 @@ import { protect } from '../middlewares/authMiddleware.js';
 const router = express.Router();
 
 router.post('/', protect, createOrderAndGenerateQR);
-router.post('/guest', createOrderAndGenerateQR);
+router.post('/guest', (req, res, next) => {
+  if (process.env.REQUIRE_CUSTOMER_LOGIN === 'true') {
+    return res.status(401).json({
+      code: 'CUSTOMER_LOGIN_REQUIRED',
+      message: 'Please sign in to place an order.'
+    });
+  }
+  next();
+}, createOrderAndGenerateQR);
 
 // Simulated receipts must never enter a merchant dashboard.
 if (process.env.NODE_ENV === 'test') {
@@ -30,3 +38,4 @@ router.get('/:id', getOrderById); // Public Order Fetch (for Tracking page)
 router.put('/:id/status', protect, updateOrderStatus);
 
 export default router;
+

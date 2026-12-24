@@ -226,6 +226,12 @@ const telegramLogin = async (req, res) => {
 // @route   PUT /api/auth/telegram/link
 // @access  Private
 const linkTelegramAccount = async (req, res) => {
+  if (req.authStoreId) {
+    return res.status(403).json({
+      code: 'SCOPED_ACCOUNT_LINK_DISABLED',
+      message: 'Account linking is unavailable in store sessions.'
+    });
+  }
   const data = req.body;
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
 
@@ -396,7 +402,25 @@ const googleLogin = async (req, res) => {
 const createTelegramSession = async (req, res) => {
   try {
     const { createAuthSession } = await import('../services/telegramBot.js');
-    const sessionId = await createAuthSession();
+    const scoped = await resolveCustomerStore(req, res);
+    if (!scoped.ok) return;
+
+    const browserKey = req.body?.browserKey;
+
+    if (!scoped.storeId ||
+        typeof browserKey !== 'string' ||
+        !/^[a-f0-9]{64}$/.test(browserKey)) {
+      return res.status(400).json({
+        message: 'Invalid Telegram login request'
+      });
+    }
+
+    res.set('Cache-Control', 'no-store');
+
+    const sessionId = await createAuthSession(
+      scoped.storeId,
+      browserKey
+    );
     const botUsername = process.env.TELEGRAM_BOT_USERNAME || process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || 'amatakshop_bot';
     const deepLink = `https://t.me/${botUsername}?start=login_${sessionId}`;
     res.json({ sessionId, deepLink, botUsername });
@@ -409,10 +433,18 @@ const createTelegramSession = async (req, res) => {
 // @route   GET /api/auth/telegram/session/:sessionId
 // @access  Public
 const checkTelegramSession = async (req, res) => {
+  res.set('Cache-Control', 'no-store');
   try {
     const { sessionId } = req.params;
     const { getAuthSession } = await import('../services/telegramBot.js');
-    const session = await getAuthSession(sessionId);
+    const requestedStore = await resolveCustomerStore(req, res);
+    if (!requestedStore.ok) return;
+
+    const session = await getAuthSession(
+      sessionId,
+      requestedStore.storeId,
+      req.get('X-Amatak-Browser-Key')
+    );
 
     if (!session) {
       return res.status(404).json({ status: 'expired', message: 'Session not found or expired' });
@@ -521,3 +553,4 @@ const superAdminLogin = async (req, res) => {
 };
 
 export { authUser, superAdminLogin, registerUser, telegramLogin, linkTelegramAccount, googleLogin, createTelegramSession, checkTelegramSession, telegramWebhook };
+

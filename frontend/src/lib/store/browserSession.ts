@@ -13,7 +13,7 @@ export function browserSession<T extends {token:string;_id:string}>(
     scope ? `amatak-session-${kind}-${scope}` : `amatak-session-${kind}`;
   const marker = () => markerFor(currentScope());
   let revision=0;
-  let refreshing=false;
+  let refreshing: symbol | null = null;
   const request=(action:string, scope:string|null)=>fetch('/api/auth/'+action,{
     method:'POST',credentials:'include',cache:'no-store',
     headers:{
@@ -51,7 +51,7 @@ export function browserSession<T extends {token:string;_id:string}>(
     } else {
       try {if(!localStorage.getItem(markerFor(scope))) return} catch {return}
     }
-    refreshing=true;
+    const attempt = Symbol(); refreshing = attempt;
     const expected=revision;
     try{
       await locked(markerFor(scope), async()=>{
@@ -67,7 +67,7 @@ export function browserSession<T extends {token:string;_id:string}>(
           apply(data as T);
       });
     } catch { /* Retry on focus or next timer */ }
-    finally {if (revision === expected) refreshing=false}
+    finally {if (refreshing === attempt) refreshing = null}
   }
   if(typeof window!=='undefined'){
     try {
@@ -100,9 +100,10 @@ export function browserSession<T extends {token:string;_id:string}>(
     },
     setScope(){
       revision++;
-      refreshing=false;
+      refreshing=null;
       apply(null);
       void refresh();
     },
   };
 }
+

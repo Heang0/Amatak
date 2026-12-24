@@ -419,7 +419,7 @@ const getOrdersForStore = async (req, res) => {
 // @access  Private
 const getCustomerOrders = async (req, res) => {
   try {
-    const filter = { customerId: req.user._id, paymentStatus: 'PAID' };
+    const filter = { customerId: req.user._id };
     if (req.authStoreId) filter.storeId = req.authStoreId;
     const orders = await Order.find(filter)
       .populate('storeId', 'name slug')

@@ -16,3 +16,19 @@ export function openTelegramCheckout(url: string): void {
   link.rel = 'noopener noreferrer';
   link.click();
 }
+
+export function getTelegramOrderContact(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+
+  const initData = window.Telegram?.WebApp?.initData;
+
+  if (!initData || initData.length > 8192) return undefined;
+
+  const bytes = new TextEncoder().encode(initData);
+
+  return btoa(Array.from(bytes, byte =>
+    String.fromCharCode(byte)).join(''))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}

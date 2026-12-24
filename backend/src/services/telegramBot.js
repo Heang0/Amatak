@@ -17,24 +17,71 @@ export const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET ||
 let bot = null;
 
 // ─── PostgreSQL-backed session helpers ──────
-export const createAuthSession = async () => {
+export const createAuthSession = async (storeId, browserKey) => {
+  if (!/^[a-f0-9]{24}$/.test(storeId || '') ||
+      !/^[a-f0-9]{64}$/.test(browserKey || '')) {
+    throw new Error('Invalid login session');
+  }
+
   const sessionId = crypto.randomBytes(16).toString("hex");
-  await TelegramSession.create({ sessionId, status: "pending", expiresAt: new Date(Date.now()+300000) });
+  const browserHash = crypto.createHash('sha256')
+    .update(browserKey).digest('hex');
+
+  await TelegramSession.create({
+    sessionId,
+    status: "pending",
+    user: { storeId, browserHash },
+    expiresAt: new Date(Date.now() + 300000)
+  });
+
   return sessionId;
 };
 
-export const getAuthSession = async (sessionId) => {
-  const session = await TelegramSession.findOne({ sessionId, expiresAt: { $gt: new Date() } });
-  if (!session) return null;
-  if (session.status === 'authenticated' && session.id) {
-    const { sql } = await import('../db/index.ts');
-    const [claimed] = await sql`delete from telegram_sessions where id=${session.id} and expires_at>now() returning id`;
-    if (!claimed) return null;
+export const getAuthSession = async (sessionId, storeId, browserKey) => {
+  if (!/^[a-f0-9]{32}$/.test(sessionId || '') ||
+      !/^[a-f0-9]{24}$/.test(storeId || '') ||
+      !/^[a-f0-9]{64}$/.test(browserKey || '')) {
+    return null;
   }
-  return { status: session.status, user: session.user };
+
+  const browserHash = crypto.createHash('sha256')
+    .update(browserKey).digest('hex');
+
+  const session = await TelegramSession.findOne({
+    sessionId,
+    expiresAt: { $gt: new Date() }
+  });
+
+  if (!session ||
+      session.user?.storeId !== storeId ||
+      session.user?.browserHash !== browserHash) {
+    return null;
+  }
+
+  if (session.status === 'authenticated') {
+    const { sql } = await import('../db/index.ts');
+
+    const [claimed] = await sql`
+      delete from telegram_sessions
+      where session_id = ${sessionId}
+        and status = 'authenticated'
+        and expires_at > now()
+        and "user"->>'storeId' = ${storeId}
+        and "user"->>'browserHash' = ${browserHash}
+      returning "user"
+    `;
+
+    if (!claimed) return null;
+
+    return {
+      status: 'authenticated',
+      user: { _id: claimed.user._id }
+    };
+  }
+
+  return { status: 'pending' };
 };
 
-// ─── Helper: resolve or create user by Telegram identity ─────────────────────
 const resolveUserByTelegram = async (from) => {
   const telegramId = from.id.toString();
   const name =
@@ -107,8 +154,9 @@ export const processTelegramUpdate = async (update, botClient = bot) => {
   }
 
   // /start login_xxx — 1-click login from deep link
-  const loginMatch = text.match(/^\/start\s+login_([a-zA-Z0-9_-]+)/);
+  const loginMatch = text.match(/^\/start\s+login_([a-f0-9]{32})$/);
   if (loginMatch) {
+    if (msg.chat.type !== "private" || !msg.from || msg.from.is_bot) return;
     const sessionId = loginMatch[1];
     const session = await TelegramSession.findOne({ sessionId });
     // The website deletes a claimed session. Ignore repeated Telegram deliveries.
@@ -134,7 +182,7 @@ export const processTelegramUpdate = async (update, botClient = bot) => {
         { sessionId, status: "pending", expiresAt: { $gt: new Date() } },
         {
           status: "authenticated",
-          user: { _id: user._id },
+          user: { ...session.user, _id: user._id },
         },
       );
 

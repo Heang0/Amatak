@@ -1,7 +1,7 @@
 import { authenticate, tokenStoreId } from '../utils/generateToken.js';
 import { storeTelegramIdentity } from '../services/storeTelegramIdentity.js';
 
-const protect = async (req,res,next) => {
+const createProtection = (allowTelegramShopping = false) => async (req,res,next) => {
   const token = /^Bearer ([^\s]+)$/.exec(req.get('authorization') || '')?.[1];
   if (!token) return res.sendStatus(401);
   try {
@@ -25,6 +25,13 @@ const protect = async (req,res,next) => {
         }
 
         req.merchantTelegramCustomer = true;
+
+        if (!allowTelegramShopping) {
+          return res.status(403).json({
+            code: 'TRUSTED_AUTH_REQUIRED',
+            message: 'Additional trusted authentication is required.'
+          });
+        }
       }
     } catch (error) {
       return next(error);
@@ -32,6 +39,9 @@ const protect = async (req,res,next) => {
   }
   next();
 };
+
+const protect = createProtection(false);
+const protectShopping = createProtection(true);
 
 const authorize = (...roles) => {
   return (req, res, next) => {
@@ -53,4 +63,4 @@ const requireTrustedCustomer = (req, res, next) => {
   next();
 };
 
-export { protect, authorize, requireTrustedCustomer };
+export { protect, protectShopping, authorize, requireTrustedCustomer };

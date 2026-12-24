@@ -10,11 +10,11 @@ import {
   getStoreAnalytics,
   getOrderById,
 } from '../controllers/orderController.js';
-import { protect, authorize, requireTrustedCustomer } from '../middlewares/authMiddleware.js';
+import { protect, protectShopping, authorize, requireTrustedCustomer } from '../middlewares/authMiddleware.js';
 
 const router = express.Router();
 
-router.post('/', protect, createOrderAndGenerateQR);
+router.post('/', protectShopping, createOrderAndGenerateQR);
 router.post('/guest', (req, res, next) => {
   if (process.env.REQUIRE_CUSTOMER_LOGIN === 'true') {
     return res.status(401).json({

@@ -700,3 +700,94 @@ test('Merchant Telegram customer permission restrictions', async () => {
 
   assert.equal(allowed, true);
 });
+
+
+test('Merchant Telegram default-deny API protection', async t => {
+  const { protect, protectShopping } =
+    await import('../src/middlewares/authMiddleware.js');
+
+  const { issueSession } =
+    await import('../src/utils/generateToken.js');
+
+  const { storeTelegramIdentity } =
+    await import('../src/services/storeTelegramIdentity.js');
+
+  const { default: User } =
+    await import('../src/models/User.js');
+
+  const storeId = 'a'.repeat(24);
+  const userId = 'b'.repeat(24);
+
+  const user = {
+    _id: userId,
+    role: 'customer',
+    name: 'Telegram Test Customer'
+  };
+
+  let scope = { store_id: storeId };
+
+  t.mock.method(storeTelegramIdentity, 'getScope', async () => scope);
+
+  t.mock.method(User, 'findById', () => ({
+    select: async () => user
+  }));
+
+  const response = () => ({
+    code: 200,
+    cookie() { return this; },
+    clearCookie() { return this; },
+    status(code) { this.code = code; return this; },
+    sendStatus(code) { this.code = code; return this; },
+    json(data) { this.data = data; return this; }
+  });
+
+  const token = await issueSession({
+    body: { storeId },
+    headers: { 'x-amatak-store-id': storeId },
+    get: name => name.toLowerCase() === 'x-amatak-store-id'
+      ? storeId
+      : undefined
+  }, response(), user);
+
+  assert.equal(typeof token, 'string');
+
+  const run = async middleware => {
+    const req = {
+      get: name => name.toLowerCase() === 'authorization'
+        ? 'Bearer ' + token
+        : undefined
+    };
+
+    const res = response();
+    let allowed = false;
+
+    await middleware(req, res, error => {
+      if (error) throw error;
+      allowed = true;
+    });
+
+    return { req, res, allowed };
+  };
+
+  const denied = await run(protect);
+  assert.equal(denied.allowed, false);
+  assert.equal(denied.res.code, 403);
+  assert.equal(denied.res.data.code, 'TRUSTED_AUTH_REQUIRED');
+
+  const shopping = await run(protectShopping);
+  assert.equal(shopping.allowed, true);
+  assert.equal(shopping.req.merchantTelegramCustomer, true);
+  assert.equal(shopping.req.authStoreId, storeId);
+
+  scope = { store_id: 'c'.repeat(24) };
+
+  const wrongStore = await run(protectShopping);
+  assert.equal(wrongStore.allowed, false);
+  assert.ok([401, 403].includes(wrongStore.res.code));
+
+  scope = null;
+
+  const normalCustomer = await run(protect);
+  assert.equal(normalCustomer.allowed, true);
+  assert.equal(normalCustomer.req.merchantTelegramCustomer, false);
+});

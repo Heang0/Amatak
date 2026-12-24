@@ -10,7 +10,7 @@ import {
   getStoreAnalytics,
   getOrderById,
 } from '../controllers/orderController.js';
-import { protect } from '../middlewares/authMiddleware.js';
+import { protect, authorize, requireTrustedCustomer } from '../middlewares/authMiddleware.js';
 
 const router = express.Router();
 
@@ -32,10 +32,10 @@ if (process.env.NODE_ENV === 'test') {
 
 router.post('/:id/verify', verifyOrderPayment);
 router.post('/:id/cancel', cancelOrderPayment);
-router.get('/store', protect, getOrdersForStore);
-router.get('/customer', protect, getCustomerOrders);
+router.get('/store', protect, authorize('store_admin', 'superadmin'), getOrdersForStore);
+router.get('/customer', protect, authorize('customer'), requireTrustedCustomer, getCustomerOrders);
 router.get('/:id', getOrderById); // Public Order Fetch (for Tracking page)
-router.put('/:id/status', protect, updateOrderStatus);
+router.put('/:id/status', protect, authorize('store_admin', 'superadmin'), updateOrderStatus);
 
 export default router;
 

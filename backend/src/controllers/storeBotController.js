@@ -9,14 +9,7 @@ const escapeHtml = (value = '') =>
   String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 const getLaunchUrl = (store) => {
-  if (store.customDomain) {
-    return `https://${String(store.customDomain).replace(/^https?:\/\//, '').replace(/\/+$/, '')}`;
-  }
-  const baseUrl = (
-    process.env.STOREFRONT_BASE_URL ||
-    process.env.NEXT_PUBLIC_BASE_URL ||
-    'https://amatak-kh.vercel.app'
-  ).replace(/\/+$/, '');
+  const baseUrl = 'https://amatak-kh.site';
   return `${baseUrl}/store/${encodeURIComponent(store.slug)}`;
 };
 

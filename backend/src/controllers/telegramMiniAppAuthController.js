@@ -1,4 +1,8 @@
 import User from '../models/User.js';
+import {
+  findStoreTelegramIdentity,
+  createStoreTelegramIdentity
+} from '../services/storeTelegramIdentity.js';
 import Store from '../models/Store.js';
 import { openKey } from '../utils/merchantKeys.js';
 import { issueSession, normalizeStoreId } from '../utils/generateToken.js';
@@ -8,7 +12,7 @@ import { consumeTelegramSignature } from '../services/telegramMiniAppReplay.js';
 export async function telegramMiniAppLogin(req, res) {
   res.set('Cache-Control', 'no-store');
 
-  if (true) { // Disabled until trusted authentication is implemented
+  if (process.env.NODE_ENV !== 'test' || process.env.TELEGRAM_MINI_APP_LOGIN !== 'true') { // Isolated testing only
     return res.status(503).json({
       code: 'MINI_APP_LOGIN_DISABLED',
       message: 'Mini App login is unavailable'
@@ -18,7 +22,7 @@ export async function telegramMiniAppLogin(req, res) {
   try {
     const storeId = normalizeStoreId(req.body?.storeId);
     const encoded = req.body?.initData;
-    const createAccount = req.body?.createAccount === true;
+
 
     if (
       !storeId ||
@@ -77,20 +81,6 @@ export async function telegramMiniAppLogin(req, res) {
 
     const telegramId = String(identity.id);
 
-    let user = await User.findOne({ telegramId });
-
-    if (user && user.role !== 'customer') {
-      return res.status(403).json({
-        message: 'This Telegram account cannot use customer login'
-      });
-    }
-
-    if (!user && !createAccount) {
-      return res.json({
-        status: 'registration_required'
-      });
-    }
-
     const consumed = await consumeTelegramSignature(
       initData,
       botId
@@ -103,35 +93,36 @@ export async function telegramMiniAppLogin(req, res) {
       });
     }
 
-    if (!user) {
-      const name = [
-        identity.first_name,
-        identity.last_name
-      ]
-        .filter(value => typeof value === 'string')
-        .join(' ')
-        .trim()
-        .slice(0, 128) || 'Telegram Customer';
+    const name = [
+      identity.first_name,
+      identity.last_name
+    ]
+      .filter(value => typeof value === 'string')
+      .join(' ')
+      .trim()
+      .slice(0, 128) || 'Telegram Customer';
 
-      const result = await User.findOneAndUpdate(
-        { telegramId },
-        {
-          $setOnInsert: {
-            name,
-            telegramId,
-            role: 'customer'
-          }
-        },
-        {
-          upsert: true,
-          returnDocument: 'after',
-          runValidators: true,
-          includeResultMetadata: true
-        }
-      );
+    let mapping = await findStoreTelegramIdentity(
+      storeId,
+      telegramId
+    );
 
-      user = result.value;
+    if (!mapping) {
+      mapping = await createStoreTelegramIdentity({
+        storeId,
+        telegramId,
+        botId,
+        name
+      });
     }
+
+    if (!mapping || String(mapping.bot_id) !== botId) {
+      return res.status(403).json({
+        message: 'Telegram identity scope mismatch'
+      });
+    }
+
+    const user = await User.findById(mapping.user_id);
 
     if (!user || user.role !== 'customer') {
       return res.status(403).json({
@@ -148,12 +139,13 @@ export async function telegramMiniAppLogin(req, res) {
       user: {
         _id: user._id,
         name: user.name,
-        email: user.email || '',
+        email: '',
         role: user.role,
-        profilePic: user.profilePic,
-        phone: user.phone,
-        address: user.address,
-        addresses: user.addresses,
+        merchantTelegramCustomer: true,
+        profilePic: '',
+        phone: '',
+        address: '',
+        addresses: [],
         storeId,
         token
       }

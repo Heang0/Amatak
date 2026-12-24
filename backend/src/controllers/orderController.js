@@ -2,6 +2,7 @@ import { paidOrderPage } from '../db/storePages.js';
 import { storePlan, monthlyTransactions } from '../services/storePlan.js';
 import {orderStatusEnum} from '../db/schema.ts';
 import { authenticate, tokenStoreId } from '../utils/generateToken.js';
+import { storeTelegramIdentity } from '../services/storeTelegramIdentity.js';
 import { confirmPaidOrder, notifyNewOrder, notifyOrder } from '../services/orderNotifications.js';
 import Order from '../models/Order.js';
 import Store from '../models/Store.js';
@@ -455,9 +456,13 @@ const getOrderById = async (req, res) => {
         
         if (user) {
           const scopedStore = tokenStoreId(token);
+          const restrictedCustomer = user.role === 'customer'
+            && Boolean(await storeTelegramIdentity.getScope(
+              String(user._id)
+            ));
           const orderStoreId = String(order.storeId?._id || order.storeId);
           if (
-            (order.customerId && order.customerId.toString() === user._id.toString() &&
+            (!restrictedCustomer && order.customerId && order.customerId.toString() === user._id.toString() &&
               (!scopedStore || scopedStore === orderStoreId)) ||
             (order.storeId.ownerId && order.storeId.ownerId.toString() === user._id.toString()) ||
             user.role === 'superadmin'

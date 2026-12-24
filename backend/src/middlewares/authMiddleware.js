@@ -1,4 +1,5 @@
 import { authenticate, tokenStoreId } from '../utils/generateToken.js';
+import { storeTelegramIdentity } from '../services/storeTelegramIdentity.js';
 
 const protect = async (req,res,next) => {
   const token = /^Bearer ([^\s]+)$/.exec(req.get('authorization') || '')?.[1];
@@ -10,6 +11,25 @@ const protect = async (req,res,next) => {
   }
   if (!req.user) return res.status(401).json({message:'Sign in again'});
   req.authStoreId = tokenStoreId(token);
+  req.merchantTelegramCustomer = false;
+
+  if (req.user.role === 'customer') {
+    try {
+      const scope = await storeTelegramIdentity.getScope(
+        String(req.user._id)
+      );
+
+      if (scope) {
+        if (scope.store_id !== req.authStoreId) {
+          return res.sendStatus(403);
+        }
+
+        req.merchantTelegramCustomer = true;
+      }
+    } catch (error) {
+      return next(error);
+    }
+  }
   next();
 };
 
@@ -22,4 +42,15 @@ const authorize = (...roles) => {
   };
 };
 
-export { protect, authorize };
+const requireTrustedCustomer = (req, res, next) => {
+  if (req.merchantTelegramCustomer) {
+    return res.status(403).json({
+      code: 'TRUSTED_AUTH_REQUIRED',
+      message: 'Additional trusted authentication is required.'
+    });
+  }
+
+  next();
+};
+
+export { protect, authorize, requireTrustedCustomer };

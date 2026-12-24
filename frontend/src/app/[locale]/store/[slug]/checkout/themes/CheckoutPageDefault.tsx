@@ -26,6 +26,13 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
   const sharedStore = useCheckoutStore();
   const { items, getTotalPrice, clearCart, _hasHydrated } = useCartStore();
   const user = useCustomerAuthStore((state) => state.customerInfo);
+  const restrictedTelegramCustomer = !!user &&
+    'merchantTelegramCustomer' in user &&
+    user.merchantTelegramCustomer === true;
+
+  const canUseSavedAddresses = !!user &&
+    !restrictedTelegramCustomer &&
+    !isTelegramCheckout();
   const setCustomerInfo = useCustomerAuthStore((state) => state.setCustomerInfo);
   const router = useRouter();
   const pathname = usePathname();
@@ -692,7 +699,7 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
                   setGuestPhone(tempPhone);
                   setGuestAddress(finalAddressString);
 
-                  if (user) {
+                  if (canUseSavedAddresses && user) {
                     try {
                       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/users/addresses`, {
                         method: 'POST',
@@ -828,9 +835,9 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
             {/* GUEST DETAILS */}
             <div className="bg-white dark:bg-black border-[4px] border-black dark:border-white p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,1)]">
               <h3 className="text-lg font-black uppercase border-b-[4px] border-black dark:border-white pb-3 mb-4">{text.guestDetails}</h3>
-              {user ? (
+              {canUseSavedAddresses && user ? (
                 <div className="space-y-4">
-                  {user?.addresses && user.addresses.length > 1 && (
+                  {canUseSavedAddresses && user?.addresses && user.addresses.length > 1 && (
                     <div className="mb-4">
                       <label className="block text-sm font-black uppercase mb-2">{isKm ? 'ជ្រើសរើសអាសយដ្ឋាន' : 'Select Address'}</label>
                       <select className="w-full px-4 py-3 bg-white dark:bg-black border-[3px] border-black dark:border-white focus:outline-none shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] font-bold text-black dark:text-white"
@@ -1016,9 +1023,9 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
             {/* GUEST DETAILS */}
             <div className="bg-white dark:bg-[#111] border border-[#E5E5E5] dark:border-[#222] p-8">
               <h3 className="text-sm font-medium uppercase tracking-widest text-[#555] dark:text-[#AAA] pb-4 mb-6 border-b border-[#E5E5E5] dark:border-[#222]">{text.guestDetails}</h3>
-              {user ? (
+              {canUseSavedAddresses && user ? (
                 <div className="space-y-6">
-                  {user?.addresses && user.addresses.length > 1 && (
+                  {canUseSavedAddresses && user?.addresses && user.addresses.length > 1 && (
                     <div className="mb-4">
                       <label className="block text-xs font-medium uppercase tracking-widest text-[#888] mb-2">{isKm ? 'ជ្រើសរើសអាសយដ្ឋាន' : 'Select Address'}</label>
                       <select className="w-full px-0 py-3 bg-transparent border-b border-[#CCC] dark:border-[#444] focus:border-[#000] dark:focus:border-[#FFF] focus:outline-none text-[#222] dark:text-[#FFF] text-sm uppercase tracking-widest"
@@ -1221,9 +1228,9 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
             {/* GUEST DETAILS */}
             <div className={checkoutSectionClass}>
               <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-6">{text.guestDetails}</h3>
-              {user ? (
+              {canUseSavedAddresses && user ? (
                 <div className="space-y-5">
-                  {user?.addresses && user.addresses.length > 1 && (
+                  {canUseSavedAddresses && user?.addresses && user.addresses.length > 1 && (
                     <div className="mb-2">
                       <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">{isKm ? 'ជ្រើសរើសអាសយដ្ឋាន' : 'Select Address'}</label>
                       <select className="w-full px-4 py-3.5 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-2 focus:outline-none font-medium text-gray-900 dark:text-white"
@@ -1460,9 +1467,9 @@ export default function CheckoutPageDefault({ params }: { params: { slug: string
           {/* GUEST DETAILS */}
           <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
             <h3 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 mb-5 border-b border-gray-100 dark:border-white/[0.08]">{text.guestDetails}</h3>
-            {user ? (
+            {canUseSavedAddresses && user ? (
               <div className="space-y-5">
-                {user?.addresses && user.addresses.length > 1 && (
+                {canUseSavedAddresses && user?.addresses && user.addresses.length > 1 && (
                   <div className="mb-4">
                     <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-2">{isKm ? 'ជ្រើសរើសអាសយដ្ឋាន' : 'Select Address'}</label>
                     <select className="w-full px-4 py-3 bg-gray-50 dark:bg-[#0E1117] border border-gray-200 dark:border-white/10 focus:outline-none text-xs font-bold text-gray-900 dark:text-white uppercase tracking-wider rounded-none"

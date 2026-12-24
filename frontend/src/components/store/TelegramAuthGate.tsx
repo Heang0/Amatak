@@ -1,0 +1,161 @@
+﻿'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
+import { loginTelegramMiniApp } from '@/lib/telegramMiniAppAuth';
+
+interface Props {
+  storeId: string;
+  storeName: string;
+  locale: string;
+  children: ReactNode;
+}
+
+export default function TelegramAuthGate({
+  storeId,
+  storeName,
+  locale,
+  children,
+}: Props) {
+  const enabled =
+    process.env.NEXT_PUBLIC_TELEGRAM_MINI_APP_LOGIN === 'true';
+
+  const isKm = locale === 'km';
+
+  const activeStoreId = useCustomerAuthStore(s => s.activeStoreId);
+  const customer = useCustomerAuthStore(s => s.customerInfo);
+  const sessionReady = useCustomerAuthStore(s => s.sessionReady);
+
+  const [mode, setMode] = useState<
+    'checking' | 'browser' | 'telegram'
+  >('checking');
+
+  const [error, setError] = useState(false);
+  const attempted = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    const launch =
+      /[#?&]tgWebApp(?:Data|Platform|Version|StartParam)=/
+        .test(location.hash + location.search);
+
+    let remembered = false;
+
+    try {
+      remembered =
+        sessionStorage.getItem('amatak-telegram') === '1';
+    } catch {
+      // Embedded browser storage may be unavailable.
+    }
+
+    setMode(
+      launch || remembered || window.Telegram?.WebApp?.initData
+        ? 'telegram'
+        : 'browser'
+    );
+  }, [enabled]);
+
+  useEffect(() => {
+    if (
+      !enabled ||
+      mode !== 'telegram' ||
+      !sessionReady ||
+      activeStoreId !== storeId ||
+      customer
+    ) return;
+
+    let stopped = false;
+    const deadline = Date.now() + 12000;
+
+    const timer = window.setInterval(() => {
+      if (stopped) return;
+
+      const initData = window.Telegram?.WebApp?.initData;
+
+      if (!initData) {
+        if (Date.now() >= deadline) {
+          window.clearInterval(timer);
+          setError(true);
+        }
+        return;
+      }
+
+      window.clearInterval(timer);
+
+      if (attempted.current === storeId) {
+        setError(true);
+        return;
+      }
+
+      attempted.current = storeId;
+
+      void loginTelegramMiniApp(storeId, initData)
+        .then(user => {
+          if (stopped) return;
+
+          const state = useCustomerAuthStore.getState();
+
+          if (
+            state.activeStoreId === storeId &&
+            !state.customerInfo
+          ) {
+            state.setCustomerInfo(user);
+          }
+        })
+        .catch(() => {
+          if (!stopped) setError(true);
+        });
+    }, 200);
+
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [
+    enabled,
+    mode,
+    sessionReady,
+    activeStoreId,
+    storeId,
+    customer,
+  ]);
+
+  if (!enabled || mode === 'browser') {
+    return <>{children}</>;
+  }
+
+  if (
+    mode === 'telegram' &&
+    sessionReady &&
+    activeStoreId === storeId &&
+    customer?.storeId === storeId
+  ) {
+    return <>{children}</>;
+  }
+
+  return (
+    <div className="min-h-[100dvh] flex items-center justify-center bg-white dark:bg-neutral-950 px-6">
+      <div className="w-full max-w-sm text-center space-y-5">
+        {!error && (
+          <div className="mx-auto size-10 rounded-full border-4 border-sky-100 border-t-sky-500 animate-spin" />
+        )}
+
+        <h1 className="text-xl font-semibold">
+          {storeName}
+        </h1>
+
+        <p className="text-sm text-neutral-500">
+          {error
+            ? isKm
+              ? 'សូមបិទ និងបើកកម្មវិធី Telegram Mini App ម្តងទៀត។'
+              : 'Please close and reopen the Telegram Mini App.'
+            : isKm
+              ? 'កំពុងផ្ទៀងផ្ទាត់គណនី Telegram របស់អ្នក...'
+              : 'Signing in with your Telegram account...'}
+        </p>
+      </div>
+    </div>
+  );
+}

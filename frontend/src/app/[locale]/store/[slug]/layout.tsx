@@ -9,6 +9,7 @@ import StoreTopNav from '@/components/store/StoreTopNav';
 import CartDrawer from '@/components/store/CartDrawer';
 import StoreSplashScreen from '@/components/store/StoreSplashScreen';
 import StoreScope from '@/components/store/StoreScope';
+import TelegramAuthGate from '@/components/store/TelegramAuthGate';
 import { Metadata } from 'next';
 import { getPublicStore, getPublicCategories } from '@/lib/server/publicStore';
 
@@ -89,6 +90,11 @@ export default async function StorefrontLayout({
   return (
     <StoreTheme saved={themeStyle} color={store.branding?.primaryColor}>
       <StoreScope storeId={store._id} />
+      <TelegramAuthGate
+        storeId={store._id}
+        storeName={store.name}
+        locale={locale}
+      >
       <TelegramVisitorTracker storeId={store._id} />
       <StoreApp locale={locale} />
 
@@ -168,6 +174,7 @@ export default async function StorefrontLayout({
 
       {/* Cart Drawer */}
       <CartDrawer primaryColor={primaryColor} themeStyle={themeStyle} />
+    </TelegramAuthGate>
     </StoreTheme>
   );
 }

@@ -15,6 +15,7 @@ process.env.MERCHANT_KEY_BASE64=randomBytes(32).toString('base64');
 process.env.MFA_SECRETS='{}';
 process.env.TELEGRAM_BOT_TOKEN='';
 const { db } = await import('../src/db/index.ts');
+const { storeTelegramIdentity } = await import('../src/services/storeTelegramIdentity.js');
 const {default:User} = await import('../src/models/User.js');
 const {default:Store} = await import('../src/models/Store.js');
 const {default:Product} = await import('../src/models/Product.js');
@@ -86,6 +87,7 @@ test('MFA, refresh rotation and password revocation',async t=>{
 });
 
 test('customer and merchant sessions rotate and log out independently',async t=>{
+  t.mock.method(storeTelegramIdentity, 'getScope', async () => null);
   const merchant={_id:'merchant-session',role:'store_admin'};
   const customer={_id:'customer-session',role:'customer',name:'Shopper',password:'never return'};
   t.mock.method(User,'findById',id=>({select:()=>id===customer._id?customer:merchant}));
@@ -112,6 +114,7 @@ test('customer and merchant sessions rotate and log out independently',async t=>
 });
 
 test('customer refresh sessions remain isolated between storefronts',async t=>{
+  t.mock.method(storeTelegramIdentity, 'getScope', async () => null);
   const customer={_id:'multi-store-customer',role:'customer',name:'Shopper'};
   t.mock.method(User,'findById',()=>({select:()=>customer}));
   const firstStore='0123456789abcdef01234567';
@@ -177,6 +180,39 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   assert.equal(await User.findById('absent'),null);
   const store=new Store({ownerId:owner.id,slug:'first',name:'Test'});
   await store.save();
+
+    // Telegram identity runtime creation check
+    await client.exec('SET ROLE amatak_runtime');
+
+    try {
+      const telegramCustomerId = randomBytes(12).toString('hex');
+
+      await client.query(
+        'INSERT INTO public.users (id,name,role) VALUES ($1,$2,$3)',
+        [telegramCustomerId, 'Telegram Test Customer', 'customer']
+      );
+
+      await client.query(`
+        INSERT INTO private.store_telegram_identities
+          (store_id,telegram_id,bot_id,user_id)
+        VALUES ($1,$2,$3,$4)
+      `, [store.id, '123456789', '987654321', telegramCustomerId]);
+
+      const identity = await client.query(`
+        SELECT store_id,telegram_id,bot_id,user_id
+        FROM private.store_telegram_identities
+        WHERE user_id=$1
+      `, [telegramCustomerId]);
+
+      assert.equal(identity.rows.length, 1);
+      assert.equal(identity.rows[0].store_id, store.id);
+      assert.equal(identity.rows[0].user_id, telegramCustomerId);
+
+      console.log('Telegram identity runtime creation passed');
+    } finally {
+      await client.exec('RESET ROLE');
+    }
+
   assert.equal(await Store.findOne({_id:store.id,ownerId:'different'}),null);
   const product=await Product.create({storeId:store.id,title:'Test',price:10,stock:20});
   const references = Array.from({ length: 100 }, () => ({ items: [{ productId: product.id }, { productId: 'missing' }] }));
@@ -415,4 +451,252 @@ test('uploads require matching image data and are resized',async()=>{
   assert.equal(productMeta.height,600);
   await assert.rejects(validatedImage(png,'image/jpeg'));
   await assert.rejects(validatedImage(Buffer.from('not an image'),'image/png'));
+});
+
+test('Telegram customer sessions enforce assigned store', async t => {
+  const customer = {
+    _id: 'telegram-scoped-customer',
+    role: 'customer',
+    name: 'Telegram Customer'
+  };
+
+  const assignedStore = '0123456789abcdef01234567';
+  const otherStore = 'abcdef0123456789abcdef01';
+
+  const scope = {
+    store_id: assignedStore,
+    bot_id: '123456789'
+  };
+
+  t.mock.method(
+    storeTelegramIdentity,
+    'getScope',
+    async id => id === customer._id ? scope : null
+  );
+
+  t.mock.method(User, 'findById', () => ({
+    select: () => customer
+  }));
+
+  const wrong = response();
+
+  await issueSession(
+    { body: { storeId: otherStore } },
+    wrong,
+    customer
+  );
+
+  assert.equal(wrong.code, 403);
+  assert.equal(wrong.header, undefined);
+
+  const unscoped = response();
+
+  await issueSession({}, unscoped, customer);
+
+  assert.equal(unscoped.code, 403);
+
+  const valid = response();
+
+  const token = await issueSession(
+    { body: { storeId: assignedStore } },
+    valid,
+    customer
+  );
+
+  assert.equal(typeof token, 'string');
+  assert.equal(tokenStoreId(token), assignedStore);
+  assert.equal(await authenticate(token), customer);
+
+  const refresh = (storeId, cookie) => ({
+    path: '/refresh',
+    get: key => ({
+      'X-Amatak-Session': '1',
+      'X-Amatak-Session-Type': 'customer',
+      'X-Amatak-Store-Id': storeId,
+      cookie
+    })[key]
+  });
+
+  const wrongRefresh = response();
+
+  await rotateSession(
+    refresh(otherStore, valid.header),
+    wrongRefresh
+  );
+
+  assert.equal(wrongRefresh.code, 401);
+
+  const validRefresh = response();
+
+  await rotateSession(
+    refresh(assignedStore, valid.header),
+    validRefresh
+  );
+
+  assert.equal(validRefresh.data.storeId, assignedStore);
+  assert.equal(await authenticate(validRefresh.data.token), customer);
+
+  // A changed identity scope must invalidate the previous token.
+  scope.store_id = otherStore;
+
+  assert.equal(await authenticate(token), null);
+
+  const revokedScope = response();
+
+  await rotateSession(
+    refresh(assignedStore, validRefresh.header),
+    revokedScope
+  );
+
+  assert.equal(revokedScope.code, 403);
+
+  await revokeAll(customer._id);
+});
+
+test('Telegram private table permissions', async t => {
+  const client = new PGlite();
+  t.after(() => client.close());
+
+  const journal = JSON.parse(readFileSync(
+    new URL('../drizzle/meta/_journal.json', import.meta.url)
+  ));
+
+  await client.exec('CREATE ROLE anon; CREATE ROLE authenticated;');
+
+  for (const { tag } of journal.entries) {
+    await client.exec(readFileSync(
+      new URL('../drizzle/' + tag + '.sql', import.meta.url),
+      'utf8'
+    ));
+  }
+
+  const tables = [
+    'private.telegram_mini_app_replays',
+    'private.store_telegram_identities'
+  ];
+
+  for (const table of tables) {
+    for (const role of ['anon', 'authenticated']) {
+      for (const permission of ['SELECT','INSERT','UPDATE','DELETE']) {
+        const result = await client.query(
+          'SELECT has_table_privilege($1,$2,$3) AS allowed',
+          [role, table, permission]
+        );
+
+        assert.equal(result.rows[0].allowed, false);
+      }
+    }
+
+    const result = await client.query(
+      'SELECT relrowsecurity AS enabled FROM pg_class WHERE oid=$1::regclass',
+      [table]
+    );
+
+    assert.equal(result.rows[0].enabled, true);
+  }
+
+  await client.exec('SET ROLE amatak_runtime');
+
+  await client.exec(`
+    INSERT INTO private.telegram_mini_app_replays
+      (signature_hash, expires_at)
+    VALUES ('test-signature', now() + interval '5 minutes')
+  `);
+
+  const replay = await client.query(`
+    SELECT signature_hash
+    FROM private.telegram_mini_app_replays
+  `);
+
+  assert.equal(replay.rows.length, 1);
+
+  await client.exec(`
+    DELETE FROM private.telegram_mini_app_replays
+    WHERE signature_hash='test-signature'
+  `);
+
+  const identities = await client.query(`
+    SELECT store_id, bot_id, user_id
+    FROM private.store_telegram_identities
+  `);
+
+  assert.equal(identities.rows.length, 0);
+
+  for (const table of tables) {
+    const result = await client.query(
+      'SELECT has_table_privilege(current_user,$1,$2) AS allowed',
+      [table, 'UPDATE']
+    );
+
+    assert.equal(result.rows[0].allowed, false);
+  }
+
+  const identityPermissions = await client.query(`
+    SELECT
+      has_table_privilege(current_user,
+        'private.store_telegram_identities','INSERT') AS can_insert,
+      has_table_privilege(current_user,
+        'private.store_telegram_identities','DELETE') AS can_delete
+  `);
+
+  assert.equal(identityPermissions.rows[0].can_insert, true);
+  assert.equal(identityPermissions.rows[0].can_delete, false);
+
+  await client.exec('RESET ROLE');
+});
+
+
+test('Merchant Telegram customer permission restrictions', async () => {
+  const { requireTrustedCustomer, authorize } =
+    await import('../src/middlewares/authMiddleware.js');
+
+  const response = () => ({
+    code: 200,
+    status(code) {
+      this.code = code;
+      return this;
+    },
+    json(data) {
+      this.data = data;
+      return this;
+    }
+  });
+
+  const restricted = {
+    user: { role: 'customer' },
+    merchantTelegramCustomer: true
+  };
+
+  let allowed = false;
+  const blocked = response();
+
+  requireTrustedCustomer(restricted, blocked, () => {
+    allowed = true;
+  });
+
+  assert.equal(allowed, false);
+  assert.equal(blocked.code, 403);
+  assert.equal(blocked.data.code, 'TRUSTED_AUTH_REQUIRED');
+
+  const adminResponse = response();
+
+  authorize('store_admin', 'superadmin')(
+    restricted,
+    adminResponse,
+    () => { allowed = true; }
+  );
+
+  assert.equal(allowed, false);
+  assert.equal(adminResponse.code, 403);
+
+  requireTrustedCustomer(
+    {
+      user: { role: 'customer' },
+      merchantTelegramCustomer: false
+    },
+    response(),
+    () => { allowed = true; }
+  );
+
+  assert.equal(allowed, true);
 });

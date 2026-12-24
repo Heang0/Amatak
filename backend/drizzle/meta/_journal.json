@@ -1,90 +1,104 @@
 {
-  "version": "7",
-  "dialect": "postgresql",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1797663427172,
-      "tag": "0000_init_postgres",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1797666379823,
-      "tag": "0001_migration_indexes",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1797666379824,
-      "tag": "0002_security",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1797666379825,
-      "tag": "0003_runtime_access",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1797666379826,
-      "tag": "0004_subscription_alerts",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1797666379827,
-      "tag": "0005_subscription_alerts_rls",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "7",
-      "when": 1797666379828,
-      "tag": "0006_merchant_tools",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "7",
-      "when": 1797666379829,
-      "tag": "0007_translation_cache",
-      "breakpoints": true
-    },
-    {
-      "idx": 8,
-      "version": "7",
-      "when": 1797666379830,
-      "tag": "0008_plan_annual_discounts",
-      "breakpoints": true
-    },
-    {
-      "idx": 9,
-      "version": "7",
-      "when": 1797666379831,
-      "tag": "0009_pro_plan_price",
-      "breakpoints": true
-    },
-    {
-      "idx": 10,
-      "version": "7",
-      "when": 1797666379832,
-      "tag": "0010_telegram_visitors",
-      "breakpoints": true
-    },
-    {
-      "idx": 11,
-      "version": "7",
-      "when": 1797666379833,
-      "tag": "0011_telegram_visitor_photo",
-      "breakpoints": true
-    }
-  ]
+    "version":  "7",
+    "dialect":  "postgresql",
+    "entries":  [
+                    {
+                        "idx":  0,
+                        "version":  "7",
+                        "when":  1797663427172,
+                        "tag":  "0000_init_postgres",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  1,
+                        "version":  "7",
+                        "when":  1797666379823,
+                        "tag":  "0001_migration_indexes",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  2,
+                        "version":  "7",
+                        "when":  1797666379824,
+                        "tag":  "0002_security",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  3,
+                        "version":  "7",
+                        "when":  1797666379825,
+                        "tag":  "0003_runtime_access",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  4,
+                        "version":  "7",
+                        "when":  1797666379826,
+                        "tag":  "0004_subscription_alerts",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  5,
+                        "version":  "7",
+                        "when":  1797666379827,
+                        "tag":  "0005_subscription_alerts_rls",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  6,
+                        "version":  "7",
+                        "when":  1797666379828,
+                        "tag":  "0006_merchant_tools",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  7,
+                        "version":  "7",
+                        "when":  1797666379829,
+                        "tag":  "0007_translation_cache",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  8,
+                        "version":  "7",
+                        "when":  1797666379830,
+                        "tag":  "0008_plan_annual_discounts",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  9,
+                        "version":  "7",
+                        "when":  1797666379831,
+                        "tag":  "0009_pro_plan_price",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  10,
+                        "version":  "7",
+                        "when":  1797666379832,
+                        "tag":  "0010_telegram_visitors",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  11,
+                        "version":  "7",
+                        "when":  1797666379833,
+                        "tag":  "0011_telegram_visitor_photo",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  12,
+                        "version":  "7",
+                        "when":  1797666380833,
+                        "tag":  "0012_telegram_mini_app_replays",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  13,
+                        "version":  "7",
+                        "when":  1797666381833,
+                        "tag":  "0013_store_telegram_identities",
+                        "breakpoints":  true
+                    }
+                ]
 }

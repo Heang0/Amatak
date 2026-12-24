@@ -11,6 +11,7 @@ import Order from '../src/models/Order.js';
 test('store lists page in SQL, preserving totals, literal searches and store boundaries', async t => {
   const client = new PGlite();
   t.after(() => client.close());
+  await client.exec('CREATE ROLE anon; CREATE ROLE authenticated;');
   const journal = JSON.parse(readFileSync(new URL('../drizzle/meta/_journal.json', import.meta.url)));
   for (const { tag } of journal.entries) {
     await client.exec(readFileSync(new URL('../drizzle/' + tag + '.sql', import.meta.url), 'utf8'));

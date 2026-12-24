@@ -75,3 +75,7 @@ export async function getStoreTelegramScope(userId) {
 
   return identity || null;
 }
+
+export const storeTelegramIdentity = {
+  getScope: getStoreTelegramScope
+};

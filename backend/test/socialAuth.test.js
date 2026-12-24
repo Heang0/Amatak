@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OAuth2Client } from 'google-auth-library';
 import User from '../src/models/User.js';
+import { storeTelegramIdentity } from '../src/services/storeTelegramIdentity.js';
 import TelegramSession from '../src/models/TelegramSession.js';
 import { googleLogin, checkTelegramSession } from '../src/controllers/authController.js';
 
@@ -12,12 +13,16 @@ process.env.TELEGRAM_BOT_TOKEN = '';
 function response() {
   return {
     code: 200,
+    set() { return this; },
+    cookie() { return this; },
+    clearCookie() { return this; },
     status(code) { this.code = code; return this; },
     json(data) { this.data = data; },
   };
 }
 
 test('Google creates separate profiles and returns the right one on repeat login', async t => {
+  t.mock.method(storeTelegramIdentity, 'getScope', async () => null);
   const users = [];
   t.mock.method(OAuth2Client.prototype, 'getTokenInfo', async () => ({ aud: 'test-client' }));
   t.mock.method(globalThis, 'fetch', async () => Response.json({
@@ -44,30 +49,149 @@ test('Google creates separate profiles and returns the right one on repeat login
 });
 
 test('Telegram resolves new customers without email and refuses admin sessions', async t => {
-  const { processTelegramUpdate } = await import('../src/services/telegramBot.js');
-  const session = { status: 'pending' };
-  let user;
-  t.mock.method(TelegramSession, 'findOne', async () => session);
-  t.mock.method(TelegramSession, 'findOneAndUpdate', async (_, values) => Object.assign(session, values));
-  t.mock.method(User, 'findOneAndUpdate', async (_, update) => {
-    user = new User(update.$setOnInsert);
-    await user.validate();
-    return { value: user, lastErrorObject: { upserted: user._id } };
+  const { PGlite } = await import('@electric-sql/pglite');
+  const { createHash, createHmac } = await import('node:crypto');
+  const { default: Store } = await import('../src/models/Store.js');
+  const { telegramSessionDatabase } = await import('../src/services/telegramBot.js');
+
+  const client = new PGlite();
+  t.after(() => client.close());
+
+  const previousToken = process.env.TELEGRAM_BOT_TOKEN;
+  process.env.TELEGRAM_BOT_TOKEN = 'isolated-test-token';
+
+  t.after(() => {
+    if (previousToken === undefined) {
+      delete process.env.TELEGRAM_BOT_TOKEN;
+    } else {
+      process.env.TELEGRAM_BOT_TOKEN = previousToken;
+    }
   });
-  t.mock.method(User, 'findById', () => ({ select: async () => user }));
-  await processTelegramUpdate({ message: { chat: { id: 42 }, from: { id: 42 }, text: '/start login_test' } });
-  const req = { params: { sessionId: 'test' } };
-  const res = response();
-  await checkTelegramSession(req, res);
-  assert.equal(res.data.user.role, 'customer');
-  assert.ok(res.data.user.token);
+
+  await client.exec(`
+    CREATE TABLE telegram_sessions (
+      session_id text PRIMARY KEY,
+      status text NOT NULL,
+      "user" jsonb,
+      expires_at timestamptz NOT NULL
+    );
+  `);
+
+  t.mock.method(telegramSessionDatabase, 'query', async (parts, ...values) => {
+    const statement = parts.reduce(
+      (result, part, index) => result + (index ? '$' + index : '') + part,
+      ''
+    );
+    return (await client.query(statement, values)).rows;
+  });
+
+  const storeId = '0123456789abcdef01234567';
+  const browserKey = 'a'.repeat(64);
+  const browserHash = createHash('sha256').update(browserKey).digest('hex');
+  const verificationCode = '12345678';
+
+  const user = new User({
+    name: 'Telegram Customer',
+    telegramId: '42',
+    role: 'customer'
+  });
+
+  await user.validate();
+
+  t.mock.method(Store, 'findById', () => ({
+    select: async () => ({
+      _id: storeId,
+      isActive: true
+    })
+  }));
+
+  t.mock.method(storeTelegramIdentity, 'getScope', async () => null);
+
+  t.mock.method(User, 'findById', () => ({
+    select: async () => user
+  }));
+
+  t.mock.method(TelegramSession, 'findOne', async filter => {
+    const result = await client.query(
+      'SELECT * FROM telegram_sessions WHERE session_id=$1 AND expires_at>now()',
+      [filter.sessionId]
+    );
+    return result.rows[0] || null;
+  });
+
+  const createSession = async sessionId => {
+    const codeHash = createHmac('sha256', process.env.TELEGRAM_BOT_TOKEN)
+      .update(sessionId + ':' + verificationCode)
+      .digest('hex');
+
+    await client.query(
+      `INSERT INTO telegram_sessions
+       (session_id,status,"user",expires_at)
+       VALUES ($1,'authenticated',$2,now()+interval '5 minutes')`,
+      [sessionId, JSON.stringify({
+        _id: String(user._id),
+        storeId,
+        browserHash,
+        codeHash
+      })]
+    );
+  };
+
+  const request = async (sessionId, method, code, key = browserKey) => {
+    const res = response();
+
+    await checkTelegramSession({
+      method,
+      params: { sessionId },
+      body: { storeId, verificationCode: code },
+      get: name => {
+        if (name === 'X-Amatak-Browser-Key') return key;
+        if (name === 'X-Amatak-Store-Id') return storeId;
+        return undefined;
+      }
+    }, res);
+
+    return res;
+  };
+
+  const sessionId = '1'.repeat(32);
+  await createSession(sessionId);
+
+  const pending = await request(sessionId, 'GET');
+  assert.equal(pending.data?.status, 'verification_required', JSON.stringify(pending));
+
+  const wrongBrowser = await request(
+    sessionId, 'POST', verificationCode, 'b'.repeat(64)
+  );
+  assert.equal(wrongBrowser.code, 404);
+
+  const authenticated = await request(
+    sessionId, 'POST', verificationCode
+  );
+
+  assert.equal(authenticated.code, 200);
+  assert.equal(authenticated.data.user.role, 'customer');
+  assert.ok(authenticated.data.user.token);
   assert.equal(user.email, undefined);
+
+  const replay = await request(sessionId, 'POST', verificationCode);
+  assert.equal(replay.code, 404);
+
   user.role = 'store_admin';
-  await checkTelegramSession(req, res);
-  assert.equal(res.code, 403);
+
+  const adminSessionId = '2'.repeat(32);
+  await createSession(adminSessionId);
+
+  const denied = await request(
+    adminSessionId, 'POST', verificationCode
+  );
+
+  assert.equal(denied.code, 403);
 });
 
+
 test('Google ID login checks audience and never calls userinfo', async t => {
+  t.mock.method(storeTelegramIdentity, 'getScope', async () => null);
   const fetchMock = t.mock.method(globalThis, 'fetch', async () => { throw new Error('unexpected network request'); });
   const verify = t.mock.method(OAuth2Client.prototype, 'verifyIdToken', async ({ idToken, audience }) => {
     assert.equal(audience, 'test-client');
@@ -100,7 +224,7 @@ test('Telegram confirmations distinguish registration and returning login and es
 test('Telegram ignores confirmed and consumed links and warns only for expired pending links', async t => {
   const { processTelegramUpdate } = await import('../src/services/telegramBot.js');
   const sendMessage = t.mock.fn(async () => {});
-  const update = { message: { chat: { id: 42 }, from: { id: 42 }, text: '/start login_test' } };
+  const update = { message: { chat: { id: 42, type: 'private' }, from: { id: 42 }, text: '/start login_0123456789abcdef0123456789abcdef' } };
   let session;
   t.mock.method(TelegramSession, 'findOne', async () => session);
   for (session of [{ status: 'authenticated' }, null]) {

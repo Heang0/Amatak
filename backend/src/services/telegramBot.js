@@ -37,6 +37,12 @@ export const createAuthSession = async (storeId, browserKey) => {
   return sessionId;
 };
 
+export const telegramSessionDatabase = {
+  query: async (parts, ...values) => {
+    const { sql } = await import('../db/index.ts');
+    return sql(parts, ...values);
+  }
+};
 export const getAuthSession = async (sessionId, storeId, browserKey, verificationCode) => {
   if (!/^[a-f0-9]{32}$/.test(sessionId || '') ||
       !/^[a-f0-9]{24}$/.test(storeId || '') ||
@@ -71,7 +77,7 @@ export const getAuthSession = async (sessionId, storeId, browserKey, verificatio
       .update(sessionId + ':' + verificationCode)
       .digest('hex');
 
-    const { sql } = await import('../db/index.ts');
+    const sql = telegramSessionDatabase.query;
 
     const [attempt] = await sql`
       update telegram_sessions
@@ -163,10 +169,8 @@ export const processTelegramUpdate = async (update, botClient = bot) => {
         return botClient?.sendMessage(chatId, "Store not found or currently unavailable.");
       }
 
-      const appBaseUrl = (process.env.STOREFRONT_BASE_URL || process.env.NEXT_PUBLIC_BASE_URL || "https://amatak-kh.vercel.app").replace(/\/+$/, "");
-      const launchUrl = store.customDomain
-        ? `https://${store.customDomain.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`
-        : `${appBaseUrl}/store/${encodeURIComponent(store.slug)}`;
+      const appBaseUrl = "https://amatak-kh.site";
+      const launchUrl = `${appBaseUrl}/store/${encodeURIComponent(store.slug)}`;
 
       return botClient?.sendMessage(
         chatId,

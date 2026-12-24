@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { TOTP } from 'otpauth';
 import { sql } from '../db/index.ts';
 import User from '../models/User.js';
+import { storeTelegramIdentity } from '../services/storeTelegramIdentity.js';
 
 const production = process.env.NODE_ENV === 'production';
 const persistent = production || process.env.PERSIST_SESSIONS === 'true';
@@ -54,6 +55,17 @@ export async function issueSession(req,res,user) {
   }
   const isCustomer = user.role === 'customer';
   const storeId = isCustomer ? requestStoreId(req) : null;
+
+  if (isCustomer) {
+    const scope = await storeTelegramIdentity.getScope(id);
+
+    if (scope && scope.store_id !== storeId) {
+      return res.status(403).json({
+        code: 'STORE_SESSION_MISMATCH',
+        message: 'Customer account belongs to another store'
+      });
+    }
+  }
   const sid = randomUUID();
   const raw = fresh();
   const hash = sessionDigest(raw, storeId);
@@ -78,7 +90,7 @@ export async function issueSession(req,res,user) {
 }
 
 export async function authenticate(token) {
-  const {userId,sid} = jwt.verify(token,process.env.JWT_SECRET,{algorithms:['HS256'],issuer,audience:'amatak'});
+  const {userId,sid,storeId} = jwt.verify(token,process.env.JWT_SECRET,{algorithms:['HS256'],issuer,audience:'amatak'});
   if (!sid || !userId || disabled(userId)) return null;
   if (persistent) {
     const [row] = await sql`select sid from private.amatak_sessions where sid=${sid} and user_id=${userId}
@@ -88,7 +100,17 @@ export async function authenticate(token) {
     const row = cache.get(sid);
     if (!row || row.id !== userId || row.revoked || row.expires <= new Date()) return null;
   }
-  return User.findById(userId).select('-password');
+  const user = await User.findById(userId).select('-password');
+
+  if (user?.role === 'customer') {
+    const scope = await storeTelegramIdentity.getScope(userId);
+
+    if (scope && scope.store_id !== normalizeStoreId(storeId)) {
+      return null;
+    }
+  }
+
+  return user;
 }
 
 export async function sessionHistory(req, res) {
@@ -149,11 +171,32 @@ export async function rotateSession(req,res) {
   if (!session || disabled(session.id)) return res.sendStatus(401);
   const user = await User.findById(session.id).select('-password');
   if (!user || (user.role === 'customer') !== customer) return res.sendStatus(401);
+  const telegramScope = customer
+    ? await storeTelegramIdentity.getScope(session.id)
+    : null;
+
+  if (customer) {
+    const scope = telegramScope;
+
+    if (scope && scope.store_id !== storeId) {
+      res.clearCookie(cookie, options);
+      return res.sendStatus(403);
+    }
+  }
+
   setRotatedCookie(res,cookie,next,session.expires);
   res.json({
     _id:session.id,token:sign(session.id,session.sid,storeId),role:user.role,
-    name:user.name,email:user.email,phone:user.phone,address:user.address,profilePic:user.profilePic,
-    ...(customer && {addresses:user.addresses, favorites:user.favorites}),
+    merchantTelegramCustomer:Boolean(telegramScope),
+    name:user.name,
+    email:telegramScope ? '' : user.email,
+    phone:telegramScope ? '' : user.phone,
+    address:telegramScope ? '' : user.address,
+    profilePic:telegramScope ? '' : user.profilePic,
+    ...(customer && {
+      addresses:telegramScope ? [] : user.addresses,
+      favorites:telegramScope ? [] : user.favorites
+    }),
     ...(customer && storeId && {storeId}),
   });
 }

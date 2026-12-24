@@ -98,11 +98,11 @@ export function browserSession<T extends {token:string;_id:string}>(
       if (scoped && !scope) return;
       void locked(markerFor(scope), async()=>{await request('logout', scope)}).catch(()=>console.warn('Session revocation could not be confirmed'));
     },
-    setScope(){
+    async setScope(){
       revision++;
       refreshing=null;
       apply(null);
-      void refresh();
+      await refresh();
     },
   };
 }

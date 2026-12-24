@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+﻿import { create } from 'zustand';
 import { browserSession } from './browserSession';
 
 interface CustomerAddress {
@@ -20,31 +20,59 @@ export interface CustomerInfo {
   phone?: string;
   address?: string;
   addresses?: CustomerAddress[];
-  favorites?: any[]; // Array of populated products or just ObjectIds
+  favorites?: any[];
 }
 
 interface CustomerAuthState {
   activeStoreId: string | null;
   customerInfo: CustomerInfo | null;
+  sessionReady: boolean;
   setActiveStore: (storeId: string | null) => void;
   setCustomerInfo: (info: CustomerInfo) => void;
   logout: () => void;
 }
 
+let scopeRevision = 0;
+
 export const useCustomerAuthStore = create<CustomerAuthState>()((set, get) => ({
   activeStoreId: null,
   customerInfo: null,
+  sessionReady: false,
+
   setActiveStore: (storeId) => {
-    const normalized = storeId ? storeId.trim().toLowerCase() : null;
+    const normalized = storeId
+      ? storeId.trim().toLowerCase()
+      : null;
+
     if (get().activeStoreId === normalized) return;
-    set({ activeStoreId: normalized, customerInfo: null });
-    session.setScope();
+
+    const expected = ++scopeRevision;
+
+    set({
+      activeStoreId: normalized,
+      customerInfo: null,
+      sessionReady: false
+    });
+
+    void session.setScope().finally(() => {
+      if (
+        scopeRevision === expected &&
+        get().activeStoreId === normalized
+      ) {
+        set({ sessionReady: true });
+      }
+    });
   },
+
   setCustomerInfo: (info) => {
     const active = get().activeStoreId;
+
     if (!active || info.storeId?.toLowerCase() !== active) return;
+
     session.login(info);
+    set({ sessionReady: true });
   },
+
   logout: () => session.logout(),
 }));
 

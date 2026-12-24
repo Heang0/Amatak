@@ -116,6 +116,13 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
   const sharedStore = useCheckoutStore();
   const { items, getTotalPrice, clearCart, _hasHydrated } = useCartStore();
   const user = useCustomerAuthStore((state) => state.customerInfo);
+  const restrictedTelegramCustomer = !!user &&
+    'merchantTelegramCustomer' in user &&
+    user.merchantTelegramCustomer === true;
+
+  const canUseSavedAddresses = !!user &&
+    !restrictedTelegramCustomer &&
+    !isTelegramCheckout();
   const setCustomerInfo = useCustomerAuthStore((state) => state.setCustomerInfo);
   const router = useRouter();
 
@@ -131,7 +138,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
   const paymentMethod = 'KHQR';
 
   // Checkout State
-  const savedAddress = user?.addresses?.find(a => a.isDefault) || user?.addresses?.[0];
+  const savedAddress = canUseSavedAddresses ? (user?.addresses?.find(a => a.isDefault) || user?.addresses?.[0]) : undefined;
   const [enteredName, setGuestName] = useState<string>();
   const [enteredPhone, setGuestPhone] = useState<string>();
   const [enteredAddress, setGuestAddress] = useState<string>();
@@ -688,7 +695,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
                   setGuestPhone(tempPhone);
                   setGuestAddress(finalAddressString);
 
-                  if (user) {
+                  if (canUseSavedAddresses && user) {
                     try {
                       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/users/addresses`, {
                         method: 'POST',
@@ -761,7 +768,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
         <div className="grid min-w-0 gap-5">
           <section className="skin-checkout-panel">
             {title(MapPin, tr('Shipping address', 'អាសយដ្ឋានដឹកជញ្ជូន'))}
-            {user?.addresses && user.addresses.length > 1 && (
+            {canUseSavedAddresses && user?.addresses && user.addresses.length > 1 && (
               <select className={field + ' mb-4'} aria-label={tr('Saved addresses', 'អាសយដ្ឋានដែលបានរក្សាទុក')}
                 value={user.addresses.find(a => a.addressString === guestAddress)?._id || ''}
                 onChange={e => {
@@ -787,7 +794,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
                 <textarea rows={2} autoComplete="street-address" className={field} value={guestAddress} onChange={e => setGuestAddress(e.target.value)} />
               </label>
             </div>
-            {user && <button className="mt-3 font-semibold underline underline-offset-4" onClick={() => {
+            {canUseSavedAddresses && user && <button className="mt-3 font-semibold underline underline-offset-4" onClick={() => {
               setTempName(user.name || ''); setTempPhone(user.phone || '');
               setTempProvince(null); setTempDistrict(null); setTempCommune(null);
               setTempStreet(''); setIsAddressModalOpen(true);

@@ -76,6 +76,31 @@ export async function getStoreTelegramScope(userId) {
   return identity || null;
 }
 
+export async function getStoreTelegramContact(storeId, userId) {
+  if (
+    !/^[a-f0-9]{24}$/i.test(String(storeId || '')) ||
+    !/^[a-f0-9]{24}$/i.test(String(userId || ''))
+  ) {
+    return null;
+  }
+
+  const [identity] = await sql`
+    SELECT telegram_id
+    FROM private.store_telegram_identities
+    WHERE store_id = ${storeId}
+      AND user_id = ${userId}
+  `;
+
+  const telegramId = String(identity?.telegram_id || '');
+
+  if (!/^[1-9]\d{0,18}$/.test(telegramId)) {
+    return null;
+  }
+
+  return { telegramId };
+}
+
 export const storeTelegramIdentity = {
-  getScope: getStoreTelegramScope
+  getScope: getStoreTelegramScope,
+  getContact: getStoreTelegramContact
 };

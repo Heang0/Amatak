@@ -1,6 +1,7 @@
 import Order from '../models/Order.js';
 import Store from '../models/Store.js';
 import User from '../models/User.js';
+import { storeTelegramIdentity } from './storeTelegramIdentity.js';
 import { deductPaidOrderStock, notifyLowStockIfNeeded } from '../utils/inventoryUtils.js';
 
 const labels = {
@@ -15,6 +16,23 @@ const escapeHtml = value => String(value ?? '')
   .replaceAll('&', '&amp;')
   .replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;');
+
+async function resolveMerchantContact(order, customer) {
+  if (!order.customerId || order.isGuest || order.orderSource === 'POS') {
+    return null;
+  }
+
+  try {
+    const contact = await storeTelegramIdentity.getContact(
+      String(order.storeId),
+      String(order.customerId)
+    );
+
+    return contact || customer;
+  } catch {
+    return customer;
+  }
+}
 
 function notificationOptions(customer) {
   const buttons = [];
@@ -132,7 +150,7 @@ export async function sendOrderAlerts(order, purchase, send) {
         await send(
           store.telegramGroupId,
           message,
-          notificationOptions(customer)
+          notificationOptions(await resolveMerchantContact(order, customer))
         );
       } else {
         await send(store.telegramGroupId, summary, {});
@@ -174,7 +192,7 @@ export async function sendNewOrderAlert(order, send) {
   await send(
     store.telegramGroupId,
     message,
-    notificationOptions(customer)
+    notificationOptions(await resolveMerchantContact(order, customer))
   );
 }
 

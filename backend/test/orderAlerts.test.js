@@ -250,3 +250,103 @@ test('Public order tracking exposes only safe fields', async t => {
   assert.equal(result.items[0].privateField, undefined);
   assert.equal(result.items[0].productId.privateField, undefined);
 });
+
+
+test('Store-scoped Telegram merchant contact', async t => {
+  const { storeTelegramIdentity } =
+    await import('../src/services/storeTelegramIdentity.js');
+
+  const storeId = 'a'.repeat(24);
+  const customerId = 'b'.repeat(24);
+
+  t.mock.method(Store, 'findById', () => ({
+    select: () => ({
+      name: 'Shop',
+      telegramGroupId: 'merchant-group'
+    })
+  }));
+
+  t.mock.method(User, 'findOne', () => ({
+    select: () => ({ telegramId: null })
+  }));
+
+  const lookup = t.mock.method(
+    storeTelegramIdentity,
+    'getContact',
+    async (store, user) => {
+      assert.equal(user, customerId);
+      return store === storeId
+        ? { telegramId: '123456789' }
+        : null;
+    }
+  );
+
+  const order = {
+    _id: 'order123',
+    storeId,
+    customerId,
+    isGuest: false,
+    orderSource: 'ONLINE',
+    paymentStatus: 'PAID',
+    totalAmount: 25,
+    paymentCurrency: 'USD',
+    guestInfo: { name: 'Customer', phone: '012345678' },
+    items: [],
+    populate: async () => {}
+  };
+
+  const messages = [];
+
+  const send = (id, message, options) => {
+    messages.push({ id, message, options });
+  };
+
+  await sendOrderAlerts(order, true, send);
+
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].id, 'merchant-group');
+
+  assert.equal(
+    messages[0].options.reply_markup.inline_keyboard[0][0].url,
+    'tg://user?id=123456789'
+  );
+
+  messages.length = 0;
+
+  await sendNewOrderAlert(
+    { ...order, paymentStatus: 'PENDING' },
+    send
+  );
+
+  assert.equal(messages.length, 1);
+  assert.equal(
+    messages[0].options.reply_markup.inline_keyboard[0][0].url,
+    'tg://user?id=123456789'
+  );
+
+  messages.length = 0;
+
+  await sendOrderAlerts(
+    { ...order, storeId: 'c'.repeat(24) },
+    true,
+    send
+  );
+
+  assert.equal(messages.length, 1);
+  assert.equal(
+    messages[0].options.reply_markup.inline_keyboard.length,
+    1
+  );
+
+  const previousCalls = lookup.mock.callCount();
+
+  messages.length = 0;
+
+  await sendNewOrderAlert(
+    { ...order, isGuest: true },
+    send
+  );
+
+  assert.equal(lookup.mock.callCount(), previousCalls);
+  assert.equal(messages[0].options.reply_markup.inline_keyboard.length, 1);
+});

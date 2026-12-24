@@ -427,6 +427,27 @@ const getCustomerOrders = async (req, res) => {
       .populate('items.productId', 'title titleKm imageUrl price')
       .sort({ createdAt: -1 });
 
+    res.set('Cache-Control', 'private, no-store');
+
+    if (req.merchantTelegramCustomer) {
+      if (!req.authStoreId) {
+        return res.sendStatus(403);
+      }
+
+      return res.json(orders.map(order => ({
+        _id: order._id,
+        storeId: {
+          _id: order.storeId?._id || order.storeId
+        },
+        createdAt: order.createdAt,
+        orderStatus: order.orderStatus,
+        paymentStatus: order.paymentStatus,
+        totalAmount: order.totalAmount,
+        paymentCurrency: order.paymentCurrency,
+        items: []
+      })));
+    }
+
     res.json(orders);
   } catch (error) {
     res.status(error.statusCode || 500).json({ message: 'Request could not be completed', requestId: req.requestId });

@@ -33,7 +33,7 @@ if (process.env.NODE_ENV === 'test') {
 router.post('/:id/verify', verifyOrderPayment);
 router.post('/:id/cancel', cancelOrderPayment);
 router.get('/store', protect, authorize('store_admin', 'superadmin'), getOrdersForStore);
-router.get('/customer', protect, authorize('customer'), requireTrustedCustomer, getCustomerOrders);
+router.get('/customer', protectShopping, authorize('customer'), getCustomerOrders);
 router.get('/:id', getOrderById); // Public Order Fetch (for Tracking page)
 router.put('/:id/status', protect, authorize('store_admin', 'superadmin'), updateOrderStatus);
 

@@ -14,6 +14,45 @@ export default function OrderTrackingPage() {
   const resolvedTheme = useResolvedThemeStyle(params.slug as string);
   const customer = useCustomerAuthStore(state => state.customerInfo);
   const isSoftRounded = resolvedTheme === 'soft-rounded';
+  const isSkin = resolvedTheme === 'skincare-clean';
+  const isNeo = resolvedTheme === 'neo-brutalism';
+  const isTech = resolvedTheme === 'tech-minimal';
+
+  const cardClass = isSkin
+    ? 'rounded-2xl border border-[var(--line)] bg-[var(--paper)]'
+    : isNeo
+    ? 'rounded-none border-[3px] border-black dark:border-white bg-white dark:bg-black shadow-[4px_4px_0px_0px_currentColor]'
+    : isTech
+    ? 'rounded-none border border-[#333] bg-white dark:bg-[#111]'
+    : isSoftRounded
+    ? 'rounded-[20px] border border-gray-200 dark:border-white/10 bg-white dark:bg-[#13161F]'
+    : 'rounded-none border border-gray-200 dark:border-white/10 bg-white dark:bg-[#13161F]';
+
+  const iconClass = isSkin
+    ? 'rounded-2xl bg-[var(--wash)] border border-[var(--line)]'
+    : isNeo
+    ? 'rounded-none border-2 border-black dark:border-white bg-white dark:bg-black'
+    : isSoftRounded
+    ? 'rounded-full bg-stone-100 dark:bg-stone-900'
+    : 'rounded-none bg-stone-100 dark:bg-stone-900';
+
+  const imageClass = isSkin || isSoftRounded
+    ? 'rounded-xl'
+    : 'rounded-none';
+
+  const buttonClass = isSkin
+    ? 'skin-cta rounded-xl'
+    : isNeo
+    ? 'bg-white text-black border-[3px] border-black shadow-[4px_4px_0px_0px_currentColor]'
+    : isTech
+    ? 'bg-[#00FFcc] text-black rounded-none'
+    : isSoftRounded
+    ? 'bg-black dark:bg-white text-white dark:text-black rounded-full'
+    : 'bg-black dark:bg-white text-white dark:text-black rounded-none';
+
+  const badgeClass = isSkin || isSoftRounded
+    ? 'rounded-full'
+    : 'rounded-none';
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -86,9 +125,9 @@ export default function OrderTrackingPage() {
   if (error || !order) {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center p-4">
-        <div className={`bg-white dark:bg-[#13161F] p-8 text-center max-w-md w-full border border-gray-200 dark:border-white/[0.08] space-y-4 ${isSoftRounded ? 'rounded-[20px]' : 'rounded-none shadow-2xs'}`}>
+        <div className={`p-8 text-center max-w-md w-full space-y-4 ${cardClass}`}>
           <XCircle className="w-10 h-10 text-red-500 mx-auto" />
-          <h2 className={`text-base font-extrabold ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} text-gray-900 dark:text-white`}>
+          <h2 className={`text-base font-extrabold ${(isKm || isSkin || isSoftRounded) ? 'tracking-normal' : 'uppercase tracking-wider'} text-gray-900 dark:text-white`}>
             {isKm ? 'រកមិនឃើញការបញ្ជាទិញទេ' : 'ORDER NOT FOUND'}
           </h2>
           <p className="text-gray-500 dark:text-gray-400 text-xs">
@@ -96,7 +135,7 @@ export default function OrderTrackingPage() {
           </p>
           <Link
             href={appendThemeParams(`/${params.locale}${storePath(params.slug)}`, searchParams)}
-            className={`inline-block bg-black dark:bg-white text-white dark:text-black text-xs font-bold uppercase tracking-widest px-6 py-2.5 hover:opacity-85 transition-opacity ${isSoftRounded ? 'rounded-full' : 'rounded-none shadow-xs'}`}
+            className={`inline-block text-xs font-bold uppercase tracking-widest px-6 py-2.5 hover:opacity-85 transition-opacity ${buttonClass}`}
           >
             {isKm ? 'ត្រឡប់ទៅហាងវិញ' : 'RETURN TO STORE'}
           </Link>
@@ -113,20 +152,20 @@ export default function OrderTrackingPage() {
       <div className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-white/[0.08] mb-4">
         <Link 
           href={appendThemeParams(`/${params.locale}${storePath(params.slug)}`, searchParams)}
-          className={`inline-flex items-center gap-1.5 text-[11px] font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} text-gray-400 hover:text-black dark:hover:text-white transition-colors`}
+          className={`inline-flex items-center gap-1.5 text-[11px] font-bold ${(isKm || isSkin || isSoftRounded) ? 'tracking-normal' : 'uppercase tracking-wider'} text-gray-400 hover:text-black dark:hover:text-white transition-colors`}
         >
           <ArrowLeft size={14} />
           <span>{isKm ? 'ត្រឡប់ទៅហាងវិញ' : 'BACK TO STORE'}</span>
         </Link>
-        <span className={`text-xs font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white`}>
+        <span className={`text-xs font-black ${(isKm || isSkin || isSoftRounded) ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white`}>
           {isKm ? 'តាមដានការបញ្ជាទិញ' : 'ORDER TRACKING'}
         </span>
       </div>
 
       <div className="space-y-6">
         {/* Status Banner */}
-        <div className={`bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 flex flex-col items-center text-center space-y-2 ${isSoftRounded ? 'rounded-[20px]' : 'rounded-none shadow-2xs'}`}>
-          <div className={`w-12 h-12 bg-stone-100 dark:bg-stone-900 flex items-center justify-center border border-gray-200 dark:border-white/10 mb-1 ${isSoftRounded ? 'rounded-full' : 'rounded-none'}`}>
+        <div className={`p-6 flex flex-col items-center text-center space-y-2 ${cardClass}`}>
+          <div className={`w-12 h-12 flex items-center justify-center mb-1 ${iconClass}`}>
             {getStatusIcon(order.orderStatus)}
           </div>
           {order.paymentStatus === 'PAID' && order.orderStatus !== 'CANCELLED' && (
@@ -139,7 +178,7 @@ export default function OrderTrackingPage() {
                 : 'The store received your order and will contact you to arrange payment.'}
             </p>
           )}
-          <h1 className={`text-lg font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} text-gray-900 dark:text-white`}>
+          <h1 className={`text-lg font-black ${(isKm || isSkin || isSoftRounded) ? 'tracking-normal' : 'uppercase tracking-wider'} text-gray-900 dark:text-white`}>
             {getStatusText(order.orderStatus)}
           </h1>
           <p className="text-gray-500 dark:text-gray-400 font-mono text-xs">
@@ -155,8 +194,8 @@ export default function OrderTrackingPage() {
 
         {/* Customer & Delivery Info */}
         <div className="grid md:grid-cols-2 gap-4">
-          <div className={`bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-5 space-y-3 ${isSoftRounded ? 'rounded-[20px]' : 'rounded-none shadow-2xs'}`}>
-            <h3 className={`text-xs font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white pb-2 border-b border-gray-100 dark:border-white/[0.06]`}>
+          <div className={`p-5 space-y-3 ${cardClass}`}>
+            <h3 className={`text-xs font-black ${(isKm || isSkin || isSoftRounded) ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white pb-2 border-b border-gray-100 dark:border-white/[0.06]`}>
               {isKm ? 'ព័ត៌មានអ្នកទទួល' : 'DELIVERY INFORMATION'}
             </h3>
             {order.guestInfo || order.customerId ? (
@@ -183,8 +222,8 @@ export default function OrderTrackingPage() {
             )}
           </div>
           
-          <div className={`bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-5 space-y-3 ${isSoftRounded ? 'rounded-[20px]' : 'rounded-none shadow-2xs'}`}>
-            <h3 className={`text-xs font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white pb-2 border-b border-gray-100 dark:border-white/[0.06]`}>
+          <div className={`p-5 space-y-3 ${cardClass}`}>
+            <h3 className={`text-xs font-black ${(isKm || isSkin || isSoftRounded) ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white pb-2 border-b border-gray-100 dark:border-white/[0.06]`}>
               {isKm ? 'ការទូទាត់' : 'PAYMENT DETAILS'}
             </h3>
             <div className="space-y-1.5 text-xs">
@@ -206,7 +245,7 @@ export default function OrderTrackingPage() {
               </p>
               <p className="text-gray-600 dark:text-gray-300 flex items-center gap-2">
                 <span className="text-gray-400">{isKm ? 'ស្ថានភាព: ' : 'Status: '}</span>
-                <span className={`inline-flex items-center px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${isSoftRounded ? 'rounded-full' : 'rounded-none'} ${
+                <span className={`inline-flex items-center px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider ${badgeClass} ${
                   order.paymentStatus === 'PAID' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' :
                   order.paymentStatus === 'FAILED' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' :
                   'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
@@ -219,14 +258,14 @@ export default function OrderTrackingPage() {
         </div>
 
         {/* Order Items */}
-        <div className={`bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-5 space-y-4 ${isSoftRounded ? 'rounded-[20px]' : 'rounded-none shadow-2xs'}`}>
-          <h3 className={`text-xs font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white pb-2 border-b border-gray-100 dark:border-white/[0.06]`}>
+        <div className={`p-5 space-y-4 ${cardClass}`}>
+          <h3 className={`text-xs font-black ${(isKm || isSkin || isSoftRounded) ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white pb-2 border-b border-gray-100 dark:border-white/[0.06]`}>
             {isKm ? 'ទំនិញរបស់អ្នក' : 'ORDER ITEMS'}
           </h3>
           <div className="space-y-3 divide-y divide-gray-100 dark:divide-white/[0.04]">
             {order.items.map((item: any, idx: number) => (
               <div key={idx} className="flex gap-4 pt-3 first:pt-0 items-center">
-                <div className={`w-16 h-16 bg-stone-100 dark:bg-stone-900 flex-shrink-0 overflow-hidden border border-gray-200 dark:border-white/[0.08] ${isSoftRounded ? 'rounded-2xl' : 'rounded-none'}`}>
+                <div className={`w-16 h-16 bg-stone-100 dark:bg-stone-900 flex-shrink-0 overflow-hidden border border-gray-200 dark:border-white/[0.08] ${imageClass}`}>
                   {item.productId?.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={item.productId.imageUrl} alt={item.productId.title} className="w-full h-full object-cover" />
@@ -237,7 +276,7 @@ export default function OrderTrackingPage() {
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h4 className={`font-bold text-gray-900 dark:text-white text-xs truncate ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'}`}>
+                  <h4 className={`font-bold text-gray-900 dark:text-white text-xs truncate ${(isKm || isSkin || isSoftRounded) ? 'tracking-normal' : 'uppercase tracking-wider'}`}>
                     {isKm && item.productId?.titleKm ? item.productId.titleKm : item.productId?.title || 'Product'}
                   </h4>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">

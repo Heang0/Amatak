@@ -159,7 +159,8 @@ export default function OrderTrackingPage() {
             <h3 className={`text-xs font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white pb-2 border-b border-gray-100 dark:border-white/[0.06]`}>
               {isKm ? 'ព័ត៌មានអ្នកទទួល' : 'DELIVERY INFORMATION'}
             </h3>
-            <div className="space-y-1.5 text-xs">
+            {order.guestInfo || order.customerId ? (
+<div className="space-y-1.5 text-xs">
               <p className="text-gray-600 dark:text-gray-300">
                 <span className="text-gray-400">{isKm ? 'ឈ្មោះ: ' : 'Name: '}</span>
                 <span className="font-bold text-gray-900 dark:text-white">{order.guestInfo?.name || order.customerId?.name}</span>
@@ -173,6 +174,13 @@ export default function OrderTrackingPage() {
                 <span className="text-gray-900 dark:text-white font-medium">{order.guestInfo?.address || order.customerId?.address}</span>
               </p>
             </div>
+            ) : (
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {isKm
+                  ? 'ព័ត៌មានដឹកជញ្ជូនត្រូវបានលាក់ ដើម្បីការពារឯកជនភាពរបស់អ្នក។'
+                  : 'Delivery information is hidden for your privacy.'}
+              </p>
+            )}
           </div>
           
           <div className={`bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-5 space-y-3 ${isSoftRounded ? 'rounded-[20px]' : 'rounded-none shadow-2xs'}`}>

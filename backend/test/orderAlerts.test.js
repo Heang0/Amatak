@@ -154,3 +154,99 @@ test('only a group with a valid one-time code can claim alerts', async t => {
   await message('group', code);
   assert.equal(claim.mock.callCount(), 2);
 });
+
+
+test('Public order tracking exposes only safe fields', async t => {
+  const { getOrderById } =
+    await import('../src/controllers/orderController.js');
+
+  const order = {
+    _id: 'order123',
+    orderStatus: 'PROCESSING',
+    paymentStatus: 'PAID',
+    paymentMethod: 'KHQR',
+    paymentCurrency: 'USD',
+    orderSource: 'ONLINE',
+    totalAmount: 25,
+    createdAt: new Date().toISOString(),
+    customerId: 'private-customer',
+    guestInfo: {
+      name: 'Private Name',
+      phone: '012345678',
+      address: 'Private Address'
+    },
+    deliveryNote: 'Private Note',
+    bakongMd5: 'private-payment-reference',
+    qrString: 'private-qr',
+    paymentUrl: 'private-payment-url',
+    futurePrivateField: 'must-not-leak',
+    storeId: {
+      _id: 'store123',
+      name: 'Shop',
+      slug: 'shop',
+      ownerId: 'private-owner'
+    },
+    items: [{
+      quantity: 2,
+      price: 12.5,
+      privateField: 'hidden',
+      productId: {
+        title: 'Tea',
+        imageUrl: '/tea.png',
+        privateField: 'hidden'
+      }
+    }]
+  };
+
+  const query = {
+    populate() { return this; },
+    then(resolve) {
+      return Promise.resolve({
+        ...order,
+        toObject: () => structuredClone(order)
+      }).then(resolve);
+    }
+  };
+
+  t.mock.method(Order, 'findById', () => query);
+
+  let result;
+  let cacheControl;
+
+  await getOrderById({
+    params: { id: order._id },
+    headers: {}
+  }, {
+    set(name, value) {
+      if (name === 'Cache-Control') cacheControl = value;
+      return this;
+    },
+    status(code) {
+      assert.fail('Unexpected HTTP status: ' + code);
+    },
+    json(data) {
+      result = data;
+      return this;
+    }
+  });
+
+  assert.equal(cacheControl, 'private, no-store');
+  assert.equal(result._id, order._id);
+  assert.equal(result.totalAmount, 25);
+  assert.equal(result.paymentStatus, 'PAID');
+  assert.equal(result.storeId.slug, 'shop');
+  assert.equal(result.items[0].quantity, 2);
+  assert.equal(result.items[0].productId.title, 'Tea');
+
+  for (const key of [
+    'customerId', 'guestInfo', 'deliveryNote',
+    'bakongMd5', 'qrString', 'paymentUrl',
+    'futurePrivateField'
+  ]) {
+    assert.equal(Object.hasOwn(result, key), false, key);
+  }
+
+  assert.equal(result.storeId.ownerId, undefined);
+  assert.equal(result.items[0].privateField, undefined);
+  assert.equal(result.items[0].productId.privateField, undefined);
+});

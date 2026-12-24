@@ -477,30 +477,33 @@ const getOrderById = async (req, res) => {
 
     const orderData = order.toObject();
 
-    // Redact sensitive info if not authorized
+    res.set('Cache-Control', 'private, no-store');
+
     if (!isOwnerOrAdmin) {
-      if (orderData.guestInfo) {
-        if (orderData.guestInfo.name) {
-          orderData.guestInfo.name = orderData.guestInfo.name.substring(0, 1) + '*** ' + (orderData.guestInfo.name.split(' ')[1]?.[0] || '') + '***';
-        }
-        if (orderData.guestInfo.phone) {
-          orderData.guestInfo.phone = '+855 *** *** ' + orderData.guestInfo.phone.slice(-2);
-        }
-        if (orderData.guestInfo.address) {
-          orderData.guestInfo.address = '[HIDDEN FOR PRIVACY]';
-        }
-      }
-      
-      // Remove customerId reference
-      delete orderData.customerId;
-      delete orderData.deliveryNote;
-      delete orderData.cashierId;
-      if (orderData.storeId?.ownerId) delete orderData.storeId.ownerId;
-      delete orderData.khpayMerchantId;
-      delete orderData.khpayTransactionId;
-      delete orderData.paymentUrl;
-      delete orderData.bakongMd5;
-      delete orderData.qrString;
+      return res.json({
+        _id: orderData._id,
+        orderStatus: orderData.orderStatus,
+        paymentStatus: orderData.paymentStatus,
+        paymentMethod: orderData.paymentMethod,
+        paymentCurrency: orderData.paymentCurrency,
+        orderSource: orderData.orderSource,
+        createdAt: orderData.createdAt,
+        totalAmount: orderData.totalAmount,
+        storeId: {
+          _id: orderData.storeId?._id,
+          slug: orderData.storeId?.slug,
+          name: orderData.storeId?.name
+        },
+        items: (orderData.items || []).map(item => ({
+          quantity: item.quantity,
+          price: item.price,
+          productId: {
+            title: item.productId?.title,
+            titleKm: item.productId?.titleKm,
+            imageUrl: item.productId?.imageUrl
+          }
+        }))
+      });
     }
 
     res.json(orderData);

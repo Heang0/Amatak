@@ -1,3 +1,4 @@
+import { Suspense, type ComponentProps } from 'react';
 import CheckoutStoreProvider from "@/components/store/CheckoutStoreProvider";
 import TelegramVisitorTracker from "@/components/store/TelegramVisitorTracker";
 import StoreTheme from '@/components/store/StoreTheme';
@@ -58,7 +59,14 @@ export async function generateMetadata({
   };
 }
 
-export default async function StorefrontLayout({
+
+async function AsyncStoreTopNav(
+  props: Omit<ComponentProps<typeof StoreTopNav>, 'categories'>
+) {
+  const categories = await getPublicCategories(props.storeId);
+  return <StoreTopNav {...props} categories={categories} />;
+}
+async function StorefrontContent({
   children,
   params
 }: {
@@ -109,7 +117,17 @@ export default async function StorefrontLayout({
       />
 
       {/* Sleek App Top Bar */}
-      <StoreTopNav storeId={store._id} categories={await getPublicCategories(store._id)} storeName={store.name} storeLogo={store.branding?.logoUrl} primaryColor={primaryColor} slug={slug} locale={locale} initialThemeStyle={themeStyle} />
+      <Suspense fallback={<div className="h-16 border-b border-gray-100 dark:border-gray-800" aria-hidden="true" />}>
+        <AsyncStoreTopNav
+          storeId={store._id}
+          storeName={store.name}
+          storeLogo={store.branding?.logoUrl}
+          primaryColor={primaryColor}
+          slug={slug}
+          locale={locale}
+          initialThemeStyle={themeStyle}
+        />
+      </Suspense>
 
       {/* Content Area */}
       <main className="w-full pb-8 md:pb-12 min-h-[calc(100vh-180px)] lg:w-[68%] lg:mx-auto">
@@ -176,5 +194,25 @@ export default async function StorefrontLayout({
       <CartDrawer primaryColor={primaryColor} themeStyle={themeStyle} />
     </TelegramAuthGate>
     </StoreTheme>
+  );
+}
+
+
+export default function StorefrontLayout(props: {
+  children: React.ReactNode;
+  params: Promise<{ slug: string; locale: string }>;
+}) {
+  return (
+    <Suspense fallback={
+      <div
+        role="status"
+        aria-label="Loading store"
+        className="min-h-[100dvh] flex items-center justify-center bg-white dark:bg-neutral-950"
+      >
+        <div className="size-9 rounded-full border-4 border-orange-100 border-t-[#F97316] animate-spin" />
+      </div>
+    }>
+      <StorefrontContent {...props} />
+    </Suspense>
   );
 }

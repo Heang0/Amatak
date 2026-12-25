@@ -77,6 +77,13 @@ export async function GET(
       });
     }
 
+    if (photo && response.headers.get("X-Amatak-Gallery") !== `${photo}:${version}`) {
+      return new Response(null, {
+        status: 502,
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
+
     const type = response.headers.get("content-type") || "";
 
     if (!/^image\/(webp|jpeg|png)$/.test(type)) {

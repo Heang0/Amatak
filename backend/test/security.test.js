@@ -288,7 +288,8 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   const detailed = response();
   const orderReads = t.mock.method(Order, 'find');
   await getStoreAnalytics({ user: owner, query: {} }, detailed);
-  assert.equal(orderReads.mock.callCount(), 1);
+  assert.equal(orderReads.mock.callCount(), 0,
+    'Dashboard must avoid loading all orders through the compatibility layer');
   orderReads.mock.restore();
   assert.equal(detailed.data.totalRevenue, 20);
   assert.equal(detailed.data.totalOrders, 1);

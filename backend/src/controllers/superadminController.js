@@ -1,3 +1,7 @@
+import { eq, sql } from 'drizzle-orm';
+import { db } from '../db/index.ts';
+import { stores, subscriptionPlans } from '../db/schema.ts';
+
 import { storePlan, activePaidPlan } from '../services/storePlan.js';
 import Store from '../models/Store.js';
 import Order from '../models/Order.js'; 
@@ -19,10 +23,26 @@ export const getAllUsers = async (req, res) => {
 // @access  Private/Superadmin
 export const getDashboardStats = async (req, res) => {
   try {
-    const totalStores = await Store.countDocuments();
-    
-    const storesWithPlans = (await Store.find({ 'plan.isActive': true }).populate('plan.planId'))
-      .filter(store => activePaidPlan(store.plan, store.plan?.planId));
+    const [totalStores, planRows] = await Promise.all([
+      Store.countDocuments(),
+      db.select({
+        plan: stores.plan,
+        price: subscriptionPlans.price,
+      })
+        .from(stores)
+        .innerJoin(
+          subscriptionPlans,
+          eq(subscriptionPlans.id, sql`coalesce(${stores.planId}, ${stores.plan}->>'planId')`)
+        )
+        .where(sql`${stores.plan}->>'isActive' = 'true'`),
+    ]);
+
+    const now = new Date();
+    const storesWithPlans = planRows
+      .filter(row => activePaidPlan(row.plan, { price: row.price }, now))
+      .map(row => ({
+        plan: { planId: { price: row.price } },
+      }));
     const activeSubscriptions = storesWithPlans.length;
     const monthlyRevenue = storesWithPlans.reduce((acc, store) => {
       return acc + (store.plan?.planId?.price || 0);

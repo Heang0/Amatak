@@ -1,3 +1,8 @@
+import { and, desc, eq, ne, inArray } from 'drizzle-orm';
+import { db } from '../db/index.ts';
+import { orders as orderTable } from '../db/schema.ts';
+import { attachOrderItems } from '../db/postgresCompat.js';
+
 import { planUsage } from '../services/storePlan.js';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
@@ -23,8 +28,23 @@ export const getStoreAnalytics = async (req, res) => {
     const now = new Date();
     const [usage, orders] = await Promise.all([
       Product.countDocuments({ storeId }).then(total => planUsage(store, total, now)),
-      Order.find({ storeId, paymentStatus: 'PAID', orderStatus: { $ne: 'CANCELLED' } })
-        .sort({ createdAt: -1 }),
+      db.select({
+        id: orderTable.id,
+        customerId: orderTable.customerId,
+        guestInfo: orderTable.guestInfo,
+        createdAt: orderTable.createdAt,
+        totalAmount: orderTable.totalAmount,
+      })
+        .from(orderTable)
+        .where(and(
+          eq(orderTable.storeId, storeId),
+          eq(orderTable.paymentStatus, 'PAID'),
+          ne(orderTable.orderStatus, 'CANCELLED')
+        ))
+        .orderBy(desc(orderTable.createdAt))
+        .then(rows => rows.map(row => ({
+          ...row, _id: row.id, items: [],
+        }))),
     ]);
     const totalProducts = usage.products.used;
     const days = Math.min(usage.hasAnalytics ? 365 : 7, Math.max(1, parseInt(req.query.days) || 7));
@@ -32,6 +52,22 @@ export const getStoreAnalytics = async (req, res) => {
     startDate.setDate(startDate.getDate() - days);
     const prevStartDate = new Date(startDate);
     prevStartDate.setDate(prevStartDate.getDate() - days);
+
+    // Load items only for orders used in product statistics.
+    if (usage.hasAnalytics) {
+      const currentOrders = orders.filter(
+        order => new Date(order.createdAt) >= startDate
+      );
+
+      for (let i = 0; i < currentOrders.length; i += 250) {
+        const batch = currentOrders.slice(i, i + 250);
+        const hydrated = await attachOrderItems(batch);
+
+        hydrated.forEach((row, index) => {
+          batch[index].items = row.items;
+        });
+      }
+    }
 
     // Use one consistent snapshot for lifetime customers, growth, charts and sales.
     const customers = new Set();
@@ -76,7 +112,23 @@ export const getStoreAnalytics = async (req, res) => {
     }
 
     // Resolve customer and product details only for records in the response.
-    const recentOrders = orders.slice(0, 5);
+    const recentIds = orders.slice(0, 5).map(order => order._id);
+    const recentRows = recentIds.length
+      ? await db.select().from(orderTable).where(and(
+          eq(orderTable.storeId, storeId),
+          eq(orderTable.paymentStatus, 'PAID'),
+          ne(orderTable.orderStatus, 'CANCELLED'),
+          inArray(orderTable.id, recentIds)
+        ))
+      : [];
+
+    const recentWithItems = await attachOrderItems(recentRows);
+    const recentById = new Map(recentWithItems.map(row => [
+      row.id, { ...row, _id: row.id },
+    ]));
+    const recentOrders = recentIds
+      .map(id => recentById.get(id))
+      .filter(Boolean);
     const topProducts = [...products.values()]
       .sort((a, b) => b.totalQuantitySold - a.totalQuantitySold).slice(0, 10);
     await Promise.all([

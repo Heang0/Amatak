@@ -40,7 +40,7 @@ export async function productPage(storeId, { page, limit, search, categoryId, ex
         ...summaryColumns,
         imageUrl: sql`CASE
           WHEN ${products.imageUrl} ~ '^data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$'
-          THEN '/api/products/image/' || ${products.storeId} || '/' || ${products.id}
+          THEN '/api/products/image/' || ${products.storeId} || '/' || ${products.id} || '?v=' || md5(${products.imageUrl})
           ELSE ${products.imageUrl}
         END`,
         images: sql`CASE

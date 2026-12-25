@@ -108,7 +108,43 @@ const limiter = rateLimit({
   max: 500, // Limit each IP to 500 requests per window
   message: "Too many requests from this IP, please try again later.",
 });
-app.use("/api", limiter);
+// Separate public storefront traffic from protected API traffic.
+const publicReadLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  message: "Too many storefront requests. Please try again shortly.",
+});
+
+const publicImageLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 300,
+  message: "Too many image requests. Please try again shortly.",
+});
+
+app.use("/api", (req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    return limiter(req, res, next);
+  }
+
+  const pathname = req.path;
+
+  if (/^\/products\/image\/[a-f0-9]{24}\/[a-f0-9]{24}\/?$/i.test(pathname)) {
+    return publicImageLimiter(req, res, next);
+  }
+
+  const publicRead =
+    /^\/stores\/[^/]+\/?$/i.test(pathname) ||
+    /^\/stores\/domain\/[^/]+\/?$/i.test(pathname) ||
+    /^\/products\/store\/[a-f0-9]{24}\/?$/i.test(pathname) ||
+    /^\/products\/[^/]+\/?$/i.test(pathname) ||
+    /^\/categories\/store\/[a-f0-9]{24}\/?$/i.test(pathname);
+
+  if (publicRead) {
+    return publicReadLimiter(req, res, next);
+  }
+
+  return limiter(req, res, next);
+});
 
 // Preserve the exact webhook body for CutLuy HMAC signature verification.
 app.use("/api/translate", express.json({ limit: "32kb" }));

@@ -569,7 +569,7 @@ const getStoreBySlug = async (req, res) => {
       store.plan = { planId: plan, expiresAt, isActive: true };
       res.set(
         "Cache-Control",
-        "public, s-maxage=300, stale-while-revalidate=900",
+        "no-store",
       );
       res.json(store);
     } else {

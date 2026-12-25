@@ -59,7 +59,7 @@ test('store lists page in SQL, preserving totals, literal searches and store bou
   });
 
   assert.equal(optimized.total, 1000);
-  assert.equal(optimized.products[0].imageUrl, '/api/products/image/a/p1');
+  assert.equal(optimized.products[0].imageUrl, '/api/products/image/a/p1?v=236da09f9fe85c7898f1b01d4ea34771');
   assert.deepEqual(optimized.products[0].images, []);
 
   const original = await productPage('a', {

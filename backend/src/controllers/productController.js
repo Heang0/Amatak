@@ -82,11 +82,24 @@ const getProductsByStore = async (req, res) => {
       return res.status(400).json({ message: 'Invalid product filters' });
     }
     const { products, total } = await productPage(req.params.storeId, {
-      page, limit, search, categoryId, excludeId, summary: req.query.summary === '1', discounted: req.query.discounted === '1',
+      page, limit, search, categoryId, excludeId, summary: req.query.summary === '1', imageMode: req.query.imageMode, discounted: req.query.discounted === '1',
     });
     for (const product of products) {
       displayPhotos(product);
-      if (req.query.summary === '1') delete product.images;
+      if (req.query.summary === '1') {
+        delete product.images;
+
+        if (
+          req.query.imageMode === 'url' &&
+          /^data:image\/(webp|jpeg|png);base64,/.test(product.imageUrl)
+        ) {
+          product.imageUrl =
+            '/api/products/image/' +
+            encodeURIComponent(req.params.storeId) +
+            '/' +
+            encodeURIComponent(product._id);
+        }
+      }
     }
 
     res.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
@@ -319,4 +332,43 @@ const deleteProduct = async (req, res) => {
   }
 };
 
-export { getProductsByStore, getProductByIdOrSlug, createProduct, updateProduct, deleteProduct };
+
+const getProductImage = async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+
+  try {
+    const { storeId, id } = req.params;
+
+    if (![storeId, id].every(value => /^[a-f0-9]{24}$/i.test(value))) {
+      return res.sendStatus(404);
+    }
+
+    const product = await Product.findOne({
+      _id: id,
+      storeId
+    });
+
+    if (!product) return res.sendStatus(404);
+
+    const photos = productPhotos(product.imageUrl, product.images);
+
+    const match = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/]+=*)$/.exec(
+      photos.imageUrl
+    );
+
+    if (!match) return res.sendStatus(404);
+
+    const image = Buffer.from(match[2], 'base64');
+
+    res.set({
+      'Content-Type': 'image/' + match[1],
+      'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=300',
+      'X-Content-Type-Options': 'nosniff'
+    });
+
+    return res.send(image);
+  } catch {
+    return res.sendStatus(500);
+  }
+};
+export { getProductImage, getProductsByStore, getProductByIdOrSlug, createProduct, updateProduct, deleteProduct };

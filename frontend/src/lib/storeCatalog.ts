@@ -3,7 +3,7 @@ export const catalogBatch = 12;
 export function catalogUrl(storeId: string, page: number, discounted = false) {
   const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
   return api + '/api/products/store/' + encodeURIComponent(storeId) +
-    '?limit=' + catalogBatch + '&summary=1&page=' + page + (discounted ? '&discounted=1' : '');
+    '?limit=' + catalogBatch + '&summary=1&imageMode=url&page=' + page + (discounted ? '&discounted=1' : '');
 }
 
 // Favorites may span merchants. Only return items from this store's public catalog.

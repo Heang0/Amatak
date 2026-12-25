@@ -19,7 +19,7 @@ const summaryColumns = Object.fromEntries([
   'images', 'stock', 'sku', 'barcode', 'variants', 'isBestSeller', 'createdAt',
 ].map(key => [key, products[key]]));
 
-export async function productPage(storeId, { page, limit, search, categoryId, excludeId, summary, discounted }) {
+export async function productPage(storeId, { page, limit, search, categoryId, excludeId, summary, discounted, imageMode }) {
   const filters = [eq(products.storeId, storeId)];
   if (discounted) filters.push(gt(products.discountPercentage, 0));
   if (categoryId) filters.push(eq(products.categoryId, categoryId));
@@ -29,7 +29,26 @@ export async function productPage(storeId, { page, limit, search, categoryId, ex
     filters.push(or(...[products.title, products.titleKm, products.sku, products.barcode]
       .map(column => sql`strpos(lower(${column}), lower(${search})) > 0`)));
   }
-  const columns = summary ? summaryColumns : getTableColumns(products);
+  const columns = summary && imageMode === 'url'
+    ? {
+        ...summaryColumns,
+        imageUrl: sql`CASE
+          WHEN ${products.imageUrl} ~ '^data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$'
+          THEN '/api/products/image/' || ${products.storeId} || '/' || ${products.id}
+          ELSE ${products.imageUrl}
+        END`,
+        images: sql`CASE
+          WHEN ${products.imageUrl} IS NOT NULL
+            AND btrim(${products.imageUrl}) <> ''
+            AND ${products.imageUrl} NOT IN (
+              '/product-placeholder.svg',
+              'https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=500&q=80'
+            )
+          THEN '[]'::jsonb
+          ELSE ${products.images}
+        END`,
+      }
+    : summary ? summaryColumns : getTableColumns(products);
   const { rows, total } = await readPage(products, { ...columns, _id: products.id }, and(...filters), page, limit);
   for (const row of rows) {
     row.category = row.categoryId;

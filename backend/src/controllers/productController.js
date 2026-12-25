@@ -81,7 +81,26 @@ const getProductsByStore = async (req, res) => {
         !Number.isSafeInteger(page * limit)) {
       return res.status(400).json({ message: 'Invalid product filters' });
     }
+    let ids;
+
+    if (req.query.ids !== undefined) {
+      if (
+        typeof req.query.ids !== 'string' ||
+        req.query.ids.length > 1249 ||
+        !/^[a-f0-9]{24}(,[a-f0-9]{24})*$/i.test(req.query.ids)
+      ) {
+        return res.status(400).json({ message: 'Invalid product IDs' });
+      }
+
+      ids = [...new Set(req.query.ids.toLowerCase().split(','))];
+
+      if (ids.length > 50) {
+        return res.status(400).json({ message: 'Too many product IDs' });
+      }
+    }
+
     const { products, total } = await productPage(req.params.storeId, {
+      ids,
       page, limit, search, categoryId, excludeId, summary: req.query.summary === '1', imageMode: req.query.imageMode, discounted: req.query.discounted === '1',
     });
     for (const product of products) {

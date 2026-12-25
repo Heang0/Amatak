@@ -436,7 +436,7 @@ const checkTelegramSession = async (req, res) => {
   res.set('Cache-Control', 'no-store');
   try {
     const { sessionId } = req.params;
-    const { getAuthSession } = await import('../services/telegramBot.js');
+    const { getAuthSession, sendTelegramNotification } = await import('../services/telegramBot.js');
     const requestedStore = await resolveCustomerStore(req, res);
     if (!requestedStore.ok) return;
 
@@ -464,7 +464,73 @@ const checkTelegramSession = async (req, res) => {
       if (!scoped.ok) return;
       const token = await issueSession(req,res,user);
       if (typeof token !== "string") return;
-      return res.json({
+
+      // Notify only after successful website authentication.
+      const sendWebsiteLoginAlert = async () => {
+        if (!user.telegramId) return;
+
+        const ua = String(req.get('user-agent') || '').slice(0, 1024);
+
+        const device =
+          /iPhone/i.test(ua) ? 'iPhone' :
+          /iPad/i.test(ua) ? 'iPad' :
+          /Android/i.test(ua) ? 'Android' :
+          /Windows/i.test(ua) ? 'Windows' :
+          /Macintosh|Mac OS X/i.test(ua) ? 'macOS' :
+          /Linux/i.test(ua) ? 'Linux' :
+          'Unknown device';
+
+        const browser =
+          /Edg|EdgiOS|EdgA/i.test(ua) ? 'Microsoft Edge' :
+          /OPR|Opera/i.test(ua) ? 'Opera' :
+          /SamsungBrowser/i.test(ua) ? 'Samsung Internet' :
+          /Firefox|FxiOS/i.test(ua) ? 'Firefox' :
+          /Chrome|CriOS/i.test(ua) ? 'Chrome' :
+          /Safari/i.test(ua) ? 'Safari' :
+          'Unknown browser';
+
+        const now = new Date();
+
+        const date = now.toLocaleDateString('en-GB', {
+          timeZone: 'Asia/Phnom_Penh',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        });
+
+        const time = now.toLocaleTimeString('en-US', {
+          timeZone: 'Asia/Phnom_Penh',
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true
+        });
+
+        const message = [
+          '\u2705 <b>Login Successful!</b>',
+          '',
+          'You have successfully logged in to your Amatak account.',
+          '',
+          '\u{1F4CB} <b>Login Details</b>',
+          '\u{1F310} Platform: Amatak Website',
+          '\u{1F4BB} Device: ' + device,
+          '\u{1F50E} Browser: ' + browser,
+          '\u{1F4C5} Date: ' + date,
+          '\u{1F552} Time: ' + time + ' (GMT+7)',
+          '',
+          '\u26A0\uFE0F <b>Security Notice</b>', '', 'If this was you, no action is required.',
+          '',
+          "If this wasn't you, please secure your account immediately."
+        ].join('\n');
+
+        await sendTelegramNotification(
+          user.telegramId,
+          message,
+          { parse_mode: 'HTML' }
+        );
+      };
+
+
+      const loginResponse = res.json({
         status: 'authenticated',
         user: {
           _id: user._id,
@@ -479,6 +545,12 @@ const checkTelegramSession = async (req, res) => {
           token,
         },
       });
+
+      void sendWebsiteLoginAlert().catch(() => {
+        console.warn('Website login notification failed');
+      });
+
+      return loginResponse;
     }
 
     res.json({

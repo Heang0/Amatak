@@ -29,6 +29,12 @@ export default function CartDrawerSoftRounded({
   const isPathRouting = isStorePath(pathname, params.slug);
   const basePath = isPathRouting ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`;
   const checkoutHref = appendThemeParams(`${basePath}/checkout`, searchParams);
+
+  useEffect(() => {
+    if (items.length > 0) {
+      router.prefetch(checkoutHref);
+    }
+  }, [router, checkoutHref, items.length]);
   const favoritesHref = appendThemeParams(`${basePath}/favorites`, searchParams);
   const accentColor = searchParams?.get('color') || primaryColor || '#111111';
   const brandText = getBrandTextProps(accentColor);

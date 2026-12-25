@@ -30,6 +30,12 @@ export default function CartDrawerFashionEditorial({ primaryColor = '#111111' }:
   const brand = getBrandTextProps(accent);
   const activeStyle = { borderColor: accent, ...brand.style };
   const checkoutHref = appendThemeParams(isPathRouting ? `/${params.locale}${storePath(params.slug)}/checkout` : `/${params.locale}/checkout`, searchParams);
+
+  useEffect(() => {
+    if (items.length > 0) {
+      router.prefetch(checkoutHref);
+    }
+  }, [router, checkoutHref, items.length]);
   const favoritesHref = appendThemeParams(isPathRouting ? `/${params.locale}${storePath(params.slug)}/favorites` : `/${params.locale}/favorites`, searchParams);
 
   useEffect(() => {

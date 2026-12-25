@@ -26,6 +26,12 @@ export default function CartDrawerDefault({}: {
   const checkoutHref = isPathRouting ? `/${params.locale}${storePath(params.slug)}/checkout` : `/${params.locale}/checkout`;
 
   useEffect(() => {
+    if (items.length > 0) {
+      router.prefetch(checkoutHref);
+    }
+  }, [router, checkoutHref, items.length]);
+
+  useEffect(() => {
     if (isCheckoutLoading) {
       setIsCheckoutLoading(false);
       setDrawerOpen(false);

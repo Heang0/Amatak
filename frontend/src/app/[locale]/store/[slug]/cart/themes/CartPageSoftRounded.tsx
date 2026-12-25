@@ -28,6 +28,16 @@ export default function CartPageSoftRounded({ params }: { params: { slug: string
     setMounted(true);
   }, []);
 
+  useEffect(() => {
+    if (!mounted || items.length === 0) return;
+
+    const timer = window.setTimeout(() => {
+      router.prefetch(checkoutHref);
+    }, 400);
+
+    return () => window.clearTimeout(timer);
+  }, [mounted, items.length, router, checkoutHref]);
+
   if (!mounted) return null;
 
   return (

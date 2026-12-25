@@ -1,6 +1,7 @@
 'use client';
 
 import { loadFavoriteProducts } from '@/lib/storeCatalog';
+import { useCheckoutStore } from '@/components/store/CheckoutStoreProvider';
 import { useEffect, useState, useRef } from 'react';
 import { ChevronLeft, Heart, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
@@ -13,7 +14,11 @@ import { isStorePath, storePath } from '@/lib/storePath';
 type Product = { _id: string };
 type Catalog = { products: Product[]; color: string };
 
-async function loadCatalog(slug: string, ids: ReadonlySet<string>, signal: AbortSignal): Promise<Catalog> {
+async function loadCatalog(slug: string, ids: ReadonlySet<string>, signal: AbortSignal, sharedStore: ReturnType<typeof useCheckoutStore>): Promise<Catalog> {
+  if (sharedStore?._id) {
+    const products = await loadFavoriteProducts(sharedStore._id, ids, signal);
+    return { products, color: sharedStore.branding?.primaryColor || '#111111' };
+  }
   const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
   const response = await fetch(api + '/api/stores/' + encodeURIComponent(slug), { signal });
   if (!response.ok) throw new Error('Store unavailable');
@@ -29,6 +34,7 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
   const home = appendThemeParams('/' + locale + path, query);
   const km = locale === 'km';
   const ids = useFavoriteIds();
+  const sharedStore = useCheckoutStore();
 
   const [attempt, retry] = useState(0);
   const key = slug + ':' + attempt;
@@ -37,11 +43,11 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
   useEffect(() => {
     if (!hasFavorites) return;
     const controller = new AbortController();
-    loadCatalog(slug, ids, controller.signal)
+    loadCatalog(slug, ids, controller.signal, sharedStore)
       .then(catalog => { if (!controller.signal.aborted) setResult({ key, catalog }); })
       .catch(() => { if (!controller.signal.aborted) setResult({ key, catalog: null }); });
     return () => controller.abort();
-  }, [slug, key, hasFavorites, ids]);
+  }, [slug, key, hasFavorites, ids, sharedStore]);
 
   const [added, setAdded] = useState(false);
   const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

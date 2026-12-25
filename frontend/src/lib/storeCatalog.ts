@@ -7,17 +7,55 @@ export function catalogUrl(storeId: string, page: number, discounted = false) {
 }
 
 // Favorites may span merchants. Only return items from this store's public catalog.
-export async function loadFavoriteProducts(storeId: string, ids: ReadonlySet<string>, signal: AbortSignal) {
-  const pending = new Set(ids);
+export async function loadFavoriteProducts(
+  storeId: string,
+  ids: ReadonlySet<string>,
+  signal: AbortSignal
+) {
+  const requested = [...new Set(
+    [...ids]
+      .filter(id => /^[a-f0-9]{24}$/i.test(id))
+      .map(id => id.toLowerCase())
+  )];
+
   const matches = [];
-  for (let page = 1; pending.size; page++) {
-    const res = await fetch(catalogUrl(storeId, page), { signal });
-    if (!res.ok) throw new Error('Favorites unavailable');
-    const data = await res.json();
-    for (const product of data.products) {
-      if (pending.delete(product._id)) matches.push(product);
+  const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+
+  for (let i = 0; i < requested.length; i += 50) {
+    signal.throwIfAborted();
+
+    const batch = requested.slice(i, i + 50);
+    const query = new URLSearchParams({
+      ids: batch.join(','),
+      limit: String(batch.length),
+      summary: '1',
+      imageMode: 'url',
+    });
+
+    const response = await fetch(
+      api + '/api/products/store/' +
+      encodeURIComponent(storeId) + '?' + query.toString(),
+      { signal }
+    );
+
+    if (!response.ok) {
+      throw new Error('Favorites unavailable');
     }
-    if (!data.products.length || !Number.isInteger(data.totalPages) || page >= data.totalPages) break;
+
+    const data = await response.json();
+
+    if (!Array.isArray(data.products)) {
+      throw new Error('Invalid favorites response');
+    }
+
+    const allowed = new Set(batch);
+
+    for (const product of data.products) {
+      if (allowed.has(product._id)) {
+        matches.push(product);
+      }
+    }
   }
+
   return matches;
 }

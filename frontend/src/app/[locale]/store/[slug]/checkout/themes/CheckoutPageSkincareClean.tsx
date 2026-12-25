@@ -51,7 +51,7 @@ function ItemEditor({ item, km, close }: {
   const [invalid, setInvalid] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/products/' + encodeURIComponent(item.productId),
+    fetch((process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/products/' + encodeURIComponent(item.productId) + '?imageMode=url',
       { signal: controller.signal, cache: 'no-store' })
       .then(res => { if (!res.ok) throw new Error(); return res.json(); })
       .then(setProduct)

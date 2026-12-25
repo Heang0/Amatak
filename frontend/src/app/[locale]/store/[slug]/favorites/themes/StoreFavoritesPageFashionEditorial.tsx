@@ -4,6 +4,7 @@ import { isStorePath, storePath } from '@/lib/storePath';
 import { appendThemeParams, useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 
 import { loadFavoriteProducts } from '@/lib/storeCatalog';
+import { useCheckoutStore } from '@/components/store/CheckoutStoreProvider';
 import { useState, useEffect } from 'react';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { Bookmark, CheckCircle } from 'lucide-react';
@@ -49,6 +50,7 @@ function AddToCartToast({ message, visible, themeStyle, primaryColor }: { messag
 
 export default function FavoritesPage({ params }: { params: { locale: string; slug: string } }) {
   const pathname = usePathname();
+  const sharedStore = useCheckoutStore();
   const searchParams = useSearchParams();
   const { favorites } = useFavoritesStore();
   const [loading, setLoading] = useState(true);
@@ -66,9 +68,16 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
     const { signal } = controller;
     const loadStoreAndProducts = async () => {
       try {
-        const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`, { signal });
-        if (!storeRes.ok) throw new Error('Store not found');
-        const store = await storeRes.json();
+        const store = sharedStore ?? await (async () => {
+          const response = await fetch(
+            (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') +
+            '/api/stores/' + encodeURIComponent(params.slug),
+            { signal: controller.signal }
+          );
+          if (!response.ok) throw new Error('Store unavailable');
+          return response.json();
+        })();
+        if (controller.signal.aborted) return;
         
         setPrimaryColor(store.branding?.primaryColor || '#000000');
 
@@ -88,7 +97,7 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
       setLoading(false);
     }
     return () => controller.abort();
-  }, [params.slug, favorites]);
+  }, [params.slug, favorites, sharedStore]);
 
   const displayProducts = products.filter(p => favorites.some(f => f.productId === p._id));
 

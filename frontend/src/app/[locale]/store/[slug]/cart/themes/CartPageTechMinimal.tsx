@@ -4,6 +4,7 @@ import { isStorePath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { useState, useEffect } from 'react';
+import { useCheckoutStore } from '@/components/store/CheckoutStoreProvider';
 import { useCartStore } from '@/lib/store/useCartStore';
 import Link from 'next/link';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
@@ -22,7 +23,8 @@ export default function CartPageTechMinimal({ params }: { params: { slug: string
   
   const [mounted, setMounted] = useState(false);
   const [themeStyle, setThemeStyle] = useState('tech-minimal');
-  const [primaryColor, setPrimaryColor] = useState('#000000');
+  const sharedStore = useCheckoutStore();
+  const [primaryColor, setPrimaryColor] = useState(sharedStore?.branding?.primaryColor || '#000000');
   
   const text = {
     shoppingBag: isKm ? 'កន្ត្រកទំនិញ' : 'SHOPPING BAG',
@@ -36,6 +38,11 @@ export default function CartPageTechMinimal({ params }: { params: { slug: string
 
   useEffect(() => {
     setMounted(true);
+    if (sharedStore?._id) {
+      setPrimaryColor(sharedStore.branding?.primaryColor || '#000000');
+      setThemeStyle(sharedStore.branding?.themeStyle || 'fashion-editorial');
+      return;
+    }
     fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`)
       .then(res => res.json())
       .then(data => {
@@ -43,7 +50,17 @@ export default function CartPageTechMinimal({ params }: { params: { slug: string
         setPrimaryColor(data.branding?.primaryColor || '#000000');
       })
       .catch(console.error);
-  }, [params.slug, searchParams]);
+  }, [params.slug, searchParams, sharedStore]);
+
+  useEffect(() => {
+    if (!mounted || items.length === 0) return;
+
+    const timer = window.setTimeout(() => {
+      router.prefetch(checkoutHref);
+    }, 400);
+
+    return () => window.clearTimeout(timer);
+  }, [mounted, items.length, router, checkoutHref]);
 
   if (!mounted) return null;
 

@@ -1,18 +1,18 @@
 'use client';
 
-import dynamic from 'next/dynamic';
+
 
 import { useLayoutEffect } from 'react';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useParams } from 'next/navigation';
 import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 
-const CartDrawerNeoBrutalism = dynamic(() => import('./themes/cart-drawer/CartDrawerNeoBrutalism'));
-const CartDrawerSkincareClean = dynamic(() => import('./themes/cart-drawer/CartDrawerSkincareClean'));
-const CartDrawerDefault = dynamic(() => import('./themes/cart-drawer/CartDrawerDefault'));
-const CartDrawerFashionEditorial = dynamic(() => import('./themes/cart-drawer/CartDrawerFashionEditorial'));
-const CartDrawerTechMinimal = dynamic(() => import('./themes/cart-drawer/CartDrawerTechMinimal'));
-const CartDrawerSoftRounded = dynamic(() => import('./themes/cart-drawer/CartDrawerSoftRounded'));
+import CartDrawerNeoBrutalism from './themes/cart-drawer/CartDrawerNeoBrutalism';
+import CartDrawerSkincareClean from './themes/cart-drawer/CartDrawerSkincareClean';
+import CartDrawerDefault from './themes/cart-drawer/CartDrawerDefault';
+import CartDrawerFashionEditorial from './themes/cart-drawer/CartDrawerFashionEditorial';
+import CartDrawerTechMinimal from './themes/cart-drawer/CartDrawerTechMinimal';
+import CartDrawerSoftRounded from './themes/cart-drawer/CartDrawerSoftRounded';
 
 export default function CartDrawer(props: any) {
   const params = useParams();
@@ -20,6 +20,7 @@ export default function CartDrawer(props: any) {
   const themeStyle = useResolvedThemeStyle(slug, props.themeStyle || props.initialThemeStyle);
 
   const open = useCartStore(state => state.isDrawerOpen);
+
 
   useLayoutEffect(() => {
     if (!open) return;

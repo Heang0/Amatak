@@ -5,25 +5,50 @@ const apiUrl = (
 ).replace(/\/+$/, "");
 
 export async function GET(
-  _: Request,
+  request: Request,
   { params }: {
     params: Promise<{ storeId: string; id: string }>
   }
 ) {
   const { storeId, id } = await params;
+  const versions = new URL(request.url).searchParams.getAll("v");
+  const version = versions[0];
+
+  if (versions.length > 1 || (version !== undefined && !/^[a-f0-9]{32}$/.test(version))) {
+    return new Response(null, {
+      status: 404,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+
+  const versionQuery = version ? `?v=${version}` : "";
 
   if (![storeId, id].every(value => /^[a-f0-9]{24}$/i.test(value))) {
-    return new Response(null, { status: 404 });
+    return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
   }
 
   try {
-    const response = await fetch(
-      `${apiUrl}/api/products/image/${storeId}/${id}`,
+    let response = await fetch(
+      `${apiUrl}/api/products/image/${storeId}/${id}${versionQuery}`,
       {
-        next: { revalidate: 60 },
+        cache: "no-store",
         signal: AbortSignal.timeout(20000),
       }
     );
+
+    let recovered = false;
+
+    if (version && response.status === 404) {
+      response = await fetch(
+        `${apiUrl}/api/products/image/${storeId}/${id}`,
+        {
+          cache: "no-store",
+          signal: AbortSignal.timeout(10000),
+        }
+      );
+
+      recovered = response.ok;
+    }
 
     if (!response.ok) {
       return new Response(null, {
@@ -35,13 +60,17 @@ export async function GET(
     const type = response.headers.get("content-type") || "";
 
     if (!/^image\/(webp|jpeg|png)$/.test(type)) {
-      return new Response(null, { status: 502 });
+      return new Response(null, { status: 502, headers: { "Cache-Control": "no-store" } });
     }
 
     return new Response(await response.arrayBuffer(), {
       headers: {
         "Content-Type": type,
-        "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300",
+        "Cache-Control": recovered
+          ? "no-store"
+          : version
+            ? "public, max-age=2592000, s-maxage=86400, immutable"
+            : "public, max-age=300, s-maxage=60, stale-while-revalidate=300",
         "X-Content-Type-Options": "nosniff",
       },
     });

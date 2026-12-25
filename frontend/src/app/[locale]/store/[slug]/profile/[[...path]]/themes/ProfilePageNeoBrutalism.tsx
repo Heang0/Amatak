@@ -3,6 +3,7 @@
 import ProfileSectionHeading from '@/components/store/ProfileSectionHeading';
 import { storePath } from '@/lib/storePath';
 import { useState, useEffect } from 'react';
+import { useCheckoutStore } from '@/components/store/CheckoutStoreProvider';
 import { getProfileTabClass, getProfileTabsContainerClass } from '@/lib/profileThemeStyles';
 import { createPortal } from 'react-dom';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
@@ -114,10 +115,11 @@ export default function ProfilePageNeoBrutalism({ params }: { params: { slug: st
     router.push(`${basePath}/checkout`);
   };
 
-  const [loading, setLoading] = useState(true);
-  const [storeId, setStoreId] = useState<string | null>(null);
-  const [storeName, setStoreName] = useState<string>('');
-  const [primaryColor, setPrimaryColor] = useState('#000000');
+  const sharedStore = useCheckoutStore();
+  const [loading, setLoading] = useState(!sharedStore?._id);
+  const [storeId, setStoreId] = useState<string | null>(sharedStore?._id ?? null);
+  const [storeName, setStoreName] = useState<string>(sharedStore?.name || '');
+  const [primaryColor, setPrimaryColor] = useState(sharedStore?.branding?.primaryColor || '#000000');
   const [themeStyle, setThemeStyle] = useState('neo-brutalism');
   const t = getThemeClasses(themeStyle, primaryColor);
   const [orders, setOrders] = useState<any[]>([]);
@@ -153,12 +155,20 @@ export default function ProfilePageNeoBrutalism({ params }: { params: { slug: st
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
+
+    setOrders([]);
+    setSelectedOrder(null);
+    setShowPayModal(false);
+
     const fetchStoreAndOrders = async () => {
       try {
         // 1. Always Fetch Store Details for Branding
-        const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`);
-        if (!storeRes.ok) throw new Error('Store not found');
-        const storeData = await storeRes.json();
+        const storeData = sharedStore ?? await (async () => {
+          const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`);
+          if (!storeRes.ok) throw new Error('Store not found');
+          return storeRes.json();
+        })();
         setStoreId(storeData._id);
         setStoreName(storeData.name || '');
         setPrimaryColor(storeData.branding?.primaryColor || '#000000');
@@ -167,8 +177,18 @@ export default function ProfilePageNeoBrutalism({ params }: { params: { slug: st
         setLoading(false);
 
         // 2. Fetch Customer Orders if Logged In
-        if (user) {
+        const session = useCustomerAuthStore.getState();
+
+        if (
+          user &&
+          session.sessionReady &&
+          session.activeStoreId === storeData._id &&
+          session.customerInfo?.token === user.token &&
+          !controller.signal.aborted
+        ) {
           const ordersRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/customer`, {
+            signal: controller.signal,
+            cache: 'no-store',
             headers: { Authorization: `Bearer ${user.token}` }
           });
           if (ordersRes.ok) {
@@ -177,7 +197,16 @@ export default function ProfilePageNeoBrutalism({ params }: { params: { slug: st
             const storeOrders = ordersData.filter((order: any) =>
               order.storeId && order.storeId._id === storeData._id && order.paymentStatus === 'PAID'
             );
-            setOrders(storeOrders);
+            const current = useCustomerAuthStore.getState();
+
+            if (
+              !controller.signal.aborted &&
+              current.sessionReady &&
+              current.activeStoreId === storeData._id &&
+              current.customerInfo?.token === user.token
+            ) {
+              setOrders(storeOrders);
+            }
           }
         }
       } catch (err) {
@@ -188,7 +217,9 @@ export default function ProfilePageNeoBrutalism({ params }: { params: { slug: st
     };
 
     fetchStoreAndOrders();
-  }, [params.slug, user]);
+
+    return () => controller.abort();
+  }, [params.slug, user, sharedStore]);
 
   // Sync selected order with URL Path
   useEffect(() => {

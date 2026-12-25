@@ -2,6 +2,8 @@
 
 import { isStorePath, storePath } from '@/lib/storePath';
 import { useState, useEffect } from 'react';
+import { loadFavoriteProducts } from '@/lib/storeCatalog';
+import { useCheckoutStore } from '@/components/store/CheckoutStoreProvider';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
 import { Bookmark, CheckCircle } from 'lucide-react';
 import Link from 'next/link';
@@ -46,6 +48,7 @@ function AddToCartToast({ message, visible, themeStyle, primaryColor }: { messag
 
 export default function FavoritesPage({ params }: { params: { locale: string; slug: string } }) {
   const pathname = usePathname();
+  const sharedStore = useCheckoutStore();
   const { favorites } = useFavoritesStore();
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<any[]>([]);
@@ -58,37 +61,43 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
   const storeHomeHref = isPathRouting ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`;
 
   useEffect(() => {
+    const controller = new AbortController();
+    setProducts([]);
+    setLoading(favorites.length > 0);
     const loadStoreAndProducts = async () => {
       try {
-        const storeRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${params.slug}`);
-        if (!storeRes.ok) throw new Error('Store not found');
-        const store = await storeRes.json();
+        const store = sharedStore ?? await (async () => {
+          const response = await fetch(
+            (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') +
+            '/api/stores/' + encodeURIComponent(params.slug),
+            { signal: controller.signal }
+          );
+          if (!response.ok) throw new Error('Store unavailable');
+          return response.json();
+        })();
+        if (controller.signal.aborted) return;
+        if (controller.signal.aborted) return;
         
         setPrimaryColor(store.branding?.primaryColor || '#000000');
         setThemeStyle(store.branding?.themeStyle || 'fashion-editorial');
 
-        const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000&summary=1`);
-        const prods = await prodRes.json();
-        
-        const storeProducts = prods.products || [];
-        const favoriteProducts = storeProducts.filter((p: any) => 
-          favorites.some(f => f.productId === p._id)
-        );
-        
-        setProducts(favoriteProducts);
+        const ids = new Set(favorites.map(f => f.productId));
+        const matches = await loadFavoriteProducts(store._id, ids, controller.signal);
+        if (!controller.signal.aborted) setProducts(matches);
       } catch (err) {
-        console.error(err);
+        if (!controller.signal.aborted) console.error(err);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
     
     if (favorites.length > 0) {
       loadStoreAndProducts();
     } else {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
-  }, [params.slug, favorites]);
+    return () => controller.abort();
+  }, [params.slug, favorites, sharedStore]);
 
   const displayProducts = products.filter(p => favorites.some(f => f.productId === p._id));
 

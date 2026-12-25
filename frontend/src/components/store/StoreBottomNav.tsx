@@ -52,7 +52,7 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
       e.preventDefault();
       // If already at or near the top, trigger instant refresh (like Instagram/Twitter app)
       if (typeof window !== 'undefined' && window.scrollY <= 60) {
-        router.refresh();
+        scrollToTop();
       } else {
         scrollToTop();
       }
@@ -207,9 +207,9 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
               <Link
                 key={item.label}
                 href={item.href!}
-                prefetch={item.href === homeHref || item.href === productsHref || item.href === promotionsHref}
+                prefetch={item.href === homeHref || item.href === productsHref || item.href === promotionsHref || item.href === profileHref}
                 aria-current={isItemActive ? (route === target ? "page" : "location") : undefined}
-                onClick={(e) => handleItemClick(e, skin || fashion ? route === target : isItemActive)}
+                onClick={(e) => handleItemClick(e, route === target)}
                 className={itemClass}
                 style={activeStyle}
               >

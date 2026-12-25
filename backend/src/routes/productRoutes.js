@@ -1,5 +1,6 @@
 import express from 'express';
 import {
+  getProductImage,
   getProductsByStore,
   getProductByIdOrSlug,
   createProduct,
@@ -15,6 +16,8 @@ router.route('/')
 
 router.route('/store/:storeId')
   .get(getProductsByStore);
+
+router.get('/image/:storeId/:id', getProductImage);
 
 router.route('/:id')
   .get(getProductByIdOrSlug)

@@ -21,7 +21,8 @@ interface Category {
   nameKm?: string;
 }
 
-export default function StoreTopNavTechMinimal({ categories, storeName, storeLogo, primaryColor, slug, locale }: {
+export default function StoreTopNavTechMinimal({ storeId, categories, storeName, storeLogo, primaryColor, slug, locale }: {
+  storeId?: string;
   categories: Category[];
   storeName: string;
   storeLogo?: string;
@@ -332,7 +333,7 @@ export default function StoreTopNavTechMinimal({ categories, storeName, storeLog
     />
 
     {mounted && (
-      <StoreSearchModal
+      <StoreSearchModal storeId={storeId}
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
         slug={slug}

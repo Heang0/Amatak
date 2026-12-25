@@ -21,7 +21,8 @@ interface Category {
   nameKm?: string;
 }
 
-export default function StoreTopNavNeoBrutalism({ categories, storeName, storeLogo, primaryColor, slug, locale }: {
+export default function StoreTopNavNeoBrutalism({ storeId, categories, storeName, storeLogo, primaryColor, slug, locale }: {
+  storeId?: string;
   categories: Category[];
   storeName: string;
   storeLogo?: string;
@@ -331,7 +332,7 @@ export default function StoreTopNavNeoBrutalism({ categories, storeName, storeLo
     />
 
     {mounted && (
-      <StoreSearchModal
+      <StoreSearchModal storeId={storeId}
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
         slug={slug}

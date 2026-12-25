@@ -30,7 +30,7 @@ function Matches({ term, storeId, basePath, locale, onClose }: {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const params = new URLSearchParams({ search: term, summary: '1', limit: '12', page: String(page) });
+        const params = new URLSearchParams({ search: term, summary: '1', imageMode: 'url', limit: '12', page: String(page) });
         const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
         const response = await fetch(api + '/api/products/store/' + encodeURIComponent(storeId) + '?' + params,
           { signal: controller.signal });
@@ -54,7 +54,7 @@ function Matches({ term, storeId, basePath, locale, onClose }: {
           {term && <span className="skin-badge rounded-full px-2.5 py-0.5 text-xs">{data.total}</span>}
         </div>
         {data.products.map(p => (
-          <Link key={p._id} onClick={onClose}
+          <Link prefetch={false} key={p._id} onClick={onClose}
             href={appendThemeParams(basePath + '/product/' + (p.slug || p._id), query)}
             className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-[var(--wash)] focus-visible:bg-[var(--wash)]">
             <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--wash)]">

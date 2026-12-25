@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { usePathname, useParams, useSearchParams } from 'next/navigation';
 import { useResolvedThemeStyle, appendThemeParams, getBrandTextProps } from '@/lib/hooks/useResolvedThemeStyle';
 import { getDiscountedPrice } from '@/lib/productPricing';
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import SkincareSearch from './themes/SkincareSearch';
 import ProductSalePrice from '@/components/store/ProductSalePrice';
 
@@ -73,7 +74,7 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, primar
           id = (await store.json())._id;
         }
         if (!id) throw new Error();
-        const params = new URLSearchParams({ page: String(page), limit: '12', summary: '1', search: query.trim() });
+        const params = new URLSearchParams({ page: String(page), limit: '12', summary: '1', imageMode: 'url', search: query.trim() });
         const res = await fetch(api + '/api/products/store/' + encodeURIComponent(id) + '?' + params, { signal });
         if (!res.ok) throw new Error();
         const data = await res.json();
@@ -155,8 +156,7 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, primar
                   const title = isKm && product.titleKm ? product.titleKm : product.title;
 
                   return (
-                    <Link 
-                      key={product._id} 
+                    <Link prefetch={false} key={product._id}
                       href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)}
                       onClick={onClose}
                       className={`flex items-center gap-4 py-3 group hover:bg-gray-50 dark:hover:bg-white/[0.03] px-2 transition-colors ${isSkincareClean || isSoftRounded ? 'rounded-xl' : 'rounded-none'}`}
@@ -165,7 +165,7 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, primar
                       <div className={`w-14 h-14 shrink-0 bg-stone-100 dark:bg-stone-900 overflow-hidden border border-gray-200 dark:border-white/[0.08] ${isSkincareClean || isSoftRounded ? 'rounded-xl' : 'rounded-none'}`}>
                         {product.imageUrl ? (
                           <img 
-                            src={product.imageUrl.replace('/upload/', '/upload/w_200,c_limit,q_auto/')} 
+                            src={getOptimizedImageUrl(product.imageUrl, 150)}
                             alt={title} 
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
                           />

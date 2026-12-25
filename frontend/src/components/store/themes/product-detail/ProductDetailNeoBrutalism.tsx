@@ -179,7 +179,7 @@ export default function ProductDetailNeoBrutalism({ product, store, locale }: Pr
             {/* Gallery */}
             <div className="lg:col-span-6 flex flex-col gap-4">
               <div className="w-full aspect-square bg-white dark:bg-[#222] border-[4px] border-black dark:border-white shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,1)] relative">
-                <img src={getOptimizedImageUrl(imagesList[currentImageIndex], 600)} alt={productTitle} className="w-full h-full object-cover" />
+                <img loading="eager" fetchPriority="high" decoding="async" src={getOptimizedImageUrl(imagesList[currentImageIndex], 600)} alt={productTitle} className="w-full h-full object-cover" />
                 {imagesList.length > 1 && (
                   <>
                     <button onClick={() => setCurrentImageIndex(prev => prev === 0 ? imagesList.length - 1 : prev - 1)} className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-[#4ade80] border-[3px] border-black text-black flex items-center justify-center shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all">

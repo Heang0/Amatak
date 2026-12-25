@@ -202,8 +202,7 @@ export default function ProductDetailTech({ product, store, relatedProducts, loc
           <div className="lg:col-span-6 flex flex-col gap-3">
             <div className="w-full aspect-square bg-black border border-[#222] rounded-none relative overflow-hidden group border border-gray-200 dark:border-white/[0.08]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img 
-                src={getOptimizedImageUrl(imagesList[currentImageIndex], 600)}
+              <img loading="eager" fetchPriority="high" decoding="async" src={getOptimizedImageUrl(imagesList[currentImageIndex], 600)}
                 alt={productTitle} 
                 className="w-full h-full object-cover" 
               />
@@ -260,7 +259,7 @@ export default function ProductDetailTech({ product, store, relatedProducts, loc
                         : 'border-stone-200 dark:border-white/10 opacity-60 hover:opacity-100'
                     }`}
                   >
-                    <img src={getOptimizedImageUrl(img, 150)} alt={`Thumbnail ${idx}`} className="w-full h-full object-cover" />
+                    <img loading="lazy" decoding="async" src={getOptimizedImageUrl(img, 150)} alt={`Thumbnail ${idx}`} className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>

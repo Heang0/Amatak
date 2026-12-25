@@ -21,7 +21,27 @@ export async function GET(
     });
   }
 
-  const versionQuery = version ? `?v=${version}` : "";
+  const photos = new URL(request.url).searchParams.getAll("photo");
+  const photo = photos[0];
+
+  if (
+    photos.length > 1 ||
+    (photo !== undefined &&
+      (!/^[1-9][0-9]*$/.test(photo) ||
+       !Number.isSafeInteger(Number(photo)) ||
+       !version))
+  ) {
+    return new Response(null, {
+      status: 404,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+
+  const query = new URLSearchParams();
+  if (version) query.set("v", version);
+  if (photo) query.set("photo", photo);
+
+  const versionQuery = query.size ? `?${query.toString()}` : "";
 
   if (![storeId, id].every(value => /^[a-f0-9]{24}$/i.test(value))) {
     return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
@@ -38,7 +58,7 @@ export async function GET(
 
     let recovered = false;
 
-    if (version && response.status === 404) {
+    if (!photo && version && response.status === 404) {
       response = await fetch(
         `${apiUrl}/api/products/image/${storeId}/${id}`,
         {

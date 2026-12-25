@@ -207,7 +207,7 @@ export default function ProductDetailView({
               if (Math.abs(dx) > Math.max(45, Math.abs(dy))) move(dx < 0 ? 1 : -1);
               start.current = null;
             }}>
-            {counter > 0 ? <img src={getOptimizedImageUrl(imagesList[currentImageIndex], 800)} alt={productTitle}
+            {counter > 0 ? <img loading="eager" fetchPriority="high" decoding="async" src={getOptimizedImageUrl(imagesList[currentImageIndex], 800)} alt={productTitle}
               className="size-full object-cover" /> : <div className="grid h-full place-items-center opacity-50"><ImageIcon size={40} /></div>}
             {product.isBestSeller && <span className={'absolute top-3 left-3 px-2 py-1 text-xs font-semibold ' + style} style={selected}>
               {isKm ? 'លក់ដាច់' : 'Best Seller'}
@@ -231,7 +231,7 @@ export default function ProductDetailView({
               <button key={image} aria-pressed={currentImageIndex === i} onClick={() => setCurrentImageIndex(i)}
                 className={'size-16 md:size-20 shrink-0 overflow-hidden border-2 ' + (soft ? 'rounded-2xl ' : skin ? 'rounded-sm ' : '') +
                   (currentImageIndex === i ? 'border-current' : 'border-transparent opacity-60 hover:opacity-100')}>
-                <img src={getOptimizedImageUrl(image, 150)} alt={productTitle + ' ' + (i + 1)} className="size-full object-cover" />
+                <img loading="lazy" decoding="async" src={getOptimizedImageUrl(image, 150)} alt={productTitle + ' ' + (i + 1)} className="size-full object-cover" />
               </button>
             ))}
           </div>}

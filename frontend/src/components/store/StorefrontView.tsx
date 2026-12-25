@@ -36,7 +36,7 @@ export default function StorefrontViewRouter(input: any) {
   const storeId = initialStore?._id;
   const discounted = viewMode === 'promotions';
   const current = catalogResult?.source === initialProducts ? catalogResult : undefined;
-  const loadedPage = current?.page ?? 1;
+  const loadedPage = current?.page ?? (pages === -1 ? 0 : 1);
   const totalPages = current?.totalPages ?? pages;
   const hasMoreProducts = totalPages === -1 || (Number.isInteger(totalPages) && totalPages > loadedPage);
   const loadMoreProducts = async () => {

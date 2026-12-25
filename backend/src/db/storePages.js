@@ -38,13 +38,8 @@ export async function productPage(storeId, { page, limit, search, categoryId, ex
           ELSE ${products.imageUrl}
         END`,
         images: sql`CASE
-          WHEN ${products.imageUrl} IS NOT NULL
-            AND btrim(${products.imageUrl}) <> ''
-            AND ${products.imageUrl} NOT IN (
-              '/product-placeholder.svg',
-              'https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=500&q=80'
-            )
-          THEN '[]'::jsonb
+          WHEN ${products.imageUrl} ~ '^data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$'
+THEN '[]'::jsonb
           ELSE ${products.images}
         END`,
       }

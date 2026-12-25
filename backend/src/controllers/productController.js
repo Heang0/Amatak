@@ -91,7 +91,7 @@ const getProductsByStore = async (req, res) => {
 
         if (
           req.query.imageMode === 'url' &&
-          /^data:image\/(webp|jpeg|png);base64,/.test(product.imageUrl)
+          /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(product.imageUrl)
         ) {
           product.imageUrl =
             '/api/products/image/' +

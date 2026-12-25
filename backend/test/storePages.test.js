@@ -45,6 +45,55 @@ test('store lists page in SQL, preserving totals, literal searches and store bou
   assert.equal(search.products[0].id, 'p1');
   const excluded = await productPage('a', { page: 1, limit: 10, excludeId: 'p1', search: '%' });
   assert.equal(excluded.total, 0);
+  // Lightweight catalog image regression coverage.
+  const embedded = 'data:image/webp;base64,AAAA';
+  const legacy = 'https://images.unsplash.com/photo-1559525839-b184a4d698c7?w=500&q=80';
+
+  await client.query(
+    'UPDATE products SET image_url=$1, images=$2::jsonb WHERE id=$3',
+    [embedded, JSON.stringify(['gallery.jpg']), 'p1']
+  );
+
+  const optimized = await productPage('a', {
+    page: 1, limit: 10, summary: true, imageMode: 'url'
+  });
+
+  assert.equal(optimized.total, 1000);
+  assert.equal(optimized.products[0].imageUrl, '/api/products/image/a/p1');
+  assert.deepEqual(optimized.products[0].images, []);
+
+  const original = await productPage('a', {
+    page: 1, limit: 10, summary: true
+  });
+
+  assert.equal(original.products[0].imageUrl, embedded);
+  assert.deepEqual(original.products[0].images, ['gallery.jpg']);
+
+  for (const cover of [
+    null, '', ' ', '\t', '\u00a0',
+    legacy, '/product-placeholder.svg',
+    'https://example.com/cover.jpg'
+  ]) {
+    await client.query(
+      'UPDATE products SET image_url=$1, images=$2::jsonb WHERE id=$3',
+      [cover, JSON.stringify(['fallback.jpg']), 'p1']
+    );
+
+    const result = await productPage('a', {
+      page: 1, limit: 10, summary: true, imageMode: 'url'
+    });
+
+    assert.equal(result.products[0].imageUrl, cover);
+    assert.deepEqual(result.products[0].images, ['fallback.jpg']);
+  }
+
+  const otherStore = await productPage('b', {
+    page: 1, limit: 10, summary: true, imageMode: 'url'
+  });
+
+  assert.equal(otherStore.total, 1);
+  assert.equal(otherStore.products[0]._id, 'extra');
+
   const orders = await paidOrderPage('a', 2, 12);
   assert.equal(orders.total, 998);
   assert.equal(orders.orders.length, 12);

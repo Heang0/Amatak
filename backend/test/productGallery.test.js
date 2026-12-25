@@ -75,9 +75,9 @@ test('gallery URLs preserve order and external images', async t => {
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.imageUrl, `${base}?v=${version(cover)}`);
   assert.deepEqual(res.body.images, [
-    `${base}?photo=1&v=${version(first)}`,
+    `${base}?g=2&photo=1&v=${version(first)}`,
     external,
-    `${base}?photo=3&v=${version(second)}`
+    `${base}?g=2&photo=3&v=${version(second)}`
   ]);
 });
 
@@ -114,6 +114,11 @@ test('gallery image bytes, versions and store isolation', async t => {
     assert.equal(res.headers['Content-Type'], 'image/png');
     assert.match(res.headers['Cache-Control'], /public/);
     assert.equal(res.headers['X-Content-Type-Options'], 'nosniff');
+
+    assert.equal(
+      res.headers['X-Amatak-Gallery'],
+      query.photo ? `${query.photo}:${query.v}` : undefined
+    );
   }
 
   const invalid = [

@@ -180,7 +180,7 @@ const getProductByIdOrSlug = async (req, res) => {
         return '/api/products/image/' +
           encodeURIComponent(result.storeId) + '/' +
           encodeURIComponent(result._id) +
-          '?photo=' + (index + 1) +
+          '?g=2&photo=' + (index + 1) +
           '&v=' + imageVersion(url);
       });
     }
@@ -432,6 +432,10 @@ const getProductImage = async (req, res) => {
       ) {
         return res.sendStatus(404);
       }
+    }
+
+    if (photo !== undefined) {
+      res.set('X-Amatak-Gallery', photo + ':' + version);
     }
 
     const image = Buffer.from(match[2], 'base64');

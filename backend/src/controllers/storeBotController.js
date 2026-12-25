@@ -10,7 +10,7 @@ const escapeHtml = (value = '') =>
 
 const getLaunchUrl = (store) => {
   const baseUrl = 'https://amatak-kh.site';
-  return `${baseUrl}/store/${encodeURIComponent(store.slug)}`;
+  return `${baseUrl}/${encodeURIComponent(store.slug)}`;
 };
 
 const getWebhookUrl = (req, storeId) => {
@@ -130,6 +130,66 @@ export const connectStoreBot = async (req, res) => {
 // @desc    Disconnect separate Telegram bot for a store
 // @route   DELETE /api/stores/:id/telegram-bot
 // @access  Private (Store owner)
+export const syncStoreBotMenu = async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+
+  try {
+    const store = await Store.findById(req.params.id);
+
+    if (!store) {
+      return res.status(404).json({ message: 'Store not found' });
+    }
+
+    if (!isOwner(store, req.user)) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+
+    const bot = store.paymentSettings?.telegramBot;
+
+    if (!bot?.token || !bot?.username) {
+      return res.status(400).json({ message: 'Telegram bot is not connected' });
+    }
+
+    const botToken = openKey(bot.token, String(store._id));
+    const launchUrl = getLaunchUrl(store);
+
+    const response = await fetch(
+      `https://api.telegram.org/bot${botToken}/setChatMenuButton`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(10000),
+        body: JSON.stringify({
+          menu_button: {
+            type: 'web_app',
+            text: 'Open Store',
+            web_app: { url: launchUrl },
+          },
+        }),
+      }
+    );
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok || !result.ok || result.result !== true) {
+      return res.status(502).json({
+        message: 'Telegram rejected the menu update. Please try again.',
+      });
+    }
+
+    return res.json({
+      connected: true,
+      username: bot.username,
+      botUrl: `https://t.me/${bot.username}`,
+      miniAppUrl: launchUrl,
+    });
+  } catch {
+    return res.status(500).json({
+      message: 'Could not synchronize Telegram Mini App',
+    });
+  }
+};
+
 export const disconnectStoreBot = async (req, res) => {
   try {
     const store = await Store.findById(req.params.id);

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Copy, ExternalLink, Loader2, Smartphone, Unplug } from 'lucide-react';
+import { Check, Copy, ExternalLink, Loader2, RefreshCw, Smartphone, Unplug } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { storeUrl as buildStoreUrl } from '@/lib/hooks/useBaseDomain';
 
@@ -95,6 +95,50 @@ export default function TelegramMiniAppCard({
       );
     } catch (err: any) {
       setError(err.message || (km ? 'មិនអាចភ្ជាប់ Bot បានទេ' : 'Failed to connect bot'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSyncBot = async () => {
+    if (busy) return;
+
+    setBusy(true);
+    setError('');
+    setSuccess('');
+
+    try {
+      const res = await fetch(
+        `${apiBase()}/api/stores/${storeId}/telegram-bot/sync`,
+        {
+          method: 'POST',
+          cache: 'no-store',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          signal: AbortSignal.timeout(20000),
+        }
+      );
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || 'Failed to sync Mini App');
+      }
+
+      setBotStatus(data);
+
+      setSuccess(
+        km
+          ? 'បានធ្វើបច្ចុប្បន្នភាព Mini App រួចរាល់!'
+          : 'Mini App menu updated successfully!'
+      );
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : (km ? 'មិនអាចធ្វើបច្ចុប្បន្នភាព Mini App បានទេ' : 'Failed to sync Mini App')
+      );
     } finally {
       setBusy(false);
     }
@@ -216,6 +260,15 @@ export default function TelegramMiniAppCard({
                 >
                   {copiedField === 'own' ? <Check size={13} /> : <Copy size={13} />}
                   <span>{copiedField === 'own' ? (km ? 'បានចម្លង!' : 'Copied!') : (km ? 'ចម្លងតំណ Bot' : 'Copy Bot Link')}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleSyncBot}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#F97316] px-3.5 py-2 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+                >
+                  {busy ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
+                  <span>{km ? 'ធ្វើបច្ចុប្បន្នភាព Mini App' : 'Sync Mini App'}</span>
                 </button>
                 <button
                   type="button"

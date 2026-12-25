@@ -31,6 +31,14 @@ export async function telegramMiniAppLogin(req, res) {
     const storeId = normalizeStoreId(req.body?.storeId);
     const encoded = req.body?.initData;
 
+    const reportFailure = (reason) => {
+      console.warn(JSON.stringify({
+        event: 'mini_app_auth_failed',
+        storeId: storeId || null,
+        reason,
+      }));
+    };
+
 
     if (
       !storeId ||
@@ -38,6 +46,7 @@ export async function telegramMiniAppLogin(req, res) {
       encoded.length > 9000 ||
       !/^[A-Za-z0-9_-]+$/.test(encoded)
     ) {
+      reportFailure('INVALID_AUTH_DATA');
       return res.status(400).json({
         message: 'Invalid authentication data'
       });
@@ -46,6 +55,7 @@ export async function telegramMiniAppLogin(req, res) {
     const headerStore = req.get('X-Amatak-Store-Id');
 
     if (headerStore && normalizeStoreId(headerStore) !== storeId) {
+      reportFailure('INVALID_STORE_SCOPE');
       return res.status(400).json({
         message: 'Invalid store scope'
       });
@@ -54,6 +64,7 @@ export async function telegramMiniAppLogin(req, res) {
     const store = await Store.findById(storeId);
 
     if (!store || store.isActive === false) {
+      reportFailure('STORE_NOT_FOUND_OR_INACTIVE');
       return res.status(404).json({
         message: 'Store not found'
       });
@@ -62,6 +73,7 @@ export async function telegramMiniAppLogin(req, res) {
     const config = store.paymentSettings?.telegramBot;
 
     if (!config?.token) {
+      reportFailure('BOT_NOT_CONNECTED');
       return res.status(404).json({
         message: 'Telegram bot not connected'
       });
@@ -81,6 +93,7 @@ export async function telegramMiniAppLogin(req, res) {
     );
 
     if (!identity) {
+      reportFailure('SIGNATURE_VERIFICATION_FAILED');
       return res.status(401).json({
         code: 'TELEGRAM_VERIFICATION_FAILED',
         message: 'Please reopen the Telegram Mini App'
@@ -95,6 +108,7 @@ export async function telegramMiniAppLogin(req, res) {
     );
 
     if (!consumed) {
+      reportFailure('REPLAY_OR_SIGNATURE_REJECTED');
       return res.status(409).json({
         code: 'TELEGRAM_AUTH_REPLAY',
         message: 'Please reopen the Mini App to sign in again'

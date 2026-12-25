@@ -1,7 +1,7 @@
 'use client';
 
-import { useParams } from 'next/navigation';
-import { useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { useEffect, useRef } from 'react';
 import ProductCardNeoBrutalism from './themes/product-card/ProductCardNeoBrutalism';
 import ProductCardSkincareClean from './themes/product-card/ProductCardSkincareClean';
 import ProductCardDefault from './themes/product-card/ProductCardDefault';
@@ -12,6 +12,25 @@ import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 import { getDiscountedPrice } from '@/lib/productPricing';
 
 const preloadedThemes = new Set<string>();
+const prefetchedProductRoutes = new Map<string, number>();
+const PRODUCT_PREFETCH_LIMIT = 4;
+const PRODUCT_PREFETCH_WINDOW = 60000;
+
+function reserveProductPrefetch(href: string) {
+  const now = Date.now();
+
+  for (const [key, time] of prefetchedProductRoutes) {
+    if (now - time >= PRODUCT_PREFETCH_WINDOW) {
+      prefetchedProductRoutes.delete(key);
+    }
+  }
+
+  if (prefetchedProductRoutes.has(href)) return false;
+  if (prefetchedProductRoutes.size >= PRODUCT_PREFETCH_LIMIT) return false;
+
+  prefetchedProductRoutes.set(href, now);
+  return true;
+}
 
 function preloadDetailTheme(theme: string) {
   if (preloadedThemes.has(theme)) return;
@@ -39,6 +58,47 @@ function preloadDetailTheme(theme: string) {
 
 export default function ProductCard(props: any) {
   const params = useParams();
+  const router = useRouter();
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card || typeof IntersectionObserver === 'undefined') return;
+
+    let timer: number | undefined;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+        timer = undefined;
+      }
+
+      if (!entry.isIntersecting) return;
+
+      timer = window.setTimeout(() => {
+        const link = card.querySelector<HTMLAnchorElement>(
+          'a[href*="/product/"]'
+        );
+
+        const href = link?.getAttribute('href');
+
+        if (href && href.startsWith('/') &&
+            !href.startsWith('//') &&
+            reserveProductPrefetch(href)) {
+          router.prefetch(href);
+        }
+
+        observer.disconnect();
+      }, 700);
+    }, { threshold: 0.25 });
+
+    observer.observe(card);
+
+    return () => {
+      observer.disconnect();
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [router, props.product?._id, props.product?.slug, props.themeStyle]);
   const slug = typeof params?.slug === 'string' ? params.slug : undefined;
   const themeStyle = useResolvedThemeStyle(slug, props.themeStyle);
   useEffect(() => {
@@ -79,5 +139,5 @@ export default function ProductCard(props: any) {
     }
   })();
 
-  return <div className="relative min-w-0 [container-type:inline-size]">{card}</div>;
+  return <div ref={cardRef} className="relative min-w-0 [container-type:inline-size]">{card}</div>;
 }

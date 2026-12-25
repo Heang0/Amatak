@@ -113,7 +113,7 @@ export default function CartDrawerSkincareClean() {
               <output className="text-lg tabular-nums">{money(getTotalPrice())}</output>
             </div>
             <p className="mb-4 mt-1 text-xs leading-5 opacity-70">{tr('Delivery is calculated at checkout.', 'ថ្លៃដឹកជញ្ជូននឹងត្រូវគណនានៅពេលទូទាត់។')}</p>
-            <Link href={href('/checkout')} prefetch={true} onNavigate={close} className={action}>
+            <Link href={href('/checkout')} prefetch={true} className={action}>
               {tr('Checkout', 'បន្តការទូទាត់')} <ArrowRight size={17} />
             </Link>
           </footer>

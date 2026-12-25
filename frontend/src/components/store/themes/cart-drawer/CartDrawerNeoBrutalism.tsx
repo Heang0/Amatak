@@ -32,11 +32,14 @@ export default function CartDrawerNeoBrutalism({}: {
   }, [router, checkoutHref, items.length]);
 
   useEffect(() => {
-    if (isCheckoutLoading) {
+    if (!isCheckoutLoading) return;
+
+    const timer = window.setTimeout(() => {
       setIsCheckoutLoading(false);
-      setDrawerOpen(false);
-    }
-  }, [pathname, isCheckoutLoading, setDrawerOpen]);
+    }, 10000);
+
+    return () => window.clearTimeout(timer);
+  }, [isCheckoutLoading]);
 
   if (!isDrawerOpen) return null;
   const subtotal = getTotalPrice();

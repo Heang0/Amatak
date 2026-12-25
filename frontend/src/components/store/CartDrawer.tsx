@@ -2,9 +2,9 @@
 
 
 
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useCartStore } from '@/lib/store/useCartStore';
-import { useParams } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 
 import CartDrawerNeoBrutalism from './themes/cart-drawer/CartDrawerNeoBrutalism';
@@ -16,6 +16,15 @@ import CartDrawerSoftRounded from './themes/cart-drawer/CartDrawerSoftRounded';
 
 export default function CartDrawer(props: any) {
   const params = useParams();
+  const pathname = usePathname();
+  const previousPathname = useRef(pathname);
+
+  useLayoutEffect(() => {
+    if (previousPathname.current !== pathname) {
+      previousPathname.current = pathname;
+      useCartStore.getState().setDrawerOpen(false);
+    }
+  }, [pathname]);
   const slug = typeof params?.slug === 'string' ? params.slug : undefined;
   const themeStyle = useResolvedThemeStyle(slug, props.themeStyle || props.initialThemeStyle);
 

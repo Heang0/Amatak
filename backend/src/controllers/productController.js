@@ -171,6 +171,20 @@ const getProductByIdOrSlug = async (req, res) => {
       }
     }
 
+    if (req.query.imageMode === 'url') {
+      result.images = result.images.map((url, index) => {
+        if (!/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(url)) {
+          return url;
+        }
+
+        return '/api/products/image/' +
+          encodeURIComponent(result.storeId) + '/' +
+          encodeURIComponent(result._id) +
+          '?photo=' + (index + 1) +
+          '&v=' + imageVersion(url);
+      });
+    }
+
     res.json(result);
   } catch (error) {
     res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
@@ -388,19 +402,33 @@ const getProductImage = async (req, res) => {
 
     const photos = productPhotos(product.imageUrl, product.images);
 
+    const photo = req.query.photo;
+
+    if (photo !== undefined &&
+        (typeof photo !== 'string' ||
+         !/^[1-9][0-9]*$/.test(photo) ||
+         !Number.isSafeInteger(Number(photo)) ||
+         Number(photo) > photos.images.length)) {
+      return res.sendStatus(404);
+    }
+
+    const selectedImage = photo === undefined
+      ? photos.imageUrl
+      : photos.images[Number(photo) - 1];
+
     const match = /^data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/]+=*)$/.exec(
-      photos.imageUrl
+      selectedImage
     );
 
     if (!match) return res.sendStatus(404);
 
     const version = req.query.v;
 
-    if (version !== undefined) {
+    if (photo !== undefined || version !== undefined) {
       if (
         typeof version !== 'string' ||
         !/^[a-f0-9]{32}$/.test(version) ||
-        version !== imageVersion(photos.imageUrl)
+        version !== imageVersion(selectedImage)
       ) {
         return res.sendStatus(404);
       }

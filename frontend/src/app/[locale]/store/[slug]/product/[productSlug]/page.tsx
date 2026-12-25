@@ -1,9 +1,10 @@
+import { cache } from 'react';
 import ProductDetailClient from '@/components/store/ProductDetailClient';
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { getPublicStore } from '@/lib/server/publicStore';
 
-async function getProductPageData(slug: string, productSlug: string) {
+const getProductPageData = cache(async (slug: string, productSlug: string, includeRelated: boolean = true) => {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
   
   try {
@@ -18,7 +19,7 @@ async function getProductPageData(slug: string, productSlug: string) {
     
     let relatedProducts = [];
     const categoryId = product.category?._id ?? product.category;
-    if (categoryId) {
+    if (includeRelated && categoryId) {
       const relatedRes = await fetch(
         `${apiUrl}/api/products/store/${store._id}?categoryId=${encodeURIComponent(String(categoryId))}&excludeId=${product._id}&limit=4&summary=1`,
         { next: { revalidate: 60 } }
@@ -38,7 +39,7 @@ async function getProductPageData(slug: string, productSlug: string) {
     console.error('Failed to pre-fetch product page data on server:', err);
     return null;
   }
-}
+});
 
 export async function generateMetadata({
   params
@@ -46,7 +47,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string; productSlug: string; locale: string }>;
 }): Promise<Metadata> {
   const { slug, productSlug, locale } = await params;
-  const data = await getProductPageData(slug, productSlug);
+  const data = await getProductPageData(slug, productSlug, false);
   if (!data) return { title: 'Product Not Found' };
 
   const title = locale === 'km' && data.product.titleKm ? data.product.titleKm : data.product.title;
@@ -67,7 +68,7 @@ export async function generateMetadata({
 
 export default async function ProductDetailPage({ params: route }: { params: Promise<{ slug: string; productSlug: string; locale: string }> }) {
   const params = await route;
-  const data = await getProductPageData(params.slug, params.productSlug);
+  const data = await getProductPageData(params.slug, params.productSlug, false);
   const isKm = params.locale === 'km';
 
   if (!data) {

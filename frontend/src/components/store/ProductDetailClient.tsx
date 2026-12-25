@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { useEffect, useState } from 'react';
 import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 import { getDiscountedPrice } from '@/lib/productPricing';
 import AskAdminButton from './AskAdminButton';
@@ -34,7 +35,51 @@ export default function ProductDetailClient(props: ProductDetailClientProps) {
         price: getDiscountedPrice(originalPrice, discountPercentage),
       }
     : props.product;
-  const detailProps = { ...props, product };
+  const storeId = props.store?._id;
+  const productId = props.product?._id;
+  const categoryId = props.product?.category?._id ?? props.product?.category;
+  const relatedKey = JSON.stringify([storeId, productId, categoryId]);
+
+  const [related, setRelated] = useState<{
+    key: string;
+    products: any[];
+  }>({ key: '', products: [] });
+
+  useEffect(() => {
+    if (!storeId || !productId || !categoryId) return;
+
+    const controller = new AbortController();
+    const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+
+    const query = new URLSearchParams({
+      categoryId: String(categoryId),
+      excludeId: String(productId),
+      limit: '4',
+      summary: '1',
+      imageMode: 'url'
+    });
+
+    fetch(`${api}/api/products/store/${encodeURIComponent(storeId)}?${query}`, {
+      signal: controller.signal
+    })
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (!controller.signal.aborted && Array.isArray(data?.products)) {
+          setRelated({ key: relatedKey, products: data.products });
+        }
+      })
+      .catch(() => {});
+
+    return () => controller.abort();
+  }, [storeId, productId, categoryId, relatedKey]);
+
+  const detailProps = {
+    ...props,
+    product,
+    relatedProducts: related.key === relatedKey
+      ? related.products
+      : props.relatedProducts
+  };
   const withBottomBanner = ['default', 'neo-brutalism', 'tech-minimal'].includes(themeStyle);
 
   let detail;

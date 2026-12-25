@@ -120,7 +120,7 @@ export default function ProductCardSkincareClean({ product, primaryColor, onAddT
   return (
     <article className="skin-product group min-w-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#13161F]">
       <div className="relative aspect-square overflow-hidden bg-stone-100 dark:bg-stone-900">
-        <Link prefetch={false} href={href} className="block size-full">
+        <Link prefetch={false} onPointerEnter={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} onFocus={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} href={href} className="block size-full">
           <img src={getOptimizedImageUrl(product.imageUrl, 600)} alt={productTitle} loading="lazy"
             className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
         </Link>
@@ -136,7 +136,7 @@ export default function ProductCardSkincareClean({ product, primaryColor, onAddT
       </div>
       <div className="flex flex-1 flex-col p-3">
         <h3 title={productTitle} className="mb-2 truncate text-sm font-semibold leading-5 text-gray-900 dark:text-white">
-          <Link prefetch={false} href={href}>{productTitle}</Link>
+          <Link prefetch={false} onPointerEnter={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} onFocus={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} href={href}>{productTitle}</Link>
         </h3>
         <div className="mb-3 flex min-w-0 flex-wrap items-baseline gap-x-1.5">
           <strong className="text-base font-bold" style={{ color: primaryColor }}>${price}</strong>

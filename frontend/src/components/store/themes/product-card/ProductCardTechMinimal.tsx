@@ -137,7 +137,7 @@ export default function ProductCardTechMinimal({ product, primaryColor, onAddToC
 
   // 5. 🛍️ DEFAULT MODERN RETAIL (Smooth Glassmorphism & Soft Radii)
   return (
-    <Link prefetch={false} href={`${basePath}/product/${product.slug || product._id}`} className="group flex flex-col bg-white dark:bg-[#1A1C20] rounded-2xl shadow-sm hover:shadow-md transition-all overflow-hidden border border-gray-100 dark:border-white/5 hover:border-gray-200 dark:hover:border-white/10">
+    <Link prefetch={false} onPointerEnter={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} onFocus={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} href={`${basePath}/product/${product.slug || product._id}`} className="group flex flex-col bg-white dark:bg-[#1A1C20] rounded-2xl shadow-sm hover:shadow-md transition-all overflow-hidden border border-gray-100 dark:border-white/5 hover:border-gray-200 dark:hover:border-white/10">
       <div className="relative aspect-square w-full bg-gray-50 dark:bg-black/20 overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img 

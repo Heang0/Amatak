@@ -421,7 +421,25 @@ const getOrdersForStore = async (req, res) => {
 const getCustomerOrders = async (req, res) => {
   try {
     const filter = { customerId: req.user._id };
-    if (req.authStoreId) filter.storeId = req.authStoreId;
+    const requestedStoreId = req.query.storeId;
+
+    if (requestedStoreId !== undefined &&
+        (typeof requestedStoreId !== 'string' ||
+         !/^[a-f0-9]{24}$/i.test(requestedStoreId))) {
+      return res.status(400).json({ message: 'Invalid store ID' });
+    }
+
+    if (req.authStoreId) {
+      if (requestedStoreId &&
+          requestedStoreId.toLowerCase() !== String(req.authStoreId).toLowerCase()) {
+        return res.status(403).json({ message: 'Store session mismatch' });
+      }
+      filter.storeId = req.authStoreId;
+    } else if (requestedStoreId) {
+      filter.storeId = requestedStoreId.toLowerCase();
+    }
+
+    res.set('Cache-Control', 'private, no-store');
     const orders = await Order.find(filter)
       .populate('storeId', 'name slug')
       .populate('items.productId', 'title titleKm imageUrl price')

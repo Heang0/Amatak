@@ -198,7 +198,7 @@ export default function ProfilePageDefault({ params }: { params: { slug: string,
           session.customerInfo?.token === user.token &&
           !controller.signal.aborted
         ) {
-          const ordersRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/customer`, {
+          const ordersRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/customer?storeId=${encodeURIComponent(storeData._id)}`, {
             signal: controller.signal,
             cache: 'no-store',
             headers: { Authorization: `Bearer ${user.token}` }

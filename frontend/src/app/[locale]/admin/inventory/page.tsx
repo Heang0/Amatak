@@ -80,6 +80,7 @@ export default function InventoryPage() {
     if (!user?.token || saving.has(productId)) return;
     const newStock = Math.max(0, Math.floor(rawNewStock));
     const currentProduct = products.find((p) => p._id === productId);
+    if (!currentProduct) return;
     if (currentProduct && currentProduct.stock === newStock) {
       setDraftStocks((prev) => ({ ...prev, [productId]: String(newStock) }));
       return;
@@ -102,7 +103,7 @@ export default function InventoryPage() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${user.token}`
         },
-        body: JSON.stringify({ stock: newStock })
+        body: JSON.stringify({ stock: newStock, expectedStock: currentProduct.stock })
       });
 
       if (res.ok) {
@@ -116,6 +117,7 @@ export default function InventoryPage() {
         const errData = await res.json().catch(() => ({}));
         setErrorMsg(errData.message || (isKm ? 'បរាជ័យក្នុងការធ្វើបច្ចុប្បន្នភាពស្តុក' : 'Failed to update stock'));
         restoreStock();
+        if (res.status === 409) await fetchProducts();
       }
     } catch (error) {
       console.error(error);

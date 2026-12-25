@@ -135,7 +135,19 @@ const getProductByIdOrSlug = async (req, res) => {
       return res.status(404).json({ message: 'Product not found' });
     }
 
-    res.json(displayPhotos(product.toObject()));
+    const result = displayPhotos(product.toObject());
+
+    if (req.query.imageMode === 'url') {
+      if (/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(result.imageUrl)) {
+        result.imageUrl =
+          '/api/products/image/' +
+          encodeURIComponent(result.storeId) +
+          '/' +
+          encodeURIComponent(result._id);
+      }
+    }
+
+    res.json(result);
   } catch (error) {
     res.status(500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }

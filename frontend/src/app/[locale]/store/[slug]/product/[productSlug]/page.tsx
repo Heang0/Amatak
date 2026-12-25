@@ -9,13 +9,18 @@ const getProductPageData = cache(async (slug: string, productSlug: string, inclu
   
   try {
     const [prodRes, store] = await Promise.all([
-      fetch(`${apiUrl}/api/products/${productSlug}`, { next: { revalidate: 60 } }),
+      fetch(`${apiUrl}/api/products/${encodeURIComponent(productSlug)}?imageMode=url`, { next: { revalidate: 60 } }),
       getPublicStore(slug),
     ]);
 
     if (!prodRes.ok || !store) return null;
 
     const product = await prodRes.json();
+
+    if (!product?.storeId ||
+        String(product.storeId?._id ?? product.storeId) !== String(store._id)) {
+      return null;
+    }
     
     let relatedProducts = [];
     const categoryId = product.category?._id ?? product.category;

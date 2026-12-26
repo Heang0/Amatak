@@ -1,6 +1,5 @@
 'use client';
 
-import { rememberProduct } from '@/lib/productPreview';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
@@ -156,7 +155,6 @@ export default function ProductCard(props: any) {
       if (!(event.target instanceof Element) || event.target.closest('button')) return;
       const link = event.target.closest<HTMLAnchorElement>('a[href*="/product/"]');
       if (!link || !slug || typeof params?.locale !== 'string') return;
-      rememberProduct(slug, params.locale, link, cardProps.product);
       preloadDetailTheme(themeStyle);
       if (['skincare-clean', 'soft-rounded', 'fashion-editorial'].includes(themeStyle)
           && cardProps.product.imageUrl && !avoidSpeculation()) {

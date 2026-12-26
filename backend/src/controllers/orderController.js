@@ -312,11 +312,10 @@ const cancelOrderPayment = async (req, res) => {
           return res.status(409).json({ status: 'PENDING', message: 'Payment reference could not be verified.' });
         }
 
-        if (!['paid', 'approved', 'expired', 'failed'].includes(latest.status)) {
-          return res.status(409).json({
-            status: 'PENDING',
-            message: 'Payment is still active. Please wait for payment expiry.'
-          });
+        // Allow local cancellation of an unpaid active payment.
+        // Verified late settlements require merchant reconciliation.
+        if (!['pending', 'paid', 'approved', 'expired', 'failed'].includes(latest.status)) {
+          return res.status(409).json({ status: 'PENDING', message: 'Could not confirm payment state.' });
         }
 
         if (latest.status === 'paid' || latest.status === 'approved') {

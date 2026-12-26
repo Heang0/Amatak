@@ -125,7 +125,86 @@ export const deductOrderStockAtomic = async (items = [],session) => {
  * Idempotently deduct stock once an order is confirmed PAID (via verify or webhook).
  * Guards against double-deduction using Order.stockDeducted.
  */
+export const reserveOrderInventory = async (items, storeId, session) => {
+  if (!session || !storeId) {
+    throw new Error('Inventory reservation requires a transaction and store');
+  }
+
+  const quantities = aggregateItemQuantities(items);
+  const deductions = {};
+  const products = [];
+
+  if (!quantities.size) {
+    throw Object.assign(new Error('Order items required'), { statusCode: 400 });
+  }
+
+  // Consistent lock ordering reduces concurrent checkout deadlocks.
+  const entries = [...quantities.entries()].sort(
+    ([a], [b]) => a.localeCompare(b)
+  );
+
+  for (const [productId, qty] of entries) {
+    if (!/^[a-f0-9]{24}$/i.test(productId) ||
+        !Number.isSafeInteger(qty) || qty <= 0) {
+      throw Object.assign(
+        new Error('Invalid inventory quantity or product'),
+        { statusCode: 400 }
+      );
+    }
+
+    const updated = await Product.findOneAndUpdate(
+      { _id: productId, storeId, stock: { $gte: qty } },
+      { $inc: { stock: -qty } },
+      { new: true, session }
+    );
+
+    if (!updated) {
+      throw Object.assign(
+        new Error('Stock changed. Please refresh your cart.'),
+        { statusCode: 409 }
+      );
+    }
+
+    deductions[productId] = qty;
+    products.push(updated);
+  }
+
+  return { deductions, products };
+};
+
 export const deductPaidOrderStock = async (orderId,session) => {
+  if (!session) {
+    const products = await Order.db.transaction(
+      tx => deductPaidOrderStock(orderId, tx)
+    );
+
+    if (products.length) {
+      const order = await Order.findById(orderId);
+      if (order) {
+        await notifyLowStockIfNeeded(order.storeId, products);
+      }
+    }
+
+    return products;
+  }
+
+  // Reserved inventory has already been removed from available stock.
+  const finalized = await Order.findOneAndUpdate(
+    {
+      _id: orderId,
+      inventoryState: 'RESERVED',
+      stockDeducted: true
+    },
+    {
+      $set: {
+        inventoryState: 'DEDUCTED'
+      }
+    },
+    { new: true, session }
+  );
+
+  if (finalized) return [];
+
   const lockedOrder = await Order.findOneAndUpdate(
     { _id: orderId, stockDeducted: { $ne: true } },
     { $set: { stockDeducted: true } },
@@ -136,45 +215,128 @@ export const deductPaidOrderStock = async (orderId,session) => {
 
   const quantities = aggregateItemQuantities(lockedOrder.items);
   const updatedProducts = [];
+  const deductions = {};
+  let requiresReview = false;
 
-  for (const [productId, qty] of quantities.entries()) {
-    // Prefer conditional decrement so stock stays non-negative
-    let updated = await Product.findOneAndUpdate(
+  const entries = [...quantities.entries()].sort(
+    ([a], [b]) => a.localeCompare(b)
+  );
+
+  for (const [productId, qty] of entries) {
+    if (!Number.isSafeInteger(qty) || qty <= 0) {
+      requiresReview = true;
+      continue;
+    }
+
+    const updated = await Product.findOneAndUpdate(
       { _id: productId, storeId: lockedOrder.storeId, stock: { $gte: qty } },
       { $inc: { stock: -qty } },
       { new: true, session }
     );
 
-    // If stock changed while customer was paying KHQR, clamp to 0 rather than going negative
     if (!updated) {
-      updated = await Product.findOneAndUpdate(
-        { _id:productId,storeId:lockedOrder.storeId },
-        { $set: { stock: 0 } },
-        { new: true, session }
-      );
+      requiresReview = true;
+      continue;
     }
 
-    if (updated) updatedProducts.push(updated);
+    deductions[productId] = qty;
+    updatedProducts.push(updated);
   }
 
-  if (!session) await notifyLowStockIfNeeded(lockedOrder.storeId, updatedProducts);
+  await Order.findOneAndUpdate(
+    { _id: orderId },
+    { $set: {
+      inventoryState: requiresReview ? 'REVIEW_REQUIRED' : 'DEDUCTED',
+      inventoryDeductions: deductions
+    } },
+    { new: true, session }
+  );
+
+  if (requiresReview) {
+    console.error('Paid order inventory requires review:', orderId);
+  }
+
   return updatedProducts;
 };
 
 /**
  * Idempotently restore stock when a previously deducted order is cancelled.
  */
-export const restoreOrderStock = async (orderId) => {
+export const restoreRecordedInventory = async (order, session) => {
+  if (!session || !order?.storeId) {
+    throw new Error('Inventory restoration requires a transaction and store');
+  }
+
+  const deductions = order.inventoryDeductions;
+
+  if (!deductions || typeof deductions !== 'object' ||
+      Array.isArray(deductions)) {
+    throw Object.assign(
+      new Error('Inventory deduction history unavailable'),
+      { statusCode: 409 }
+    );
+  }
+
+  const entries = Object.entries(deductions).sort(
+    ([a], [b]) => a.localeCompare(b)
+  );
+
+  if (!entries.length) {
+    throw Object.assign(
+      new Error('Inventory deduction history is empty'),
+      { statusCode: 409 }
+    );
+  }
+
+  for (const [productId, qty] of entries) {
+    if (!/^[a-f0-9]{24}$/i.test(productId) ||
+        !Number.isSafeInteger(qty) || qty <= 0) {
+      throw Object.assign(
+        new Error('Invalid inventory deduction record'),
+        { statusCode: 409 }
+      );
+    }
+
+    const restored = await Product.findOneAndUpdate(
+      { _id: productId, storeId: order.storeId },
+      { $inc: { stock: qty } },
+      { new: true, session }
+    );
+
+    if (!restored) {
+      throw Object.assign(
+        new Error('Unable to restore recorded inventory'),
+        { statusCode: 409 }
+      );
+    }
+  }
+};
+
+export const restoreOrderStock = async (orderId, session) => {
+  if (!session) {
+    return Order.db.transaction(tx => restoreOrderStock(orderId, tx));
+  }
+
   const lockedOrder = await Order.findOneAndUpdate(
     { _id: orderId, stockDeducted: true },
     { $set: { stockDeducted: false } },
-    { new: true }
+    { new: true, session }
   );
 
   if (!lockedOrder) return;
 
-  const quantities = aggregateItemQuantities(lockedOrder.items);
-  for (const [productId, qty] of quantities.entries()) {
-    await Product.findByIdAndUpdate(productId, { $inc: { stock: qty } });
+  if (lockedOrder.inventoryState === 'RESERVED' || lockedOrder.inventoryState === 'DEDUCTED') {
+    await restoreRecordedInventory(lockedOrder, session);
+    await Order.findOneAndUpdate(
+      { _id: orderId, stockDeducted: false },
+      { $set: { inventoryState: 'RELEASED' } },
+      { new: true, session }
+    );
+    return;
   }
+
+  throw Object.assign(
+    new Error('Inventory deduction history requires manual review'),
+    { statusCode: 409 }
+  );
 };

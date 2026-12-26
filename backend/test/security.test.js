@@ -418,11 +418,232 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   const sessions = await call(owner,'/sessions');
   assert.ok(sessions.some(row=>row.current && row.active));
   assert.ok(sessions.every(row=>!row.hash && !row.sid));
+
+  // Atomic order cancellation and stock restoration.
+  const stockBeforeCancel = (await Product.findById(product.id)).stock;
+
+  const cancelled = response();
+  await updateOrderStatus({
+    user: owner,
+    params: { id: order.id },
+    body: { orderStatus: 'CANCELLED' }
+  }, cancelled);
+
+  assert.equal(cancelled.data.orderStatus, 'CANCELLED');
+  assert.equal(cancelled.data.stockDeducted, false);
+  assert.equal((await Order.findById(order.id)).stockDeducted, false);
+  assert.equal((await Product.findById(product.id)).stock, stockBeforeCancel + 2);
+
+  // Repeated cancellation must not restore stock twice.
+  const repeated = response();
+  await updateOrderStatus({
+    user: owner,
+    params: { id: order.id },
+    body: { orderStatus: 'CANCELLED' }
+  }, repeated);
+
+  assert.equal((await Product.findById(product.id)).stock, stockBeforeCancel + 2);
+
+  // Cancelled orders must not reopen.
+  const reopened = response();
+  await updateOrderStatus({
+    user: owner,
+    params: { id: order.id },
+    body: { orderStatus: 'PROCESSING' }
+  }, reopened);
+
+  assert.equal(reopened.code, 409);
+
+  // Cancellation must roll back if stock restoration fails.
+  await Product.findOneAndUpdate(
+    { _id: product.id, storeId: store.id, stock: { $gte: 2 } },
+    { $inc: { stock: -2 } },
+    { new: true }
+  );
+  const rollbackOrder = await Order.create({
+    inventoryState: 'DEDUCTED',
+    inventoryDeductions: { [product.id]: 2 },
+    storeId: store.id,
+    totalAmount: 20,
+    paymentStatus: 'PAID',
+    orderStatus: 'PROCESSING',
+    stockDeducted: true,
+    items: [{ productId: product.id, price: 10, quantity: 2 }]
+  });
+
+  const stockBeforeRollback = (await Product.findById(product.id)).stock;
+  const originalStockUpdate = Product.findOneAndUpdate;
+
+  try {
+    Product.findOneAndUpdate = async () => {
+      throw new Error('Simulated inventory restoration failure');
+    };
+
+    const failedCancel = response();
+    await updateOrderStatus({
+      user: owner,
+      params: { id: rollbackOrder.id },
+      body: { orderStatus: 'CANCELLED' }
+    }, failedCancel);
+
+    assert.equal(failedCancel.code, 500);
+  } finally {
+    Product.findOneAndUpdate = originalStockUpdate;
+  }
+
+  const rolledBack = await Order.findById(rollbackOrder.id);
+  assert.equal(rolledBack.orderStatus, 'PROCESSING');
+  assert.equal(rolledBack.stockDeducted, true);
+
+  assert.equal(
+    (await Product.findById(product.id)).stock,
+    stockBeforeRollback
+  );
+
+  assert.equal((await Order.findById(order.id)).orderStatus, 'CANCELLED');
+  assert.equal(stockBeforeRollback, stockBeforeCancel);
+  assert.equal((await Product.findById(product.id)).stock, stockBeforeRollback);
+
+  // Concurrent cancellations must restore inventory only once.
+  const concurrentStockBefore = (await Product.findById(product.id)).stock;
+
+  const cancelResults = await Promise.all(
+    [1, 2].map(async () => {
+      const result = response();
+
+      await updateOrderStatus({
+        user: owner,
+        params: { id: rollbackOrder.id },
+        body: { orderStatus: 'CANCELLED' }
+      }, result);
+
+      return result;
+    })
+  );
+
+  assert.ok(cancelResults.some(
+    result => result.data?.orderStatus === 'CANCELLED'
+  ));
+
+  const concurrentCancelled = await Order.findById(rollbackOrder.id);
+
+  assert.equal(concurrentCancelled.orderStatus, 'CANCELLED');
+  assert.equal(concurrentCancelled.stockDeducted, false);
+
+  assert.equal(
+    (await Product.findById(product.id)).stock,
+    concurrentStockBefore + 2
+  );
+
+
+
   await client.query("insert into categories(id,store_id,name,slug) values ('a',$1,'a','a'),('b',$1,'b','b')",[store.id]);
   const ids=(await client.query('select id from categories where store_id=$1 order by id desc',[store.id])).rows.map(c=>c.id);
   assert.equal(await call(merchant,'/categories',ids),409);
   assert.equal(await call(owner,'/categories',ids),204);
   assert.deepEqual((await client.query('select id from categories where store_id=$1 order by position',[store.id])).rows.map(c=>c.id),ids);
+  // Inventory accounting regression tests.
+  const limitedProduct = await Product.create({
+    storeId: store.id, title: 'Limited stock test', price: 10, stock: 2
+  });
+
+  const shortageOrder = await Order.create({
+    storeId: store.id,
+    totalAmount: 30,
+    items: [{ productId: limitedProduct.id, price: 10, quantity: 3 }]
+  });
+
+  await confirmPaidOrder(shortageOrder, undefined, () => {});
+  const shortage = await Order.findById(shortageOrder.id);
+
+  assert.equal(shortage.paymentStatus, 'PAID');
+  assert.equal(shortage.inventoryState, 'REVIEW_REQUIRED');
+  assert.deepEqual(shortage.inventoryDeductions, {});
+  assert.equal((await Product.findById(limitedProduct.id)).stock, 2);
+
+  await confirmPaidOrder(shortageOrder, undefined, () => {});
+  assert.equal((await Product.findById(limitedProduct.id)).stock, 2);
+
+  const legacyOrder = await Order.create({
+    storeId: store.id,
+    totalAmount: 30,
+    paymentStatus: 'PAID',
+    orderStatus: 'PROCESSING',
+    stockDeducted: true,
+    items: [{ productId: limitedProduct.id, price: 10, quantity: 3 }]
+  });
+
+  const legacyCancel = response();
+  await updateOrderStatus({
+    user: owner,
+    params: { id: legacyOrder.id },
+    body: { orderStatus: 'CANCELLED' }
+  }, legacyCancel);
+
+  assert.equal(legacyCancel.code, 409);
+  assert.equal((await Product.findById(limitedProduct.id)).stock, 2);
+  assert.equal((await Order.findById(legacyOrder.id)).orderStatus, 'PROCESSING');
+
+  console.log('Inventory shortage and historical restoration tests passed');
+
+  // Verified late payments must not reopen cancelled orders.
+  const lateOrder = await Order.create({
+    storeId: store.id,
+    totalAmount: 30,
+    paymentStatus: 'FAILED',
+    orderStatus: 'CANCELLED',
+    stockDeducted: false,
+    items: [{ productId: limitedProduct.id, price: 10, quantity: 3 }]
+  });
+
+  const lateStockBefore = (await Product.findById(limitedProduct.id)).stock;
+  const lateNotify = t.mock.fn();
+
+  await Promise.all([1, 2].map(() =>
+    confirmPaidOrder(lateOrder, undefined, lateNotify)
+  ));
+
+  const reconciled = await Order.findById(lateOrder.id);
+  assert.equal(reconciled.paymentStatus, 'PAID');
+  assert.equal(reconciled.orderStatus, 'CANCELLED');
+  assert.equal(reconciled.inventoryState, 'REVIEW_REQUIRED');
+  assert.equal(reconciled.stockDeducted, false);
+  assert.equal(lateNotify.mock.callCount(), 1);
+  assert.equal((await Product.findById(limitedProduct.id)).stock, lateStockBefore);
+
+  const { paidOrderPage: reviewOrderPage } = await import('../src/db/storePages.js');
+  const merchantReviewPage = await reviewOrderPage(store.id, 1, 1000);
+  assert.ok(merchantReviewPage.orders.some(o => o._id === lateOrder.id));
+  assert.ok(!merchantReviewPage.orders.some(o => o._id === order.id));
+  const otherMerchantStore = await Store.findOne({ ownerId: merchant.id });
+  assert.ok(otherMerchantStore);
+  assert.notEqual(otherMerchantStore.id, store.id);
+  const otherMerchantPage = await reviewOrderPage(otherMerchantStore.id, 1, 1000);
+  assert.ok(!otherMerchantPage.orders.some(o => o._id === lateOrder.id));
+
+  console.log('Late payment reconciliation tests passed');
+
+  // Orders requiring inventory review must not be fulfilled.
+  for (const nextStatus of ['SHIPPED', 'DELIVERED', 'COMPLETED', 'CANCELLED']) {
+    const blocked = response();
+    await updateOrderStatus({
+      user: owner,
+      params: { id: shortageOrder.id },
+      body: { orderStatus: nextStatus }
+    }, blocked);
+
+    assert.equal(blocked.code, 409);
+    assert.equal(blocked.data.code, 'INVENTORY_REVIEW_REQUIRED');
+  }
+
+  const blockedOrder = await Order.findById(shortageOrder.id);
+  assert.equal(blockedOrder.paymentStatus, 'PAID');
+  assert.equal(blockedOrder.orderStatus, 'PROCESSING');
+  assert.equal(blockedOrder.inventoryState, 'REVIEW_REQUIRED');
+  assert.equal((await Product.findById(limitedProduct.id)).stock, 2);
+
+  console.log('Inventory fulfillment protection tests passed');
+
   // Deleting an ordered product reports 409 PRODUCT_IN_ORDERS instead of 500.
   const orderedDelete=response();
   await deleteProduct({user:owner,params:{id:product.id}},orderedDelete);

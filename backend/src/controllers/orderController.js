@@ -14,6 +14,7 @@ import { checkCutLuyPaymentStatus, generateCutLuyPayment } from '../services/cut
 import { checkKhpayPaymentStatus, expireKhpayPayment } from '../services/khpayService.js';
 import {
   validateStockAvailability,
+  reserveOrderInventory,
   deductOrderStockAtomic,
   deductPaidOrderStock,
   restoreOrderStock,
@@ -174,7 +175,13 @@ const createOrderAndGenerateQR = async (req, res) => {
         const claimed = await PromoCode.findOneAndUpdate(filter,{$inc:{usedCount:1}},{session});
         if (!claimed) throw Object.assign(Error('Promotion unavailable'),{statusCode:409});
       }
-      if (isInstantCash) cashUpdatedProducts = await deductOrderStockAtomic(verifiedItems,session);
+      if (isInstantCash) {
+        const inventory = await reserveOrderInventory(verifiedItems, storeId, session);
+        cashUpdatedProducts = inventory.products;
+        order.inventoryState = 'DEDUCTED';
+        order.inventoryDeductions = inventory.deductions;
+        order.stockDeducted = true;
+      }
       await order.save(session);
     });
 
@@ -214,6 +221,15 @@ const createOrderAndGenerateQR = async (req, res) => {
         },
       });
     } catch (paymentError) {
+      if (order.inventoryState === 'RESERVED') {
+        console.error('Reserved payment requires reconciliation:', order._id);
+        return res.status(503).json({
+          orderId: order._id,
+          status: 'PENDING',
+          message: 'Payment creation could not be confirmed. Contact the store before retrying.'
+        });
+      }
+
       await failPendingPayment(order._id).catch(() => {});
       if (appliedPromotion) {
         await PromoCode.findOneAndUpdate(
@@ -291,6 +307,18 @@ const cancelOrderPayment = async (req, res) => {
         const store = await Store.findById(order.storeId).select('+paymentSettings.cutluyApiKey');
         const cutluyApiKey = openKey(store?.paymentSettings?.cutluyApiKey,order.storeId)?.trim() || process.env.CUTLUY_API_KEY;
         const latest = await checkCutLuyPaymentStatus(order.bakongMd5, { apiKey: cutluyApiKey });
+        if (String(latest.id) !== String(order.bakongMd5) ||
+            String(latest.reference_id) !== String(order._id)) {
+          return res.status(409).json({ status: 'PENDING', message: 'Payment reference could not be verified.' });
+        }
+
+        if (!['paid', 'approved', 'expired', 'failed'].includes(latest.status)) {
+          return res.status(409).json({
+            status: 'PENDING',
+            message: 'Payment is still active. Please wait for payment expiry.'
+          });
+        }
+
         if (latest.status === 'paid' || latest.status === 'approved') {
           return res.status(409).json({ status: 'PAID', message: 'Payment has already completed.' });
         }
@@ -329,9 +357,7 @@ const verifyOrderPayment = async (req, res) => {
       return res.json({ status: 'PAID' });
     }
 
-    if (order.paymentStatus === 'FAILED') {
-      return res.json({ status: 'FAILED' });
-    }
+    // Recheck failed payments to detect verified late settlements.
 
     let isPaid = false;
     if (order.khpayTransactionId) {
@@ -356,6 +382,14 @@ const verifyOrderPayment = async (req, res) => {
       const store = await Store.findById(order.storeId).select('+paymentSettings.cutluyApiKey');
       const cutluyApiKey = openKey(store?.paymentSettings?.cutluyApiKey,order.storeId)?.trim() || process.env.CUTLUY_API_KEY;
       const verificationResult = await checkCutLuyPaymentStatus(md5 || order.bakongMd5, { apiKey: cutluyApiKey });
+      if (String(verificationResult.id) !== String(order.bakongMd5) ||
+          String(verificationResult.reference_id) !== String(order._id)) {
+        return res.status(409).json({
+          status: order.paymentStatus,
+          message: 'Payment reference could not be verified.'
+        });
+      }
+
       isPaid = verificationResult.status === 'paid' || verificationResult.status === 'approved';
 
       if (isPaid) {
@@ -374,10 +408,22 @@ const verifyOrderPayment = async (req, res) => {
 
     if (isPaid) {
       await confirmPaidOrder(order);
+      const confirmedOrder = await Order.findById(order._id);
+
+      if (confirmedOrder?.paymentStatus !== 'PAID') {
+        return res.status(409).json({
+          status: confirmedOrder?.paymentStatus || 'PENDING',
+          message: 'Payment requires reconciliation. Please contact the store.'
+        });
+      }
+
       return res.json({ status: 'PAID' });
     }
 
-    res.json({ status: 'PENDING' });
+    const currentOrder = await Order.findById(order._id);
+    res.json({
+      status: currentOrder?.paymentStatus || 'PENDING'
+    });
   } catch (error) {
     res.status(error.statusCode || 500).json({ message: 'Request could not be completed', requestId: req.requestId });
   }
@@ -550,16 +596,53 @@ const updateOrderStatus = async (req, res) => {
     const oldStatus = order.orderStatus;
     if (!orderStatusEnum.enumValues.includes(orderStatus)) return res.sendStatus(400);
     if (oldStatus === orderStatus) return res.json(order);
-    const updatedOrder = await Order.findOneAndUpdate(
-      { _id: order._id, orderStatus: oldStatus, paymentStatus: 'PAID' },
-      { $set: { orderStatus } }, { new: true, runValidators: true }
-    );
-    if (!updatedOrder) return res.status(409).json({ message: 'Refresh the order before updating.' });
-
-    // Restore stock if a deducted order is cancelled
-    if (oldStatus !== 'CANCELLED' && orderStatus === 'CANCELLED') {
-      await restoreOrderStock(order._id);
+    if (oldStatus === 'CANCELLED') {
+      return res.status(409).json({
+        message: 'Cancelled orders cannot be reopened.'
+      });
     }
+
+    const blockedInventoryStates = ['REVIEW_REQUIRED', 'RESERVED', 'RELEASED'];
+
+    if (blockedInventoryStates.includes(order.inventoryState)) {
+      return res.status(409).json({
+        code: 'INVENTORY_REVIEW_REQUIRED',
+        message: 'Inventory must be reconciled before changing this order status.'
+      });
+    }
+
+    const updatedOrder = await Order.db.transaction(async session => {
+      const updated = await Order.findOneAndUpdate(
+        {
+          _id: order._id,
+          orderStatus: oldStatus,
+          paymentStatus: 'PAID',
+          $or: [
+            { inventoryState: 'DEDUCTED' },
+            { inventoryState: null }
+          ]
+        },
+        { $set: { orderStatus } },
+        { new: true, runValidators: true, session }
+      );
+
+      if (!updated) return null;
+
+      if (orderStatus === 'CANCELLED') {
+        await restoreOrderStock(order._id, session);
+        return await Order.findOneAndUpdate(
+          { _id: order._id },
+          { $set: { orderStatus } },
+          { new: true, session }
+        );
+      }
+
+      return updated;
+    });
+
+    if (!updatedOrder) return res.status(409).json({
+      message: 'Refresh the order before updating.'
+    });
 
     notifyOrder(updatedOrder, false);
     res.json(updatedOrder);

@@ -87,6 +87,9 @@ async function formatMerchantOrder(order, store, paid) {
       ? '<b>✅ បានទទួលប្រាក់ • Payment confirmed</b>'
       : '<b>🛍️ ការបញ្ជាទិញថ្មី • New order</b>',
     e(store.name) + ' • #' + e(String(order._id).slice(0, 10).toUpperCase()),
+    paid && order.inventoryState === 'REVIEW_REQUIRED'
+      ? '<b>⚠️ ត្រូវពិនិត្យស្តុក • Inventory review required. Do not fulfill.</b>'
+      : '',
     '',
     '<b>' + e(Number(order.totalAmount).toFixed(2)) + ' ' +
       e(order.paymentCurrency || 'USD') + '</b>',
@@ -208,9 +211,34 @@ export async function confirmPaidOrder(order, deduct = deductPaidOrderStock, not
       { $set: { paymentStatus:'PAID', ...(order.orderStatus === 'PENDING' && {orderStatus:'PROCESSING'}) } },
       { new:true, session }
     );
-    if (!paid) return null;
+    if (!paid) {
+      const latePayment = await Order.findOneAndUpdate(
+        {
+          _id: order._id,
+          paymentStatus: { $ne: 'PAID' },
+          orderStatus: 'CANCELLED'
+        },
+        { $set: {
+          paymentStatus: 'PAID',
+          inventoryState: 'REVIEW_REQUIRED'
+        } },
+        { new: true, session }
+      );
+
+      if (!latePayment) return null;
+
+      console.error('Late payment requires reconciliation:', order._id);
+      return { paid: latePayment, products: [] };
+    }
     const products = await deduct(paid._id,session);
-    return {paid,products};
+    const current = session
+      ? await Order.findOneAndUpdate(
+          { _id: paid._id },
+          { $set: { paymentStatus: 'PAID' } },
+          { new: true, session }
+        )
+      : paid;
+    return { paid: current || paid, products };
   };
   const result = deduct === deductPaidOrderStock ? await Order.db.transaction(claim) : await claim();
   if (!result) return;

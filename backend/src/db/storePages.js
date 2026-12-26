@@ -59,7 +59,14 @@ THEN '[]'::jsonb
 }
 
 export async function paidOrderPage(storeId, page, limit) {
-  const where = and(eq(orders.storeId, storeId), eq(orders.paymentStatus, 'PAID'), ne(orders.orderStatus, 'CANCELLED'));
+  const where = and(
+    eq(orders.storeId, storeId),
+    eq(orders.paymentStatus, 'PAID'),
+    or(
+      ne(orders.orderStatus, 'CANCELLED'),
+      eq(orders.inventoryState, 'REVIEW_REQUIRED')
+    )
+  );
   const { rows, total } = await readPage(orders, { ...getTableColumns(orders), _id: orders.id }, where, page, limit);
   return { orders: await attachOrderItems(rows), total };
 }

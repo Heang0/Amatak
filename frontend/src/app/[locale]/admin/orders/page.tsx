@@ -90,7 +90,18 @@ export default function OrderTracking() {
     }
   };
 
+  const isInventoryBlocked = (order: any) =>
+    order?.inventoryState != null && order.inventoryState !== 'DEDUCTED';
+
+  const inventoryReviewMessage = isKm
+    ? 'ត្រូវពិនិត្យស្តុកទំនិញ មុនពេលបន្តការបញ្ជាទិញ។'
+    : 'Inventory must be reviewed before changing this order status.';
+
   const handleStatusChange = async (orderId: string, newStatus: string) => {
+    if (isInventoryBlocked(orders.find(o => o._id === orderId))) {
+      alert(inventoryReviewMessage);
+      return;
+    }
     setUpdatingStatus(true);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/${orderId}/status`, {
@@ -159,6 +170,10 @@ export default function OrderTracking() {
   async function applyStatus(){
     const ids = filteredOrders.filter(o=>selectedOrderIds.includes(o._id)).map(o=>o._id);
     if (!ids.length || !bulkStatus || updatingStatus) return;
+    if (filteredOrders.some(o => ids.includes(o._id) && isInventoryBlocked(o))) {
+      setBulkResult(inventoryReviewMessage);
+      return;
+    }
     setUpdatingStatus(true);
     const failed:string[]=[];
     for(const id of ids){
@@ -178,16 +193,21 @@ export default function OrderTracking() {
   }
 
   const toggleSelectAll = () => {
-    if (selectedOrderIds.length === filteredOrders.length) {
+    const eligible = filteredOrders.filter(o => !isInventoryBlocked(o));
+    if (selectedOrderIds.length === eligible.length) {
       setSelectedOrderIds([]);
     } else {
-      setSelectedOrderIds(filteredOrders.map(o => o._id));
+      setSelectedOrderIds(eligible.map(o => o._id));
     }
   };
 
   const toggleSelectOrder = (id: string, e: React.SyntheticEvent) => {
     e.stopPropagation();
     if(updatingStatus) return;
+    if (isInventoryBlocked(orders.find(o => o._id === id))) {
+      alert(inventoryReviewMessage);
+      return;
+    }
     setSelectedOrderIds(prev => 
       prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
     );
@@ -257,6 +277,13 @@ export default function OrderTracking() {
 
   // Status Badge Component
   const getStatusBadge = (order: any) => {
+    if (isInventoryBlocked(order)) {
+      return (
+        <span className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+          {isKm ? 'ត្រូវពិនិត្យស្តុក' : 'Inventory review required'}
+        </span>
+      );
+    }
     if (order.orderStatus === 'COMPLETED' || order.orderStatus === 'DELIVERED') {
       return (
         <span className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-bold bg-[#D1FAE5] dark:bg-emerald-950/40 text-[#047857] dark:text-emerald-300">
@@ -695,7 +722,7 @@ export default function OrderTracking() {
                 <select
                   value={selectedOrder.orderStatus || 'PENDING'}
                   onChange={(e) => handleStatusChange(selectedOrder._id, e.target.value)}
-                  disabled={updatingStatus}
+                  disabled={updatingStatus || isInventoryBlocked(selectedOrder)}
                   className="w-full bg-gray-50 dark:bg-[#171B26] border border-gray-200 dark:border-white/[0.08] text-gray-900 dark:text-white text-xs font-bold px-4 py-3 rounded-xl focus:outline-none cursor-pointer"
                 >
                   <option value="PENDING">{isKm ? 'រង់ចាំ (Pending)' : 'Pending'}</option>
@@ -722,6 +749,7 @@ export default function OrderTracking() {
                   {isKm?'បោះពុម្ពវិក្កយបត្រ':'Print invoice'}
                 </button>
                 <button
+                  disabled={updatingStatus || isInventoryBlocked(selectedOrder)}
                   onClick={() => handleStatusChange(selectedOrder._id, 'COMPLETED')}
                   className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 text-xs font-bold transition-all shadow-sm"
                 >

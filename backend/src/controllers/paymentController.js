@@ -99,6 +99,22 @@ export const checkPaymentStatus = async (req, res) => {
     const apiKey = openKey(store?.paymentSettings?.cutluyApiKey, order.storeId)?.trim() || process.env.CUTLUY_API_KEY;
     const statusData = await checkCutLuyPaymentStatus(paymentId, { apiKey });
 
+    if (['paid', 'approved'].includes(statusData.status)) {
+      const amount = Number(statusData.amount);
+      const receiptMatches = Number.isFinite(amount) &&
+        Math.round(amount * 100) === Math.round(order.totalAmount * 100) &&
+        statusData.currency?.toUpperCase() === order.paymentCurrency &&
+        String(statusData.id) === String(paymentId) &&
+        String(statusData.reference_id) === String(order._id);
+
+      if (!receiptMatches) {
+        return res.status(409).json({
+          status: 'pending',
+          message: 'Payment receipt does not match this order.'
+        });
+      }
+    }
+
     // If status equals "paid", update order and deduct stock idempotently
     if ((statusData.status === 'paid' || statusData.status === 'approved') && statusData.reference_id) {
       if (String(statusData.reference_id) === String(order._id) &&
@@ -107,6 +123,13 @@ export const checkPaymentStatus = async (req, res) => {
           Math.round(Number(statusData.amount) * 100) === Math.round(order.totalAmount * 100) &&
           order.paymentStatus !== 'PAID') {
         await confirmPaidOrder(order);
+        const confirmedOrder = await Order.findById(order._id);
+        if (confirmedOrder?.paymentStatus !== 'PAID') {
+          return res.status(409).json({
+            status: 'pending',
+            message: 'Payment requires reconciliation.'
+          });
+        }
       }
     }
 
@@ -170,6 +193,11 @@ export const cutluyWebhook = async (req, res) => {
       return res.status(200).send('Event ignored');
     }
 
+    if (!order.bakongMd5) {
+      console.warn(`Payment reference not yet recorded for order ${referenceId}.`);
+      return res.status(503).send('Payment reference not ready');
+    }
+
     if (order.bakongMd5 !== payment.id) {
       console.error(`CutLuy payment ID did not match order ${referenceId}.`);
       return res.status(200).send('Payment mismatch');
@@ -186,6 +214,13 @@ export const cutluyWebhook = async (req, res) => {
 
     if (order.paymentStatus !== 'PAID') {
       await confirmPaidOrder(order);
+      const confirmedOrder = await Order.findById(order._id);
+
+      if (confirmedOrder?.paymentStatus !== 'PAID') {
+        console.error(`Payment requires reconciliation for order ${referenceId}`);
+        return res.status(503).send('Payment confirmation incomplete');
+      }
+
       console.log(`Order ${referenceId} marked as PAID via CutLuy webhook`);
     }
 

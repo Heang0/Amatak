@@ -181,6 +181,10 @@ export const orders = pgTable('orders', {
   paymentStatus: paymentStatusEnum('payment_status').notNull().default('PENDING'),
   orderStatus: orderStatusEnum('order_status').notNull().default('PENDING'),
   stockDeducted: boolean('stock_deducted').notNull().default(false),
+  inventoryState: text('inventory_state').$type<'RESERVED' | 'DEDUCTED' | 'RELEASED' | 'REVIEW_REQUIRED'>(),
+  inventoryDeductions: jsonb('inventory_deductions').$type<Record<string, number>>(),
+  reservationExpiresAt: timestamp('reservation_expires_at', { withTimezone: true }),
+  inventoryReservedAt: timestamp('inventory_reserved_at', { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (table) => ({

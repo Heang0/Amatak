@@ -253,7 +253,7 @@ export default function StorefrontViewDefault({
   const loadMoreButtonRef = useAutoLoadMore(canLoadMoreProducts, loadingMoreProducts, showMoreProducts);
   const selectedCategory = categories.find(cat => cat.slug === activeCategorySlug);
 
-  let bannerContainerClass = "w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 pt-3 sm:pt-4 mb-3 md:mb-4 ";
+  let bannerContainerClass = "w-full max-w-none mx-auto px-3 pt-3 sm:pt-4 mb-3 md:mb-4 ";
   {
     bannerContainerClass += "overflow-hidden";
   }
@@ -288,7 +288,7 @@ export default function StorefrontViewDefault({
         />
       ) : null}
 
-      <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 py-2 sm:py-3 space-y-4 sm:space-y-5">
+      <div className="w-full max-w-none mx-auto px-3 py-2 sm:py-3 space-y-4 sm:space-y-5">
 
         {categories.length > 0 && (viewMode === 'home' || viewMode === 'catalog' || viewMode === 'categories') && (
           <div className="mb-3 md:mb-5 flex flex-col gap-2" ref={categoryTabsRef}>

@@ -173,7 +173,7 @@ export default function ProductDetailNeoBrutalism({ product, store, locale }: Pr
           </div>
         </div>
 
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="w-full max-w-none mx-auto px-3 py-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-start">
 
             {/* Gallery */}

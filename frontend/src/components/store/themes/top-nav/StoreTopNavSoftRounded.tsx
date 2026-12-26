@@ -99,7 +99,7 @@ export default function StoreTopNavSoftRounded({ storeId,
   return (
     <>
       <header className="sticky top-0 z-50 w-full bg-white/95 dark:bg-[#0D0F14]/95 backdrop-blur-md border-b border-gray-200/70 dark:border-white/10">
-        <div className="grid w-full mx-auto h-16 px-4 lg:w-[68%] lg:px-0 grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <div className="grid w-full mx-auto h-16 px-3 lg:w-[68%] grid-cols-[1fr_auto_1fr] items-center gap-2">
           {/* Left: Mobile Circular Hamburger + Brand Logo & Title */}
           <div className="col-start-1 flex items-center gap-2 sm:gap-3 min-w-0">
             <button

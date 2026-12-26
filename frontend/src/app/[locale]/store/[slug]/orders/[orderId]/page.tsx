@@ -147,7 +147,7 @@ export default function OrderTrackingPage() {
   const shortId = order._id.substring(0, 10).toUpperCase();
 
   return (
-    <div className="w-full mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 space-y-6 min-h-[70vh]">
+    <div className="w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 space-y-6 min-h-[70vh]">
       {/* Top Sub-Bar */}
       <div className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-white/[0.08] mb-4">
         <Link 

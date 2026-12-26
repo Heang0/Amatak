@@ -695,7 +695,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
     return (
       <div className="min-h-screen bg-[#f4f4f4] dark:bg-[#111] font-sans text-black dark:text-white pb-32">
         {modalsJsx}
-        <div className="w-full max-w-7xl mx-auto px-4 pt-6 pb-3 border-b-[4px] border-black dark:border-white mb-5">
+        <div className="w-full max-w-none mx-auto px-3 pt-6 pb-3 border-b-[4px] border-black dark:border-white mb-5">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <button onClick={() => router.back()} className="p-1 border-[3px] border-black dark:border-white bg-white dark:bg-black text-black dark:text-white hover:scale-110 active:scale-95 transition-transform shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:shadow-[2px_2px_0px_0px_rgba(255,255,255,1)] shrink-0">
@@ -714,7 +714,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
           </h2>
         </div>
 
-        <div className="max-w-7xl mx-auto w-full px-4 lg:grid lg:grid-cols-12 lg:gap-10 items-start">
+        <div className="max-w-none mx-auto w-full px-3 lg:grid lg:grid-cols-12 lg:gap-10 items-start">
           <div className="lg:col-span-5 space-y-8 lg:sticky lg:top-20 order-1">
 
             {/* ITEMS CARD */}
@@ -888,7 +888,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
     return (
       <div className="min-h-screen bg-[#FAF9F6] dark:bg-[#0C0C0C] font-sans text-[#333] dark:text-[#E5E5E5] pb-32">
         {modalsJsx}
-        <div className="w-full max-w-6xl mx-auto px-4 pt-8 pb-0 flex flex-col items-center border-b border-[#E5E5E5] dark:border-[#222] mb-10">
+        <div className="w-full max-w-none mx-auto px-3 pt-8 pb-0 flex flex-col items-center border-b border-[#E5E5E5] dark:border-[#222] mb-10">
           <button onClick={() => router.back()} className="self-start text-[#888] hover:text-[#333] dark:hover:text-[#E5E5E5] transition-colors mb-2">
             <ChevronLeft size={20} strokeWidth={1} />
           </button>
@@ -900,7 +900,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
           </span>
         </div>
 
-        <div className="max-w-6xl mx-auto w-full px-4 lg:grid lg:grid-cols-12 lg:gap-12 items-start">
+        <div className="max-w-none mx-auto w-full px-3 lg:grid lg:grid-cols-12 lg:gap-12 items-start">
           <div className="lg:col-span-5 space-y-8 lg:sticky lg:top-10 order-1">
             {/* ITEMS */}
             <div className="bg-white dark:bg-[#111] border border-[#E5E5E5] dark:border-[#222] p-8">
@@ -1082,7 +1082,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-[#111318] font-sans text-gray-900 dark:text-white pb-32">
         {modalsJsx}
-        <div className="w-full max-w-6xl mx-auto px-4 pt-6 pb-2 flex items-center justify-between">
+        <div className="w-full max-w-none mx-auto px-3 pt-6 pb-2 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button onClick={() => router.back()} className="p-2 bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-full text-gray-700 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors shadow-sm">
               <ChevronLeft size={20} strokeWidth={2.5} />
@@ -1096,7 +1096,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
           </span>
         </div>
 
-        <div className="max-w-6xl mx-auto w-full px-4 mt-6 lg:grid lg:grid-cols-12 lg:gap-8 items-start">
+        <div className="max-w-none mx-auto w-full px-3 mt-6 lg:grid lg:grid-cols-12 lg:gap-8 items-start">
           <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-8 order-1">
 
             {/* ITEMS CARD */}
@@ -1272,7 +1272,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
   return (
     <div className="min-h-screen bg-white dark:bg-[#0E1117] font-sans text-gray-900 dark:text-white pb-32">
       {modalsJsx}
-      <div className="w-full max-w-5xl mx-auto px-4 pt-6 pb-0 flex items-center justify-between border-b border-gray-100 dark:border-white/[0.08] mb-8">
+      <div className="w-full max-w-none mx-auto px-3 pt-6 pb-0 flex items-center justify-between border-b border-gray-100 dark:border-white/[0.08] mb-8">
         <div className="flex items-center gap-3">
           <button onClick={() => router.back()} className="p-1 -ml-1 text-gray-500 hover:text-black dark:hover:text-white transition-colors">
             <ChevronLeft size={20} strokeWidth={1.5} />
@@ -1286,7 +1286,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
         </span>
       </div>
 
-      <div className="max-w-5xl mx-auto w-full px-4 lg:grid lg:grid-cols-12 lg:gap-10 items-start">
+      <div className="max-w-none mx-auto w-full px-3 lg:grid lg:grid-cols-12 lg:gap-10 items-start">
         <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-8 order-1">
 
           {/* ITEMS CARD */}

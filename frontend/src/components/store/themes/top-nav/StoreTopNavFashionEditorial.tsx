@@ -146,7 +146,7 @@ export default function StoreTopNavFashionEditorial({ storeId, categories, store
     <header className={headerClass} style={{ borderBottomColor: primaryColor }}>
 
       {/* Top bar */}
-      <div className="w-full lg:w-[68%] mx-auto h-14 md:h-16 px-4 lg:px-0 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+      <div className="w-full lg:w-[68%] mx-auto h-14 md:h-16 px-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
 
         {/* MOBILE Left: logo + store name */}
         <Link href={homeHref} className="col-start-1 flex justify-start items-center gap-2.5 md:hidden overflow-hidden py-1">

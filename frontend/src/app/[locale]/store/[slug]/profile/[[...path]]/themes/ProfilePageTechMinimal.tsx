@@ -412,7 +412,7 @@ export default function ProfilePageTechMinimal({ params }: { params: { slug: str
   const avatarClass = `w-20 h-20 bg-stone-100 dark:bg-stone-900 rounded-none flex items-center justify-center text-2xl font-bold text-gray-900 dark:text-white shrink-0 overflow-hidden ${t.card.includes('border-[4px]') ? 'border-[4px] border-black dark:border-white' : 'border border-gray-200 dark:border-white/[0.08]'} relative group cursor-pointer`;
 
   return (
-    <div className={`w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-32 ${t.bg}`}>
+    <div className={`w-full max-w-none mx-auto px-3 py-4 sm:py-6 space-y-6 pb-32 ${t.bg}`}>
       {/* Profile Header */}
       <div className={`flex flex-col gap-3 max-md:!pt-2 max-md:!pb-0 max-md:!border-b-0 max-md:!mb-2 md:flex-row md:items-center md:justify-between md:gap-6 ${t.header}`}>
         <div className="flex min-w-0 items-center gap-3 md:gap-5">

@@ -228,7 +228,7 @@ export default function ProductCardSoftRounded({
             type="button"
             onClick={handleAdd}
             disabled={isOutOfStock}
-            className="mt-auto min-h-11 rounded-full flex items-center justify-center gap-2 px-3 text-xs font-bold leading-5 transition-opacity hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed"
+            className="soft-add-cart mt-auto min-h-11 rounded-full flex items-center justify-center gap-2 px-3 text-xs font-bold leading-5 transition-opacity hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed"
             style={{ backgroundColor: accentColor, color: contrastText }}
           >
             <ShoppingCart size={16} strokeWidth={2.5} />

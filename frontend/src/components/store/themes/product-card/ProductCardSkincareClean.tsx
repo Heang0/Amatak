@@ -143,7 +143,7 @@ export default function ProductCardSkincareClean({ product, primaryColor, onAddT
           {product.originalPrice > product.price && <del className="text-xs line-through opacity-60">${Number(product.originalPrice).toFixed(2)}</del>}
         </div>
         <button type="button" onClick={handleAdd} disabled={isOutOfStock}
-          className="mt-auto flex min-h-10 w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold uppercase tracking-wide transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+          className="skin-add-cart mt-auto flex min-h-10 w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold uppercase tracking-wide transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
           style={{ backgroundColor: primaryColor, color: contrastColor }}>
           <ShoppingCart size={16} />
           {isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'Out of stock') : (isKm ? 'បន្ថែមទៅកន្ត្រក' : 'Add to cart')}

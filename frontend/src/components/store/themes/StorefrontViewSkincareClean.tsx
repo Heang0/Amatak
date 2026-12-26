@@ -276,7 +276,7 @@ export default function StorefrontViewSkincareClean({
   ];
   const empty = <p className="py-12 text-center">{isKm ? 'មិនទាន់មានផលិតផល' : 'No products yet'}</p>;
   return (
-    <div className={home ? "skin-content pt-3 pb-24 md:pb-4 md:pt-4" : viewMode === 'categories' ? "skin-content pt-4 pb-24 md:pb-6 md:pt-6 space-y-10 md:space-y-14" : "skin-catalog max-w-7xl mx-auto px-4 pb-24 md:pb-0"}>
+    <div className={home ? "skin-content pt-3 pb-24 md:pb-4 md:pt-4" : viewMode === 'categories' ? "skin-content pt-4 pb-24 md:pb-6 md:pt-6 space-y-10 md:space-y-14" : "skin-catalog w-full max-w-none mx-auto px-3 pb-24 md:pb-0"}>
       <AddToCartToast {...toast} />
       {home ? <div className="space-y-3 md:space-y-6">
         {bannerUrls.length > 0 ? <StoreBannerCarousel images={bannerUrls.slice(0, 3)} wrapperClassName="w-full"

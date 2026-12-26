@@ -368,7 +368,7 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
   const avatarClass = `w-20 h-20 bg-stone-100 dark:bg-stone-900 rounded-2xl flex items-center justify-center text-2xl font-bold text-gray-900 dark:text-white shrink-0 overflow-hidden ${t.card.includes('border-[4px]') ? 'border-[4px] border-black dark:border-white' : 'border border-gray-200 dark:border-white/[0.08]'} relative group cursor-pointer`;
 
   return (
-    <div className={`skin-profile-page w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 pb-32 ${themeStyle === 'skincare-clean' ? 'bg-[var(--paper,#FAF9F6)]' : t.bg}`}>
+    <div className={`skin-profile-page w-full max-w-none mx-auto px-3 py-4 sm:py-6 space-y-6 pb-32 ${themeStyle === 'skincare-clean' ? 'bg-[var(--paper,#FAF9F6)]' : t.bg}`}>
       {/* Profile Header */}
       <div className={`flex flex-col gap-3 max-md:!pt-2 max-md:!pb-0 max-md:!border-b-0 max-md:!mb-2 md:flex-row md:items-center md:justify-between md:gap-6 ${t.header}`}>
         <div className="flex min-w-0 items-center gap-3 md:gap-5">

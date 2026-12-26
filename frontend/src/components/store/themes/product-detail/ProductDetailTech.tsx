@@ -153,7 +153,7 @@ export default function ProductDetailTech({ product, store, relatedProducts, loc
       <AddToCartToast message={toast.message} visible={toast.visible} themeStyle={themeStyle} primaryColor={primaryColor} />
 
       {/* Top Mobile & Desktop Bar */}
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between border-b border-[#333]">
+      <div className="w-full max-w-none mx-auto px-3 py-3 flex items-center justify-between border-b border-[#333]">
         <button
           onClick={() => router.back()}
           className="p-1.5 -ml-1 text-gray-400 hover:text-[#00FFcc] transition-colors"
@@ -195,7 +195,7 @@ export default function ProductDetailTech({ product, store, relatedProducts, loc
       </div>
 
       {/* Main Product Section */}
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+      <div className="w-full max-w-none mx-auto px-3 py-4 sm:py-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
 
           {/* LEFT: Product Gallery (Square Aspect Ratio & Sharp Corners) */}
@@ -400,7 +400,7 @@ export default function ProductDetailTech({ product, store, relatedProducts, loc
 
       {/* Recommended Products */}
       {relatedProducts.length > 0 && (
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 border-t border-[#333]">
+        <div className="w-full max-w-none mx-auto px-3 pt-12 sm:pt-16 border-t border-[#333]">
           <h2 className={`text-xs sm:text-sm font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-100 mb-6`}>
             {text.relatedProducts}
           </h2>

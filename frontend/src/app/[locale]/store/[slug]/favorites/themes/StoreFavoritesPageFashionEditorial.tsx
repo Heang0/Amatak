@@ -120,7 +120,7 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
   // -------------------------------------------------------------
   if (themeStyle === 'neo-brutalism') {
     return (
-      <div className="w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-[#f4f4f4] dark:bg-[#111] font-sans">
+      <div className="w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-[#f4f4f4] dark:bg-[#111] font-sans">
         <AddToCartToast message={toast.message} visible={toast.visible} themeStyle={themeStyle} primaryColor={primaryColor} />
         
         <div className="flex items-center justify-between py-4 border-b-[4px] border-black dark:border-white mb-8">
@@ -172,7 +172,7 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
   // -------------------------------------------------------------
   if (themeStyle === 'default') {
     return (
-      <div className="w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-gray-50 dark:bg-[#111318] font-sans">
+      <div className="w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-gray-50 dark:bg-[#111318] font-sans">
         <AddToCartToast message={toast.message} visible={toast.visible} themeStyle={themeStyle} primaryColor={primaryColor} />
         
         <div className="flex items-center justify-between py-4 border-b border-gray-200 dark:border-white/10 mb-8">
@@ -223,7 +223,7 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
   // -------------------------------------------------------------
   if (themeStyle === 'skincare-clean') {
     return (
-      <div className="w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-[#FAF9F6] dark:bg-[#0C0C0C] font-sans">
+      <div className="w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-[#FAF9F6] dark:bg-[#0C0C0C] font-sans">
         <AddToCartToast message={toast.message} visible={toast.visible} themeStyle={themeStyle} primaryColor={primaryColor} />
         
         <div className="flex items-center justify-between py-4 border-b border-[#E5E5E5] dark:border-[#222] mb-8">
@@ -272,7 +272,7 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
   // THEME 1: FASHION EDITORIAL / AURUM (Fallback)
   // -------------------------------------------------------------
   return (
-    <div className="w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh]">
+    <div className="w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 min-h-[70vh]">
       <AddToCartToast message={toast.message} visible={toast.visible} themeStyle={themeStyle} primaryColor={primaryColor} />
       
       <div className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-white/[0.08] mb-6">

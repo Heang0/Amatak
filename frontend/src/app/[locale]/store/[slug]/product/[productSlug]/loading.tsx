@@ -1,6 +1,6 @@
 export default function ProductLoading() {
   return (
-    <div className="min-h-[70vh] max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
+    <div className="min-h-[70vh] w-full max-w-none mx-auto px-3 py-8 animate-pulse">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-6 aspect-square bg-gray-200 dark:bg-white/10 rounded-3xl" />
         <div className="lg:col-span-6 space-y-5">

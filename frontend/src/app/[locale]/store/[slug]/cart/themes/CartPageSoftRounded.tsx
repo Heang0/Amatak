@@ -42,7 +42,7 @@ export default function CartPageSoftRounded({ params }: { params: { slug: string
 
   return (
     <div className="bg-white dark:bg-[#0D0F14] min-h-[75vh] pb-16 lg:pb-24">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 space-y-8">
+      <div className="w-full max-w-none mx-auto px-3 py-6 lg:py-10 space-y-8">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl lg:text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">
             {isKm ? 'កន្ត្រកទំនិញ' : 'Your Bag'} ({items.reduce((sum, item) => sum + item.quantity, 0)})

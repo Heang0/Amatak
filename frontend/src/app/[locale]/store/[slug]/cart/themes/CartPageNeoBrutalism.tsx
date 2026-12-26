@@ -71,7 +71,7 @@ export default function CartPageNeoBrutalism({ params }: { params: { slug: strin
   if (themeStyle === 'neo-brutalism') {
     if (items.length === 0) {
       return (
-        <div className="w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-[#f4f4f4] dark:bg-[#111] font-sans">
+        <div className="w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-[#f4f4f4] dark:bg-[#111] font-sans">
           <div className="flex items-center justify-between py-4 border-b-[4px] border-black dark:border-white mb-8">
             <h1 className="text-lg font-black text-black dark:text-white uppercase tracking-tight flex items-center gap-2">
               <span>{text.shoppingBag}</span>
@@ -97,7 +97,7 @@ export default function CartPageNeoBrutalism({ params }: { params: { slug: strin
       );
     }
     return (
-      <div className="w-full mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-[#f4f4f4] dark:bg-[#111] font-sans">
+      <div className="w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-[#f4f4f4] dark:bg-[#111] font-sans">
         <div className="flex items-center justify-between py-4 border-b-[4px] border-black dark:border-white mb-8">
           <h1 className="text-xl font-black text-black dark:text-white uppercase tracking-tight flex items-center gap-2">
             <span>{text.shoppingBag}</span>
@@ -164,7 +164,7 @@ export default function CartPageNeoBrutalism({ params }: { params: { slug: strin
   if (themeStyle === 'default') {
     if (items.length === 0) {
       return (
-        <div className="w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-gray-50 dark:bg-[#111318] font-sans">
+        <div className="w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-gray-50 dark:bg-[#111318] font-sans">
           <div className="flex items-center justify-between py-4 border-b border-gray-200 dark:border-white/10 mb-8">
             <h1 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
               <span>{text.shoppingBag}</span>
@@ -190,7 +190,7 @@ export default function CartPageNeoBrutalism({ params }: { params: { slug: strin
       );
     }
     return (
-      <div className="w-full mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-gray-50 dark:bg-[#111318] font-sans">
+      <div className="w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-gray-50 dark:bg-[#111318] font-sans">
         <div className="flex items-center justify-between py-4 border-b border-gray-200 dark:border-white/10 mb-8">
           <h1 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
             <span>{text.shoppingBag}</span>
@@ -257,7 +257,7 @@ export default function CartPageNeoBrutalism({ params }: { params: { slug: strin
   if (themeStyle === 'skincare-clean') {
     if (items.length === 0) {
       return (
-        <div className="w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-[#FAF9F6] dark:bg-[#0C0C0C] font-sans">
+        <div className="w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-[#FAF9F6] dark:bg-[#0C0C0C] font-sans">
           <div className="flex items-center justify-between py-4 border-b border-[#E5E5E5] dark:border-[#222] mb-8">
             <h1 className="text-sm font-medium text-[#333] dark:text-[#E5E5E5] uppercase tracking-widest flex items-center gap-2">
               <span>{text.shoppingBag}</span>
@@ -281,7 +281,7 @@ export default function CartPageNeoBrutalism({ params }: { params: { slug: strin
       );
     }
     return (
-      <div className="w-full mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-[#FAF9F6] dark:bg-[#0C0C0C] font-sans">
+      <div className="w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 min-h-[70vh] bg-[#FAF9F6] dark:bg-[#0C0C0C] font-sans">
         <div className="flex items-center justify-between py-4 border-b border-[#E5E5E5] dark:border-[#222] mb-8">
           <h1 className="text-sm font-medium text-[#333] dark:text-[#E5E5E5] uppercase tracking-widest flex items-center gap-3">
             <span>{text.shoppingBag}</span>
@@ -344,7 +344,7 @@ export default function CartPageNeoBrutalism({ params }: { params: { slug: strin
   // -------------------------------------------------------------
   if (items.length === 0) {
     return (
-      <div className="w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh]">
+      <div className="w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 min-h-[70vh]">
         {/* Sub-bar */}
         <div className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-white/[0.08] mb-6">
           <h1 className={`text-xs sm:text-sm font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white flex items-center gap-2`}>
@@ -376,7 +376,7 @@ export default function CartPageNeoBrutalism({ params }: { params: { slug: strin
   }
 
   return (
-    <div className="w-full mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh]">
+    <div className="w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 min-h-[70vh]">
       {/* Top Sub-Bar */}
       <div className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-white/[0.08] mb-6">
         <h1 className={`text-xs sm:text-sm font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white flex items-center gap-2`}>

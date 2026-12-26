@@ -86,7 +86,7 @@
     .skin-product .skin-status:has(+ .skin-discount) { top: auto; bottom: 8px; }
   }
   .skin-cta:hover, .skin-product button:enabled:hover { opacity: .8; }
-  &:has(.skin-catalog) { max-width: var(--container-7xl, 80rem); }
+
   .catalog-control, .catalog-panel { background: var(--paper); color: var(--ink); border-color: var(--line); }
   .catalog-control:focus, .catalog-control:focus-visible,
   .catalog-drawer button:focus, .catalog-drawer button:focus-visible,
@@ -168,10 +168,95 @@
   to { opacity: 1; transform: translateX(0); }
 }
 @keyframes catalog-fade-in { from { opacity: 0; } }
-html:has(.skin-catalog, .skin-product-gallery) { scrollbar-gutter: stable; }
+html:has([data-store-theme]) { scrollbar-gutter: stable; }
 html:has(.catalog-drawer[open]) { overflow: hidden; overscroll-behavior: none; }
 
 @keyframes skin-menu-open {
   from { transform: translateY(-8px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
+}
+
+
+/* Compact skincare cart button */
+@media (max-width: 360px),
+       (max-width: 375px) and (max-device-height: 700px) {
+  [data-store-theme="skincare-clean"] .skin-add-cart {
+    font-size: 11px;
+    line-height: 1.5;
+    letter-spacing: 0;
+    padding: 6px 5px;
+    gap: 4px;
+    min-height: 36px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+
+  [data-store-theme="skincare-clean"] .skin-add-cart svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 340px) {
+  [data-store-theme="skincare-clean"] .skin-add-cart {
+    font-size: 10px;
+    padding-inline: 3px;
+    gap: 3px;
+  }
+
+  [data-store-theme="skincare-clean"] .skin-add-cart svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+
+/* Responsive product cart buttons */
+@media (max-width: 360px),
+       (max-width: 375px) and (max-device-height: 700px) {
+
+  [data-store-theme] .soft-add-cart {
+    font-size: 11px;
+    line-height: 1.5;
+    letter-spacing: 0;
+    padding: 6px 5px;
+    min-height: 36px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  [data-store-theme] .soft-add-cart svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+
+  [data-store-theme] .fashion-add-cart {
+    font-size: 10px;
+    line-height: 1.5;
+    padding: 7px 6px;
+    min-height: 36px;
+    letter-spacing: 0.04em;
+    gap: 4px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 340px) {
+  [data-store-theme] .soft-add-cart {
+    font-size: 10px;
+    padding-inline: 3px;
+    gap: 3px;
+  }
+
+  [data-store-theme] .soft-add-cart svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  [data-store-theme] .fashion-add-cart {
+    padding-inline: 4px;
+    letter-spacing: 0;
+  }
 }

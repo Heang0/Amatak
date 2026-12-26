@@ -1,6 +1,6 @@
 export default function ProductsLoading() {
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-pulse">
+    <div className="w-full max-w-none mx-auto px-3 py-8 space-y-6 animate-pulse">
       <div className="h-8 w-48 bg-gray-200 dark:bg-white/10" />
       <div className="flex gap-3">
         <div className="h-10 w-32 bg-gray-200 dark:bg-white/10" />

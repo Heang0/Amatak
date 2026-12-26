@@ -179,7 +179,7 @@ export default function ProductCardFashionEditorial({ product, primaryColor, onA
         <button
           onClick={handleAdd}
           disabled={isOutOfStock}
-          className="w-full mt-auto max-lg:min-h-11 py-2.5 sm:py-3 lg:py-2.5 px-4 border text-[10px] sm:text-[11px] uppercase tracking-wider font-medium transition-colors rounded-none flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="fashion-add-cart w-full mt-auto max-lg:min-h-11 py-2.5 sm:py-3 lg:py-2.5 px-4 border text-[10px] sm:text-[11px] uppercase tracking-wider font-medium transition-colors rounded-none flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
           style={{ borderColor: primaryColor, color: primaryColor }}
           onMouseEnter={(event) => {
             event.currentTarget.style.backgroundColor = primaryColor;

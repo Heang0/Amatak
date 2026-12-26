@@ -38,7 +38,7 @@ export default function CartPageSkincareClean({ params }: { params: { slug: stri
   if (!_hasHydrated) return null;
   if (items.length === 0) {
     return (
-      <div className="skin-profile-page w-full mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh] font-sans">
+      <div className="skin-profile-page w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 min-h-[70vh] font-sans">
         <div className="flex items-center justify-between py-4 border-b border-[var(--line)] mb-8">
           <h1 className="text-sm font-medium text-[#333] dark:text-[#E5E5E5] uppercase tracking-widest flex items-center gap-2">
             <span>{text.shoppingBag}</span>
@@ -62,7 +62,7 @@ export default function CartPageSkincareClean({ params }: { params: { slug: stri
     );
   }
   return (
-    <div className="skin-profile-page w-full mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 min-h-[70vh] font-sans">
+    <div className="skin-profile-page w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 min-h-[70vh] font-sans">
       <div className="flex items-center justify-between py-4 border-b border-[#E5E5E5] dark:border-[#222] mb-8">
         <h1 className="text-sm font-medium text-[#333] dark:text-[#E5E5E5] uppercase tracking-widest flex items-center gap-3">
           <span>{text.shoppingBag}</span>

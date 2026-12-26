@@ -260,3 +260,76 @@ html:has(.catalog-drawer[open]) { overflow: hidden; overscroll-behavior: none; }
     letter-spacing: 0;
   }
 }
+
+
+/* Responsive product detail purchase controls */
+@media (max-width: 360px),
+       (max-width: 375px) and (max-device-height: 700px) {
+
+  [data-store-theme] [data-product-purchase] {
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  [data-store-theme="skincare-clean"] [data-product-purchase] {
+    grid-template-columns: auto minmax(0, 1fr) 38px;
+  }
+
+  [data-store-theme] [data-product-purchase] > div {
+    height: 38px;
+    min-width: 0;
+  }
+
+  [data-store-theme] [data-product-purchase] > div > button {
+    width: 30px;
+    min-width: 30px;
+    padding: 0;
+  }
+
+  [data-store-theme] [data-product-purchase] > div > button svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  [data-store-theme] [data-product-purchase] output {
+    min-width: 24px;
+    font-size: 12px;
+  }
+
+  [data-store-theme] [data-product-purchase] > button:not([aria-pressed]) {
+    height: 38px;
+    min-height: 38px;
+    min-width: 0;
+    padding: 6px 5px;
+    font-size: 12px;
+    line-height: 1.5;
+    letter-spacing: 0;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  [data-store-theme] [data-product-purchase] > button svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  [data-store-theme] [data-product-purchase] > button[aria-pressed] {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 340px) {
+  [data-store-theme] [data-product-purchase] {
+    gap: 4px;
+  }
+
+  [data-store-theme] [data-product-purchase] > button:not([aria-pressed]) {
+    font-size: 11px;
+    padding-inline: 4px;
+    gap: 3px;
+  }
+}

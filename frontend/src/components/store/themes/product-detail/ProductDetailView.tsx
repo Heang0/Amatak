@@ -283,7 +283,7 @@ export default function ProductDetailView({
               </div>
             </fieldset>
           ))}
-          <div className={skin
+          <div data-product-purchase className={skin
             ? 'grid grid-cols-[auto_minmax(0,1fr)_3rem] gap-2'
             : soft
               ? 'flex items-center gap-3'

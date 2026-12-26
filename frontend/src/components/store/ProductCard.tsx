@@ -1,5 +1,7 @@
 'use client';
 
+import { rememberProduct } from '@/lib/productPreview';
+import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import ProductCardNeoBrutalism from './themes/product-card/ProductCardNeoBrutalism';
@@ -15,6 +17,13 @@ const preloadedThemes = new Set<string>();
 const prefetchedProductRoutes = new Map<string, number>();
 const PRODUCT_PREFETCH_LIMIT = 4;
 const PRODUCT_PREFETCH_WINDOW = 60000;
+
+function avoidSpeculation() {
+  const connection = (navigator as Navigator & {
+    connection?: { saveData?: boolean; effectiveType?: string };
+  }).connection;
+  return connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType ?? '');
+}
 
 function reserveProductPrefetch(href: string) {
   const now = Date.now();
@@ -63,6 +72,7 @@ export default function ProductCard(props: any) {
 
   useEffect(() => {
     const card = cardRef.current;
+    if (avoidSpeculation()) return;
     if (!card || typeof IntersectionObserver === 'undefined') return;
 
     let timer: number | undefined;
@@ -89,7 +99,7 @@ export default function ProductCard(props: any) {
         }
 
         observer.disconnect();
-      }, 700);
+      }, 250);
     }, { threshold: 0.25 });
 
     observer.observe(card);
@@ -102,9 +112,10 @@ export default function ProductCard(props: any) {
   const slug = typeof params?.slug === 'string' ? params.slug : undefined;
   const themeStyle = useResolvedThemeStyle(slug, props.themeStyle);
   useEffect(() => {
+    if (avoidSpeculation()) return;
     const timer = window.setTimeout(() => {
       preloadDetailTheme(themeStyle);
-    }, 500);
+    }, 250);
 
     return () => window.clearTimeout(timer);
   }, [themeStyle]);
@@ -139,5 +150,20 @@ export default function ProductCard(props: any) {
     }
   })();
 
-  return <div ref={cardRef} className="relative min-w-0 [container-type:inline-size]">{card}</div>;
+  return <div ref={cardRef}
+    onClickCapture={event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!(event.target instanceof Element) || event.target.closest('button')) return;
+      const link = event.target.closest<HTMLAnchorElement>('a[href*="/product/"]');
+      if (!link || !slug || typeof params?.locale !== 'string') return;
+      rememberProduct(slug, params.locale, link, cardProps.product);
+      preloadDetailTheme(themeStyle);
+      if (['skincare-clean', 'soft-rounded', 'fashion-editorial'].includes(themeStyle)
+          && cardProps.product.imageUrl && !avoidSpeculation()) {
+        // Start the exact gallery asset while the route is still in flight.
+        const image = new Image();
+        image.src = getOptimizedImageUrl(cardProps.product.imageUrl, 800);
+      }
+    }}
+    className="relative min-w-0 [container-type:inline-size]">{card}</div>;
 }

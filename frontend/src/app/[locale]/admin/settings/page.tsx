@@ -523,20 +523,20 @@ export default function AdminSettings() {
    storeData ? (
    <form onSubmit={handleStoreSubmit} className="space-y-6">
     <div>
-    <label htmlFor="store-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('store_name')}</label>
+    <label htmlFor="store-name" className="block text-sm font-medium leading-6 text-gray-700 dark:text-gray-300 mb-2">{t('store_name')}</label>
     <input id="store-name" type="text" required maxLength={120} pattern=".*\S.*" value={draftName} disabled={loading}
      onChange={e => setDraftName(e.target.value)}
-     className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-900 dark:border-gray-700 dark:bg-[#080808] dark:text-white" />
+     className="min-h-12 w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-base leading-6 text-gray-900 dark:border-gray-700 dark:bg-[#080808] dark:text-white" />
     </div>
 
     <div>
-    <label htmlFor="store-slug" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('store_full_url')}</label>
-    <div className="rounded-xl flex min-w-0 items-center border border-gray-300 bg-gray-50 text-gray-900 dark:border-gray-700 dark:bg-[#080808] dark:text-white">
-     <output id="store-slug" dir="ltr" className="min-w-0 flex-1 select-all py-3 pl-4 pr-2 break-all text-sm [overflow-wrap:anywhere]" aria-live="polite">{changingUrl ? previewSlug ? buildStoreUrl(baseDomain, previewSlug) :
+    <label htmlFor="store-slug" className="block text-sm font-medium leading-6 text-gray-700 dark:text-gray-300 mb-2">{t('store_full_url')}</label>
+    <div className="rounded-xl flex min-h-12 min-w-0 items-center border border-gray-300 bg-gray-50 text-gray-900 dark:border-gray-700 dark:bg-[#080808] dark:text-white">
+     <output id="store-slug" dir="ltr" className="min-w-0 flex-1 select-all py-2.5 pl-4 pr-2 text-base leading-6 [overflow-wrap:anywhere]" aria-live="polite">{changingUrl ? previewSlug ? buildStoreUrl(baseDomain, previewSlug) :
       preview?.base === draftBase ? (isKm ? 'តំណនឹងត្រូវពិនិត្យពេលរក្សាទុក។' : 'The URL will be checked on save.') :
       (isKm ? 'កំពុងពិនិត្យតំណ…' : 'Checking URL…') : getStoreUrl()}</output>
      <button aria-label={isKm ? 'ចម្លងតំណបច្ចុប្បន្ន' : 'Copy current URL'} type="button" hidden={changingUrl} disabled={changingUrl} onClick={handleCopyUrl}
-      className="inline-flex disabled:hidden h-12 w-12 shrink-0 items-center justify-center hover:text-[#F97316] rounded-xl">
+      className="inline-flex disabled:hidden h-11 w-12 shrink-0 items-center justify-center hover:text-[#F97316] rounded-xl">
       {copied ? <Check size={18} className="text-green-500" /> : <Copy size={18} />}
      </button>
     </div>
@@ -549,14 +549,14 @@ export default function AdminSettings() {
      </p>
     )}
     {!changingUrl && getStoreUrl() && (
-    <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-     <div id="store-url-qr" className="inline-flex w-fit max-w-full rounded-xl border border-gray-200 bg-white p-2 sm:p-3 dark:border-white/10 dark:bg-white">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:gap-5">
+     <div id="store-url-qr" className="col-start-2 row-start-1 w-28 shrink-0 rounded-xl border border-gray-200 bg-white sm:w-36 dark:border-white/10">
       <QRCodeSVG value={getStoreUrl()} size={160} level="H" includeMargin className="h-auto max-w-full" />
      </div>
-     <div className="min-w-0 max-w-full">
-      <p className="font-medium text-gray-900 dark:text-white">{isKm ? 'QR ហាងរបស់អ្នក' : 'Your store QR code'}</p>
-      <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{isKm ? 'ស្កេនដើម្បីបើកទំព័រហាងរបស់អ្នក។' : 'Scan to open your storefront.'}</p>
-      <button type="button" onClick={handleDownloadStoreQr} className="mt-3 min-h-11 w-full bg-[#F97316] px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600 sm:w-auto rounded-xl">
+     <div className="col-start-1 row-start-1 min-w-0">
+      <p className="text-sm font-medium leading-6 text-gray-700 dark:text-gray-300">{isKm ? 'QR ហាងរបស់អ្នក' : 'Your store QR code'}</p>
+      <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-400">{isKm ? 'ស្កេនដើម្បីបើកទំព័រហាងរបស់អ្នក។' : 'Scan to open your storefront.'}</p>
+      <button type="button" onClick={handleDownloadStoreQr} className="mt-3 min-h-11 w-fit max-w-full bg-[#F97316] px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600 sm:w-auto rounded-xl">
        {isKm ? 'ទាញយក QR' : 'Download QR'}
       </button>
      </div>
@@ -564,10 +564,10 @@ export default function AdminSettings() {
     )}
 
     <div>
-     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+     <label className="block text-sm font-medium leading-6 text-gray-700 dark:text-gray-300 mb-2">
      {isKm ? 'ឈ្មោះដែនផ្ទាល់ខ្លួន (Custom Domain)' : 'Custom Domain'}
      </label>
-     <div className="p-4 border border-none border-none rounded-xl bg-gray-50 dark:bg-[#080808]">
+     <div className="min-w-0 space-y-1 [overflow-wrap:anywhere] [&_p]:leading-6">
      {storeData.customDomain ? (
       <div>
       <p className="text-sm text-gray-900 dark:text-white font-medium">
@@ -585,7 +585,7 @@ export default function AdminSettings() {
        : <span>Want your own custom website URL (e.g., <strong>www.yourbrand.com</strong>)?</span>
        }
       </p>
-      <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+      <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
        {isKm 
        ? 'សូមទំនាក់ទំនងអ្នកគ្រប់គ្រងប្រព័ន្ធដើម្បីទិញ និងភ្ជាប់ឈ្មោះដែនផ្ទាល់ខ្លួនទៅកាន់ហាងរបស់អ្នក!'
        : 'Contact the platform administrator to purchase and connect a custom domain to your store!'}
@@ -596,7 +596,7 @@ export default function AdminSettings() {
     </div>
 
     <div>
-    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('store_category')}</label>
+    <label className="block text-sm font-medium leading-6 text-gray-700 dark:text-gray-300 mb-2">{t('store_category')}</label>
     <select 
      value={storeData.category || 'General Retail'} 
      onChange={(e) => setStoreData({ ...storeData, category: e.target.value })} 

@@ -1,3 +1,4 @@
+import { Bell, ChevronDown } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 type Group = { groupId: string; name?: string };
@@ -93,36 +94,35 @@ export default function TelegramGroup({ storeId, token, km, active }: { storeId:
     }
   }
 
-  function button(action: Action, label: string, style = 'bg-blue-600 text-white') {
+  function button(action: Action, label: string, style = 'bg-[#F97316] text-white hover:bg-orange-600') {
     return <button type="button" disabled={busy} onClick={() => act(action)}
-      className={'px-3 py-2 font-semibold disabled:opacity-50 ' + style}>{label}</button>;
+      className={'min-h-10 rounded-lg px-3 py-2 font-medium disabled:opacity-50 ' + style}>{label}</button>;
   }
 
-  const numberClass = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 font-bold';
+  const numberClass = 'flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300 font-bold';
   const hint = 'text-gray-600 dark:text-gray-400 leading-6 mt-1';
   // Keep the last status and generated link while switching tabs.
   if (!active) return null;
-  return <div className="min-w-0 space-y-4 text-sm leading-relaxed">
-    {!status && !error && <div role="status" aria-busy="true" className="space-y-5 border-t pt-5 dark:border-white/10">
-      <span className="sr-only">{km ? 'កំពុងផ្ទុក…' : 'Checking connection…'}</span>
-      {[1,2,3,4].map(step=><div key={step} aria-hidden className="flex gap-3 motion-safe:animate-pulse">
-        <div className="h-7 w-7 shrink-0 bg-gray-100 dark:bg-white/10" />
-        <div className="flex-1 space-y-2 py-1">
-          <div className="h-4 w-2/5 bg-gray-100 dark:bg-white/10" />
-          <div className="h-4 w-4/5 bg-gray-100 dark:bg-white/10" />
-        </div>
-      </div>)}
-    </div>}
+  return <section className="space-y-4 pt-5 text-sm leading-6">
+    <header className="flex items-center gap-3">
+      <Bell size={20} className="shrink-0 text-[#F97316]" />
+      <div className="min-w-0 flex-1">
+        <h3 className="text-base font-semibold">{km ? 'ការជូនដំណឹងអំពីការបញ្ជាទិញ' : 'Order alerts'}</h3>
+        <p className="mt-1 text-slate-500 dark:text-slate-400">{km ? 'ទទួលសារក្នុងក្រុម Telegram ពេលអតិថិជនបង់ប្រាក់ ឬស្ថានភាពការបញ្ជាទិញផ្លាស់ប្ដូរ។' : 'Get payment and order updates in a private Telegram group.'}</p>
+      </div>
+    </header>
+    <div className="space-y-3 sm:pl-8">
+      {!status && !error && <p role="status">{km ? 'កំពុងពិនិត្យ…' : 'Checking connection…'}</p>}
     {current && <>
       <p className="font-semibold text-green-700 dark:text-green-400">✓ {km ? 'បានភ្ជាប់ក្រុម Telegram' : 'Telegram connected'}</p>
       <p className="break-words"><bdi>{current.name}</bdi> <span className="font-mono text-xs">ID {current.groupId}</span></p>
       <div className="flex flex-wrap gap-2">
         {button('test', km ? 'ផ្ញើសារសាកល្បង' : 'Send test')}
-        {!pending && !status?.waitingUntil && button('generate', km ? 'ប្ដូរក្រុម' : 'Change group', 'text-blue-700 dark:text-blue-300')}
+        {!pending && !status?.waitingUntil && button('generate', km ? 'ប្ដូរក្រុម' : 'Change group', 'text-orange-700 dark:text-orange-300')}
         {button('disconnect', km ? 'ផ្ដាច់ក្រុម' : 'Disconnect', 'text-red-700 dark:text-red-400')}
       </div>
     </>}
-    {pending ? <div className="rounded-xl space-y-3 border border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/30 p-4">
+    {pending ? <div className="rounded-xl space-y-3 border border-orange-200 bg-orange-50 dark:border-orange-800 dark:bg-orange-950/30 p-4">
       <strong>{km ? 'ជំហានទី ៤ · ផ្ទៀងផ្ទាត់ក្រុម' : 'Step 4 · Verify your group'}</strong>
       <p className="break-words"><bdi>{pending.name}</bdi> <span className="font-mono text-xs">ID {pending.groupId}</span></p>
       <p>{km ? 'ផ្ទៀងផ្ទាត់លេខ ID ជាមួយសាររបស់ bot ក្នុងក្រុម មុនពេលយល់ព្រម។ Bot នឹងផ្ញើសារសាកល្បង។' : 'Match this ID with the bot’s reply. Approving sends a test message to this group.'}</p>
@@ -131,8 +131,13 @@ export default function TelegramGroup({ storeId, token, km, active }: { storeId:
         {button('approve', current ? (km ? 'យល់ព្រមប្ដូរក្រុម' : 'Approve replacement') : (km ? 'យល់ព្រម' : 'Approve'))}
         {button('reject', km ? 'បដិសេធ' : 'Reject', 'text-red-700 dark:text-red-400')}
       </div>
-    </div> : status && (!current || status.waitingUntil) && <>
-      <ol className="space-y-5 border-t border-gray-200 pt-5 dark:border-white/10">
+    </div> : status && (!current || status.waitingUntil) && (
+      <details key={status.waitingUntil || 'setup'} open={!!status.waitingUntil} className="group">
+        <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-2 font-semibold text-orange-700 dark:text-orange-400 [&::-webkit-details-marker]:hidden">
+          {status.waitingUntil ? (km ? 'កំពុងរង់ចាំការភ្ជាប់ក្រុម' : 'Waiting for group') : (km ? 'ភ្ជាប់ក្រុម Telegram' : 'Connect a group')}
+          <ChevronDown size={16} className="transition-transform group-open:rotate-180" />
+        </summary>
+        <ol className="mt-3 space-y-4">
         <li className="flex min-w-0 gap-3 [&>div]:min-w-0">
           <span className={numberClass}>1</span>
           <div>
@@ -147,7 +152,7 @@ export default function TelegramGroup({ storeId, token, km, active }: { storeId:
           <div className="min-w-0">
             <h4 className="font-semibold">{km ? 'បន្ថែម Bot ទៅក្នុងក្រុម' : 'Add the bot to your group'}</h4>
             <p className={hint}>{km ? 'ចុចឈ្មោះក្រុម ជ្រើសរើស Add Members រួចស្វែងរក ' : 'Tap the group name, choose Add Members and search for '}
-              <strong className="select-all break-all text-blue-700 dark:text-blue-300">@{bot}</strong>.
+              <strong className="select-all break-all text-orange-700 dark:text-orange-300">@{bot}</strong>.
               {km ? ' អនុញ្ញាតឱ្យ Bot ផ្ញើសារជាសមាជិកធម្មតា។' : ' Allow it to send messages as a regular member.'}</p>
           </div>
         </li>
@@ -158,18 +163,18 @@ export default function TelegramGroup({ storeId, token, km, active }: { storeId:
             <p className={hint}>{km
               ? 'បង្កើតកូដ ចម្លងពាក្យបញ្ជាទាំងមូល រួចផ្ញើទៅក្នុងក្រុមក្នុងរយៈពេល ១០ នាទី។'
               : 'Generate a code, copy the entire command and send it in your group within 10 minutes.'}</p>
-            {code && <div className="flex flex-wrap items-center gap-3 bg-blue-50 dark:bg-blue-950/40 p-3">
+            {code && <div className="flex flex-wrap items-center gap-3 bg-orange-50 dark:bg-orange-950/40 p-3">
               <code className="min-w-0 select-all break-all text-xs sm:text-sm">{command}</code>
-              <button type="button" className="bg-blue-600 px-3 py-2 text-white font-semibold rounded-xl" onClick={async () => {
+              <button type="button" className="bg-[#F97316] text-white hover:bg-orange-600 px-3 py-2 font-semibold rounded-xl" onClick={async () => {
                 try { await navigator.clipboard.writeText(command); setCopied(true); }
                 catch { window.prompt(km ? 'ចម្លងពាក្យបញ្ជា' : 'Copy command', command); }
               }}>{copied ? (km ? '✓ បានចម្លង' : '✓ Copied') : (km ? 'ចម្លងពាក្យបញ្ជា' : 'Copy command')}</button>
             </div>}
-            {status.waitingUntil && <p role="status" className="text-blue-700 dark:text-blue-300">
+            {status.waitingUntil && <p role="status" className="text-orange-700 dark:text-orange-300">
               {km ? 'រង់ចាំសារពីក្រុមរហូតដល់ម៉ោង ' : 'Waiting for the group until '}{new Date(status.waitingUntil).toLocaleTimeString()}
             </p>}
             {button('generate', status.waitingUntil ? (km ? 'បង្កើតកូដថ្មី' : 'Replace code') : (km ? 'បង្កើតកូដភ្ជាប់' : 'Generate code'),
-              code ? 'text-blue-700 dark:text-blue-300 underline' : 'bg-blue-600 text-white')}
+              code ? 'text-orange-700 dark:text-orange-300 underline' : 'bg-[#F97316] text-white hover:bg-orange-600')}
           </div>
         </li>
         <li className="flex min-w-0 gap-3 [&>div]:min-w-0">
@@ -182,9 +187,11 @@ export default function TelegramGroup({ storeId, token, km, active }: { storeId:
           </div>
         </li>
       </ol>
-    </>}
+      </details>
+    )}
     {busy && <p role="status">{km ? 'កំពុងដំណើរការ…' : 'Working…'}</p>}
     {message && <p role="status">{message}</p>}
     {error && <p role="alert" className="text-red-700 dark:text-red-400">{error} <button type="button" className="underline rounded-xl" onClick={refresh}>{km ? 'ផ្ទុកឡើងវិញ' : 'Refresh'}</button></p>}
-  </div>;
+    </div>
+  </section>;
 }

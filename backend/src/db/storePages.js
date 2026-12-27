@@ -4,7 +4,19 @@ import { orders, products } from './schema.ts';
 import { attachOrderItems } from './postgresCompat.js';
 
 // Keep the same page boundaries when several records have the same timestamp.
-async function readPage(table, columns, where, page, limit) {
+async function readPage(table, columns, where, page, limit, inlineTotal = false) {
+  if (table === products && inlineTotal && page === 1) {
+    const rows = await db.select({
+      ...columns,
+      catalogTotal: sql`(select count(*) from ${products} where ${where})`,
+    }).from(products).where(where)
+      .orderBy(desc(products.createdAt), desc(products.id)).limit(limit);
+
+    const total = Number(rows[0]?.catalogTotal ?? 0);
+    for (const row of rows) delete row.catalogTotal;
+    return { rows, total };
+  }
+
   const offset = (page - 1) * limit;
   const rows = await db.select(columns).from(table).where(where)
     .orderBy(desc(table.createdAt), desc(table.id)).limit(limit).offset(offset);
@@ -50,7 +62,10 @@ THEN '[]'::jsonb
         END`,
       }
     : summary ? summaryColumns : getTableColumns(products);
-  const { rows, total } = await readPage(products, { ...columns, _id: products.id }, and(...filters), page, limit);
+  const inlineTotal = summary && imageMode === 'url' && ids === undefined;
+  const { rows, total } = await readPage(
+    products, { ...columns, _id: products.id }, and(...filters), page, limit, inlineTotal
+  );
   for (const row of rows) {
     row.category = row.categoryId;
     if (summary) delete row.categoryId;

@@ -8,14 +8,13 @@ const getProductPageData = cache(async (slug: string, productSlug: string, inclu
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
   
   try {
-    const [prodRes, store] = await Promise.all([
-      fetch(`${apiUrl}/api/products/${encodeURIComponent(productSlug)}?imageMode=url`, { next: { revalidate: 60 } }),
+    const [product, store] = await Promise.all([
+      fetch(`${apiUrl}/api/products/${encodeURIComponent(productSlug)}?imageMode=url`, { next: { revalidate: 60 } })
+        .then(response => response.ok ? response.json() : null),
       getPublicStore(slug),
     ]);
 
-    if (!prodRes.ok || !store) return null;
-
-    const product = await prodRes.json();
+    if (!store) return null;
 
     if (!product?.storeId ||
         String(product.storeId?._id ?? product.storeId) !== String(store._id)) {

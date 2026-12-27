@@ -1,4 +1,5 @@
 'use client';
+import { usePathname as useCheckoutPathname } from 'next/navigation';
 import { passwordError, passwordHint } from '@/lib/passwordPolicy';
 
 import { useState } from 'react';
@@ -8,6 +9,9 @@ import TelegramLoginWidget from '@/components/ui/TelegramLoginWidget';
 import GoogleAuthButton from '@/components/ui/GoogleAuthButton';
 
 export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeStyle, isKm }: { primaryColor: string, themeStyle: string, isKm: boolean }) {
+  const checkoutPathname = useCheckoutPathname();
+  const isCheckoutPage = /\/checkout\/?$/.test(checkoutPathname ?? '');
+
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -15,7 +19,7 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
-  
+
   const setCustomerInfo = useCustomerAuthStore(state => state.setCustomerInfo);
   const storeId = useCustomerAuthStore(state => state.activeStoreId);
   const searchParams = useSearchParams();
@@ -71,7 +75,7 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
         address: data.address,
         addresses: data.addresses,
       });
-      
+
     } catch (err: any) {
       setError(err.message);
       setLoading(false);
@@ -134,7 +138,7 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
         address: data.address,
         addresses: data.addresses,
       });
-      
+
     } catch (err: any) {
       setError(err.message);
       setLoading(false);
@@ -143,7 +147,7 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
 
   const inputClass = `w-full px-4 py-3 rounded-none bg-white dark:bg-[#111318] border text-xs sm:text-sm font-medium focus:outline-none transition-colors ${
     themeStyle === 'neo-brutalism'
-      ? 'border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] focus:shadow-none focus:translate-x-[4px] focus:translate-y-[4px]' 
+      ? 'border-2 border-black dark:border-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] focus:shadow-none focus:translate-x-[4px] focus:translate-y-[4px]'
       : 'border-gray-200 dark:border-white/10 focus:border-black dark:focus:border-white'
   }`;
 
@@ -188,8 +192,10 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
           {isLogin ? (isKm ? 'សូមស្វាគមន៍ត្រឡប់មកវិញ' : 'Welcome Back') : (isKm ? 'បង្កើតគណនី' : 'Create Account')}
         </h1>
         <p className="text-gray-500 dark:text-gray-400">
-          {isLogin 
-            ? (isKm ? 'ចូលគណនីរបស់អ្នកដើម្បីមើលការបញ្ជាទិញ' : 'Sign in to view your orders') 
+          {isLogin
+            ? (isCheckoutPage
+                ? (isKm ? 'សូមចូលគណនី ដើម្បីបន្តការបញ្ជាទិញរបស់អ្នក។' : 'Sign in to continue your checkout.')
+                : (isKm ? 'ចូលគណនីរបស់អ្នកដើម្បីមើលការបញ្ជាទិញ' : 'Sign in to view your orders'))
             : (isKm ? 'ចូលរួមជាមួយយើងដើម្បីទិញទំនិញ' : 'Join us to start shopping')}
         </p>
       </div>
@@ -245,8 +251,8 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
           {!isLogin && (
             <div>
               <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{isKm ? 'ឈ្មោះ' : 'Name'}</label>
-              <input 
-                type="text" 
+              <input
+                type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
                 className={inputClass}
@@ -258,8 +264,8 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
 
           <div>
             <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{isKm ? 'អ៊ីមែល' : 'Email Address'}</label>
-            <input 
-              type="email" 
+            <input
+              type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
               className={inputClass}
@@ -270,8 +276,8 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
 
           <div>
             <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{isKm ? 'លេខសម្ងាត់' : 'Password'}</label>
-            <input 
-              type="password" 
+            <input
+              type="password"
               value={password}
               onChange={e => setPassword(e.target.value)}
               className={inputClass}
@@ -281,8 +287,8 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
             {!isLogin && <p className="mt-2 text-sm">{passwordHint(isKm)}</p>}
           </div>
 
-          <button 
-            type="submit" 
+          <button
+            type="submit"
             disabled={loading}
             className={buttonClass}
             style={themeStyle !== 'neo-brutalism' ? { backgroundColor: primaryColor || '#000' } : undefined}
@@ -293,10 +299,10 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
 
         <div className="text-center pt-2">
           <p className="text-gray-600 dark:text-gray-400 font-medium">
-            {isLogin 
+            {isLogin
               ? (isKm ? 'មិនទាន់មានគណនីមែនទេ? ' : "Don't have an account? ")
               : (isKm ? 'មានគណនីរួចហើយ? ' : "Already have an account? ")}
-            <button 
+            <button
               onClick={() => { setIsLogin(!isLogin); setError(''); }}
               className="font-bold hover:underline"
               style={{ color: primaryColor || '#000' }}

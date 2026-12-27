@@ -39,16 +39,6 @@ export default function CheckoutPageRouter() {
   ) {
     return (
       <div className="flex min-h-[65vh] flex-col items-center justify-center px-4 py-10">
-        <div className="mb-6 text-center">
-          <h1 className="text-xl font-bold">
-            {isKm ? 'ចូលគណនីដើម្បីបញ្ជាទិញ' : 'Sign in to checkout'}
-          </h1>
-          <p className="mt-2 text-sm opacity-70">
-            {isKm
-              ? 'សូមចូលគណនី ឬបង្កើតគណនី ដើម្បីបន្តការបញ្ជាទិញ។'
-              : 'Sign in or create an account to complete your order.'}
-          </p>
-        </div>
         <StoreCustomerAuth
           primaryColor={store?.branding?.primaryColor || '#F97316'}
           themeStyle={themeStyle}

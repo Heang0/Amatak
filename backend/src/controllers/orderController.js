@@ -7,6 +7,7 @@ import { confirmPaidOrder, notifyNewOrder, notifyOrder } from '../services/order
 import Order from '../models/Order.js';
 import Store from '../models/Store.js';
 import Product from '../models/Product.js';
+import { failUnpaid } from '../services/pendingPayment.js';
 import PromoCode from '../models/PromoCode.js';
 import User from '../models/User.js';
 import { openKey } from '../utils/merchantKeys.js';
@@ -158,6 +159,7 @@ const createOrderAndGenerateQR = async (req, res) => {
       deliveryFee: verifiedDeliveryFee,
       deliveryNote,
       promoCode: appliedPromoCode,
+      promoClaimId: appliedPromotion?.id ?? null,
       discountApplied,
       orderSource: isPOS ? 'POS' : 'ONLINE',
       paymentMethod: freePlanOrder ? 'CASH' : paymentMethod || 'KHQR',
@@ -230,13 +232,7 @@ const createOrderAndGenerateQR = async (req, res) => {
         });
       }
 
-      await failPendingPayment(order._id).catch(() => {});
-      if (appliedPromotion) {
-        await PromoCode.findOneAndUpdate(
-          { _id: appliedPromotion.id, storeId, usedCount: { $gt: 0 } },
-          { $inc: { usedCount: -1 } }
-        ).catch(() => {});
-      }
+      await failPendingPayment(order._id);
       console.error('CutLuy payment creation failed for order:', order._id, paymentError.message);
       const status = paymentError.statusCode === 400 ? 400 : 502;
       const safeMessage = paymentError.statusCode === 400 && /minimum/i.test(paymentError.message || '')
@@ -245,6 +241,9 @@ const createOrderAndGenerateQR = async (req, res) => {
       return res.status(status).json({ message: safeMessage });
     }
 
+    // This timestamp schedules a status check, never a local payment verdict.
+    const expiryMs = Date.parse(paymentData.expires_at);
+    order.paymentCheckAt = new Date(Number.isFinite(expiryMs) ? expiryMs + 30000 : Date.now() + 330000);
     order.bakongMd5 = paymentData.id;
     order.qrString = paymentData.qr_string;
     order.paymentUrl = paymentData.checkout_url;
@@ -273,10 +272,7 @@ const createOrderAndGenerateQR = async (req, res) => {
 // @desc    Verify Order Payment
 // @route   POST /api/orders/:id/verify
 // @access  Public / Private (Customer)
-const failPendingPayment = async id => Order.findOneAndUpdate(
-  { _id: id, paymentStatus: 'PENDING' },
-  { $set: { paymentStatus: 'FAILED', orderStatus: 'CANCELLED' } },
-);
+const failPendingPayment = id => failUnpaid(Order, PromoCode, id);
 
 const cancelOrderPayment = async (req, res) => {
   const { md5 } = req.body;

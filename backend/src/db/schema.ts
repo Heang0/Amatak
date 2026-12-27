@@ -185,9 +185,12 @@ export const orders = pgTable('orders', {
   inventoryDeductions: jsonb('inventory_deductions').$type<Record<string, number>>(),
   reservationExpiresAt: timestamp('reservation_expires_at', { withTimezone: true }),
   inventoryReservedAt: timestamp('inventory_reserved_at', { withTimezone: true }),
+  promoClaimId: text('promo_claim_id'),
+  paymentCheckAt: timestamp('payment_check_at', { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (table) => ({
+  paymentCheckIndex: index('orders_payment_check_idx').on(table.paymentStatus, table.paymentCheckAt),
   storePaymentCreatedIndex: index('orders_store_payment_created_idx').on(table.storeId, table.paymentStatus, table.createdAt),
   storeCreatedIndex: index('orders_store_created_idx').on(table.storeId, table.createdAt),
   customerIndex: index('orders_customer_idx').on(table.customerId),

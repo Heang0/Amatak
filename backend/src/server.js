@@ -1,3 +1,4 @@
+import { sweepPayments } from "./services/paymentSweep.js";
 import { schedulePurchaseAlerts } from "./services/purchaseAlerts.js";
 import "dotenv/config";
 import { monitorSecurity } from "./middleware/securityAlerts.js";
@@ -217,6 +218,9 @@ const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
   warmGoogleCertificates();
+  if (process.env.CUTLUY_PAYMENT_SWEEP === 'true') {
+    setInterval(sweepPayments, 60000).unref();
+  }
   if (process.env.TELEGRAM_BOT_TOKEN) {
     setInterval(() => schedulePurchaseAlerts(null), 60000).unref();
   }

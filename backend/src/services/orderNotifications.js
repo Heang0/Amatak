@@ -208,7 +208,7 @@ export async function confirmPaidOrder(order, deduct = deductPaidOrderStock, not
   const claim = async session => {
     const paid = await Order.findOneAndUpdate(
       { _id: order._id, paymentStatus: { $ne: 'PAID' }, orderStatus: { $ne: 'CANCELLED' } },
-      { $set: { paymentStatus:'PAID', ...(order.orderStatus === 'PENDING' && {orderStatus:'PROCESSING'}) } },
+      { $set: { paymentStatus:'PAID', paymentCheckAt: null, ...(order.orderStatus === 'PENDING' && {orderStatus:'PROCESSING'}) } },
       { new:true, session }
     );
     if (!paid) {

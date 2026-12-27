@@ -1,6 +1,6 @@
 const CUTLUY_API_URL = (process.env.CUTLUY_API_URL || 'https://cutluy.com/v1').replace(/\/+$/, '');
 
-const cutluyRequest = async (path, { method = 'GET', body, apiKey, idempotencyKey } = {}) => {
+const cutluyRequest = async (path, { method = 'GET', body, apiKey, idempotencyKey, signal } = {}) => {
   const resolvedKey = (apiKey || process.env.CUTLUY_API_KEY || '').trim();
   if (!resolvedKey) {
     const err = new Error('CUTLUY_API_KEY is not configured for this store or backend.');
@@ -14,6 +14,7 @@ const cutluyRequest = async (path, { method = 'GET', body, apiKey, idempotencyKe
   };
 
   const fetchOptions = { method, headers };
+  if (signal) fetchOptions.signal = signal;
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
     fetchOptions.body = JSON.stringify(body);
@@ -89,7 +90,7 @@ export const generateCutLuyPayment = async (amount, referenceId, options = {}) =
 export const checkCutLuyPaymentStatus = async (paymentId, options = {}) => {
   const { apiKey } = options;
   try {
-    return await cutluyRequest(`/payments/${encodeURIComponent(paymentId)}`, { apiKey });
+    return await cutluyRequest(`/payments/${encodeURIComponent(paymentId)}`, { apiKey, signal: options.signal });
   } catch (error) {
     console.error('Error checking CutLuy payment status:', error.response?.data || error.message);
     throw error;

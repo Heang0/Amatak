@@ -251,10 +251,25 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
     await createOrderAndGenerateQR({ user, body: { storeId: store.id, items: [], orderSource, paymentMethod: orderSource === 'POS' ? 'CASH' : 'KHQR' } }, result);
     return result;
   }
+  // Online checkout requires an authenticated customer.
+  const guestCheckout = await checkout(undefined);
+  assert.equal(guestCheckout.code, 401);
+  assert.equal(guestCheckout.data.code, 'CUSTOMER_LOGIN_REQUIRED');
+
+  const merchantCheckout = await checkout(merchant);
+  assert.equal(merchantCheckout.code, 403);
+  assert.equal(merchantCheckout.data.code, 'CUSTOMER_ACCOUNT_REQUIRED');
+
+  // Authenticated customers still reach checkout validation.
+  const telegramRequired = await checkout({
+    _id: 'customer-session',
+    role: 'customer'
+  });
+  assert.equal(telegramRequired.code, 400);
+  assert.equal(telegramRequired.data.code, 'FREE_PLAN_TELEGRAM_REQUIRED');
+
+  // POS remains restricted to the store owner.
   for (const user of [undefined, merchant]) {
-    const telegramRequired = await checkout(user);
-    assert.equal(telegramRequired.code, 400);
-    assert.equal(telegramRequired.data.code, 'FREE_PLAN_TELEGRAM_REQUIRED');
     assert.equal((await checkout(user, 'POS')).code, 403);
   }
   assert.match((await checkout(owner, 'POS')).data.message, /at least one item/);
@@ -311,7 +326,7 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
     durationDays:30, maxProducts:999, maxCategories:99, maxOrders:999, hasAnalytics:true, hasCustomDomain:true });
   const active = { planId: premium.id, expiresAt: new Date(Date.now()+86400000).toISOString(), isActive:true };
   await Store.updateOne({ _id: store.id }, { $set:{ plan:active, customDomain:domain } });
-  assert.equal((await checkout()).code, 400); // Reaches payment setup or item validation.
+  assert.equal((await checkout({ _id: 'customer-session', role: 'customer' })).code, 400); // Reaches payment setup or item validation.
   const unlocked = response();
   await getSalesReport({ user: owner, query: {} }, unlocked);
   assert.ok(unlocked.data.daily, JSON.stringify(unlocked.data));
@@ -319,7 +334,7 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   await getStoreSlugByDomain({ params: { domain } }, resolved);
   assert.equal(resolved.data.slug, 'first');
   await Store.updateOne({ _id:store.id }, { $set:{ plan:{ ...active, expiresAt:'2025-01-01T00:00:00Z' } } });
-  assert.equal((await checkout()).data.code, 'FREE_PLAN_TELEGRAM_REQUIRED');
+  assert.equal((await checkout({ _id: 'customer-session', role: 'customer' })).data.code, 'FREE_PLAN_TELEGRAM_REQUIRED');
   const expired = response();
   await getStoreSlugByDomain({ params:{ domain } }, expired);
   assert.equal(expired.code, 404);

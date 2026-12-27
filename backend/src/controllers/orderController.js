@@ -42,6 +42,21 @@ const createOrderAndGenerateQR = async (req, res) => {
     const isGuest = !customerId;
 
     const isPOS = orderSource === 'POS';
+
+    // Require authenticated customers for online purchases.
+    if (!isPOS && !customerId) {
+      return res.status(401).json({
+        code: 'CUSTOMER_LOGIN_REQUIRED',
+        message: 'Please sign in to place an order.'
+      });
+    }
+
+    if (!isPOS && req.user?.role !== 'customer') {
+      return res.status(403).json({
+        code: 'CUSTOMER_ACCOUNT_REQUIRED',
+        message: 'Please use a customer account to place an order.'
+      });
+    }
     if (isPOS && (!customerId || !store.ownerId || String(store.ownerId) !== String(req.user._id))) {
       return res.status(403).json({ message: 'Only the store owner can record POS sales' });
     }

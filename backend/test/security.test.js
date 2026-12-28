@@ -714,19 +714,57 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   await client.exec('reset role');
 });
 
-test('uploads require matching image data and are resized',async()=>{
-  const {default:sharp}=await import('sharp');
-  const {validatedImage}=await import('../src/utils/imageUpload.js');
-  const png=await sharp({create:{width:200,height:200,channels:3,background:'white'}}).png().toBuffer();
-  const meta=await sharp(await validatedImage(png,'image/png','profile')).metadata();
-  assert.equal(meta.format,'webp');
-  assert.equal(meta.width,150);
-  const landscape=await sharp({create:{width:800,height:400,channels:3,background:'white'}}).png().toBuffer();
-  const productMeta=await sharp(await validatedImage(landscape,'image/png','product')).metadata();
-  assert.equal(productMeta.width,600);
-  assert.equal(productMeta.height,600);
-  await assert.rejects(validatedImage(png,'image/jpeg'));
-  await assert.rejects(validatedImage(Buffer.from('not an image'),'image/png'));
+test('uploads require matching image data and preserve proportions', async () => {
+  const { default: sharp } = await import('sharp');
+  const { validatedImage } = await import('../src/utils/imageUpload.js');
+
+  async function checkImage(width, height, type, expectedWidth, expectedHeight) {
+    const png = await sharp({
+      create: { width, height, channels: 3, background: 'white' }
+    }).png().toBuffer();
+
+    const output = await validatedImage(png, 'image/png', type);
+    const meta = await sharp(output).metadata();
+
+    assert.equal(meta.format, 'webp');
+    assert.equal(meta.width, expectedWidth);
+    assert.equal(meta.height, expectedHeight);
+  }
+
+  // Profile and store logo
+  await checkImage(200, 200, 'profile', 150, 150);
+  await checkImage(400, 200, 'storeLogo', 150, 75);
+
+  // Fashion portrait
+  await checkImage(1200, 1600, 'product', 600, 800);
+
+  // Landscape
+  await checkImage(1600, 800, 'product', 800, 400);
+  await checkImage(800, 400, 'product', 800, 400);
+
+  // Square product
+  await checkImage(1200, 1200, 'product', 800, 800);
+
+  // Small image: no enlargement
+  await checkImage(300, 400, 'product', 300, 400);
+
+  // Banner
+  await checkImage(1600, 600, 'banner', 800, 300);
+
+  // Security validation
+  const png = await sharp({
+    create: {
+      width: 200,
+      height: 200,
+      channels: 3,
+      background: 'white'
+    }
+  }).png().toBuffer();
+
+  await assert.rejects(validatedImage(png, 'image/jpeg'));
+  await assert.rejects(
+    validatedImage(Buffer.from('not an image'), 'image/png')
+  );
 });
 
 test('Telegram customer sessions enforce assigned store', async t => {

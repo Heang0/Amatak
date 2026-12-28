@@ -6,13 +6,13 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
-import { Bookmark } from 'lucide-react';
+import { Heart, ShoppingBag } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import { getBrandTextProps, getContrastTextColor, appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
+import { appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
 
-export default function ProductCardFashionEditorial({ product, primaryColor, onAddToCart, isBestSeller = false }: {
+export default function ProductCardFashionEditorial({ product, onAddToCart, isBestSeller = false }: {
   product: any;
   primaryColor: string;
   themeStyle?: string;
@@ -23,7 +23,6 @@ export default function ProductCardFashionEditorial({ product, primaryColor, onA
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const brandText = getBrandTextProps(searchParams?.get('color') || primaryColor);
   const addItem = useCartStore(state => state.addItem);
   const user = useCustomerAuthStore(state => state.customerInfo);
   const setCustomerInfo = useCustomerAuthStore(state => state.setCustomerInfo);
@@ -56,7 +55,7 @@ export default function ProductCardFashionEditorial({ product, primaryColor, onA
     if (isOutOfStock) return;
 
     if (product.variants && product.variants.length > 0) {
-      router.push(`${basePath}/product/${product.slug || product._id}`);
+      router.push(appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams));
       return;
     }
 
@@ -134,18 +133,18 @@ export default function ProductCardFashionEditorial({ product, primaryColor, onA
   return (
     <div className="group relative flex min-w-0 flex-col">
       {/* Square Image (Sharp Corners) */}
-      <Link prefetch={false} onPointerEnter={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} onFocus={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)} className="relative aspect-square w-full bg-stone-100 dark:bg-stone-900 rounded-none overflow-hidden mb-3">
+      <Link prefetch={false} onPointerEnter={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} onFocus={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)} className="relative aspect-[3/4] w-full bg-stone-100 dark:bg-stone-900 rounded-none overflow-hidden mb-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={getOptimizedImageUrl(product.imageUrl, 600)}
+          src={getOptimizedImageUrl(product.imageUrl, 600, 'portrait')}
           alt={productTitle}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          className="w-full h-full object-contain"
           loading="lazy"
         />
         <div className="pointer-events-none absolute top-2 left-2 right-14 lg:right-12 flex flex-col items-start gap-1">
           <DiscountBadge value={product.discountPercentage} km={isKm} />
           {badge && (
-            <span className="text-[9px] font-bold px-2 py-0.5 rounded-none uppercase tracking-wider text-white shadow-2xs" style={{ backgroundColor: primaryColor }}>
+            <span className="fashion-badge text-[10px] font-medium px-2 py-1 rounded-none">
               {badge.text}
             </span>
           )}
@@ -154,43 +153,42 @@ export default function ProductCardFashionEditorial({ product, primaryColor, onA
       <button
         type="button"
         onClick={handleWishlist}
-        style={brandText.style}
-        className={`absolute right-2 top-2 grid size-11 lg:size-9 place-items-center bg-white/90 shadow-sm hover:bg-white dark:bg-black/80 dark:hover:bg-black ${brandText.className}`}
+        className={`absolute right-2 top-2 grid size-11 lg:size-9 place-items-center bg-white/80 hover:bg-white dark:bg-black/60 dark:hover:bg-black text-neutral-900 dark:text-white ${mounted && isFavorite ? 'fashion-accent-text' : ''}`}
         aria-label={isKm ? 'រក្សាទុក' : 'Save'}
         aria-pressed={Boolean(mounted && isFavorite)}
       >
-        <Bookmark size={18} strokeWidth={1.5} className={mounted && isFavorite ? 'fill-current' : ''} />
+        <Heart size={18} strokeWidth={1.5} className={mounted && isFavorite ? 'fill-current' : ''} />
       </button>
 
-      {/* Product Details - Aurum Reference Style */}
-      <div className="flex flex-col flex-1 mt-0.5">
-          <Link prefetch={false} onPointerEnter={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} onFocus={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)} className="min-w-0 mb-0.5">
-            <h3 className={`text-gray-900 dark:text-white truncate ${isKhmerTitle ? 'font-normal text-sm leading-tight' : 'font-medium text-sm uppercase tracking-wider'}`}>
+      {/* Minimal fashion product information */}
+      <div className="flex items-start justify-between gap-1 min-w-0">
+        <div className="flex-1 min-w-0">
+          <Link
+            prefetch={false}
+            href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)}
+            className="block min-w-0"
+          >
+            <h3
+              title={productTitle}
+              className={`fashion-product-name truncate text-xs font-normal text-neutral-900 dark:text-white ${isKhmerTitle ? 'leading-relaxed' : 'leading-5'}`}
+            >
               {productTitle}
             </h3>
           </Link>
 
+          <p className="mt-1 text-[13px] font-normal text-neutral-700 dark:text-neutral-300">
+            ${priceDisplay}
+          </p>
+        </div>
 
-        <span className={`text-[13px] font-medium mb-3 ${brandText.className}`} style={brandText.style}>
-          ${priceDisplay}
-        </span>
-
-        {/* Full-width Add to Bag CTA */}
         <button
+          type="button"
           onClick={handleAdd}
           disabled={isOutOfStock}
-          className="fashion-add-cart w-full mt-auto max-lg:min-h-11 py-2.5 sm:py-3 lg:py-2.5 px-4 border text-[10px] sm:text-[11px] uppercase tracking-wider font-medium transition-colors rounded-none flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
-          style={{ borderColor: primaryColor, color: primaryColor }}
-          onMouseEnter={(event) => {
-            event.currentTarget.style.backgroundColor = primaryColor;
-            event.currentTarget.style.color = getContrastTextColor(primaryColor);
-          }}
-          onMouseLeave={(event) => {
-            event.currentTarget.style.backgroundColor = 'transparent';
-            event.currentTarget.style.color = primaryColor;
-          }}
+          aria-label={isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'Out of stock') : (isKm ? 'ដាក់ក្នុងកន្ត្រក' : 'Add to bag')}
+          className="shrink-0 grid size-11 place-items-center text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
         >
-          {isOutOfStock ? (isKm ? 'អស់ពីស្តុក' : 'OUT OF STOCK') : 'ADD TO BAG'}
+          <ShoppingBag size={18} strokeWidth={1.4} />
         </button>
       </div>
     </div>

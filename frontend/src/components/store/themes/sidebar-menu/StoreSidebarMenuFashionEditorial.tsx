@@ -5,7 +5,7 @@ import CustomerAvatar from '@/components/store/CustomerAvatar';
 import { isStorePath, storePath } from '@/lib/storePath';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
-import { X, Moon, Sun, ChevronDown } from 'lucide-react';
+import { X, Moon, Sun, ChevronDown, Heart, ShoppingBag, User } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTheme } from 'next-themes';
@@ -60,13 +60,13 @@ export default function StoreSidebarMenuFashionEditorial({ isOpen, onClose, stor
   const homeHref = appendParams(basePath);
   const profileHref = appendParams(`${basePath}/profile`);
   const favoritesHref = appendParams(`${basePath}/favorites`);
-  const homeLabel = isKm ? 'ទំព័រដើម' : 'HOME';
-  const productsLabel = isKm ? 'ផលិតផល' : 'COLLECTION';
-  const promotionsLabel = isKm ? 'ប្រូម៉ូសិន' : 'OFFERS & PROMOTIONS';
-  const allCategoriesLabel = isKm ? 'ប្រភេទទាំងអស់' : 'CATEGORIES';
-  const cartLabel = isKm ? 'កន្ត្រក' : 'SHOPPING BAG';
-  const accountLabel = isKm ? 'គណនី' : 'ACCOUNT';
-  const favoritesLabel = isKm ? 'ចំណូលចិត្ត' : 'SAVED ITEMS';
+  const homeLabel = isKm ? 'ទំព័រដើម' : 'Home';
+  const productsLabel = isKm ? 'ផលិតផល' : 'Shop all';
+  const promotionsLabel = isKm ? 'ប្រូម៉ូសិន' : 'Promotions';
+  const allCategoriesLabel = isKm ? 'ប្រភេទទាំងអស់' : 'Categories';
+  const cartLabel = isKm ? 'កន្ត្រក' : 'Shopping bag';
+  const accountLabel = isKm ? 'គណនី' : 'My account';
+  const favoritesLabel = isKm ? 'ចំណូលចិត្ត' : 'Saved items';
 
 
   const langHref = (() => {
@@ -77,97 +77,170 @@ export default function StoreSidebarMenuFashionEditorial({ isOpen, onClose, stor
     return appendParams(base);
   })();
 
+  if (!isOpen) return null;
+
+  const menuLink = "flex min-h-12 items-center justify-between text-base font-normal text-neutral-900 dark:text-white hover:opacity-60 transition-opacity";
+
+  const secondaryLink = "flex min-h-11 items-center gap-3 text-sm font-normal text-neutral-700 dark:text-neutral-300 hover:text-black dark:hover:text-white";
+
   return (
-    <div
-      className={`fixed inset-0 z-[100] bg-white dark:bg-[#0a0a0a] flex flex-col transform transition-transform duration-500 ease-[cubic-bezier(0.7,0,0.3,1)] ${
-        isOpen ? 'translate-y-0' : '-translate-y-full'
-      }`}
-    >
-      <div className="flex justify-between items-center px-6 py-5 border-b border-gray-100 dark:border-white/10 shrink-0">
-        {storeLogo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={getOptimizedImageUrl(storeLogo, 150)} alt={storeName} className="h-7 sm:h-8 w-auto object-contain" />
-        ) : (
-          <span className={`text-base font-extrabold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-black dark:text-white`}>
-            {storeName}
-          </span>
-        )}
-        <button onClick={onClose} className="text-black dark:text-white hover:opacity-50 transition-opacity">
-          <X size={28} strokeWidth={1} />
-        </button>
-      </div>
+    <div className="fixed inset-0 z-[100]">
+      <button
+        type="button"
+        aria-label="Close menu"
+        onClick={onClose}
+        className="absolute inset-0 bg-black/35"
+      />
 
-      <div className="flex-1 flex flex-col px-8 pt-10 pb-8 overflow-y-auto">
-        {/* Main Links */}
-        <nav className="flex flex-col space-y-6">
-          <Link href={homeHref} onClick={onClose} className={`text-2xl sm:text-3xl font-light text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
-            {homeLabel}
-          </Link>
-          <Link href={appendParams(`${basePath}/products`)} onClick={onClose} className={`text-2xl sm:text-3xl font-light text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
-            {productsLabel}
-          </Link>
-          <Link href={appendParams(`${basePath}/promotions`)} onClick={onClose} className={`text-2xl sm:text-3xl font-light text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
-            {promotionsLabel}
-          </Link>
-          {/* Categories */}
-          {categories.length > 0 && (
-            <div className="flex flex-col space-y-4">
-              <button
-                onClick={() => setIsCategoriesOpen(!isCategoriesOpen)}
-                className={`text-2xl sm:text-3xl font-light text-black dark:text-white text-left flex items-center justify-between ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}
-              >
-                {allCategoriesLabel}
-                <ChevronDown size={24} className={`transition-transform duration-300 ${isCategoriesOpen ? 'rotate-180' : ''}`} />
-              </button>
-              <div className={`flex flex-col space-y-4 overflow-hidden transition-all duration-300 ${isCategoriesOpen ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'}`}>
-                {categories.filter(c => !c.parentCategory).map(mainCat => (
-                  <Link
-                    key={mainCat._id}
-                    href={appendParams(`${basePath}/category/${mainCat.slug}`)}
-                    onClick={onClose}
-                    className={`text-lg sm:text-xl font-light text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} transition-colors`}
-                  >
-                    {isKm && mainCat.nameKm ? mainCat.nameKm : mainCat.name}
-                  </Link>
-                ))}
-              </div>
-            </div>
+      <aside
+        className="relative flex h-[100dvh] w-full max-w-[360px] flex-col bg-white dark:bg-neutral-950 shadow-xl"
+        aria-label="Store menu"
+        onKeyDown={event => {
+          if (event.key === 'Escape') onClose();
+        }}
+      >
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-neutral-200 dark:border-neutral-800 px-5">
+          {storeLogo ? (
+            <img
+              src={getOptimizedImageUrl(storeLogo, 150)}
+              alt={storeName}
+              className="h-8 max-w-[180px] object-contain"
+            />
+          ) : (
+            <span className="truncate text-lg font-medium tracking-widest">
+              {storeName}
+            </span>
           )}
-        </nav>
 
-        <div className="w-full h-px bg-gray-200 dark:bg-white/10 my-8 shrink-0"></div>
-
-        {/* Secondary Links */}
-        <nav className="flex flex-col space-y-6 mt-auto">
-          <button type="button" onClick={() => { onClose(); setDrawerOpen(true); }} className={`text-left text-base sm:text-sm font-bold text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
-            {cartLabel}
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={onClose}
+            className="grid size-11 place-items-center"
+            autoFocus
+          >
+            <X size={24} strokeWidth={1.4} />
           </button>
-          <Link href={favoritesHref} onClick={onClose} className={`text-base sm:text-sm font-bold text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
-            {favoritesLabel}
-          </Link>
-          <Link href={profileHref} onClick={onClose} className={`inline-flex items-center gap-2 text-base sm:text-sm font-bold text-black dark:text-white ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} hover:opacity-70 transition-opacity`}>
-            <CustomerAvatar>{null}</CustomerAvatar>
-            {accountLabel}
-          </Link>
-        </nav>
+        </div>
 
-        {/* Footer Actions */}
-        <div className="flex justify-between items-center pt-8 mt-8 border-t border-gray-100 dark:border-white/10 shrink-0">
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+          <nav>
+            <Link href={homeHref} onClick={onClose} className={menuLink}>
+              {homeLabel}
+            </Link>
+
+            <Link
+              href={appendParams(`${basePath}/products`)}
+              onClick={onClose}
+              className={menuLink}
+            >
+              {productsLabel}
+            </Link>
+
+            {categories.length > 0 && (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setIsCategoriesOpen(value => !value)}
+                  aria-expanded={isCategoriesOpen}
+                  aria-controls="fashion-menu-categories"
+                  className={`${menuLink} w-full`}
+                >
+                  {allCategoriesLabel}
+                  <ChevronDown
+                    size={17}
+                    strokeWidth={1.5}
+                    className={isCategoriesOpen ? 'rotate-180' : ''}
+                  />
+                </button>
+
+                {isCategoriesOpen && (
+                  <div id="fashion-menu-categories" className="mb-3 ml-3 border-l border-neutral-200 dark:border-neutral-800 pl-4">
+                    {categories.filter(c => !c.parentCategory).map(category => (
+                      <Link
+                        key={category._id}
+                        href={appendParams(`${basePath}/category/${category.slug}`)}
+                        onClick={onClose}
+                        className="flex min-h-10 items-center text-sm text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white"
+                      >
+                        {isKm && category.nameKm ? category.nameKm : category.name}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <Link
+              href={appendParams(`${basePath}/promotions`)}
+              onClick={onClose}
+              className={menuLink}
+            >
+              {promotionsLabel}
+            </Link>
+          </nav>
+
+          <nav className="mt-5 border-t border-neutral-200 dark:border-neutral-800 pt-4">
+
+            <Link href={favoritesHref} onClick={onClose} className={secondaryLink}>
+              <Heart size={19} strokeWidth={1.5} />
+              {favoritesLabel}
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                setDrawerOpen(true);
+              }}
+              className={secondaryLink}
+            >
+              <ShoppingBag size={19} strokeWidth={1.5} />
+              {cartLabel}
+            </button>
+
+            <Link href={profileHref} onClick={onClose} className={secondaryLink}>
+              <CustomerAvatar size={19}>
+                <User size={19} strokeWidth={1.5} />
+              </CustomerAvatar>
+              {accountLabel}
+            </Link>
+          </nav>
+        </div>
+
+        <div
+          className="flex min-h-16 shrink-0 items-center justify-between border-t border-neutral-200 dark:border-neutral-800 px-5 py-3"
+          style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom, 0px))' }}
+        >
           {mounted && (
             <button
+              type="button"
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              className="text-base sm:text-sm font-bold uppercase tracking-widest text-black dark:text-white flex items-center gap-2 hover:opacity-70 transition-opacity"
+              className="flex min-h-11 items-center gap-2 text-sm"
             >
-              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-              {theme === 'dark' ? 'LIGHT' : 'DARK'}
+              {theme === 'dark' ? (
+                <Sun size={17} strokeWidth={1.5} />
+              ) : (
+                <Moon size={17} strokeWidth={1.5} />
+              )}
+
+              {theme === 'dark'
+                ? (isKm ? 'ពន្លឺ' : 'Light mode')
+                : (isKm ? 'ងងឹត' : 'Dark mode')}
             </button>
           )}
-          <Link href={langHref} onClick={(event) => navigateStoreLocale(event, locale)} className="hover:opacity-60 transition-opacity">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={locale === 'en' ? 'https://flagcdn.com/w40/kh.png' : 'https://flagcdn.com/w40/us.png'} alt={locale} className="w-6 h-auto rounded-none shadow-xs" />
+
+          <Link
+            href={langHref}
+            onClick={event => navigateStoreLocale(event, locale)}
+            className="flex min-h-11 items-center text-sm font-medium"
+          >
+            <span className={isKm ? 'text-neutral-400' : ''}>EN</span>
+            <span className="mx-2 text-neutral-300">/</span>
+            <span className={!isKm ? 'text-neutral-400' : ''}>KH</span>
           </Link>
         </div>
-      </div>
+      </aside>
     </div>
   );
 }

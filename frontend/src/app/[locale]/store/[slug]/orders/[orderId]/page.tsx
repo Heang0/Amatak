@@ -13,6 +13,7 @@ export default function OrderTrackingPage() {
   const searchParams = useSearchParams();
   const resolvedTheme = useResolvedThemeStyle(params.slug as string);
   const customer = useCustomerAuthStore(state => state.customerInfo);
+  const isFashion = resolvedTheme === 'fashion-editorial';
   const isSoftRounded = resolvedTheme === 'soft-rounded';
   const isSkin = resolvedTheme === 'skincare-clean';
   const isNeo = resolvedTheme === 'neo-brutalism';
@@ -147,7 +148,7 @@ export default function OrderTrackingPage() {
   const shortId = order._id.substring(0, 10).toUpperCase();
 
   return (
-    <div className="w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 space-y-6 min-h-[70vh]">
+    <div className={`w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 space-y-6 min-h-[70vh] ${isFashion ? 'fashion-order' : ''}`}>
       {/* Top Sub-Bar */}
       <div className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-white/[0.08] mb-4">
         <Link 
@@ -265,10 +266,10 @@ export default function OrderTrackingPage() {
           <div className="space-y-3 divide-y divide-gray-100 dark:divide-white/[0.04]">
             {order.items.map((item: any, idx: number) => (
               <div key={idx} className="flex gap-4 pt-3 first:pt-0 items-center">
-                <div className={`w-16 h-16 bg-stone-100 dark:bg-stone-900 flex-shrink-0 overflow-hidden border border-gray-200 dark:border-white/[0.08] ${imageClass}`}>
+                <div className={`w-16 ${isFashion ? 'aspect-[3/4]' : 'h-16'} bg-stone-100 dark:bg-stone-900 flex-shrink-0 overflow-hidden border border-gray-200 dark:border-white/[0.08] ${imageClass}`}>
                   {item.productId?.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={item.productId.imageUrl} alt={item.productId.title} className="w-full h-full object-cover" />
+                    <img src={item.productId.imageUrl} alt={item.productId.title} className={`w-full h-full ${isFashion ? 'object-contain' : 'object-cover'}`} />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-gray-400">
                       <Package className="w-6 h-6" />

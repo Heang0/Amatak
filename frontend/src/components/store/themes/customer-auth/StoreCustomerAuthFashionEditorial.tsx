@@ -181,14 +181,14 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
 
       {/* Session expired banner */}
       {isSessionExpired && (
-        <div className="mb-6 flex items-start gap-3 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 text-amber-800 dark:text-amber-300 rounded-xl text-sm font-medium">
+        <div className="mb-6 flex items-start gap-3 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/40 text-amber-800 dark:text-amber-300 rounded-none text-sm font-medium">
           <svg className="w-5 h-5 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /></svg>
           <span>{isKm ? 'សម័យប្រើប្រាស់របស់អ្នកផុតកំណត់។ សូមចូលម្ដងទៀត។' : 'Your session has expired. Please sign in again.'}</span>
         </div>
       )}
 
       <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-normal text-neutral-900 dark:text-white mb-2">
           {isLogin ? (isKm ? 'សូមស្វាគមន៍ត្រឡប់មកវិញ' : 'Welcome Back') : (isKm ? 'បង្កើតគណនី' : 'Create Account')}
         </h1>
         <p className="text-gray-500 dark:text-gray-400">
@@ -243,14 +243,14 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <div className="p-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-xl text-sm font-medium border border-red-200 dark:border-red-900/30">
+            <div className="p-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-none text-sm font-medium border border-red-200 dark:border-red-900/30">
               {error}
             </div>
           )}
 
           {!isLogin && (
             <div>
-              <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{isKm ? 'ឈ្មោះ' : 'Name'}</label>
+              <label className="block text-sm font-medium text-gray-900 dark:text-gray-300 mb-1.5">{isKm ? 'ឈ្មោះ' : 'Name'}</label>
               <input
                 type="text"
                 value={name}
@@ -263,7 +263,7 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
           )}
 
           <div>
-            <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{isKm ? 'អ៊ីមែល' : 'Email Address'}</label>
+            <label className="block text-sm font-medium text-gray-900 dark:text-gray-300 mb-1.5">{isKm ? 'អ៊ីមែល' : 'Email Address'}</label>
             <input
               type="email"
               value={email}
@@ -275,7 +275,7 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
           </div>
 
           <div>
-            <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{isKm ? 'លេខសម្ងាត់' : 'Password'}</label>
+            <label className="block text-sm font-medium text-gray-900 dark:text-gray-300 mb-1.5">{isKm ? 'លេខសម្ងាត់' : 'Password'}</label>
             <input
               type="password"
               value={password}
@@ -290,8 +290,8 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
           <button
             type="submit"
             disabled={loading}
-            className={buttonClass}
-            style={themeStyle !== 'neo-brutalism' ? { backgroundColor: primaryColor || '#000' } : undefined}
+            className={`${buttonClass} ${themeStyle === 'fashion-editorial' ? 'fashion-cta' : ''}`}
+            style={themeStyle === 'fashion-editorial' ? undefined : themeStyle !== 'neo-brutalism' ? { backgroundColor: primaryColor || '#000' } : undefined}
           >
             {loading ? '...' : isLogin ? (isKm ? 'ចូលគណនី' : 'Sign In') : (isKm ? 'បង្កើតគណនី' : 'Create Account')}
           </button>
@@ -305,7 +305,7 @@ export default function StoreCustomerAuthFashionEditorial({ primaryColor, themeS
             <button
               onClick={() => { setIsLogin(!isLogin); setError(''); }}
               className="font-bold hover:underline"
-              style={{ color: primaryColor || '#000' }}
+              style={themeStyle === 'fashion-editorial' ? undefined : { color: primaryColor || '#000' }}
             >
               {isLogin ? (isKm ? 'ចុះឈ្មោះ' : 'Sign Up') : (isKm ? 'ចូលគណនី' : 'Sign In')}
             </button>

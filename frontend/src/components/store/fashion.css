@@ -1,0 +1,106 @@
+/* Fashion Editorial only: merchant accents and neutral surfaces. */
+[data-store-theme="fashion-editorial"] {
+  --fashion-selection: var(--fashion-selection-light, #171717);
+  --fashion-accent-text: var(--fashion-text-light, #171717);
+}
+.dark [data-store-theme="fashion-editorial"] {
+  --fashion-selection: var(--fashion-selection-dark, #f5f5f5);
+  --fashion-accent-text: var(--fashion-text-dark, #f5f5f5);
+}
+[data-store-theme="fashion-editorial"] .fashion-cta,
+[data-store-theme="fashion-editorial"] .fashion-badge {
+  background-color: var(--fashion-accent, #171717);
+  color: var(--fashion-on-accent, #fff);
+}
+[data-store-theme="fashion-editorial"] .fashion-cta {
+  border: 1px solid var(--fashion-selection);
+}
+[data-store-theme="fashion-editorial"] .fashion-accent-text {
+  color: var(--fashion-accent-text);
+}
+[data-store-theme="fashion-editorial"] .fashion-choice {
+  border-color: var(--fashion-selection);
+}
+[data-store-theme="fashion-editorial"] .fashion-choice-dot {
+  background-color: var(--fashion-selection);
+}
+[data-store-theme="fashion-editorial"] .fashion-account button[aria-pressed="true"] {
+  border-color: var(--fashion-selection);
+}
+[data-store-theme="fashion-editorial"] .fashion-account :is(h1, h2, h3, h4),
+[data-store-theme="fashion-editorial"] .fashion-order :is(h1, h2, h3, h4) {
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+}
+[data-store-theme="fashion-editorial"] .fashion-account input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+[data-store-theme="fashion-editorial"] .fashion-account textarea {
+  border-radius: 0;
+}
+[data-store-theme="fashion-editorial"] .fashion-checkout :is(input, textarea, select):focus-visible,
+[data-store-theme="fashion-editorial"] :is(.fashion-cta, .fashion-account button, .fashion-sort):focus-visible,
+[data-store-theme="fashion-editorial"] .fashion-checkout label:has(input:focus-visible) {
+  outline: 2px solid var(--fashion-selection);
+  outline-offset: 2px;
+}
+@media (max-width: 1279px) {
+  [data-store-theme="fashion-editorial"] > footer,
+  [data-store-theme="fashion-editorial"] footer {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Fashion product name typography */
+[data-store-theme="fashion-editorial"] .fashion-product-name {
+    font-size: 12px !important;
+    line-height: 1.5 !important;
+    font-weight: 400 !important;
+}
+
+@media (min-width: 1024px) {
+    [data-store-theme="fashion-editorial"] .fashion-product-name {
+        font-size: 13px !important;
+    }
+}
+
+/* Fashion category tab typography */
+[data-store-theme="fashion-editorial"] .fashion-catalog [data-category-active] {
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    letter-spacing: normal;
+}
+
+[data-store-theme="fashion-editorial"] .fashion-catalog [data-category-active="true"] {
+    font-weight: 600 !important;
+}
+
+@media (min-width: 1024px) {
+    [data-store-theme="fashion-editorial"] .fashion-catalog [data-category-active] {
+        font-size: 15px !important;
+    }
+}
+
+/* Fashion navigation typography */
+[data-store-theme="fashion-editorial"] header nav.col-start-2 a {
+    font-size: 14px !important;
+    font-weight: 500 !important;
+}
+
+[data-store-theme="fashion-editorial"] header nav.col-start-2 a.underline {
+    font-weight: 600 !important;
+}
+
+/* Mobile bottom navigation */
+[data-store-theme="fashion-editorial"] .fashion-mobile-nav > div > :is(a, button) > span:last-child {
+    font-size: 12px !important;
+    font-weight: 500 !important;
+}
+
+[data-store-theme="fashion-editorial"] .fashion-mobile-nav a[aria-current] > span:last-child {
+    font-weight: 600 !important;
+}
+
+/* Hamburger menu */
+[data-store-theme="fashion-editorial"] aside[aria-label="Store menu"] nav :is(a, button) {
+    font-weight: 500 !important;
+}

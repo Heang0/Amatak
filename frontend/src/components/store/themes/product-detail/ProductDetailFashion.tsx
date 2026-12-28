@@ -8,9 +8,9 @@ export default function ProductDetailFashion(props: DetailProps) {
       key={props.product._id}
       {...props}
       themeStyle="fashion-editorial"
-      heading="text-xl md:text-2xl font-bold uppercase tracking-wide"
+      heading="text-xl md:text-3xl font-normal tracking-normal"
       frame="rounded-none bg-stone-100 dark:bg-stone-900"
-      panel="md:pt-2 border-b border-gray-200 dark:border-white/10 pb-5"
+      panel="md:pt-6 border-b border-neutral-200 dark:border-neutral-800 pb-8"
     />
   );
 }

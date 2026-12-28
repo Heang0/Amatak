@@ -74,19 +74,19 @@ const getThemeClasses = (themeStyle: string, primaryColor: string) => {
     case 'fashion-editorial':
     default:
       return {
-        bg: 'bg-white dark:bg-[#0E1117] font-sans text-gray-900 dark:text-white',
+        bg: 'bg-white dark:bg-neutral-950 font-sans text-gray-900 dark:text-white',
         container: 'max-w-5xl',
         header: 'py-8 border-b border-gray-100 dark:border-white/[0.08] mb-8',
-        title: 'text-xl sm:text-2xl font-black uppercase tracking-widest text-gray-900 dark:text-white',
-        card: 'bg-white dark:bg-[#0E1117] border border-gray-200 dark:border-white/[0.08] p-6 md:p-8 rounded-none shadow-sm',
-        input: 'w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 focus:outline-none focus:border-gray-400 dark:focus:border-gray-600 rounded-none text-sm text-gray-900 dark:text-white',
-        label: 'block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-2',
-        buttonPrimary: 'w-full py-3.5 px-4 font-bold text-center transition-all mt-4 text-white dark:text-black bg-black dark:bg-white uppercase tracking-widest rounded-none hover:bg-neutral-800 dark:hover:bg-gray-200',
-        buttonSecondary: 'inline-block font-bold px-6 py-2.5 text-xs uppercase tracking-widest transition-all border border-gray-200 dark:border-white/20 text-gray-700 dark:text-white rounded-none hover:bg-gray-50 dark:hover:bg-white/5',
-        buttonDanger: 'inline-block font-bold px-6 py-2.5 text-xs uppercase tracking-widest transition-all text-red-600 border border-red-200 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-none',
+        title: 'text-xl sm:text-3xl font-medium   text-gray-900 dark:text-white',
+        card: 'bg-white dark:bg-neutral-950 border border-gray-200 dark:border-white/[0.08] p-4 md:p-6 rounded-none shadow-none',
+        input: 'w-full px-4 py-3 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 focus:outline-none focus:border-neutral-800 dark:focus:border-gray-600 rounded-none text-sm text-gray-900 dark:text-white',
+        label: 'block text-xs font-medium   text-gray-700 dark:text-gray-300 mb-2',
+        buttonPrimary: 'w-full py-3.5 px-4 font-medium text-center transition-all mt-4 text-white dark:text-black bg-black dark:bg-white   rounded-none hover:bg-neutral-800 dark:hover:bg-gray-200',
+        buttonSecondary: 'inline-block font-medium px-6 py-2.5 text-xs   transition-all border border-gray-200 dark:border-white/20 text-gray-700 dark:text-white rounded-none hover:bg-gray-50 dark:hover:bg-white/5',
+        buttonDanger: 'inline-block font-medium px-6 py-2.5 text-xs   transition-all text-red-600 border border-red-200 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-none',
         tableHeader: 'border-b border-gray-100 dark:border-white/[0.08]',
         tableCell: 'px-4 py-4 text-sm font-medium border-b border-gray-100 dark:border-white/[0.06]',
-        navTab: 'flex items-center gap-3 w-full p-4 font-bold text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/5 uppercase tracking-widest rounded-none mb-1 text-sm',
+        navTab: 'flex items-center gap-3 w-full p-4 font-medium text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-white/5   rounded-none mb-1 text-sm',
       };
   }
 };
@@ -368,7 +368,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
   const avatarClass = `w-20 h-20 bg-stone-100 dark:bg-stone-900 rounded-full flex items-center justify-center text-2xl font-bold text-gray-900 dark:text-white shrink-0 overflow-hidden ${t.card.includes('border-[4px]') ? 'border-[4px] border-black dark:border-white' : 'border border-gray-200 dark:border-white/[0.08]'} relative group cursor-pointer`;
 
   return (
-    <div className={`w-full max-w-none mx-auto px-3 py-4 sm:py-6 space-y-6 pb-32 ${t.bg}`}>
+    <div className={`w-full max-w-none mx-auto px-3 py-4 sm:py-6 space-y-6 pb-32 ${themeStyle === 'fashion-editorial' ? 'fashion-account' : ''} ${t.bg}`}>
       {/* Profile Header */}
       <div className={`flex flex-col gap-3 max-md:!pt-2 max-md:!pb-0 max-md:!border-b-0 max-md:!mb-2 md:flex-row md:items-center md:justify-between md:gap-6 ${t.header}`}>
         <div className="flex min-w-0 items-center gap-3 md:gap-5">
@@ -455,7 +455,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
               <Link
                 href={appendThemeParams(basePath, searchParams)}
                 className={`inline-block font-bold px-8 py-3 transition-all text-white ${t.buttonPrimary}`}
-                style={{ backgroundColor: primaryColor || '#000' }}
+                style={themeStyle === 'fashion-editorial' ? undefined : { backgroundColor: primaryColor || '#000' }}
               >
                 {params.locale === 'km' ? 'ចាប់ផ្តើមទិញទំនិញ' : 'Start Shopping'}
               </Link>
@@ -469,9 +469,9 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
                     onClick={handleBackToOrders}
                     className={`flex items-center justify-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-2.5 text-sm font-bold text-white transition-all shrink-0 ${themeStyle === 'neo-brutalism'
                         ? 'border-[2px] border-black dark:border-white shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none'
-                        : 'rounded-xl shadow-md hover:scale-[1.02] active:scale-[0.98]'
+                        : themeStyle === 'fashion-editorial' ? 'bg-black dark:bg-white dark:text-black rounded-none' : 'rounded-xl shadow-md hover:scale-[1.02] active:scale-[0.98]'
                       }`}
-                    style={{ backgroundColor: primaryColor || '#000' }}
+                    style={themeStyle === 'fashion-editorial' ? undefined : { backgroundColor: primaryColor || '#000' }}
                   >
                     ← <span className="hidden min-[380px]:inline">{params.locale === 'km' ? 'ត្រលប់ក្រោយ' : 'Back'}</span>
                   </button>
@@ -483,7 +483,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
                           onClick={() => setShowPayModal(true)}
                           className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-6 py-2 sm:py-2.5 text-sm font-bold text-white transition-all ${themeStyle === 'neo-brutalism'
                               ? 'border-[2px] border-black dark:border-white shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none bg-blue-600'
-                              : 'rounded-full shadow-md hover:scale-[1.02] active:scale-[0.98] bg-blue-600'
+                              : themeStyle === 'fashion-editorial' ? 'fashion-cta rounded-none hover:opacity-90' : 'rounded-full shadow-md hover:scale-[1.02] active:scale-[0.98] bg-blue-600'
                             }`}
                         >
                           <CreditCard size={16} className="sm:w-[18px] sm:h-[18px]" />
@@ -495,7 +495,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
                         onClick={() => handleReorder(selectedOrder)}
                         className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-6 py-2 sm:py-2.5 text-sm font-bold text-white transition-all ${themeStyle === 'neo-brutalism'
                             ? 'border-[2px] border-black dark:border-white shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none bg-green-600'
-                            : 'rounded-xl shadow-md hover:scale-[1.02] active:scale-[0.98] bg-green-600'
+                            : themeStyle === 'fashion-editorial' ? 'bg-black dark:bg-white dark:text-black rounded-none hover:opacity-90' : 'rounded-xl shadow-md hover:scale-[1.02] active:scale-[0.98] bg-green-600'
                           }`}
                       >
                         <RefreshCcw size={16} className="sm:w-[18px] sm:h-[18px]" />
@@ -681,7 +681,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
                       {orders.map((order, index) => (
                         <tr key={`${order._id}-${index}`} className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                           <td className="py-4 px-4 text-sm text-gray-900 dark:text-white">{index + 1}</td>
-                           <td className="py-4 px-4 text-sm font-medium cursor-pointer hover:underline" style={{ color: primaryColor || '#000' }} onClick={() => handleSelectOrder(order)}>
+                           <td className="py-4 px-4 text-sm font-medium cursor-pointer hover:underline" style={themeStyle === 'fashion-editorial' ? undefined : { color: primaryColor || '#000' }} onClick={() => handleSelectOrder(order)}>
                             {order._id.substring(0, 10).toUpperCase()}
                           </td>
                           <td className="py-4 px-4 text-sm text-gray-900 dark:text-white">${order.subtotal?.toFixed(2) || (order.totalAmount - (order.deliveryFee || 0)).toFixed(2)}</td>
@@ -731,7 +731,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
                       <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-bold text-gray-500">#{index + 1}</span>
-                          <span className="font-bold cursor-pointer" style={{ color: primaryColor || '#000' }} onClick={() => handleSelectOrder(order)}>
+                          <span className="font-bold cursor-pointer" style={themeStyle === 'fashion-editorial' ? undefined : { color: primaryColor || '#000' }} onClick={() => handleSelectOrder(order)}>
                             {order._id.substring(0, 10).toUpperCase()}
                           </span>
                         </div>
@@ -852,8 +852,8 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
               <p className="text-gray-500 dark:text-gray-400 mb-6 text-sm">{params.locale === 'km' ? 'អ្នកមិនទាន់បានរក្សាទុកផលិតផលណាមួយជាសំណព្វទេ' : "You haven't saved any products to your favorites yet."}</p>
               <Link
                 href={`/${params.locale}${storePath(params.slug)}`}
-                className="inline-block font-bold px-6 py-2.5 text-xs uppercase tracking-widest transition-all rounded-none text-white hover:opacity-80"
-                style={{ backgroundColor: primaryColor || '#000' }}
+                className={`inline-block font-bold px-6 py-2.5 text-xs uppercase tracking-widest transition-all rounded-none text-white hover:opacity-80 ${themeStyle === 'fashion-editorial' ? 'bg-black dark:bg-white dark:text-black' : ''}`}
+                style={themeStyle === 'fashion-editorial' ? undefined : { backgroundColor: primaryColor || '#000' }}
               >
                 {params.locale === 'km' ? 'ស្វែងរកផលិតផល' : 'Browse Products'}
               </Link>
@@ -992,8 +992,8 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
               <button
                 onClick={handleSaveModalAddress}
                 disabled={isSavingAddress || !tempName || !tempPhone || !tempProvince || !tempDistrict || !tempCommune || !tempStreet}
-                className={t.buttonPrimary}
-                style={{ backgroundColor: primaryColor || undefined, borderColor: themeStyle === 'neo-brutalism' ? '#000' : (primaryColor || undefined) }}
+                className={`${t.buttonPrimary} ${themeStyle === 'fashion-editorial' ? 'fashion-cta' : ''}`}
+                style={themeStyle === 'fashion-editorial' ? undefined : { backgroundColor: primaryColor || undefined, borderColor: themeStyle === 'neo-brutalism' ? '#000' : (primaryColor || undefined) }}
               >
                 {isSavingAddress ? (params.locale === 'km' ? 'កំពុងរក្សាទុក...' : 'Saving...') : (params.locale === 'km' ? 'បញ្ជាក់អាសយដ្ឋាន' : 'Confirm Address')}
               </button>

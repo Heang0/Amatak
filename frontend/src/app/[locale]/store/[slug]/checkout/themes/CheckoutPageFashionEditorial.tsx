@@ -861,7 +861,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
                   {paymentMethod === 'KHQR' && <div className="w-2.5 h-2.5 bg-black" />}
                 </div>
                 <div className="w-[96px] h-[63px] bg-white border-[3px] border-black flex items-center justify-center">
-                  <img src="/logo/khqr.png" alt="KHQR" className="w-[80px] h-[51px] object-contain" />
+                  <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="w-[80px] h-[51px] object-contain" />
                 </div>
                 <div>
                   <h4 className="font-black text-lg uppercase">ABA KHQR</h4>
@@ -1060,7 +1060,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
                   <h4 className="font-medium text-sm uppercase tracking-widest text-[#333] dark:text-[#E5E5E5]">ABA KHQR</h4>
                   <p className="text-xs text-[#888] mt-1">{text.bakongPayment}</p>
                 </div>
-                <img src="/logo/khqr.png" alt="KHQR" className="w-[80px] h-[51px] object-contain shrink-0" />
+                <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="w-[80px] h-[51px] object-contain shrink-0" />
               </label>
             </div>
 
@@ -1246,7 +1246,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
                   {paymentMethod === 'KHQR' && <div className="w-2.5 h-2.5 bg-gray-900 dark:bg-white rounded-full" />}
                 </div>
                 <div className="w-[88px] h-[59px] bg-white rounded-xl flex items-center justify-center shadow-sm">
-                  <img src="/logo/khqr.png" alt="KHQR" className="w-[80px] h-[51px] object-contain" />
+                  <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="w-[80px] h-[51px] object-contain" />
                 </div>
                 <div>
                   <h4 className="font-bold text-gray-900 dark:text-white text-sm">ABA KHQR</h4>
@@ -1275,7 +1275,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
   // THEME 1: FASHION EDITORIAL / AURUM (Fallback)
   // -------------------------------------------------------------
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0E1117] font-sans text-gray-900 dark:text-white pb-32">
+    <div className="fashion-checkout min-h-screen bg-white dark:bg-neutral-950 font-sans text-gray-900 dark:text-white pb-32">
       {modalsJsx}
       <div className="w-full max-w-none mx-auto px-3 pt-6 pb-3 border-b border-gray-100 dark:border-white/[0.08] mb-5">
         <div className="flex items-center justify-between gap-3">
@@ -1283,43 +1283,43 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
             <button onClick={() => router.back()} className="p-1 -ml-1 text-gray-500 hover:text-black dark:hover:text-white transition-colors shrink-0">
               <ChevronLeft size={20} strokeWidth={1.5} />
             </button>
-            <h1 className="text-sm sm:text-base font-black uppercase tracking-widest text-gray-900 dark:text-white truncate">
-              {text.checkout}
+            <h1 className="text-xl sm:text-2xl font-normal   text-gray-900 dark:text-white truncate">
+              {isKm ? text.checkout : 'Checkout'}
             </h1>
           </div>
-          <span className="shrink-0 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-500">
-            {items.length} {isKm ? 'ទំនិញ' : 'ITEMS'}
+          <span className="shrink-0 text-[10px] sm:text-xs font-medium   text-gray-500">
+            {items.length} {isKm ? 'ទំនិញ' : 'items'}
           </span>
         </div>
-        <h2 className="mt-3 text-xs sm:text-sm font-black uppercase tracking-widest text-gray-900 dark:text-white">
-          {isKm ? 'ទំនិញក្នុងការបញ្ជាទិញ' : 'ORDER SUMMARY'}
+        <h2 className="mt-3 text-xs sm:text-sm font-medium   text-gray-900 dark:text-white">
+          {isKm ? 'ទំនិញក្នុងការបញ្ជាទិញ' : 'Order summary'}
         </h2>
       </div>
 
-      <div className="max-w-none mx-auto w-full px-3 lg:grid lg:grid-cols-12 lg:gap-10 items-start">
-        <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-8 order-1">
+      <div className="max-w-none mx-auto w-full px-3 xl:grid xl:grid-cols-12 xl:gap-6 items-start">
+        <div className="xl:col-span-5 space-y-4 xl:sticky xl:top-24 order-1">
 
           {/* ITEMS CARD */}
-          <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
+          <div className="bg-white dark:bg-neutral-950 border border-gray-200 dark:border-white/[0.08] p-4 sm:p-5 rounded-none shadow-none">
             <div className="space-y-4 divide-y divide-gray-100 dark:divide-white/[0.04]">
               {items.map((item) => (
                 <div key={item.cartItemId} className="flex gap-4 pt-4 first:pt-0">
-                  <div className="w-16 h-16 bg-stone-100 dark:bg-stone-900 border border-gray-200 dark:border-white/[0.08] shrink-0 overflow-hidden">
-                    {item.imageUrl && <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-cover" />}
+                  <div className="w-16 aspect-[3/4] bg-stone-100 dark:bg-stone-900 border border-gray-200 dark:border-white/[0.08] shrink-0 overflow-hidden">
+                    {item.imageUrl && <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-contain" />}
                   </div>
                   <div className="flex-1 flex flex-col justify-center min-w-0">
-                    <h4 className="font-bold text-gray-900 dark:text-white text-xs line-clamp-1 uppercase tracking-wider">{isKm && item.titleKm ? item.titleKm : item.title}</h4>
+                    <h4 className="font-medium text-gray-900 dark:text-white text-xs line-clamp-1  ">{isKm && item.titleKm ? item.titleKm : item.title}</h4>
                     <div className="text-gray-500 text-xs mt-1">
                       ${item.price.toFixed(2)} × {item.quantity}
                     </div>
                     {item.selectedVariants && Object.keys(item.selectedVariants).length > 0 && (
-                      <p className="text-[10px] text-gray-400 uppercase tracking-wider mt-1">
+                      <p className="text-[10px] text-gray-400   mt-1">
                         {Object.entries(item.selectedVariants).map(([k, v]) => `${k}: ${v}`).join(' | ')}
                       </p>
                     )}
                   </div>
                   <div className="text-right flex items-center">
-                    <span className="font-extrabold text-gray-900 dark:text-white text-xs">${(item.price * item.quantity).toFixed(2)}</span>
+                    <span className="font-medium text-gray-900 dark:text-white text-xs">${(item.price * item.quantity).toFixed(2)}</span>
                   </div>
                 </div>
               ))}
@@ -1327,49 +1327,49 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
           </div>
 
           {/* PROMO CODE */}
-          <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 mb-4">{isKm ? 'លេខកូដបញ្ចុះតម្លៃ' : 'PROMO CODE'}</h3>
+          <div className="bg-white dark:bg-neutral-950 border border-gray-200 dark:border-white/[0.08] p-4 sm:p-5 rounded-none shadow-none">
+            <h3 className="text-base font-medium text-gray-900 dark:text-white pb-3 mb-4">{isKm ? 'លេខកូដបញ្ចុះតម្លៃ' : 'Promo code'}</h3>
             <div className="flex gap-2">
-              <input type="text" placeholder={isKm ? 'បញ្ចូលលេខកូដ...' : 'ENTER CODE'} value={promoInput} onChange={e => setPromoInput(e.target.value.toUpperCase())} disabled={applyingPromo || !!appliedPromo}
-                className="flex-1 w-full px-4 py-2.5 bg-gray-50 dark:bg-[#0E1117] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-black dark:focus:border-white rounded-none text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white placeholder-gray-400" />
+              <input type="text" placeholder={isKm ? 'បញ្ចូលលេខកូដ...' : 'Enter code'} value={promoInput} onChange={e => setPromoInput(e.target.value.toUpperCase())} disabled={applyingPromo || !!appliedPromo}
+                className="flex-1 min-w-0 w-full px-3 py-2.5 bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-white/10 focus:outline-none focus:border-black dark:focus:border-white rounded-none text-sm font-normal text-gray-900 dark:text-white placeholder-gray-400" />
               {appliedPromo ? (
-                <button onClick={() => { setAppliedPromo(null); setDiscountAmount(0); setPromoInput(''); setPromoError(''); }} className="px-6 py-2.5 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-xs font-bold uppercase tracking-widest transition-all">
-                  {isKm ? 'ដកចេញ' : 'REMOVE'}
+                <button onClick={() => { setAppliedPromo(null); setDiscountAmount(0); setPromoInput(''); setPromoError(''); }} className="shrink-0 px-3 py-2.5 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-xs font-medium   transition-all">
+                  {isKm ? 'ដកចេញ' : 'Remove'}
                 </button>
               ) : (
-                <button onClick={() => void handleApplyPromo()} disabled={applyingPromo || !promoInput.trim()} className="px-6 py-2.5 bg-black dark:bg-white text-white dark:text-black text-xs font-bold uppercase tracking-widest hover:opacity-80 transition-all disabled:opacity-50">
-                  {applyingPromo ? '...' : (isKm ? 'អនុវត្ត' : 'APPLY')}
+                <button onClick={() => void handleApplyPromo()} disabled={applyingPromo || !promoInput.trim()} className="shrink-0 px-3 py-2.5 bg-black dark:bg-white text-white dark:text-black text-xs font-medium   hover:opacity-80 transition-all disabled:opacity-50">
+                  {applyingPromo ? '...' : (isKm ? 'អនុវត្ត' : 'Apply')}
                 </button>
               )}
             </div>
-            {promoError && <p className="text-xs text-red-500 font-bold mt-2">{promoError}</p>}
-            {appliedPromo && <p className="text-xs text-green-600 font-bold mt-2">{isKm ? `លេខកូដបញ្ចុះតម្លៃ '${appliedPromo}' បានអនុវត្តដោយជោគជ័យ!` : `Promo code '${appliedPromo}' applied successfully!`}</p>}
+            {promoError && <p className="text-xs text-red-500 font-medium mt-2">{promoError}</p>}
+            {appliedPromo && <p className="text-xs text-green-600 font-medium mt-2">{isKm ? `លេខកូដបញ្ចុះតម្លៃ '${appliedPromo}' បានអនុវត្តដោយជោគជ័យ!` : `Promo code '${appliedPromo}' applied successfully!`}</p>}
           </div>
 
           {/* TOTALS */}
-          <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
+          <div className="bg-white dark:bg-neutral-950 border border-gray-200 dark:border-white/[0.08] p-4 sm:p-5 rounded-none shadow-none">
             <div className="space-y-3 font-medium text-xs text-gray-500 dark:text-gray-400">
-              <div className="flex justify-between"><span>{text.totalProduct}</span><span className="font-bold text-gray-900 dark:text-white">${totalProduct.toFixed(2)}</span></div>
-              <div className="flex justify-between"><span>{text.discount}</span><span className="font-bold text-red-500">-${discount.toFixed(2)}</span></div>
-              <div className="flex justify-between"><span>{text.deliveryFee}</span><span className="font-bold text-gray-900 dark:text-white">${currentDeliveryFee.toFixed(2)}</span></div>
+              <div className="flex justify-between"><span>{text.totalProduct}</span><span className="font-medium text-gray-900 dark:text-white">${totalProduct.toFixed(2)}</span></div>
+              <div className="flex justify-between"><span>{text.discount}</span><span className="font-medium text-red-500">-${discount.toFixed(2)}</span></div>
+              <div className="flex justify-between"><span>{text.deliveryFee}</span><span className="font-medium text-gray-900 dark:text-white">${currentDeliveryFee.toFixed(2)}</span></div>
             </div>
             <div className="flex justify-between items-center pt-4 mt-4 border-t border-gray-100 dark:border-white/[0.08]">
-              <span className="font-black text-gray-900 dark:text-white text-xs uppercase tracking-widest">{text.grandTotal}</span>
-              <span className="font-black text-gray-900 dark:text-white text-lg">${grandTotal.toFixed(2)}</span>
+              <span className="font-medium text-gray-900 dark:text-white text-xs  ">{isKm ? text.grandTotal : 'Total'}</span>
+              <span className="font-medium text-gray-900 dark:text-white text-lg">${grandTotal.toFixed(2)}</span>
             </div>
           </div>
         </div>
 
-        <div className="lg:col-span-7 space-y-6 mt-8 lg:mt-0 order-2">
+        <div className="xl:col-span-7 space-y-4 mt-6 xl:mt-0 order-2">
           {/* GUEST DETAILS */}
-          <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 mb-5 border-b border-gray-100 dark:border-white/[0.08]">{text.guestDetails}</h3>
+          <div className="bg-white dark:bg-neutral-950 border border-gray-200 dark:border-white/[0.08] p-4 sm:p-5 rounded-none shadow-none">
+            <h3 className="text-base font-medium text-gray-900 dark:text-white pb-3 mb-5 border-b border-gray-100 dark:border-white/[0.08]">{isKm ? text.guestDetails : 'Shipping address'}</h3>
             {canUseSavedAddresses && user ? (
               <div className="space-y-5">
                 {canUseSavedAddresses && user?.addresses && user.addresses.length > 1 && (
                   <div className="mb-4">
-                    <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-2">{isKm ? 'ជ្រើសរើសអាសយដ្ឋាន' : 'Select Address'}</label>
-                    <select className="w-full px-4 py-3 bg-gray-50 dark:bg-[#0E1117] border border-gray-200 dark:border-white/10 focus:outline-none text-xs font-bold text-gray-900 dark:text-white uppercase tracking-wider rounded-none"
+                    <label className="block text-xs font-medium   text-gray-700 dark:text-gray-300 mb-2">{isKm ? 'ជ្រើសរើសអាសយដ្ឋាន' : 'Select Address'}</label>
+                    <select className="w-full px-4 py-3 bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-white/10 focus:outline-none text-sm font-normal text-gray-900 dark:text-white rounded-none"
                       onChange={(e) => {
                         const addr = user?.addresses?.find((a: any) => a._id === e.target.value);
                         if (addr) { setGuestName(addr.recipientName); setGuestPhone(addr.phoneNumber); setGuestAddress(addr.addressString); }
@@ -1381,50 +1381,49 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
                   </div>
                 )}
                 <div className="p-4 bg-stone-50 dark:bg-stone-900/30 border border-gray-200 dark:border-white/[0.08] rounded-none">
-                  <p className="font-bold text-gray-900 dark:text-white text-xs uppercase tracking-wider">{guestName}</p>
+                  <p className="font-medium text-gray-900 dark:text-white text-xs  ">{guestName}</p>
                   <p className="font-mono text-gray-500 text-xs mt-1">{guestPhone}</p>
-                  <p className="font-medium text-gray-600 dark:text-gray-400 text-xs mt-3 leading-relaxed uppercase tracking-wider">{guestAddress || (isKm ? 'សូមបញ្ចូលអាសយដ្ឋានដឹកជញ្ជូន' : 'Please provide a shipping address')}</p>
+                  <p className="font-medium text-gray-600 dark:text-gray-400 text-xs mt-3 leading-relaxed  ">{guestAddress || (isKm ? 'សូមបញ្ចូលអាសយដ្ឋានដឹកជញ្ជូន' : 'Please provide a shipping address')}</p>
                 </div>
                 <button onClick={() => { setTempName(user?.name || ''); setTempPhone(user?.phone || ''); setTempProvince(null); setTempDistrict(null); setTempCommune(null); setTempStreet(''); setIsAddressModalOpen(true); }}
-                  className="w-full py-2.5 border border-black dark:border-white text-black dark:text-white text-xs font-bold uppercase tracking-widest hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all rounded-none">
+                  className="w-full py-2.5 border border-black dark:border-white text-black dark:text-white text-xs font-medium   hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all rounded-none">
                   {isKm ? 'បញ្ចូលអាសយដ្ឋានថ្មី' : 'Add New Address'}
                 </button>
               </div>
             ) : (
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-2">{text.fullName}</label>
-                  <input type="text" value={guestName} onChange={e => setGuestName(e.target.value)} className="w-full px-4 py-3 bg-gray-50 dark:bg-[#0E1117] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-black dark:focus:border-white rounded-none text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white placeholder-gray-400" />
+                  <label className="block text-xs font-medium   text-gray-700 dark:text-gray-300 mb-2">{text.fullName}</label>
+                  <input type="text" value={guestName} onChange={e => setGuestName(e.target.value)} className="w-full px-4 py-3 bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-white/10 focus:outline-none focus:border-black dark:focus:border-white rounded-none text-sm font-normal text-gray-900 dark:text-white placeholder-gray-400" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-2">{text.phoneNumber}</label>
-                  <input type="tel" value={guestPhone} onChange={e => setGuestPhone(e.target.value)} className="w-full px-4 py-3 bg-gray-50 dark:bg-[#0E1117] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-black dark:focus:border-white rounded-none text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white placeholder-gray-400 font-mono" />
+                  <label className="block text-xs font-medium   text-gray-700 dark:text-gray-300 mb-2">{text.phoneNumber}</label>
+                  <input type="tel" value={guestPhone} onChange={e => setGuestPhone(e.target.value)} className="w-full px-4 py-3 bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-white/10 focus:outline-none focus:border-black dark:focus:border-white rounded-none text-sm font-normal text-gray-900 dark:text-white placeholder-gray-400 font-mono" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300 mb-2">{text.deliveryAddress}</label>
-                  <textarea value={guestAddress} onChange={e => setGuestAddress(e.target.value)} rows={3} className="w-full px-4 py-3 bg-gray-50 dark:bg-[#0E1117] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-black dark:focus:border-white rounded-none text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white placeholder-gray-400 resize-none" />
+                  <label className="block text-xs font-medium   text-gray-700 dark:text-gray-300 mb-2">{text.deliveryAddress}</label>
+                  <textarea value={guestAddress} onChange={e => setGuestAddress(e.target.value)} rows={3} className="w-full px-4 py-3 bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-white/10 focus:outline-none focus:border-black dark:focus:border-white rounded-none text-sm font-normal text-gray-900 dark:text-white placeholder-gray-400 resize-none" />
                 </div>
               </div>
             )}
           </div>
 
           {/* DELIVERY OPTIONS */}
-          <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 mb-5 border-b border-gray-100 dark:border-white/[0.08]">{text.deliveryPartners}</h3>
+          <div className="bg-white dark:bg-neutral-950 border border-gray-200 dark:border-white/[0.08] p-4 sm:p-5 rounded-none shadow-none">
+            <h3 className="text-base font-medium text-gray-900 dark:text-white pb-3 mb-5 border-b border-gray-100 dark:border-white/[0.08]">{isKm ? text.deliveryPartners : 'Delivery method'}</h3>
             <div className="space-y-3">
               {deliveryOptions.map((partner) => (
-                <label key={partner.id} className={`flex items-center gap-4 px-4 py-2 border rounded-none cursor-pointer transition-all ${deliveryPartner === partner.id ? 'border-black dark:border-white bg-stone-50 dark:bg-white/[0.02]' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}>
-                  <input type="radio" name="delivery" value={partner.id} checked={deliveryPartner === partner.id} onChange={(e) => setDeliveryPartner(e.target.value)} className="hidden" />
-                  <div className={`w-4 h-4 border flex items-center justify-center rounded-none ${deliveryPartner === partner.id ? 'border-black dark:border-white bg-black dark:bg-white' : 'border-gray-300 dark:border-gray-600'}`}>
-                    {deliveryPartner === partner.id && <div className="w-1.5 h-1.5 bg-white dark:bg-black" />}
+                <label key={partner.id} className={`flex items-center gap-4 px-3 py-3 border rounded-none cursor-pointer transition-all ${deliveryPartner === partner.id ? 'fashion-choice bg-stone-50 dark:bg-white/[0.02]' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}>
+                  <input type="radio" name="delivery" value={partner.id} checked={deliveryPartner === partner.id} onChange={(e) => setDeliveryPartner(e.target.value)} className="sr-only" />
+                  <div className={`w-4 h-4 shrink-0 border flex items-center justify-center rounded-none ${deliveryPartner === partner.id ? 'fashion-choice' : 'border-gray-300 dark:border-gray-600'}`}>
+                    {deliveryPartner === partner.id && <div className="w-1.5 h-1.5 fashion-choice-dot" />}
                   </div>
                   <img src={partner.logo} alt={partner.name} className="h-8 w-12 object-contain bg-white border border-gray-100 p-1 shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <span className="text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white block">{partner.name}</span>
+                    <span className="text-xs font-medium   text-gray-900 dark:text-white block">{partner.name}</span>
                   </div>
-                  <span className="text-xs font-bold text-gray-900 dark:text-white">
-                    {(store?.deliverySettings?.isFreeDeliveryEnabled && store?.deliverySettings?.freeDeliveryThreshold > 0 && totalProduct >= store.deliverySettings.freeDeliveryThreshold)
-                      ? <span className="text-gray-500 uppercase">FREE</span> : `$${partner.fee.toFixed(2)}`}
+                  <span className="text-xs font-medium text-gray-900 dark:text-white">
+                    {deliveryPartner === partner.id ? (currentDeliveryFee === 0 ? (isKm ? 'ឥតគិតថ្លៃ' : 'Free') : `$${currentDeliveryFee.toFixed(2)}`) : null}
                   </span>
                 </label>
               ))}
@@ -1432,24 +1431,24 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
           </div>
 
           {/* DELIVERY NOTE */}
-          <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 mb-4">{text.deliveryNote}</h3>
-            <input type="text" placeholder={text.deliveryNotePlaceholder} value={deliveryNote} onChange={e => setDeliveryNote(e.target.value)} className="w-full px-4 py-3 bg-gray-50 dark:bg-[#0E1117] border border-gray-200 dark:border-white/10 focus:outline-none focus:border-black dark:focus:border-white rounded-none text-xs font-bold uppercase tracking-wider text-gray-900 dark:text-white placeholder-gray-400" />
+          <div className="bg-white dark:bg-neutral-950 border border-gray-200 dark:border-white/[0.08] p-4 sm:p-5 rounded-none shadow-none">
+            <h3 className="text-base font-medium text-gray-900 dark:text-white pb-3 mb-4">{isKm ? text.deliveryNote : 'Delivery note (optional)'}</h3>
+            <input type="text" placeholder={text.deliveryNotePlaceholder} value={deliveryNote} onChange={e => setDeliveryNote(e.target.value)} className="w-full px-4 py-3 bg-gray-50 dark:bg-neutral-950 border border-gray-200 dark:border-white/10 focus:outline-none focus:border-black dark:focus:border-white rounded-none text-sm font-normal text-gray-900 dark:text-white placeholder-gray-400" />
           </div>
 
           {/* PAYMENT */}
-          <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] p-6 rounded-none shadow-sm">
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-900 dark:text-white pb-3 mb-5 border-b border-gray-100 dark:border-white/[0.08]">{text.paymentMethod}</h3>
-            <label className={`flex items-center gap-4 px-4 py-2 border rounded-none cursor-pointer transition-all ${paymentMethod === 'KHQR' ? 'border-black dark:border-white bg-stone-50 dark:bg-white/[0.02]' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}>
-              <input type="radio" checked={paymentMethod === 'KHQR'} onChange={() => setPaymentMethod('KHQR')} className="hidden" />
-              <div className={`w-4 h-4 border flex items-center justify-center rounded-none ${paymentMethod === 'KHQR' ? 'border-black dark:border-white bg-black dark:bg-white' : 'border-gray-300 dark:border-gray-600'}`}>
-                {paymentMethod === 'KHQR' && <div className="w-1.5 h-1.5 bg-white dark:bg-black" />}
+          <div className="bg-white dark:bg-neutral-950 border border-gray-200 dark:border-white/[0.08] p-4 sm:p-5 rounded-none shadow-none">
+            <h3 className="text-base font-medium text-gray-900 dark:text-white pb-3 mb-5 border-b border-gray-100 dark:border-white/[0.08]">{isKm ? text.paymentMethod : 'Payment method'}</h3>
+            <label className={`flex items-center gap-4 px-3 py-3 border rounded-none cursor-pointer transition-all ${paymentMethod === 'KHQR' ? 'fashion-choice bg-stone-50 dark:bg-white/[0.02]' : 'border-gray-200 dark:border-white/10 bg-white dark:bg-transparent'}`}>
+              <input type="radio" checked={paymentMethod === 'KHQR'} onChange={() => setPaymentMethod('KHQR')} className="sr-only" />
+              <div className={`w-4 h-4 shrink-0 border flex items-center justify-center rounded-none ${paymentMethod === 'KHQR' ? 'fashion-choice' : 'border-gray-300 dark:border-gray-600'}`}>
+                {paymentMethod === 'KHQR' && <div className="w-1.5 h-1.5 fashion-choice-dot" />}
               </div>
               <div className="w-[90px] h-[57px] bg-white flex items-center justify-center shrink-0">
-                <img src="/logo/khqr.png" alt="KHQR" className="w-[80px] h-[51px] object-contain" />
+                <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="w-[80px] h-[51px] object-contain" />
               </div>
               <div>
-                <h4 className="font-bold text-gray-900 dark:text-white text-xs uppercase tracking-wider">ABA KHQR</h4>
+                <h4 className="font-medium text-gray-900 dark:text-white text-xs  ">ABA KHQR</h4>
                 <p className="text-[11px] font-medium text-gray-500 mt-0.5">{text.bakongPayment}</p>
               </div>
             </label>
@@ -1457,17 +1456,17 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
 
           {/* BUTTON */}
           {(store as any)?.plan?.planId?.price === 0 ? (
-            <div className="w-full text-center py-4 bg-stone-50 dark:bg-stone-900/30 border border-gray-200 dark:border-white/10 text-gray-500 text-xs font-bold uppercase tracking-widest">
+            <div className="w-full text-center py-4 bg-stone-50 dark:bg-stone-900/30 border border-gray-200 dark:border-white/10 text-gray-500 text-xs font-medium  ">
               {text.freePlanMessage}
             </div>
           ) : (
             <button
               onClick={handleCheckout}
               disabled={loading || paymentStatus === 'PENDING'}
-              className="w-full h-12 bg-black dark:bg-white text-white dark:text-black px-6 text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2 transition-opacity hover:opacity-90 rounded-none disabled:opacity-50"
+              className="fashion-cta w-full min-h-12 px-4 text-xs font-medium   flex items-center justify-center gap-2 transition-opacity hover:opacity-90 rounded-none disabled:opacity-50"
             >
               <ShieldCheck size={16} />
-              <span>{loading ? text.processing : text.checkoutBtn}</span>
+              <span>{loading ? text.processing : isKm ? text.checkoutBtn : 'Place order'}</span>
               {!loading && <span className="opacity-85">• ${grandTotal.toFixed(2)}</span>}
             </button>
           )}

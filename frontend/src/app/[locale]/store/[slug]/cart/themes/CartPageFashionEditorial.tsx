@@ -348,11 +348,11 @@ export default function CartPageFashionEditorial({ params }: { params: { slug: s
       <div className="w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 min-h-[70vh]">
         {/* Sub-bar */}
         <div className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-white/[0.08] mb-6">
-          <h1 className={`text-xs sm:text-sm font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white flex items-center gap-2`}>
+          <h1 className={`text-lg sm:text-2xl font-normal ${isKm ? 'tracking-normal' : ' '} text-gray-900 dark:text-white flex items-center gap-2`}>
             <span>{text.shoppingBag}</span>
             <span className="text-gray-400 font-normal">| 0 |</span>
           </h1>
-          <Link href={storeHomeHref} className={`text-[11px] font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} text-gray-400 hover:text-black dark:hover:text-white transition-colors`}>
+          <Link href={storeHomeHref} className={`text-[11px] font-medium ${isKm ? 'tracking-normal' : ' '} text-gray-400 hover:text-black dark:hover:text-white transition-colors`}>
             {text.continueShopping}
           </Link>
         </div>
@@ -363,11 +363,11 @@ export default function CartPageFashionEditorial({ params }: { params: { slug: s
             <ShoppingBag size={18} className="text-gray-400 dark:text-gray-500" />
           </div>
           <div className="space-y-1">
-            <h2 className={`text-xs font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white`}>{text.cartEmpty}</h2>
+            <h2 className={`text-xs font-medium ${isKm ? 'tracking-normal' : ' '} text-gray-900 dark:text-white`}>{text.cartEmpty}</h2>
             <p className="text-[11px] text-gray-400 max-w-xs mx-auto">{text.cartEmptyDesc}</p>
           </div>
           <div className="pt-2">
-            <Link href={storeHomeHref} className={`inline-block px-6 py-2.5 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-black text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} transition-all rounded-none shadow-xs`}>
+            <Link href={storeHomeHref} className={`inline-block px-6 py-2.5 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-black text-xs font-medium ${isKm ? 'tracking-normal' : ' '} transition-all rounded-none shadow-none`}>
               {text.startShopping}
             </Link>
           </div>
@@ -380,43 +380,43 @@ export default function CartPageFashionEditorial({ params }: { params: { slug: s
     <div className="w-full mx-auto max-w-none px-3 pt-2 sm:pt-4 pb-20 min-h-[70vh]">
       {/* Top Sub-Bar */}
       <div className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-white/[0.08] mb-6">
-        <h1 className={`text-xs sm:text-sm font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white flex items-center gap-2`}>
+        <h1 className={`text-lg sm:text-2xl font-normal ${isKm ? 'tracking-normal' : ' '} text-gray-900 dark:text-white flex items-center gap-2`}>
           <span>{text.shoppingBag}</span>
           <span className="text-gray-400 font-normal">| {items.reduce((acc, i) => acc + i.quantity, 0)} |</span>
         </h1>
-        <Link href={storeHomeHref} className={`text-[11px] font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} text-gray-400 hover:text-black dark:hover:text-white transition-colors`}>
+        <Link href={storeHomeHref} className={`text-[11px] font-medium ${isKm ? 'tracking-normal' : ' '} text-gray-400 hover:text-black dark:hover:text-white transition-colors`}>
           {text.continueShopping}
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Items List */}
-        <div className="lg:col-span-8 divide-y divide-gray-100 dark:divide-white/[0.06] border-y border-gray-100 dark:border-white/[0.06]">
+        <div className="xl:col-span-8 divide-y divide-gray-100 dark:divide-white/[0.06] border-y border-gray-100 dark:border-white/[0.06]">
           {items.map((item) => (
             <div key={item.cartItemId} className="py-4 flex gap-4 items-start">
               {/* Square Image Thumbnail */}
-              <div className="w-20 sm:w-24 aspect-square bg-stone-100 dark:bg-stone-900 rounded-none overflow-hidden shrink-0 border border-gray-200 dark:border-white/[0.08]">
-                {item.imageUrl ? <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-gray-300"><ShoppingBag size={20} /></div>}
+              <div className="w-20 sm:w-24 aspect-[3/4] bg-stone-100 dark:bg-stone-900 rounded-none overflow-hidden shrink-0 border border-gray-200 dark:border-white/[0.08]">
+                {item.imageUrl ? <img src={getOptimizedImageUrl(item.imageUrl, 150)} alt={item.title} className="w-full h-full object-contain" /> : <div className="w-full h-full flex items-center justify-center text-gray-300"><ShoppingBag size={20} /></div>}
               </div>
               {/* Item Details */}
               <div className="flex flex-col flex-1 min-w-0">
                 <div className="flex justify-between items-start gap-2">
-                  <h3 className={`font-bold text-gray-900 dark:text-white text-xs sm:text-sm line-clamp-2 ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'}`}>{isKm && item.titleKm ? item.titleKm : item.title}</h3>
+                  <h3 className={`font-medium text-gray-900 dark:text-white text-xs sm:text-sm line-clamp-2 ${isKm ? 'tracking-normal' : ' '}`}>{isKm && item.titleKm ? item.titleKm : item.title}</h3>
                   <button onClick={() => removeItem(item.cartItemId)} className="p-1 -mr-1 text-gray-400 hover:text-black dark:hover:text-white transition-colors shrink-0" title="Remove"><X size={15} /></button>
                 </div>
                 {item.selectedVariants && Object.keys(item.selectedVariants).length > 0 && (
-                  <div className="text-[11px] text-gray-400 mt-1 uppercase tracking-wider">
+                  <div className="text-[11px] text-gray-400 mt-1  ">
                     {Object.entries(item.selectedVariants).map(([k, v]) => `${k}: ${v}`).join(' • ')}
                   </div>
                 )}
                 <div className="mt-4 flex items-center justify-between">
-                  <div className="flex items-center border border-gray-200 dark:border-white/20 h-8 px-1.5 shrink-0 rounded-none">
-                    <button onClick={() => updateQuantity(item.cartItemId, Math.max(1, item.quantity - 1))} className="p-1 text-gray-400 hover:text-black dark:hover:text-white transition-colors"><Minus size={11} /></button>
-                    <span className="w-7 text-center font-bold text-xs">{item.quantity}</span>
-                    <button onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)} className="p-1 text-gray-400 hover:text-black dark:hover:text-white transition-colors"><Plus size={11} /></button>
+                  <div className="flex items-center border border-gray-200 dark:border-white/20 h-10 px-0 shrink-0 rounded-none">
+                    <button onClick={() => updateQuantity(item.cartItemId, Math.max(1, item.quantity - 1))} className="grid size-9 place-items-center text-gray-500 hover:text-black dark:hover:text-white transition-colors"><Minus size={11} /></button>
+                    <span className="w-7 text-center font-medium text-xs">{item.quantity}</span>
+                    <button onClick={() => updateQuantity(item.cartItemId, item.quantity + 1)} className="grid size-9 place-items-center text-gray-500 hover:text-black dark:hover:text-white transition-colors"><Plus size={11} /></button>
                   </div>
                   <div className="text-right">
-                    <span className="font-extrabold text-gray-900 dark:text-white text-sm">${(item.price * item.quantity).toFixed(2)}</span>
+                    <span className="font-medium text-gray-900 dark:text-white text-sm">${(item.price * item.quantity).toFixed(2)}</span>
                   </div>
                 </div>
               </div>
@@ -425,17 +425,17 @@ export default function CartPageFashionEditorial({ params }: { params: { slug: s
         </div>
 
         {/* Order Summary Sidebar */}
-        <div className="lg:col-span-4 p-5 border border-gray-200 dark:border-white/[0.08] bg-white dark:bg-[#13161F] rounded-none shadow-2xs space-y-5">
-          <h2 className={`text-xs font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white pb-3 border-b border-gray-100 dark:border-white/[0.06]`}>{isKm ? 'សង្ខេបការបញ្ជាទិញ' : 'ORDER SUMMARY'}</h2>
+        <div className="xl:col-span-4 p-5 border border-gray-200 dark:border-white/[0.08] bg-white dark:bg-neutral-950 rounded-none shadow-none space-y-5">
+          <h2 className={`text-xs font-medium ${isKm ? 'tracking-normal' : ' '} text-gray-900 dark:text-white pb-3 border-b border-gray-100 dark:border-white/[0.06]`}>{isKm ? 'សង្ខេបការបញ្ជាទិញ' : 'ORDER SUMMARY'}</h2>
           <div className="space-y-2 text-xs">
-            <div className="flex justify-between items-center text-gray-500"><span>{text.subtotal}</span><span className="font-bold text-gray-900 dark:text-white font-mono">${getTotalPrice().toFixed(2)}</span></div>
+            <div className="flex justify-between items-center text-gray-500"><span>{text.subtotal}</span><span className="font-medium text-gray-900 dark:text-white font-mono">${getTotalPrice().toFixed(2)}</span></div>
             <div className="flex justify-between items-center text-gray-500"><span>{isKm ? 'ថ្លៃដឹកជញ្ជូន' : 'ESTIMATED SHIPPING'}</span><span className="font-medium text-gray-400">{isKm ? 'គណនាក្នុងទំព័រទូទាត់' : 'Calculated at checkout'}</span></div>
           </div>
           <div className="pt-3 border-t border-gray-100 dark:border-white/[0.06] flex justify-between items-center">
-            <span className="text-xs font-extrabold text-gray-900 dark:text-white uppercase tracking-wider">{isKm ? 'តម្លៃសរុប' : 'TOTAL'}</span>
-            <span className="text-lg font-black text-gray-900 dark:text-white">${getTotalPrice().toFixed(2)}</span>
+            <span className="text-xs font-medium text-gray-900 dark:text-white  ">{isKm ? 'តម្លៃសរុប' : 'TOTAL'}</span>
+            <span className="text-lg font-medium text-gray-900 dark:text-white">${getTotalPrice().toFixed(2)}</span>
           </div>
-          <button onClick={() => router.push(checkoutHref)} className={`w-full py-3.5 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-black text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} transition-all flex items-center justify-center gap-2 rounded-none shadow-sm active:scale-98`}>
+          <button onClick={() => router.push(checkoutHref)} className={`fashion-cta w-full min-h-12 py-3.5 hover:opacity-90 text-xs font-medium ${isKm ? 'tracking-normal' : ' '} transition-all flex items-center justify-center gap-2 rounded-none shadow-none active:scale-98`}>
             <span>{text.proceedCheckout}</span>
             <ArrowRight size={14} />
           </button>

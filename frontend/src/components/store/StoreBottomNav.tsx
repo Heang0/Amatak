@@ -1,11 +1,12 @@
 'use client';
 
 import CustomerAvatar from '@/components/store/CustomerAvatar';
+import { useCartStore } from '@/lib/store/useCartStore';
 
 import { activeStoreSection, isStorePath, storeNavPath, storePath } from '@/lib/storePath';
 import Link from 'next/link';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';
-import { Home, User, Search, ShoppingBag, Tag } from 'lucide-react';
+import { Home, User, Search, ShoppingBag, Tag, Heart, LayoutGrid } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
 import StoreSearchModal from './StoreSearchModal';
 import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
@@ -18,6 +19,8 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
   initialThemeStyle?: string;
 }) {
   const pathname = usePathname();
+  const openFashionBag = useCartStore(state => state.setDrawerOpen);
+  const fashionBagCount = useCartStore(state => state.items.reduce((sum, item) => sum + item.quantity, 0));
   const searchParams = useSearchParams();
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
@@ -93,6 +96,105 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
   const profileHref = appendParams(`${basePath}/profile`);
 
   const t = (en: string, km: string) => locale === 'km' ? km : en;
+
+  if (themeStyle === 'fashion-editorial') {
+    const savedHref = appendParams(`${basePath}/favorites`);
+
+    const fashionLinks = [
+      {
+        label: t('Home', 'ទំព័រដើម'),
+        href: homeHref,
+        icon: Home,
+        active: section === 'home',
+      },
+      {
+        label: t('Shop', 'ផលិតផល'),
+        href: productsHref,
+        icon: LayoutGrid,
+        active: section === 'products' || section === 'categories',
+      },
+      {
+        label: t('Saved', 'ចំណូលចិត្ត'),
+        href: savedHref,
+        icon: Heart,
+        active: route === storeNavPath(savedHref, slug),
+      },
+      {
+        label: t('Bag', 'កន្ត្រក'),
+        href: '',
+        icon: ShoppingBag,
+        active: false,
+      },
+      {
+        label: t('Account', 'គណនី'),
+        href: profileHref,
+        icon: User,
+        active: Boolean(pathname?.includes('/profile')),
+      },
+    ];
+
+    return (
+      <nav
+        aria-label="Store navigation"
+        className="fashion-mobile-nav fixed inset-x-0 bottom-0 z-50 xl:hidden bg-white dark:bg-neutral-950 border-t border-neutral-200 dark:border-neutral-800"
+        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      >
+        <div className="grid grid-cols-5 h-[60px] max-w-lg mx-auto">
+          {fashionLinks.map(item => {
+            const cls = `relative flex min-w-0 flex-col items-center justify-center gap-1 ${
+              item.active
+                ? 'text-black dark:text-white'
+                : 'text-neutral-500 dark:text-neutral-400'
+            }`;
+
+            const content = (
+              <>
+                {item.active && (
+                  <span className="absolute top-0 h-0.5 w-6 bg-current" />
+                )}
+
+                <span className="relative">
+                  <item.icon size={21} strokeWidth={1.5} />
+
+                  {!item.href && mounted && fashionBagCount > 0 && (
+                    <span className="absolute -right-2 -top-1 min-w-4 h-4 px-1 rounded-full bg-black dark:bg-white text-white dark:text-black text-[9px] flex items-center justify-center">
+                      {fashionBagCount > 99 ? '99+' : fashionBagCount}
+                    </span>
+                  )}
+                </span>
+
+                <span className="text-[10px] font-normal truncate max-w-full">
+                  {item.label}
+                </span>
+              </>
+            );
+
+            return item.href ? (
+              <Link
+                key={item.label}
+                href={item.href}
+                prefetch={false}
+                aria-current={item.active ? 'location' : undefined}
+                className={cls}
+                onClick={(e) => handleItemClick(e, route === storeNavPath(item.href, slug))}
+              >
+                {content}
+              </Link>
+            ) : (
+              <button
+                key={item.label}
+                type="button"
+                className={cls}
+                onClick={() => openFashionBag(true)}
+              >
+                {content}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    );
+  }
 
   const navItems: {
     label: string;

@@ -167,15 +167,15 @@ export default function StorefrontViewFashionEditorial({
 
 
   const getCategoryPillClass = (isActive: boolean) => {
-    return `flex items-center gap-1.5 whitespace-nowrap text-xs ${isKm ? 'tracking-normal' : 'uppercase tracking-[0.12em]'} font-bold py-2 px-4 rounded-none transition-all ${
+    return `flex items-center gap-1.5 whitespace-nowrap text-xs ${isKm ? 'tracking-normal' : 'uppercase tracking-[0.12em]'} font-normal py-3 px-3 border-b transition-colors ${
       isActive
-        ? 'border shadow-xs'
-        : 'bg-white dark:bg-[#111] text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-white/10 hover:border-black dark:hover:border-white hover:text-black dark:hover:text-white'
+        ? 'border-current text-gray-900 dark:text-white'
+        : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-black dark:hover:text-white'
     }`;
   };
 
   const getCategoryPillStyle = (isActive: boolean) => isActive
-    ? { backgroundColor: primaryColor, borderColor: primaryColor, color: getContrastTextColor(primaryColor) }
+    ? { borderColor: primaryColor }
     : undefined;
 
   const getAppendParams = (href: string) => {
@@ -187,7 +187,7 @@ export default function StorefrontViewFashionEditorial({
   };
 
   return (
-    <div>
+    <div className="fashion-catalog">
       <AddToCartToast message={toast.message} visible={toast.visible} />
 
       {viewMode === 'home' && !categorySlug && activeCategorySlug === 'All' && (
@@ -195,7 +195,7 @@ export default function StorefrontViewFashionEditorial({
           <StoreBannerCarousel
             images={bannerUrls}
             wrapperClassName={bannerContainerClass}
-            containerClassName="relative w-full overflow-hidden h-[140px] sm:h-[180px] md:h-[240px] lg:h-[300px] max-h-[55vh] rounded-none"
+            containerClassName="relative w-full overflow-hidden h-[280px] sm:h-[340px] md:h-[400px] lg:h-[460px] max-h-[65vh] rounded-none"
           />
         ) : (
           <div className={bannerContainerClass}>
@@ -207,13 +207,13 @@ export default function StorefrontViewFashionEditorial({
       )}
         {viewMode === 'home' && !categorySlug && activeCategorySlug === 'All' && <BannerPromo store={initialStore} color={primaryColor} isKm={isKm} />}
 
-      <div className="w-full mx-auto px-3 py-2 sm:py-4 space-y-6 sm:space-y-8">
+      <div className="w-full max-w-[1600px] mx-auto px-3 md:px-8 xl:px-12 py-3 md:py-6 space-y-8 md:space-y-12">
 
         {categories.length > 0 && (viewMode === 'home' || viewMode === 'catalog' || viewMode === 'categories') && (
           <div className="mb-6 md:mb-10 flex flex-col gap-3" ref={categoryTabsRef}>
             {/* ROW 1: Main Categories */}
             <div className="overflow-x-auto pb-1 scrollbar-hide scroll-smooth -mx-3 px-3 sm:-mx-0 sm:px-0">
-              <div className="flex gap-2.5 min-w-max py-1">
+              <div className="flex gap-3 min-w-max lg:justify-center py-1">
                 <Link
                   href={getAppendParams(`/${params.locale}${storePath(params.slug)}/products`)}
                   className={getCategoryPillClass(activeCategorySlug === 'All')}
@@ -225,19 +225,12 @@ export default function StorefrontViewFashionEditorial({
                     centerCategoryTab(e.currentTarget);
                   }}
                 >
-                  <Grid size={16} className="shrink-0" />
+
                   {isKm ? 'ទាំង​អស់' : 'All'}
                 </Link>
                 {categories
                   .filter(cat => !cat.parentCategory) // Only show main categories
-                  .filter(cat => {
-                    // Only show if it or its subcategories have products
-                    const subCatIds = categories.filter(c => c.parentCategory === cat._id).map(c => String(c._id));
-                    return products.some(p => {
-                      const pCat = String(p.category?._id ?? p.category);
-                      return pCat === String(cat._id) || subCatIds.includes(pCat);
-                    });
-                  })
+                  
                   .map(cat => {
                     // Check if active category is this category OR one of its subcategories
                     const subCatIds = categories.filter(c => c.parentCategory === cat._id).map(c => c.slug);
@@ -288,7 +281,7 @@ export default function StorefrontViewFashionEditorial({
 
                if (!activeMainCat) return null;
 
-               const subCategories = categories.filter(c => c.parentCategory === activeMainCat._id && products.some(p => String(p.category?._id ?? p.category) === String(c._id)));
+               const subCategories = categories.filter(c => c.parentCategory === activeMainCat._id);
 
                if (subCategories.length === 0) return null;
 
@@ -299,7 +292,7 @@ export default function StorefrontViewFashionEditorial({
                         data-category-active={activeCategorySlug === activeMainCat.slug ? 'true' : 'false'}
                         href={getAppendParams(`/${params.locale}${storePath(params.slug)}/category/${activeMainCat.slug}`)}
                         className={`text-xs px-3 py-1.5 rounded-none border transition-all ${activeCategorySlug === activeMainCat.slug ? 'font-bold' : 'bg-transparent text-gray-600 border-gray-200 dark:border-gray-800 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900'}`}
-                        style={activeCategorySlug === activeMainCat.slug ? { backgroundColor: primaryColor, borderColor: primaryColor, color: getContrastTextColor(primaryColor) } : undefined}
+                        style={activeCategorySlug === activeMainCat.slug ? { borderColor: primaryColor } : undefined}
                         onClick={(e) => {
                           if (viewMode !== 'categories') {
                             e.preventDefault();
@@ -316,7 +309,7 @@ export default function StorefrontViewFashionEditorial({
                           data-category-active={activeCategorySlug === subCat.slug ? 'true' : 'false'}
                           href={getAppendParams(`/${params.locale}${storePath(params.slug)}/category/${subCat.slug}`)}
                           className={`text-xs px-3 py-1.5 rounded-none border transition-all ${activeCategorySlug === subCat.slug ? 'font-bold' : 'bg-transparent text-gray-600 border-gray-200 dark:border-gray-800 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900'}`}
-                          style={activeCategorySlug === subCat.slug ? { backgroundColor: primaryColor, borderColor: primaryColor, color: getContrastTextColor(primaryColor) } : undefined}
+                          style={activeCategorySlug === subCat.slug ? { borderColor: primaryColor } : undefined}
                           onClick={(e) => {
                             if (viewMode !== 'categories') {
                               e.preventDefault();
@@ -339,7 +332,7 @@ export default function StorefrontViewFashionEditorial({
         {viewMode === 'categories' && (
           <div className="pt-2 pb-10">
             <div className="mb-8 md:mb-12">
-              <h2 className="text-2xl sm:text-3xl font-black text-gray-900 dark:text-white uppercase tracking-tight mb-2">
+              <h2 className="text-xl sm:text-2xl font-normal text-neutral-900 dark:text-white mb-2">
                 {isKm ? 'ប្រភេទផលិតផល' : 'COLLECTIONS'}
               </h2>
               <p className="text-gray-500 dark:text-gray-400 text-xs sm:text-sm max-w-2xl">
@@ -358,7 +351,7 @@ export default function StorefrontViewFashionEditorial({
                   <Link
                     key={cat._id}
                     href={getAppendParams(`/${params.locale}${storePath(params.slug)}/category/${cat.slug}`)}
-                    className="group relative overflow-hidden p-6 transition-all duration-300 flex flex-col justify-between min-h-[160px] bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] shadow-2xs hover:border-black dark:hover:border-white rounded-none"
+                    className="group relative overflow-hidden p-6 transition-all duration-300 flex flex-col justify-between min-h-[160px] bg-white dark:bg-neutral-950 border border-gray-200 dark:border-white/[0.08] shadow-none hover:border-black dark:hover:border-white rounded-none"
                   >
                     <div className="flex items-start justify-between gap-3 mb-4">
                       <h3 className={`text-base sm:text-lg font-bold text-gray-900 dark:text-white leading-tight break-words pr-2 ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'}`}>
@@ -385,46 +378,37 @@ export default function StorefrontViewFashionEditorial({
           <>
             {viewMode === 'promotions' && (
               <div className="pt-2 mb-4">
-                <h2 className="text-3xl font-bold text-gray-900 dark:text-white tracking-tight">{isKm ? 'ប្រូម៉ូសិន' : 'Promotions'}</h2>
+                <h2 className="text-xl sm:text-2xl font-normal text-neutral-900 dark:text-white">{isKm ? 'ប្រូម៉ូសិន' : 'Promotions'}</h2>
                 <p className="text-gray-500 mt-1">{isKm ? 'ផលិតផលកំពុងបញ្ចុះតម្លៃ' : 'Currently discounted products'}</p>
               </div>
             )}
             {(viewMode === 'catalog' || categorySlug || activeCategorySlug !== 'All') && (
-              <div className="mb-4 sm:mb-6">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0 border-l-4 pl-3" style={{ borderLeftColor: primaryColor }}>
-                    <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: primaryColor }}>
-                      {isKm ? 'បណ្ដុំផលិតផល' : 'Collection'}
-                    </p>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">
-                      {selectedCategory
-                        ? (isKm && selectedCategory.nameKm ? selectedCategory.nameKm : selectedCategory.name)
-                        : isKm ? 'ផលិតផលទាំងអស់' : 'All Products'}
-                    </h1>
-                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                      {visibleProductList.length} {isKm ? 'ផលិតផលដែលបានបង្ហាញ' : 'products shown'}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center justify-end w-full sm:w-auto">
-                    <div className="relative w-full sm:w-44">
-                      <label htmlFor="store-sort" className="sr-only">{isKm ? 'តម្រៀប' : 'Sort'}</label>
-                      <select
-                        id="store-sort"
-                        value={sortOption}
-                        onChange={(e) => setSortOption(e.target.value as 'name-asc' | 'name-desc')}
-                        className="w-full rounded-none appearance-none border bg-white py-3 px-4 pr-8 text-sm text-gray-900 shadow-sm outline-none transition"
-                        style={{ borderColor: primaryColor }}
-                      >
+              <div className="mb-6 border-b border-neutral-200 dark:border-neutral-800 pb-3">
+                <h1 className="text-xl sm:text-2xl font-normal text-neutral-900 dark:text-white">
+                  {selectedCategory
+                    ? (isKm && selectedCategory.nameKm ? selectedCategory.nameKm : selectedCategory.name)
+                    : isKm ? 'ផលិតផលទាំងអស់' : 'All products'}
+                </h1>
+                <div className="mt-3 flex items-center justify-between gap-3">
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                    {visibleProductList.length} {isKm ? 'ផលិតផល' : 'products'}
+                  </p>
+                  <div className="relative max-w-[60%]">
+                    <label htmlFor="store-sort" className="sr-only">{isKm ? 'តម្រៀប' : 'Sort'}</label>
+                    <select
+                      id="store-sort"
+                      value={sortOption}
+                      onChange={(e) => setSortOption(e.target.value as typeof sortOption)}
+                      className="fashion-sort min-h-11 max-w-full appearance-none bg-transparent border-0 text-xs text-neutral-900 dark:text-white pl-2 pr-7"
+                    >
                         <option value="name-asc">{isKm ? 'ឈ្មោះ (A-Z)' : 'Name (A-Z)'}</option>
                         <option value="name-desc">{isKm ? 'ឈ្មោះ (Z-A)' : 'Name (Z-A)'}</option>
                         <option value="price-asc">{isKm ? 'តម្លៃ (ទាប → ខ្ពស់)' : 'Price (Low → High)'}</option>
                         <option value="price-desc">{isKm ? 'តម្លៃ (ខ្ពស់ → ទាប)' : 'Price (High → Low)'}</option>
                         <option value="newest">{isKm ? 'ថ្មីបំផុត' : 'Newest'}</option>
                         <option value="best-seller">{isKm ? 'លក់ដាច់' : 'Best sellers'}</option>
-                      </select>
-                      <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
-                    </div>
+                    </select>
+                    <ChevronDown size={15} className="absolute right-1 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                 </div>
               </div>
@@ -490,10 +474,10 @@ export default function StorefrontViewFashionEditorial({
             )}
 
             {loading ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-7 md:gap-x-5 md:gap-y-12">
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => (
                   <div key={i} className="animate-pulse flex flex-col">
-                    <div className="aspect-square bg-gray-100 dark:bg-[#1a1a1a] rounded-none mb-4 w-full" />
+                    <div className="aspect-[3/4] bg-gray-100 dark:bg-[#1a1a1a] rounded-none mb-4 w-full" />
                     <div className="h-4 bg-gray-100 dark:bg-[#1a1a1a] rounded-none w-3/4 mb-2" />
                     <div className="h-3 bg-gray-100 dark:bg-[#1a1a1a] rounded-none w-1/2 mb-4" />
                     <div className="mt-auto h-8 bg-gray-100 dark:bg-[#1a1a1a] rounded-none w-full" />
@@ -501,11 +485,11 @@ export default function StorefrontViewFashionEditorial({
                 ))}
               </div>
             ) : productList.length === 0 ? (
-              <div className="text-center py-20 bg-white dark:bg-[#13161F] rounded-none border border-gray-200 dark:border-white/[0.08] shadow-2xs">
+              <div className="text-center py-20 bg-white dark:bg-neutral-950 rounded-none border border-gray-200 dark:border-white/[0.08] shadow-none">
                 <p className="text-gray-500 dark:text-gray-400 text-xs font-medium uppercase tracking-wider">{viewMode === 'promotions' ? (isKm ? 'មិនមានផលិតផលបញ្ចុះតម្លៃនៅពេលនេះទេ។' : 'No promotions right now.') : (isKm ? 'មិនមានផលិតផលទេ។' : 'No products found.')}</p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-7 md:gap-x-5 md:gap-y-12">
                 {visibleProductList.map((product) => (
                   <ProductCard
                     key={product._id}
@@ -521,8 +505,8 @@ export default function StorefrontViewFashionEditorial({
             {canLoadMoreProducts && (
               <div className="mt-10 flex justify-center">
                 <button ref={loadMoreButtonRef} type="button" disabled={loadingMoreProducts} onClick={() => void showMoreProducts()}
-                  className="min-w-44 px-5 py-3 border text-sm font-bold transition-colors"
-                  style={{ borderColor: primaryColor, color: primaryColor }}>
+                  className="min-w-44 px-5 py-3 border border-neutral-300 dark:border-neutral-700 text-sm font-medium transition-colors"
+                  >
                   {loadingMoreProducts ? (isKm ? 'កំពុងផ្ទុក…' : 'Loading…') : (isKm ? 'មើលបន្ថែម' : 'Load more')}
                 </button>
               </div>
@@ -538,14 +522,14 @@ export default function StorefrontViewFashionEditorial({
             {bestSellers.length > 0 && (
               <section>
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className={`text-2xl font-bold tracking-tight ${getBrandTextProps(primaryColor).className}`} style={getBrandTextProps(primaryColor).style}>{isKm ? 'លក់ដាច់បំផុត' : 'Best Sellers'}</h3>
+                  <h3 className={`text-lg md:text-2xl font-normal tracking-normal text-gray-900 dark:text-white`}>{isKm ? 'លក់ដាច់បំផុត' : 'Best Sellers'}</h3>
                   {showBestSellerViewAll && (
                     <button type="button" aria-expanded={allBestSellers} onClick={() => setAllBestSellers(!allBestSellers)} className="text-sm font-semibold text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white">
                       {allBestSellers ? (isKm ? 'បង្ហាញតិច' : 'Show less') : (isKm ? 'មើលទាំងអស់' : 'View all')}
                     </button>
                   )}
                 </div>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-7 md:gap-x-5 md:gap-y-12">
                   {visibleBestSellers.map(product => (
                     <ProductCard
                       key={product._id}
@@ -565,13 +549,13 @@ export default function StorefrontViewFashionEditorial({
             {newArrivals.length > 0 && (
               <section>
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className={`text-2xl font-bold tracking-tight ${getBrandTextProps(primaryColor).className}`} style={getBrandTextProps(primaryColor).style}>{isKm ? 'ទំនិញថ្មី' : 'New Arrivals'}</h3>
+                  <h3 className={`text-lg md:text-2xl font-normal tracking-normal text-gray-900 dark:text-white`}>{isKm ? 'ទំនិញថ្មី' : 'New Arrivals'}</h3>
                   <Link href={getAppendParams(`/${params.locale}${storePath(params.slug)}/products`)} className="group flex items-center text-sm font-semibold text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors">
                     {isKm ? 'មើលទាំងអស់' : 'View all'}
                     <span className="ml-1 inline-block transition-transform group-hover:translate-x-1">→</span>
                   </Link>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-7 md:gap-x-5 md:gap-y-12">
                   {newArrivals.map(product => (
                     <ProductCard
                       key={product._id}

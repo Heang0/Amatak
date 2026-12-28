@@ -276,11 +276,11 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
       <AddToCartToast message={toast.message} visible={toast.visible} themeStyle={themeStyle} primaryColor={primaryColor} />
       
       <div className="flex items-center justify-between py-3 border-b border-gray-100 dark:border-white/[0.08] mb-6">
-        <h1 className={`text-xs sm:text-sm font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white flex items-center gap-2`}>
+        <h1 className={`text-xl sm:text-2xl font-normal ${isKm ? 'tracking-normal' : ' '} text-gray-900 dark:text-white flex items-center gap-2`}>
           <span>{text.title}</span>
           <span className="text-gray-400 font-normal">| {displayProducts.length} |</span>
         </h1>
-        <Link href={storeHomeHref} className={`text-[11px] font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-wider'} text-gray-400 hover:text-black dark:hover:text-white transition-colors`}>
+        <Link href={storeHomeHref} className={`text-[11px] font-medium ${isKm ? 'tracking-normal' : ' '} text-gray-400 hover:text-black dark:hover:text-white transition-colors`}>
           {text.continue}
         </Link>
       </div>
@@ -289,7 +289,7 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
           {[1, 2, 3, 4].map(i => (
             <div key={i} className="animate-pulse flex flex-col space-y-3">
-              <div className="aspect-square bg-stone-100 dark:bg-stone-900 rounded-none w-full border border-gray-200 dark:border-white/[0.06]" />
+              <div className="aspect-[3/4] bg-stone-100 dark:bg-stone-900 rounded-none w-full border border-gray-200 dark:border-white/[0.06]" />
               <div className="h-3 bg-stone-100 dark:bg-stone-900 rounded-none w-3/4" />
               <div className="h-3 bg-stone-100 dark:bg-stone-900 rounded-none w-1/3" />
             </div>
@@ -301,11 +301,11 @@ export default function FavoritesPage({ params }: { params: { locale: string; sl
             <Bookmark size={18} className="text-gray-400 dark:text-gray-500" />
           </div>
           <div className="space-y-1">
-            <h2 className={`text-xs font-black ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} text-gray-900 dark:text-white`}>{text.emptyTitle}</h2>
+            <h2 className={`text-xs font-medium ${isKm ? 'tracking-normal' : ' '} text-gray-900 dark:text-white`}>{text.emptyTitle}</h2>
             <p className="text-[11px] text-gray-400 max-w-xs mx-auto">{text.emptyDesc}</p>
           </div>
           <div className="pt-2">
-            <Link href={storeHomeHref} className={`inline-block px-6 py-2.5 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-black text-xs font-bold ${isKm ? 'tracking-normal' : 'uppercase tracking-widest'} transition-all rounded-none shadow-xs`} style={{ backgroundColor: primaryColor || undefined }}>
+            <Link href={storeHomeHref} className={`inline-block px-6 py-2.5 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-gray-100 text-white dark:text-black text-xs font-medium ${isKm ? 'tracking-normal' : ' '} transition-all rounded-none shadow-none`} >
               {text.discover}
             </Link>
           </div>

@@ -856,7 +856,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
                   {paymentMethod === 'KHQR' && <div className="w-2.5 h-2.5 bg-black" />}
                 </div>
                 <div className="w-[96px] h-[63px] bg-white border-[3px] border-black flex items-center justify-center">
-                  <img src="/logo/khqr.png" alt="KHQR" className="w-[80px] h-[51px] object-contain" />
+                  <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="w-[80px] h-[51px] object-contain" />
                 </div>
                 <div>
                   <h4 className="font-black text-lg uppercase">ABA KHQR</h4>
@@ -1055,7 +1055,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
                   <h4 className="font-medium text-sm uppercase tracking-widest text-[#333] dark:text-[#E5E5E5]">ABA KHQR</h4>
                   <p className="text-xs text-[#888] mt-1">{text.bakongPayment}</p>
                 </div>
-                <img src="/logo/khqr.png" alt="KHQR" className="w-[80px] h-[51px] object-contain shrink-0" />
+                <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="w-[80px] h-[51px] object-contain shrink-0" />
               </label>
             </div>
 
@@ -1241,7 +1241,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
                   {paymentMethod === 'KHQR' && <div className="w-2.5 h-2.5 bg-gray-900 dark:bg-white rounded-full" />}
                 </div>
                 <div className="w-[88px] h-[59px] bg-white rounded-xl flex items-center justify-center shadow-sm">
-                  <img src="/logo/khqr.png" alt="KHQR" className="w-[80px] h-[51px] object-contain" />
+                  <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="w-[80px] h-[51px] object-contain" />
                 </div>
                 <div>
                   <h4 className="font-bold text-gray-900 dark:text-white text-sm">ABA KHQR</h4>
@@ -1439,7 +1439,7 @@ export default function CheckoutPageNeoBrutalism({ params }: { params: { slug: s
                 {paymentMethod === 'KHQR' && <div className="w-1.5 h-1.5 bg-white dark:bg-black" />}
               </div>
               <div className="w-[90px] h-[57px] bg-white flex items-center justify-center shrink-0">
-                <img src="/logo/khqr.png" alt="KHQR" className="w-[80px] h-[51px] object-contain" />
+                <img src="/logo/aba-khqr.png" alt="ABA KHQR" className="w-[80px] h-[51px] object-contain" />
               </div>
               <div>
                 <h4 className="font-bold text-gray-900 dark:text-white text-xs uppercase tracking-wider">ABA KHQR</h4>

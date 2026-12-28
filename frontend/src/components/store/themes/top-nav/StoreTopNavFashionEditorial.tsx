@@ -8,14 +8,13 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { navigateStoreLocale } from '@/lib/localeNavigation';
 import { useTheme } from 'next-themes';
-import { Moon, Sun, Menu, ShoppingBag, Search, Bookmark, ChevronDown, User } from 'lucide-react';
+import { Moon, Sun, Menu, ShoppingBag, Search, Heart, ChevronDown, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import StoreSidebarMenu from '../../StoreSidebarMenu';
 import StoreSearchModal from '../../StoreSearchModal';
 import { useCartStore } from '@/lib/store/useCartStore';
 import { useFavoritesStore } from '@/lib/store/useFavoritesStore';
-import { getContrastTextColor } from '@/lib/hooks/useResolvedThemeStyle';
 
 interface Category {
   _id: string;
@@ -56,8 +55,6 @@ export default function StoreTopNavFashionEditorial({ storeId, categories, store
   // Clean paths — middleware rewrites subdomain paths automatically
   const previewTheme = searchParams.get('theme');
   const previewColor = searchParams.get('color');
-  const badgeColor = previewColor || primaryColor;
-  const badgeStyle = { backgroundColor: badgeColor, color: getContrastTextColor(badgeColor) };
 
   const appendParams = (href: string) => {
     if (!previewTheme && !previewColor) return href;
@@ -127,8 +124,8 @@ export default function StoreTopNavFashionEditorial({ storeId, categories, store
       case 'fashion-editorial':
       default:
         return {
-          base: `text-xs font-bold ${loc === 'km' ? 'tracking-normal' : 'uppercase tracking-widest'} transition-colors`,
-          active: 'font-extrabold',
+          base: `text-sm font-normal tracking-normal transition-colors`,
+          active: 'text-black dark:text-white underline underline-offset-8',
           inactive: 'text-gray-500'
         };
     }
@@ -143,74 +140,85 @@ export default function StoreTopNavFashionEditorial({ storeId, categories, store
 
   return (
     <>
-    <header className={headerClass} style={{ borderBottomColor: primaryColor }}>
+    <header className={headerClass}>
 
       {/* Top bar */}
-      <div className="w-full lg:w-[68%] mx-auto h-14 md:h-16 px-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+      <div className="w-full lg:w-[68%] mx-auto h-16 xl:h-20 px-3 xl:px-4 grid grid-cols-[88px_minmax(0,1fr)_88px] xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center">
 
-        {/* MOBILE Left: logo + store name */}
-        <Link href={homeHref} className="col-start-1 flex justify-start items-center gap-2.5 md:hidden overflow-hidden py-1">
+        {/* Mobile menu */}
+        <button
+          type="button"
+          onClick={() => setIsSidebarOpen(true)}
+          className="col-start-1 row-start-1 xl:hidden flex size-11 items-center justify-center"
+          aria-label={locale === 'km' ? 'ម៉ឺនុយ' : 'Open menu'}
+        >
+          <Menu size={23} strokeWidth={1.4} />
+        </button>
+
+        {/* Mobile centered brand */}
+        <Link
+          href={homeHref}
+          className="col-start-2 row-start-1 xl:hidden flex min-w-0 items-center justify-center"
+        >
           {logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={getOptimizedImageUrl(logoUrl, 150)} alt="" className="h-7 sm:h-8 w-auto object-contain shrink-0" />
-          ) : null}
-          <span className="text-base font-extrabold uppercase tracking-wider truncate" style={{ color: primaryColor }}>
-            {storeName}
-          </span>
+            <img
+              src={getOptimizedImageUrl(logoUrl, 150)}
+              alt={storeName}
+              className="h-9 max-w-full object-contain"
+            />
+          ) : (
+            <span className="truncate text-xl font-medium uppercase tracking-[0.12em]">
+              {storeName}
+            </span>
+          )}
         </Link>
 
-        {/* MOBILE Right: search + cart + hamburger */}
-        <div className="col-start-3 justify-self-end flex md:hidden shrink-0 items-center justify-end gap-1.5">
-          <button 
-            onClick={() => setIsSearchOpen(true)} 
-            className="p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity"
-            title="Search"
+        {/* Mobile actions */}
+        <div className="col-start-3 row-start-1 flex xl:hidden items-center justify-end">
+          <button
+            type="button"
+            onClick={() => setIsSearchOpen(true)}
+            className="flex size-11 items-center justify-center"
+            aria-label="Search"
           >
-            <Search size={19} strokeWidth={1.5} />
+            <Search size={21} strokeWidth={1.4} />
           </button>
 
-          <button 
-            onClick={() => setDrawerOpen(true)} 
-            className="relative p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity"
-            title="Cart"
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="relative flex size-11 items-center justify-center"
+            aria-label="Shopping bag"
           >
-            <ShoppingBag size={19} strokeWidth={1.5} />
+            <ShoppingBag size={21} strokeWidth={1.4} />
             {mounted && totalItems > 0 && (
-              <span 
-                className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 text-[8px] font-bold text-white rounded-none flex items-center justify-center leading-none"
-                style={badgeStyle}
+              <span
+
+                className="fashion-badge absolute top-0 right-0 min-w-4 h-4 px-1 rounded-full text-[9px] flex items-center justify-center"
               >
                 {totalItems > 99 ? '99+' : totalItems}
               </span>
             )}
           </button>
-
-          <button
-            onClick={() => setIsSidebarOpen(true)}
-            className="p-2 -mr-1 text-gray-800 dark:text-white hover:opacity-60 transition-opacity active:scale-95"
-            aria-label="Open Menu"
-          >
-            <Menu size={21} strokeWidth={1.5} />
-          </button>
         </div>
 
-        {/* DESKTOP Left: logo */}
-        <Link href={homeHref} className="col-start-1 hidden md:flex items-center gap-2.5 shrink-0">
+{/* DESKTOP Left: logo */}
+        <Link href={homeHref} className="col-start-1 hidden xl:flex items-center gap-2 min-w-0">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={getOptimizedImageUrl(logoUrl, 150)} alt="" className="h-7 sm:h-8 w-auto object-contain shrink-0" />
+            <img src={getOptimizedImageUrl(logoUrl, 150)} alt="" className="h-7 sm:h-8 max-w-[80px] object-contain shrink-0" />
           ) : null}
-          <span className="text-lg font-extrabold uppercase tracking-wider whitespace-nowrap" style={{ color: primaryColor }}>
+          <span className="text-xl xl:text-2xl font-medium uppercase tracking-[0.12em] truncate" >
             {storeName}
           </span>
         </Link>
 
         {/* DESKTOP Center: main nav */}
-        <nav className="col-start-2 hidden md:flex items-center gap-4 xl:gap-8 justify-center">
+        <nav className="col-start-2 hidden xl:flex items-center gap-3 2xl:gap-6 justify-center">
           <Link
             href={homeHref}
             className={`${navTheme.base} ${isHome ? navTheme.active : navTheme.inactive}`}
-            style={isHome ? { color: primaryColor } : undefined}
+
           >
             {locale === 'km' ? 'ទំព័រដើម' : 'Home'}
           </Link>
@@ -218,10 +226,10 @@ export default function StoreTopNavFashionEditorial({ storeId, categories, store
             href={appendParams(`${basePath}/products`)}
             className={`${navTheme.base} ${
               isProductsActive
-                ? navTheme.active 
+                ? navTheme.active
                 : navTheme.inactive
             }`}
-            style={isProductsActive ? { color: primaryColor } : undefined}
+
           >
             {locale === 'km' ? 'ផលិតផល' : 'Collection'}
           </Link>
@@ -232,7 +240,7 @@ export default function StoreTopNavFashionEditorial({ storeId, categories, store
                 ? navTheme.active
                 : navTheme.inactive
             }`}
-            style={isPromotionsActive ? { color: primaryColor } : undefined}
+
           >
             {locale === 'km' ? 'ប្រូម៉ូសិន' : 'Offers'}
           </Link>
@@ -246,7 +254,7 @@ export default function StoreTopNavFashionEditorial({ storeId, categories, store
                   ? navTheme.active
                   : navTheme.inactive
               }`}
-              style={isCategoriesActive ? { color: primaryColor } : undefined}
+
             >
               <span>{locale === 'km' ? 'ប្រភេទ' : 'Categories'}</span>
               <ChevronDown size={13} className="group-hover:rotate-180 transition-transform duration-200" />
@@ -255,7 +263,7 @@ export default function StoreTopNavFashionEditorial({ storeId, categories, store
             {/* Dropdown Menu */}
             {categories.length > 0 && (
               <div className="absolute left-1/2 -translate-x-1/2 top-full mt-2 z-50 w-[220px] before:absolute before:inset-x-0 before:bottom-full before:h-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-opacity duration-200">
-                <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] rounded-none shadow-2xl py-2 flex flex-col [overflow-wrap:anywhere]">
+                <div className="bg-white dark:bg-[#13161F] border border-gray-200 dark:border-white/[0.08] rounded-none shadow-sm py-2 flex flex-col [overflow-wrap:anywhere]">
                   {categories.map((cat: any) => {
                     const isCatActive = pathname?.includes(`/category/${cat.slug}`);
                     return (
@@ -263,8 +271,8 @@ export default function StoreTopNavFashionEditorial({ storeId, categories, store
                         key={cat._id}
                         href={appendParams(`${basePath}/category/${cat.slug}`)}
                         className={`px-4 py-2 text-xs font-medium transition-colors ${
-                          isCatActive 
-                            ? 'bg-stone-100 dark:bg-white/[0.06] text-black dark:text-white font-bold' 
+                          isCatActive
+                            ? 'bg-stone-100 dark:bg-white/[0.06] text-black dark:text-white font-bold'
                             : 'text-gray-600 dark:text-gray-300 hover:bg-stone-50 dark:hover:bg-white/[0.04] hover:text-black dark:hover:text-white'
                         }`}
                       >
@@ -279,15 +287,15 @@ export default function StoreTopNavFashionEditorial({ storeId, categories, store
         </nav>
 
         {/* DESKTOP Right: search + favorites + cart + account + theme + language */}
-        <div className="col-start-3 justify-self-end hidden md:flex items-center gap-1.5 shrink-0">
+        <div className="col-start-3 justify-self-end hidden xl:flex items-center gap-0.5 shrink-0">
           <button onClick={() => setIsSearchOpen(true)} className="p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity" title="Search">
             <Search size={18} strokeWidth={1.5} />
           </button>
 
           <Link href={favoritesHref} className="relative p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity" title="Saved Items">
-            <Bookmark size={18} strokeWidth={1.5} />
+            <Heart size={18} strokeWidth={1.5} />
             {mounted && totalFavorites > 0 && (
-              <span style={badgeStyle} className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 text-[8px] font-bold rounded-none flex items-center justify-center leading-none">
+              <span  className="fashion-badge absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 text-[8px] font-bold rounded-none flex items-center justify-center leading-none">
                 {totalFavorites > 99 ? '99+' : totalFavorites}
               </span>
             )}
@@ -296,8 +304,8 @@ export default function StoreTopNavFashionEditorial({ storeId, categories, store
           <button onClick={() => setDrawerOpen(true)} className="relative p-2 text-gray-800 dark:text-white hover:opacity-60 transition-opacity" title="Shopping Bag">
             <ShoppingBag size={18} strokeWidth={1.5} />
             {mounted && totalItems > 0 && (
-              <span 
-                style={badgeStyle} className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 text-[8px] font-bold rounded-none flex items-center justify-center leading-none shadow-xs"
+              <span
+                 className="fashion-badge absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 text-[8px] font-bold rounded-none flex items-center justify-center leading-none shadow-xs"
               >
                 {totalItems > 99 ? '99+' : totalItems}
               </span>
@@ -319,12 +327,7 @@ export default function StoreTopNavFashionEditorial({ storeId, categories, store
               </button>
             )}
             <a href={langHref} onClick={(event) => navigateStoreLocale(event, locale)} className="hover:opacity-60 transition-opacity p-1" title="Language Toggle">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={locale === 'en' ? 'https://flagcdn.com/w40/kh.png' : 'https://flagcdn.com/w40/us.png'}
-                alt={locale}
-                className="w-5 h-auto rounded-none shadow-2xs"
-              />
+              <span className="text-xs font-medium">{locale === 'en' ? 'KH' : 'EN'}</span>
             </a>
           </div>
         </div>

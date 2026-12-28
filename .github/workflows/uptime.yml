@@ -1,0 +1,55 @@
+name: Amatak Production Monitoring
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amatak-production-monitoring
+  cancel-in-progress: false
+
+jobs:
+  uptime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check production endpoints
+        shell: bash
+        run: |
+          failed=0
+
+          urls=(
+            "https://amatak-kh.site/"
+            "https://amatak-kh.site/jong-sart"
+            "https://amatak-kh.site/jong-sart/products"
+            "https://api.amatak-kh.site/api/stores/jong-sart"
+          )
+
+          for url in "${urls[@]}"; do
+            echo "Checking $url"
+
+            if ! status=$(curl -sS -L \
+              --proto '=https' \
+              --proto-redir '=https' \
+              --retry 2 \
+              --retry-delay 5 \
+              --connect-timeout 10 \
+              --max-time 25 \
+              -o /dev/null \
+              -w '%{http_code}' "$url"); then
+              echo "::error::Connection failed for $url"
+              failed=1
+            elif [ "$status" != "200" ]; then
+              echo "::error::$url returned HTTP $status"
+              failed=1
+            else
+              echo "OK: HTTP $status"
+            fi
+          done
+
+          exit "$failed"

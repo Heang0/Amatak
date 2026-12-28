@@ -1,6 +1,13 @@
 import PromoCode from '../models/PromoCode.js';
 import Store from '../models/Store.js';
 
+function parseExpiry(value) {
+  if (value == null || value === '') return null;
+  if (typeof value !== 'string') return undefined;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date : undefined;
+}
+
 // @desc    Create a new promo code
 // @route   POST /api/promos
 // @access  Private (Store Admin)
@@ -19,6 +26,8 @@ export const createPromoCode = async (req, res) => {
       return res.status(400).json({ message: 'Promo code already exists for this store' });
     }
 
+    const expiry = parseExpiry(validUntil);
+    if (expiry === undefined) return res.status(400).json({ message: 'Invalid expiry date' });
     const promoCode = await PromoCode.create({
       storeId,
       code: code.toUpperCase(),
@@ -26,7 +35,7 @@ export const createPromoCode = async (req, res) => {
       discountValue,
       minPurchase: minPurchase || 0,
       usageLimit: usageLimit || null,
-      validUntil: validUntil || null,
+      validUntil: expiry,
     });
 
     res.status(201).json(promoCode);
@@ -126,7 +135,11 @@ export const updatePromoCode = async (req, res) => {
     if (discountValue !== undefined) promo.discountValue = discountValue;
     if (minPurchase !== undefined) promo.minPurchase = minPurchase;
     if (usageLimit !== undefined) promo.usageLimit = usageLimit;
-    if (validUntil !== undefined) promo.validUntil = validUntil;
+    if (validUntil !== undefined) {
+      const expiry = parseExpiry(validUntil);
+      if (expiry === undefined) return res.status(400).json({ message: 'Invalid expiry date' });
+      promo.validUntil = expiry;
+    }
 
     const updatedPromo = await promo.save();
     res.json(updatedPromo);

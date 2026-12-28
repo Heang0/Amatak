@@ -1,5 +1,11 @@
 export const catalogBatch = 12;
 
+export function homepageArrivals<T extends { createdAt?: unknown }>(products: T[]) {
+  return [...products].sort((a, b) =>
+    (Date.parse(String(b.createdAt)) || 0) - (Date.parse(String(a.createdAt)) || 0)
+  ).slice(0, 12);
+}
+
 export function catalogUrl(storeId: string, page: number, discounted = false) {
   const api = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
   return api + '/api/products/store/' + encodeURIComponent(storeId) +

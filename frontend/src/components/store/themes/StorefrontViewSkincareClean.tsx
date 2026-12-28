@@ -9,12 +9,14 @@ import { useSearchParams, usePathname, useRouter } from 'next/navigation';
 import { getDiscountedPrice } from '@/lib/productPricing';
 import CatalogFilterDrawer, { emptyFilters, productBrands } from './CatalogFilterDrawer';
 import ProductCard from '@/components/store/ProductCard';
+import BannerPromo from '@/components/store/BannerPromo';
+import StoreFallbackBanner from '@/components/store/StoreFallbackBanner';
 import StoreBannerCarousel from '@/components/store/StoreBannerCarousel';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
 import { appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
 import { useStoreCatalog } from '../StoreCatalogContext';
-import { catalogBatch } from '@/lib/storeCatalog';
+import { catalogBatch, homepageArrivals } from '@/lib/storeCatalog';
 
 // --- Toast Component ---
 function AddToCartToast({ message, visible }: { message: string; visible: boolean }) {
@@ -210,18 +212,24 @@ export default function StorefrontViewSkincareClean({
         return String(a.title || '').localeCompare(String(b.title || ''));
     }
   });
+  const home = viewMode === 'home' && !categorySlug;
   const showMoreProducts = async () => {
+    if (home) {
+      await loadMoreProducts();
+      return;
+    }
     if (sortedProducts.length > visibleProductCount || await loadMoreProducts()) {
       setVisibleProductCount(count => count + catalogBatch);
     }
   };
-  const canLoadMoreProducts = sortedProducts.length > visibleProductCount || hasMoreProducts;
+  const canLoadMoreProducts = home
+    ? !products.length && hasMoreProducts
+    : hasMoreProducts || sortedProducts.length > visibleProductCount;
   const loadMoreButtonRef = useAutoLoadMore(canLoadMoreProducts, loadingMoreProducts, showMoreProducts);
 
 
   const base = '/' + params.locale + (isStorePath(pathname, params.slug) ? storePath(params.slug) : '');
   const link = (path: string) => appendThemeParams(base + '/' + path, searchParams);
-  const home = viewMode === 'home' && !categorySlug;
   const categoryName = (cat: any) => isKm && cat.nameKm ? cat.nameKm : cat.name;
   const selected = categories.find(c => c.slug === activeCategorySlug);
   const roots = categories.filter(c => !c.parentCategory);
@@ -252,9 +260,12 @@ export default function StorefrontViewSkincareClean({
   const collection = (label: string, path: string, items: any[], limit = 8) => items.length > 0 && (
     <section>{heading(label)}{grid(items.slice(0, limit))}{items.length > limit && viewAll(path)}</section>
   );
+  const pageHeading = (title: string) => (
+    <h1 className="text-2xl md:text-3xl font-bold text-center my-6 md:my-8">{title}</h1>
+  );
   const tiles = viewMode === 'categories' && (
     <section>
-      {heading(isKm ? 'ប្រភេទផលិតផល' : 'Product categories')}
+      {pageHeading(isKm ? 'ប្រភេទផលិតផល' : 'Product categories')}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {roots.map(cat => {
           const ids = new Set([cat._id, ...categories.filter(c => c.parentCategory === cat._id).map(c => c._id)]);
@@ -276,26 +287,25 @@ export default function StorefrontViewSkincareClean({
   ];
   const empty = <p className="py-12 text-center">{isKm ? 'មិនទាន់មានផលិតផល' : 'No products yet'}</p>;
   return (
-    <div className={home ? "skin-content pt-3 pb-24 md:pb-4 md:pt-4" : viewMode === 'categories' ? "skin-content pt-4 pb-24 md:pb-6 md:pt-6 space-y-10 md:space-y-14" : "skin-catalog w-full max-w-none mx-auto px-3 pb-24 md:pb-0"}>
+    <div className={home ? "skin-content pt-3 pb-24 md:pb-4 md:pt-4" : "skin-catalog w-full max-w-none mx-auto px-3 pb-24 md:pb-0"}>
       <AddToCartToast {...toast} />
       {home ? <div className="space-y-3 md:space-y-6">
         {bannerUrls.length > 0 ? <StoreBannerCarousel images={bannerUrls.slice(0, 3)} wrapperClassName="w-full"
           containerClassName="relative rounded-2xl aspect-[2/1] md:aspect-[3/1] overflow-hidden w-full"
           activeDotColor={primaryColor} />
-          : <Link href={link('products')} className="skin-hero rounded-2xl overflow-hidden">
-            <div className="px-5 md:px-12 min-w-0">
-              <h1 className="text-xl md:text-4xl font-bold break-words line-clamp-2">{initialStore?.name || arrivals}</h1>
-              <span className="inline-flex gap-2 items-center mt-4 text-sm border-b pb-1">{all}<ArrowRight size={16} /></span>
-            </div>
-            <div className="relative h-full">
-              {sortedProducts[0]?.imageUrl && <img className="h-full w-full object-cover" src={getOptimizedImageUrl(sortedProducts[0].imageUrl, 800)} alt="" />}
-              {sortedProducts.length > 0 && <span className="skin-badge absolute right-3 bottom-3 text-sm font-semibold">{arrivals}</span>}
-            </div>
-          </Link>}
+          : <StoreFallbackBanner name={initialStore?.name} products={sortedProducts}
+              href={link('products')} isKm={isKm} color={primaryColor} className="rounded-2xl" />}
+        <BannerPromo store={initialStore} color={primaryColor} isKm={isKm} />
         <div className="space-y-6 md:space-y-8">
           {collection(discounts, 'promotions', products.filter(p => Number(p.discountPercentage) > 0))}
           {collection(popular, 'products/best-sellers', products.filter(p => p.isBestSeller))}
-          {collection(arrivals, 'products', products, visibleProductCount)}
+          {products.length > 0 && (
+            <section>
+              {heading(arrivals)}
+              {grid(homepageArrivals(products))}
+              {viewAll('products')}
+            </section>
+          )}
           {canLoadMoreProducts && (
             <div className="flex justify-center">
               <button ref={loadMoreButtonRef} type="button" disabled={loadingMoreProducts} className={productActionClass} onClick={() => void showMoreProducts()}>
@@ -307,11 +317,9 @@ export default function StorefrontViewSkincareClean({
         </div>
       </div> : viewMode === 'categories' ? <>
         {tiles}
-        {!roots.length && <Link className="block text-center" href={link('products')}>{all}</Link>}
+        {!roots.length && <Link className="mt-10 block text-center md:mt-14" href={link('products')}>{all}</Link>}
       </> : <section>
-        <h1 className="text-2xl md:text-3xl font-bold text-center my-6 md:my-8">
-          {viewMode === 'promotions' ? discounts : categorySlug && selected ? categoryName(selected) : catalogTitle}
-        </h1>
+        {pageHeading(viewMode === 'promotions' ? discounts : categorySlug && selected ? categoryName(selected) : catalogTitle)}
         <div className="flex items-center gap-2.5 md:gap-3 mb-4">
           <label className="catalog-control skin-search-field flex flex-1 min-w-0 items-center gap-2 h-11 rounded-xl border px-3.5">
             <Search size={18} className="shrink-0" />

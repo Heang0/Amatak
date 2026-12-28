@@ -6,6 +6,7 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 export default function StoreBannerCarousel({
   images,
+  renderSlide,
   wrapperClassName,
   containerClassName,
   imageClassName,
@@ -13,6 +14,7 @@ export default function StoreBannerCarousel({
   intervalMs = 5000,
 }: {
   images: string[];
+  renderSlide?: (image: string, active: boolean) => React.ReactNode;
   wrapperClassName?: string;
   containerClassName: string;
   imageClassName?: string;
@@ -64,15 +66,14 @@ export default function StoreBannerCarousel({
           style={{ transform: `translateX(-${currentIndex * 100}%)` }}
         >
           {images.map((image, index) => (
-            <div key={`${image}-${index}`} className="h-full w-full shrink-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+            <div key={index} inert={index !== currentIndex} className="h-full w-full shrink-0">
+              {renderSlide ? renderSlide(image, index === currentIndex) : <img
                 src={getOptimizedImageUrl(image, 800)}
                 alt={`Store promotion banner ${index + 1}`}
                 className={imageClassName || 'h-full w-full object-cover object-center'}
                 decoding="async"
                 loading={index === currentIndex ? 'eager' : 'lazy'}
-              />
+              />}
             </div>
           ))}
         </div>

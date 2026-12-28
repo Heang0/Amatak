@@ -1,5 +1,7 @@
 'use client';
 
+import { useBannerPromo } from '@/lib/hooks/useBannerPromo';
+import { promoErrorMessage } from '@/lib/promoError';
 import { getTelegramOrderContact } from '@/lib/telegramCheckout';
 
 import { useCheckoutStore } from "@/components/store/CheckoutStoreProvider";
@@ -253,8 +255,8 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
       .catch(console.error);
   }, [isAddressModalOpen, geoData.length]);
 
-  const handleApplyPromo = async () => {
-    if (!promoInput.trim()) return;
+  const handleApplyPromo = async (code = promoInput) => {
+    if (!code.trim()) return;
     setApplyingPromo(true);
     setPromoError('');
     try {
@@ -263,7 +265,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           storeId,
-          code: promoInput,
+          code,
           orderValue: totalProduct,
         })
       });
@@ -273,14 +275,20 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
       setPromo({ code: data.code, amount: data.discountAmount, items });
     } catch (cause) {
       const err = cause instanceof Error ? cause : new Error(text.createOrderError);
-      setPromoError(err.message);
+      setPromoError(promoErrorMessage(err.message, isKm));
       setPromo(null);
     } finally {
       setApplyingPromo(false);
     }
   };
 
+  useBannerPromo(storeId, _hasHydrated && items.length > 0 && !promoInput && !appliedPromo, code => {
+    setPromoInput(code);
+    void handleApplyPromo(code);
+  });
+
   const handleCheckout = async () => {
+    if (applyingPromo) return;
     if (!guestName || !guestPhone || !guestAddress) {
       alert(text.fillGuest);
       return;
@@ -738,7 +746,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
     </>
   );
 
-  const field = 'mt-1.5 block w-full rounded-xl border bg-transparent px-3 py-3 text-base font-normal';
+  const field = 'mt-0.5 block min-h-10 w-full rounded-xl border bg-transparent px-3 py-1.5 text-base font-normal';
   const tr = (en: string, km: string) => isKm ? km : en;
   const money = (value: number) => '$' + value.toFixed(2);
   const quantity = items.reduce((sum, item) => sum + item.quantity, 0);
@@ -802,7 +810,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
           </section>
           <section className="skin-checkout-panel">
             {title(Truck, tr('Delivery', 'ជម្រើសដឹកជញ្ជូន'))}
-            <div className="grid gap-2.5">
+            <div className="grid gap-1.5">
               {deliveryOptions.map(partner => (
                 <label key={partner.id} className="skin-checkout-delivery">
                   <input className="size-4 shrink-0" type="radio" name="delivery" checked={deliveryPartner === partner.id}
@@ -815,7 +823,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
                 </label>
               ))}
             </div>
-            <label className="mt-4 block font-medium">{tr('Delivery note (optional)', 'ចំណាំពីការដឹកជញ្ជូន (ជាជម្រើស)')}
+            <label className="mt-2 block font-medium">{tr('Delivery note (optional)', 'ចំណាំពីការដឹកជញ្ជូន (ជាជម្រើស)')}
               <input className={field} placeholder={text.deliveryNotePlaceholder} value={deliveryNote} onChange={e => setDeliveryNote(e.target.value)} />
             </label>
           </section>
@@ -831,7 +839,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
                   <span className="skin-count-badge absolute -right-1 -top-1 text-xs font-semibold leading-5">{item.quantity}</span>
                 </div>
                 <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                  <h3 className="font-semibold">{isKm && item.titleKm || item.title}</h3>
+                  <h3 className="text-sm font-semibold leading-6">{isKm && item.titleKm || item.title}</h3>
                   <p className="text-xs leading-5 opacity-70">{Object.entries(item.selectedVariants || {}).map(([k,v]) => k + ': ' + v).join(' · ')}</p>
                   <p className="text-xs opacity-70">{money(item.price)} × {item.quantity}</p>
                 </div>
@@ -862,8 +870,8 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
             } else if (storeId) void handleApplyPromo();
           }}>
             <label className="font-medium" htmlFor="promo">{tr('Promo code', 'លេខកូដបញ្ចុះតម្លៃ')}</label>
-            <div className="mt-1.5 flex gap-2">
-              <input id="promo" className="min-w-0 flex-1 rounded-xl border bg-transparent px-3 py-2.5 text-base" value={promoInput}
+            <div className="mt-0.5 flex gap-2">
+              <input id="promo" className="min-h-10 min-w-0 flex-1 rounded-xl border bg-transparent px-3 py-1.5 text-base" value={promoInput}
                 readOnly={!!appliedPromo} placeholder={tr('Enter code', 'បញ្ចូលលេខកូដ')} onChange={e => setPromoInput(e.target.value)} />
               <button disabled={!!editing || !storeId || applyingPromo || !promoInput.trim()} className="rounded-xl border border-[var(--line)] bg-[var(--wash)] px-4 font-semibold disabled:opacity-60">
                 {appliedPromo ? tr('Remove', 'ដកចេញ') : applyingPromo ? '…' : tr('Apply', 'អនុវត្ត')}

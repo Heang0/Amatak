@@ -1,5 +1,7 @@
 'use client';
 
+import { useBannerPromo } from '@/lib/hooks/useBannerPromo';
+import { promoErrorMessage } from '@/lib/promoError';
 import { getTelegramOrderContact } from '@/lib/telegramCheckout';
 
 import { useCheckoutStore } from "@/components/store/CheckoutStoreProvider";
@@ -225,8 +227,8 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
     }
   }, [user]);
 
-  const handleApplyPromo = async () => {
-    if (!promoInput.trim()) return;
+  const handleApplyPromo = async (code = promoInput) => {
+    if (!code.trim()) return;
     setApplyingPromo(true);
     setPromoError('');
     try {
@@ -235,7 +237,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           storeId,
-          code: promoInput,
+          code,
           orderValue: totalProduct,
         })
       });
@@ -245,7 +247,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
       setAppliedPromo(data.code);
       setDiscountAmount(data.discountAmount);
     } catch (err: any) {
-      setPromoError(err.message);
+      setPromoError(promoErrorMessage(err.message, isKm));
       setAppliedPromo(null);
       setDiscountAmount(0);
     } finally {
@@ -253,7 +255,13 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
     }
   };
 
+  useBannerPromo(storeId, _hasHydrated && items.length > 0 && !promoInput && !appliedPromo, code => {
+    setPromoInput(code);
+    void handleApplyPromo(code);
+  });
+
   const handleCheckout = async () => {
+    if (applyingPromo) return;
     if (!guestName || !guestPhone || !guestAddress) {
       alert(text.fillGuest);
       return;
@@ -752,7 +760,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
                     {isKm ? 'ដកចេញ' : 'REMOVE'}
                   </button>
                 ) : (
-                  <button onClick={handleApplyPromo} disabled={applyingPromo || !promoInput.trim()} className="px-6 py-3 border-[3px] border-black bg-[#4ade80] text-black font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none disabled:opacity-50">
+                  <button onClick={() => void handleApplyPromo()} disabled={applyingPromo || !promoInput.trim()} className="px-6 py-3 border-[3px] border-black bg-[#4ade80] text-black font-black uppercase shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none disabled:opacity-50">
                     {applyingPromo ? '...' : (isKm ? 'អនុវត្ត' : 'APPLY')}
                   </button>
                 )}
@@ -940,7 +948,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
                     {isKm ? 'ដកចេញ' : 'REMOVE'}
                   </button>
                 ) : (
-                  <button onClick={handleApplyPromo} disabled={applyingPromo || !promoInput.trim()} className="px-6 py-3 border border-[#333] dark:border-[#E5E5E5] bg-[#333] dark:bg-[#E5E5E5] text-[#FAF9F6] dark:text-[#0C0C0C] text-xs font-medium uppercase tracking-widest hover:opacity-80 disabled:opacity-50">
+                  <button onClick={() => void handleApplyPromo()} disabled={applyingPromo || !promoInput.trim()} className="px-6 py-3 border border-[#333] dark:border-[#E5E5E5] bg-[#333] dark:bg-[#E5E5E5] text-[#FAF9F6] dark:text-[#0C0C0C] text-xs font-medium uppercase tracking-widest hover:opacity-80 disabled:opacity-50">
                     {applyingPromo ? '...' : (isKm ? 'អនុវត្ត' : 'APPLY')}
                   </button>
                 )}
@@ -1137,7 +1145,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
                     {isKm ? 'ដកចេញ' : 'Remove'}
                   </button>
                 ) : (
-                  <button onClick={handleApplyPromo} disabled={applyingPromo || !promoInput.trim()} className="px-6 py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 font-bold rounded-xl shadow-lg hover:shadow-xl active:scale-95 transition-all disabled:opacity-50">
+                  <button onClick={() => void handleApplyPromo()} disabled={applyingPromo || !promoInput.trim()} className="px-6 py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 font-bold rounded-xl shadow-lg hover:shadow-xl active:scale-95 transition-all disabled:opacity-50">
                     {applyingPromo ? '...' : (isKm ? 'អនុវត្ត' : 'Apply')}
                   </button>
                 )}
@@ -1329,7 +1337,7 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
                   {isKm ? 'ដកចេញ' : 'REMOVE'}
                 </button>
               ) : (
-                <button onClick={handleApplyPromo} disabled={applyingPromo || !promoInput.trim()} className="px-6 py-2.5 bg-black dark:bg-white text-white dark:text-black text-xs font-bold uppercase tracking-widest hover:opacity-80 transition-all disabled:opacity-50">
+                <button onClick={() => void handleApplyPromo()} disabled={applyingPromo || !promoInput.trim()} className="px-6 py-2.5 bg-black dark:bg-white text-white dark:text-black text-xs font-bold uppercase tracking-widest hover:opacity-80 transition-all disabled:opacity-50">
                   {applyingPromo ? '...' : (isKm ? 'អនុវត្ត' : 'APPLY')}
                 </button>
               )}

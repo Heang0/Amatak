@@ -7,6 +7,7 @@ import { storePlan } from "../services/storePlan.js";
 import { sealKey } from "../utils/merchantKeys.js";
 import { randomBytes } from "node:crypto";
 import Store from "../models/Store.js";
+import PromoCode from "../models/PromoCode.js";
 import Order from "../models/Order.js";
 import { aggregateStoreCustomers } from "../utils/customerUtils.js";
 import { sql } from "../db/index.ts";
@@ -567,6 +568,20 @@ const getStoreBySlug = async (req, res) => {
     if (store) {
       const { plan, expiresAt } = await storePlan(store);
       store.plan = { planId: plan, expiresAt, isActive: true };
+      // Only a merchant-selected offer may be advertised publicly.
+      const id = store.branding?.bannerPromoId;
+      if (typeof id === "string" && /^[a-f0-9]{24}$/i.test(id)) {
+        try {
+          const promo = await PromoCode.findOne({ _id: id, storeId: store._id });
+          if (promo?.isActive && (!promo.validUntil || new Date(promo.validUntil) > new Date()) &&
+              (!promo.usageLimit || Number(promo.usedCount) < Number(promo.usageLimit))) {
+            const { code, discountType, discountValue, minPurchase, validUntil } = promo;
+            store.bannerPromo = { code, discountType, discountValue, minPurchase, validUntil };
+          }
+        } catch (error) {
+          console.error("Banner promo unavailable", error.message);
+        }
+      }
       res.set(
         "Cache-Control",
         "no-store",

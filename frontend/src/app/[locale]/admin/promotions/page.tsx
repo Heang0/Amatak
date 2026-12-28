@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import { useAuthStore } from '@/lib/store/useAuthStore';
 import { Tag, Plus, Trash2, Edit2, CheckCircle2, XCircle, RefreshCw } from 'lucide-react';
 import { format } from 'date-fns';
-import { getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
+import { clearAdminCache, getMyStore, getCachedAdminData, setCachedAdminData } from '@/lib/cache/adminCache';
 
 export default function AdminPromotionsPage({ params: route }: { params: Promise<{ locale: string }> }) {
   const params = use(route);
@@ -33,6 +33,28 @@ export default function AdminPromotionsPage({ params: route }: { params: Promise
  const [validUntil, setValidUntil] = useState('');
 
  const [storeId, setStoreId] = useState<string | null>(null);
+ const [featured, setFeatured] = useState<string | null>(null);
+ const [savingBanner, setSavingBanner] = useState(false);
+
+ async function featurePromo(id: string) {
+  if (!storeId || !user || savingBanner) return;
+  setSavingBanner(true);
+  const bannerPromoId = featured === id ? null : id;
+  try {
+   const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/stores/${storeId}`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${user.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ branding: { bannerPromoId } }),
+   });
+   if (!response.ok) throw new Error();
+   clearAdminCache();
+   setFeatured(bannerPromoId);
+  } catch {
+   alert(isKm ? 'មិនអាចកែ Banner បានទេ។ សូមសាកល្បងម្ដងទៀត។' : 'Could not update the banner. Please retry.');
+  } finally {
+   setSavingBanner(false);
+  }
+ }
 
  const fetchPromos = async (currentStoreId: string) => {
   const cacheKey = user?._id ? `promos:${user._id}` : '';
@@ -66,6 +88,7 @@ export default function AdminPromotionsPage({ params: route }: { params: Promise
     const myStore = await getMyStore(user.token, user._id);
     if (myStore) {
      setStoreId(myStore._id);
+     setFeatured(myStore.branding?.bannerPromoId ?? null);
      await fetchPromos(myStore._id);
     } else {
      setLoading(false);
@@ -108,12 +131,18 @@ export default function AdminPromotionsPage({ params: route }: { params: Promise
    discountValue: Number(discountValue),
    minPurchase: minPurchase ? Number(minPurchase) : 0,
    usageLimit: usageLimit ? Number(usageLimit) : null,
-   validUntil: validUntil ? new Date(validUntil).toISOString() : null,
+   // Keep the code valid through the selected day in Cambodia.
+   validUntil: validUntil ? new Date(`${validUntil}T23:59:59.999+07:00`).toISOString() : null,
   })
   });
 
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message);
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) {
+   const message = res.status >= 500 || !data
+    ? (isKm ? 'មិនអាចរក្សាទុកកូដបញ្ចុះតម្លៃបានទេ។ សូមសាកល្បងម្ដងទៀត។' : 'Could not save the promo code. Please try again.')
+    : data.message;
+   throw new Error(data?.requestId ? `${message} (${data.requestId})` : message);
+  }
 
   if (editingPromoId) {
   setPromos(promos.map(p => p._id === editingPromoId ? data : p));
@@ -247,6 +276,13 @@ export default function AdminPromotionsPage({ params: route }: { params: Promise
      <Tag size={16} className="text-gray-600 dark:text-gray-400" />
      <span className="font-bold text-gray-900 dark:text-white tracking-widest">{promo.code}</span>
      </div>
+     <button type="button" className="mt-1 py-2 text-xs font-medium underline disabled:opacity-40"
+       disabled={!storeId || savingBanner || (featured !== promo._id && (!promo.isActive ||
+         (promo.validUntil && Date.parse(promo.validUntil) <= Date.now()) ||
+         (promo.usageLimit && promo.usedCount >= promo.usageLimit)))}
+       aria-pressed={featured === promo._id} onClick={() => featurePromo(promo._id)}>
+       {featured === promo._id ? (isKm ? 'ដកចេញពី Banner' : 'Remove from banner') : (isKm ? 'បង្ហាញលើ Banner' : 'Show on banner')}
+     </button>
     </td>
     <td className="p-4 font-medium text-green-600 dark:text-green-400">
      {promo.discountType === 'PERCENTAGE' ? `${promo.discountValue}% ${isKm ? 'បញ្ចុះ' : 'OFF'}` : `$${promo.discountValue} ${isKm ? 'បញ្ចុះ' : 'OFF'}`}

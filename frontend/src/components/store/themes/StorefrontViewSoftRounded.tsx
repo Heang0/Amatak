@@ -9,11 +9,13 @@ import { useSearchParams } from 'next/navigation';
 import ProductCard from '../ProductCard';
 import { CheckCircle, Grid, ChevronDown } from 'lucide-react';
 import { appendThemeParams, getBrandTextProps, getContrastTextColor } from '@/lib/hooks/useResolvedThemeStyle';
+import BannerPromo from '@/components/store/BannerPromo';
+import StoreFallbackBanner from '@/components/store/StoreFallbackBanner';
 import StoreBannerCarousel from '@/components/store/StoreBannerCarousel';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
 import { useStoreCatalog } from '../StoreCatalogContext';
-import { catalogBatch } from '@/lib/storeCatalog';
+import { catalogBatch, homepageArrivals } from '@/lib/storeCatalog';
 
 function SoftRoundedToast({ message, visible, primaryColor }: { message: string; visible: boolean; primaryColor: string }) {
   return (
@@ -107,9 +109,7 @@ export default function StorefrontViewSoftRounded({
   });
 
   const bestSellers = filteredByCategory.filter((p) => p.isBestSeller);
-  const newArrivals = [...filteredByCategory].sort((a, b) =>
-    (Date.parse(String(b.createdAt)) || 0) - (Date.parse(String(a.createdAt)) || 0)
-  ).slice(0, 8);
+  const newArrivals = homepageArrivals(filteredByCategory);
   const catalogBase = viewMode === 'promotions'
     ? filteredByCategory.filter(p => Number(p.discountPercentage) > 0)
     : filteredByCategory;
@@ -162,16 +162,25 @@ export default function StorefrontViewSoftRounded({
 
       <div className="w-full mx-auto px-3 pt-4 lg:pt-5 space-y-6 lg:space-y-9">
         {/* Hero Section: Large Rounded-Corner Promotional Banner Carousel + Centered Pagination Dots */}
-        {viewMode === 'home' && !categorySlug && activeCategorySlug === 'All' && bannerUrls.length > 0 && (
-          <StoreBannerCarousel
-            images={bannerUrls}
-            wrapperClassName="space-y-3"
-            containerClassName="relative w-full aspect-[2/1] md:aspect-[3/1] max-h-[380px] rounded-[22px] border border-gray-200/80 dark:border-white/10 overflow-hidden bg-gray-100 dark:bg-white/[0.04]"
-            imageClassName="h-full w-full object-cover object-center"
-            activeDotColor={primaryColor}
-            intervalMs={5200}
-          />
+        {viewMode === 'home' && !categorySlug && activeCategorySlug === 'All' && (
+          bannerUrls.length > 0 ? (
+            <StoreBannerCarousel
+              images={bannerUrls}
+              wrapperClassName="space-y-3"
+              containerClassName="relative w-full aspect-[2/1] md:aspect-[3/1] max-h-[380px] rounded-[22px] border border-gray-200/80 dark:border-white/10 overflow-hidden bg-gray-100 dark:bg-white/[0.04]"
+              imageClassName="h-full w-full object-cover object-center"
+              activeDotColor={primaryColor}
+              intervalMs={5200}
+            />
+          ) : (
+            <div className={'w-full'}>
+              <StoreFallbackBanner name={initialStore?.name} products={products}
+                href={appendThemeParams(`/${params.locale}${storePath(params.slug)}/products`, searchParams)}
+                isKm={isKm} color={primaryColor} className="rounded-[22px]" />
+            </div>
+          )
         )}
+        {viewMode === 'home' && !categorySlug && activeCategorySlug === 'All' && <BannerPromo store={initialStore} color={primaryColor} isKm={isKm} />}
 
         {/* Horizontal Scrollable Row of Circular Category Avatars */}
         {parentCategories.length > 0 && (viewMode === 'home' || viewMode === 'catalog' || viewMode === 'categories') && (

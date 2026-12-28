@@ -8,13 +8,15 @@ import { CheckCircle, Grid, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import ProductCard from '@/components/store/ProductCard';
+import BannerPromo from '@/components/store/BannerPromo';
+import StoreFallbackBanner from '@/components/store/StoreFallbackBanner';
 import StoreBannerCarousel from '@/components/store/StoreBannerCarousel';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { getStoreBannerUrls } from '@/lib/storeBanners';
 import { getBrandTextProps, getContrastTextColor } from '@/lib/hooks/useResolvedThemeStyle';
 import FreeDeliveryBanner from '@/components/store/FreeDeliveryBanner';
 import { useStoreCatalog } from '../StoreCatalogContext';
-import { catalogBatch } from '@/lib/storeCatalog';
+import { catalogBatch, homepageArrivals } from '@/lib/storeCatalog';
 
 // --- Toast Component ---
 function AddToCartToast({ message, visible }: { message: string; visible: boolean }) {
@@ -146,7 +148,7 @@ export default function StorefrontViewFashionEditorial({
   const bestSellers = filteredProducts.filter(p => p.isBestSeller);
   const visibleBestSellers = allBestSellers ? bestSellers : bestSellers.slice(0, 8);
   const showBestSellerViewAll = bestSellers.length > 8;
-  const newArrivals = [...filteredProducts].reverse().slice(0, 8);
+  const newArrivals = homepageArrivals(filteredProducts);
   const productList = viewMode === 'catalog' || activeCategorySlug !== 'All' ? sortedProducts : filteredProducts;
   const showMoreProducts = async () => {
     if (productList.length > visibleProductCount || await loadMoreProducts()) {
@@ -188,13 +190,22 @@ export default function StorefrontViewFashionEditorial({
     <div>
       <AddToCartToast message={toast.message} visible={toast.visible} />
 
-      {viewMode === 'home' && !categorySlug && activeCategorySlug === 'All' && bannerUrls.length > 0 ? (
-        <StoreBannerCarousel
-          images={bannerUrls}
-          wrapperClassName={bannerContainerClass}
-          containerClassName="relative w-full overflow-hidden h-[140px] sm:h-[180px] md:h-[240px] lg:h-[300px] max-h-[55vh] rounded-none"
-        />
-      ) : null}
+      {viewMode === 'home' && !categorySlug && activeCategorySlug === 'All' && (
+        bannerUrls.length > 0 ? (
+          <StoreBannerCarousel
+            images={bannerUrls}
+            wrapperClassName={bannerContainerClass}
+            containerClassName="relative w-full overflow-hidden h-[140px] sm:h-[180px] md:h-[240px] lg:h-[300px] max-h-[55vh] rounded-none"
+          />
+        ) : (
+          <div className={bannerContainerClass}>
+            <StoreFallbackBanner name={initialStore?.name} products={products}
+              href={getAppendParams(`/${params.locale}${storePath(params.slug)}/products`)}
+              isKm={isKm} color={primaryColor} />
+          </div>
+        )
+      )}
+        {viewMode === 'home' && !categorySlug && activeCategorySlug === 'All' && <BannerPromo store={initialStore} color={primaryColor} isKm={isKm} />}
 
       <div className="w-full mx-auto px-3 py-2 sm:py-4 space-y-6 sm:space-y-8">
 

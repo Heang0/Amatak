@@ -8,37 +8,40 @@ const apiUrl = (
   "http://localhost:5000"
 ).replace(/\/+$/, "");
 
-export const getPublicStore = cache(async (slug: string) => {
-  try {
-    const response = await fetch(
-      `${apiUrl}/api/stores/${encodeURIComponent(slug)}`,
-      {
+export const lookupPublicStore = cache(async (slug: string) => {
+  // Share one timeout across both attempts, including cold starts.
+  const signal = AbortSignal.timeout(20000);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await new Promise(resolve => setTimeout(resolve, 600));
+    try {
+      const response = await fetch(`${apiUrl}/api/stores/${encodeURIComponent(slug)}`, {
         cache: "no-store",
-        headers: {
-          Accept: "application/json",
-        },
-        signal: AbortSignal.timeout(20000),
-      },
-    );
-
-    if (!response.ok) {
-      console.error("[PublicStore] Failed:", slug, response.status);
-      return null;
+        headers: { Accept: "application/json" },
+        signal,
+      });
+      if (response.ok) {
+        const store = await response.json();
+        if (store?._id) return { store, status: 200 };
+        console.error("[PublicStore] Missing store ID:", slug);
+        break;
+      }
+      if (response.status === 404) {
+        const body = await response.json().catch(() => null);
+        if (body?.message === "Store not found") return { store: null, status: 404 };
+      }
+      console.error("[PublicStore]", slug, response.status, response.headers.get("x-render-routing"));
+      if (response.status < 500) break;
+    } catch (error) {
+      console.error("[PublicStore] Error:", slug, error);
+      if (signal.aborted) break;
     }
-
-    const store = await response.json();
-
-    if (!store?._id) {
-      console.error("[PublicStore] Missing store ID:", slug);
-      return null;
-    }
-
-    return store;
-  } catch (error) {
-    console.error("[PublicStore] Error:", slug, error);
-    return null;
   }
+  return { store: null, status: 503 };
 });
+
+export async function getPublicStore(slug: string) {
+  return (await lookupPublicStore(slug)).store;
+}
 
 export const getPublicCategories = cache(async (id: string) => {
   try {

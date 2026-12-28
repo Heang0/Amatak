@@ -12,7 +12,8 @@ import StoreSplashScreen from '@/components/store/StoreSplashScreen';
 import StoreScope from '@/components/store/StoreScope';
 import TelegramAuthGate from '@/components/store/TelegramAuthGate';
 import { Metadata } from 'next';
-import { getPublicStore, getPublicCategories } from '@/lib/server/publicStore';
+import { lookupPublicStore, getPublicCategories } from '@/lib/server/publicStore';
+import StoreRetry from '@/components/store/StoreRetry';
 
 export async function generateMetadata({
   params
@@ -20,10 +21,10 @@ export async function generateMetadata({
   params: Promise<{ slug: string; locale: string }>;
 }): Promise<Metadata> {
   const { slug, locale } = await params;
-  const store = await getPublicStore(slug);
+  const { store, status } = await lookupPublicStore(slug);
   if (!store) {
     return {
-      title: 'Store Not Found',
+      title: status === 404 ? 'Store Not Found' : 'Store temporarily unavailable',
     };
   }
 
@@ -74,7 +75,19 @@ async function StorefrontContent({
   params: Promise<{ slug: string; locale: string }>;
 }) {
   const { slug, locale } = await params;
-  const store = await getPublicStore(slug);
+  const { store, status } = await lookupPublicStore(slug);
+  if (status === 503) {
+    const km = locale === 'km';
+    return (
+      <main className="flex min-h-screen items-center justify-center px-6 text-center">
+        <div>
+          <h1 className="text-2xl font-bold">{km ? 'ហាងមិនទាន់អាចបើកបានទេ' : 'Store temporarily unavailable'}</h1>
+          <p className="my-4">{km ? 'សូមរង់ចាំបន្តិច រួចសាកល្បងម្ដងទៀត។' : 'Please wait a moment and try again.'}</p>
+          <StoreRetry label={km ? 'សាកល្បងម្ដងទៀត' : 'Try again'} />
+        </div>
+      </main>
+    );
+  }
 
 
   if (!store) {

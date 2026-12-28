@@ -1,11 +1,11 @@
-import { getPublicStore } from '@/lib/server/publicStore';
+import { lookupPublicStore } from '@/lib/server/publicStore';
 import { storePath } from '@/lib/storePath';
 
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!/^[a-zA-Z0-9_-]+$/.test(slug)) return new Response(null, { status: 404 });
-  const store = await getPublicStore(slug);
-  if (!store) return new Response(null, { status: 404 });
+  const { store, status } = await lookupPublicStore(slug);
+  if (!store) return new Response(null, { status, headers: { 'Cache-Control': 'no-store' } });
   const url = new URL(request.url);
   const lang = url.searchParams.get('lang') === 'en' ? 'en' : 'km';
   const host = url.hostname.toLowerCase();

@@ -97,6 +97,37 @@ export default function OrderTracking() {
     ? 'ត្រូវពិនិត្យស្តុកទំនិញ មុនពេលបន្តការបញ្ជាទិញ។'
     : 'Inventory must be reviewed before changing this order status.';
 
+  const resolveInventory = async (action: 'retry' | 'fulfilled') => {
+    if (updatingStatus || !user?.token || !selectedOrder) return;
+    const id = selectedOrder._id;
+    const manual = action === 'fulfilled';
+    if (manual && !window.confirm(isKm
+      ? `បញ្ជាទិញ #${id} បានប្រគល់ទំនិញ និងកត់ត្រាស្តុករួចហើយមែនទេ? ប្រព័ន្ធនឹងបិទការបញ្ជាទិញនេះដោយមិនកាត់ស្តុកបន្ថែម។ មិនអាចប្តូរស្ថានភាពវិញបានទេ។`
+      : `Order #${id}: Confirm delivery and stock were already accounted for. This completes the order without further deductions. Status changes will be locked.`)) return;
+    setUpdatingStatus(true);
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/${id}/resolve-inventory`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` },
+        body: JSON.stringify({ action, confirmed: manual })
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(data.code === 'INSUFFICIENT_STOCK'
+          ? (isKm ? 'ស្តុកមិនគ្រប់។ សូមបន្ថែមស្តុក រួចសាកល្បងម្តងទៀត។' : 'Insufficient stock. Restock and retry. No stock changed.')
+          : (isKm ? 'សូមពិនិត្យស្ថានភាពការបញ្ជាទិញ និងប្រវត្តិស្តុក។' : 'Check the current order status and inventory history.'));
+      } else {
+        window.dispatchEvent(new Event('storeUpdated'));
+      }
+    } catch {
+      alert(isKm ? 'សូមផ្ទុកទិន្នន័យឡើងវិញ ដើម្បីពិនិត្យលទ្ធផល។' : 'Connection interrupted. Refresh to verify the result.');
+    } finally {
+      setCachedAdminData(`orders:${user._id}:page:${currentPage}`, null);
+      await fetchOrders(currentPage);
+      setUpdatingStatus(false);
+    }
+  };
+
   const handleStatusChange = async (orderId: string, newStatus: string) => {
     if (isInventoryBlocked(orders.find(o => o._id === orderId))) {
       alert(inventoryReviewMessage);
@@ -277,6 +308,11 @@ export default function OrderTracking() {
 
   // Status Badge Component
   const getStatusBadge = (order: any) => {
+    if (order.inventoryState === 'MANUAL_FULFILLED') {
+      return <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+        {isKm ? 'បានបញ្ចប់ដោយម្ចាស់ហាង' : 'Completed by owner'}
+      </span>;
+    }
     if (isInventoryBlocked(order)) {
       return (
         <span className="inline-flex items-center px-3 py-1 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
@@ -712,6 +748,39 @@ export default function OrderTracking() {
                 <span className="text-[#F97316]">{money(selectedOrder.totalAmount)}</span>
               </div>
             </div>
+
+            {selectedOrder.inventoryState === 'REVIEW_REQUIRED' && (
+              <section className="space-y-3 rounded-xl bg-orange-50 p-4 text-sm text-orange-950 dark:bg-orange-950/40 dark:text-orange-100">
+                <h3 className="font-bold">{isKm ? 'ពិនិត្យស្តុក' : 'Inventory review'}</h3>
+                {selectedOrder.paymentStatus === 'PAID' && selectedOrder.orderStatus === 'PROCESSING' &&
+                  selectedOrder.orderSource === 'ONLINE' && selectedOrder.stockDeducted && user?.role === 'store_admin' ? (
+                  <>
+                    <p>{isKm ? 'សូមបន្ថែមស្តុក រួចកាត់តែចំនួនដែលនៅខ្វះ។ បើបានប្រគល់ទំនិញ និងកត់ត្រាស្តុករួចហើយ សូមបញ្ជាក់ខាងក្រោម។'
+                      : 'After restocking, retry to deduct only missing units. Confirm delivery only if you already handed over the goods and accounted for stock.'}</p>
+                    <div className="grid gap-2">
+                      <button type="button" disabled={updatingStatus} onClick={() => resolveInventory('retry')}
+                        className="rounded-xl bg-orange-700 px-3 py-3 font-bold text-white disabled:opacity-50">
+                        {isKm ? 'សាកល្បងកាត់ស្តុកម្តងទៀត' : 'Retry stock deduction'}
+                      </button>
+                      <button type="button" disabled={updatingStatus} onClick={() => resolveInventory('fulfilled')}
+                        className="rounded-xl border border-orange-400 px-3 py-3 font-semibold disabled:opacity-50">
+                        {isKm ? 'បានប្រគល់ទំនិញរួចហើយ (មិនកាត់ស្តុក)' : 'Already fulfilled · No stock change'}
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <p>{isKm ? 'សូមពិនិត្យការទូទាត់ជាមួយម្ចាស់ហាង មុនពេលប្រគល់ទំនិញ។' : 'Review the payment with the store owner before fulfillment.'}</p>
+                )}
+              </section>
+            )}
+            {selectedOrder.inventoryResolution?.at && (
+              <p className="text-xs text-gray-600 dark:text-gray-300">
+                {selectedOrder.inventoryResolution.action === 'fulfilled'
+                  ? (isKm ? 'បានបញ្ជាក់ការប្រគល់ទំនិញ ដោយមិនកាត់ស្តុកបន្ថែម' : 'Delivery confirmed without further deductions')
+                  : (isKm ? 'បានកាត់ស្តុកដែលនៅខ្វះ' : 'Missing stock deducted')}
+                {' · '}{new Date(selectedOrder.inventoryResolution.at).toLocaleString(isKm ? 'km-KH' : 'en-US')}
+              </p>
+            )}
 
             {/* Status Changer & Action Buttons (Matching Reference Design!) */}
             <div className="space-y-3 pt-2">

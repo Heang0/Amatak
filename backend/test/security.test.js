@@ -658,6 +658,45 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   assert.equal((await Product.findById(limitedProduct.id)).stock, 2);
 
   console.log('Inventory fulfillment protection tests passed');
+  const { resolveInventory } = await import('../src/controllers/inventoryResolution.js');
+  async function resolveReview(id, user = owner, action = 'retry', confirmed = false) {
+    const result = response();
+    await resolveInventory({ params: { id }, user, body: { action, confirmed } }, result);
+    return result;
+  }
+  assert.equal((await resolveReview(shortage.id, merchant)).code, 404);
+  assert.equal((await resolveReview(shortage.id, admin)).code, 403);
+  assert.equal((await resolveReview(lateOrder.id)).code, 409);
+  assert.equal((await resolveReview(shortage.id)).data.code, 'INSUFFICIENT_STOCK');
+  assert.equal((await Order.findById(shortage.id)).inventoryState, 'REVIEW_REQUIRED');
+  assert.equal((await resolveReview(shortage.id, owner, 'fulfilled')).code, 400);
+  assert.equal((await resolveReview(shortage.id, owner, 'fulfilled', true)).code, 200);
+  const closedReview = await Order.findById(shortage.id);
+  assert.equal(closedReview.orderStatus, 'COMPLETED');
+  assert.equal(closedReview.inventoryResolution.actor, owner.id);
+  assert.deepEqual(closedReview.inventoryDeductions, {});
+  assert.equal((await resolveReview(shortage.id)).code, 409);
+  assert.equal((await Product.findById(limitedProduct.id)).stock, 2);
+
+  const pair = [limitedProduct, await Product.create({
+    storeId: store.id, title: 'Second review item', price: 10, stock: 2
+  })].sort((a,b) => a.id.localeCompare(b.id));
+  const retryOrder = await Order.create({
+    storeId: store.id, paymentStatus: 'PAID', orderStatus: 'PROCESSING',
+    inventoryState: 'REVIEW_REQUIRED', stockDeducted: true, totalAmount: 50,
+    inventoryDeductions: { [pair[0].id]: 1 },
+    items: pair.map((p,i) => ({ productId: p.id, price: 10, quantity: i + 2 }))
+  });
+  assert.equal((await resolveReview(retryOrder.id)).data.code, 'INSUFFICIENT_STOCK');
+  assert.equal((await Product.findById(pair[0].id)).stock, 2);
+  await Product.findByIdAndUpdate(pair[1].id, { $inc: { stock: 2 } });
+  const attempts = await Promise.all([resolveReview(retryOrder.id), resolveReview(retryOrder.id)]);
+  assert.deepEqual(attempts.map(r => r.code).sort(), [200, 409]);
+  const retried = await Order.findById(retryOrder.id);
+  assert.equal(retried.inventoryState, 'DEDUCTED');
+  assert.deepEqual(retried.inventoryDeductions, { [pair[0].id]: 2, [pair[1].id]: 3 });
+  for (const p of pair) assert.equal((await Product.findById(p.id)).stock, 1);
+
 
   // Deleting an ordered product reports 409 PRODUCT_IN_ORDERS instead of 500.
   const orderedDelete=response();

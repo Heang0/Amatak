@@ -501,6 +501,7 @@ const getCustomerOrders = async (req, res) => {
       .populate('items.productId', 'title titleKm imageUrl price')
       .sort({ createdAt: -1 });
 
+    for (const order of orders) delete order.inventoryResolution;
     res.json(orders);
   } catch (error) {
     res.status(error.statusCode || 500).json({ message: 'Request could not be completed', requestId: req.requestId });
@@ -580,6 +581,7 @@ const getOrderById = async (req, res) => {
       });
     }
 
+    delete orderData.inventoryResolution;
     res.json(orderData);
   } catch (error) {
     res.status(error.statusCode || 500).json({ message: 'Request could not be completed', requestId: req.requestId });
@@ -612,7 +614,7 @@ const updateOrderStatus = async (req, res) => {
       });
     }
 
-    const blockedInventoryStates = ['REVIEW_REQUIRED', 'RESERVED', 'RELEASED'];
+    const blockedInventoryStates = ['REVIEW_REQUIRED', 'RESERVED', 'RELEASED', 'MANUAL_FULFILLED'];
 
     if (blockedInventoryStates.includes(order.inventoryState)) {
       return res.status(409).json({

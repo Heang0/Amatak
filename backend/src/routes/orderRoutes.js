@@ -1,4 +1,5 @@
 import express from 'express';
+import { resolveInventory } from '../controllers/inventoryResolution.js';
 import {
   createOrderAndGenerateQR,
   cancelOrderPayment,
@@ -35,6 +36,7 @@ router.post('/:id/cancel', cancelOrderPayment);
 router.get('/store', protect, authorize('store_admin', 'superadmin'), getOrdersForStore);
 router.get('/customer', protect, authorize('customer'), requireTrustedCustomer, getCustomerOrders);
 router.get('/:id', getOrderById); // Public Order Fetch (for Tracking page)
+router.post('/:id/resolve-inventory', protect, authorize('store_admin'), resolveInventory);
 router.put('/:id/status', protect, authorize('store_admin', 'superadmin'), updateOrderStatus);
 
 export default router;

@@ -107,7 +107,9 @@ export default function StorefrontViewSoftRounded({
   });
 
   const bestSellers = filteredByCategory.filter((p) => p.isBestSeller);
-  const newArrivals = [...filteredByCategory].reverse().slice(0, 8);
+  const newArrivals = [...filteredByCategory].sort((a, b) =>
+    (Date.parse(String(b.createdAt)) || 0) - (Date.parse(String(a.createdAt)) || 0)
+  ).slice(0, 8);
   const catalogBase = viewMode === 'promotions'
     ? filteredByCategory.filter(p => Number(p.discountPercentage) > 0)
     : filteredByCategory;
@@ -158,23 +160,23 @@ export default function StorefrontViewSoftRounded({
     <div className="bg-white dark:bg-[#0D0F14] min-h-screen pb-24 md:pb-12">
       <SoftRoundedToast message={toast.message} visible={toast.visible} primaryColor={primaryColor} />
 
-      <div className="w-full mx-auto px-3 pt-5 lg:pt-7 space-y-8 lg:space-y-12">
+      <div className="w-full mx-auto px-3 pt-4 lg:pt-5 space-y-6 lg:space-y-9">
         {/* Hero Section: Large Rounded-Corner Promotional Banner Carousel + Centered Pagination Dots */}
         {viewMode === 'home' && !categorySlug && activeCategorySlug === 'All' && bannerUrls.length > 0 && (
           <StoreBannerCarousel
             images={bannerUrls}
             wrapperClassName="space-y-3"
-            containerClassName="relative w-full h-[180px] sm:h-[250px] md:h-[300px] lg:h-[320px] xl:h-[340px] rounded-[18px] border border-gray-200/80 dark:border-white/10 overflow-hidden bg-gray-100 dark:bg-white/[0.04]"
+            containerClassName="relative w-full aspect-[2/1] md:aspect-[3/1] max-h-[380px] rounded-[22px] border border-gray-200/80 dark:border-white/10 overflow-hidden bg-gray-100 dark:bg-white/[0.04]"
             imageClassName="h-full w-full object-cover object-center"
             activeDotColor={primaryColor}
-            intervalMs={3000}
+            intervalMs={5200}
           />
         )}
 
         {/* Horizontal Scrollable Row of Circular Category Avatars */}
         {parentCategories.length > 0 && (viewMode === 'home' || viewMode === 'catalog' || viewMode === 'categories') && (
           <section ref={categoryRow} className="overflow-x-auto scrollbar-hide -mx-3 px-3 sm:mx-0 sm:px-0">
-            <div className="flex items-start gap-4 sm:gap-5 md:gap-6 lg:gap-8 min-w-max py-1">
+            <div className="flex items-start gap-3 sm:gap-5 md:gap-6 lg:gap-8 min-w-max py-1">
               <button
                 type="button"
                 aria-pressed={activeCategorySlug === 'All'}
@@ -192,7 +194,7 @@ export default function StorefrontViewSoftRounded({
                   <Grid size={20} />
                 </div>
                 <span
-                  className={`text-xs leading-tight text-center line-clamp-1 ${
+                  className={`text-xs leading-5 text-center line-clamp-2 break-words ${
                     activeCategorySlug === 'All' ? `font-semibold ${brandText.className}` : 'font-medium text-gray-500 dark:text-gray-400'
                   }`}
                   style={activeCategorySlug === 'All' ? brandText.style : undefined}
@@ -219,7 +221,7 @@ export default function StorefrontViewSoftRounded({
                     className="flex flex-col items-center gap-2 w-16 md:w-20 shrink-0 group"
                   >
                     <div
-                      className={`w-16 h-16 md:w-20 md:h-20 rounded-full overflow-hidden border-2 bg-gray-50 dark:bg-white/[0.04] flex items-center justify-center transition-colors ${
+                      className={`w-16 h-16 md:w-20 md:h-20 rounded-full overflow-hidden border-2 p-0.5 [&>img]:rounded-full bg-gray-50 dark:bg-white/[0.04] flex items-center justify-center transition-colors ${
                         isActive ? '' : 'border-gray-200/80 dark:border-white/10 group-hover:border-gray-300 dark:group-hover:border-white/25'
                       }`}
                       style={isActive ? { borderColor: primaryColor } : undefined}
@@ -238,7 +240,7 @@ export default function StorefrontViewSoftRounded({
                       )}
                     </div>
                     <span
-                      className={`text-xs leading-tight text-center line-clamp-1 w-full ${
+                      className={`text-xs leading-5 text-center line-clamp-2 break-words w-full ${
                         isActive ? `font-semibold ${brandText.className}` : 'font-medium text-gray-500 dark:text-gray-400'
                       }`}
                       style={isActive ? brandText.style : undefined}
@@ -254,7 +256,7 @@ export default function StorefrontViewSoftRounded({
 
         {/* Product Grids */}
         {loading ? (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-5 lg:gap-x-5 lg:gap-y-7">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
               <div key={n} className="animate-pulse space-y-2.5">
                 <div className="aspect-square rounded-[18px] bg-gray-100 dark:bg-white/[0.05]" />
@@ -308,7 +310,7 @@ export default function StorefrontViewSoftRounded({
                 <p className="text-sm text-gray-500 dark:text-gray-400">{viewMode === 'promotions' ? (isKm ? 'មិនមានផលិតផលបញ្ចុះតម្លៃនៅពេលនេះទេ។' : 'No promotions right now.') : (isKm ? 'មិនមានផលិតផលទេ។' : 'No products found.')}</p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-5 lg:gap-x-5 lg:gap-y-7">
                 {visibleCatalog.map((product) => (
                   <ProductCard
                     key={product._id}
@@ -329,22 +331,22 @@ export default function StorefrontViewSoftRounded({
             )}
           </section>
         ) : (
-          <div className="space-y-10 lg:space-y-12">
+          <div className="space-y-8 lg:space-y-10">
             {bestSellers.length > 0 && (
               <section className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className={`text-xl lg:text-2xl font-semibold tracking-tight ${brandText.className}`} style={brandText.style}>
+                  <h2 className={`flex items-center gap-2 text-lg leading-8 lg:text-2xl font-bold before:h-5 before:w-1 before:rounded-full before:bg-current ${brandText.className}`} style={brandText.style}>
                     {isKm ? 'លក់ដាច់បំផុត' : 'Best Sellers'}
                   </h2>
                   {bestSellers.length > 8 && (
                     <button type="button" aria-expanded={allBestSellers} onClick={() => setAllBestSellers(!allBestSellers)}
-                      className="text-sm font-semibold hover:opacity-75 transition-opacity" style={{ color: primaryColor }}>
+                      className="text-xs font-semibold rounded-full px-3 py-2 bg-gray-100 dark:bg-white/10 hover:opacity-75 transition-opacity" style={brandText.style}>
                       {allBestSellers ? (isKm ? 'បង្ហាញតិច' : 'Show less') : (isKm ? 'មើលទាំងអស់' : 'See all')}
                     </button>
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-5 lg:gap-x-5 lg:gap-y-7">
                   {(allBestSellers ? bestSellers : bestSellers.slice(0, 8)).map((product) => (
                     <ProductCard
                       key={product._id}
@@ -361,19 +363,19 @@ export default function StorefrontViewSoftRounded({
             {newArrivals.length > 0 && (
               <section className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className={`text-xl lg:text-2xl font-semibold tracking-tight ${brandText.className}`} style={brandText.style}>
-                    {isKm ? 'ទំនិញថ្មី' : 'Popular Items'}
+                  <h2 className={`flex items-center gap-2 text-lg leading-8 lg:text-2xl font-bold before:h-5 before:w-1 before:rounded-full before:bg-current ${brandText.className}`} style={brandText.style}>
+                    {isKm ? 'ទំនិញថ្មី' : 'New Arrivals'}
                   </h2>
                   <Link
                     href={appendThemeParams(`/${params.locale}${storePath(params.slug)}/products`, searchParams)}
-                    className="text-sm font-semibold hover:opacity-75 transition-opacity"
-                    style={{ color: primaryColor }}
+                    className="text-xs font-semibold rounded-full px-3 py-2 bg-gray-100 dark:bg-white/10 hover:opacity-75 transition-opacity"
+                    style={brandText.style}
                   >
                     {isKm ? 'មើលទាំងអស់' : 'See all'}
                   </Link>
                 </div>
 
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-5 lg:gap-x-5 lg:gap-y-7">
                   {newArrivals.map((product) => (
                     <ProductCard
                       key={product._id}

@@ -192,9 +192,9 @@ export default function ProductDetailView({
       <div className={skin
         ? 'skin-detail-grid grid items-start gap-4 md:gap-7 lg:gap-10'
         : soft
-          ? 'grid grid-cols-1 md:grid-cols-2 items-stretch gap-6'
+          ? 'grid grid-cols-1 md:grid-cols-2 items-start gap-5 lg:gap-9'
           : 'grid grid-cols-1 md:grid-cols-2 items-start gap-5 ' + (fashion ? 'md:gap-10 lg:gap-14' : 'md:gap-7 lg:gap-10')}>
-        <div className={skin ? 'skin-product-gallery min-w-0' : soft ? 'relative min-w-0 aspect-square w-full h-full' : 'min-w-0 md:sticky md:top-24'}>
+        <div className={skin ? 'skin-product-gallery min-w-0' : soft ? 'relative min-w-0 w-full md:sticky md:top-24' : 'min-w-0 md:sticky md:top-24'}>
           <div className={'relative aspect-square w-full h-full overflow-hidden touch-pan-y ' + frame}
             onTouchStart={e => {
               const point = e.touches[0];
@@ -225,7 +225,7 @@ export default function ProductDetailView({
             </>}
           </div>
           {counter > 1 && <div className={'flex gap-2 overflow-x-auto pt-3 pb-1 ' + (soft
-            ? 'scrollbar-hide lg:absolute lg:bottom-3 lg:left-1/2 lg:z-10 lg:w-max lg:max-w-[calc(100%-1.5rem)] lg:-translate-x-1/2 lg:rounded-full lg:bg-white/90 lg:p-1.5 lg:shadow-sm lg:dark:bg-black/70'
+            ? 'scrollbar-hide snap-x [&>button]:snap-start'
             : '')}>
             {imagesList.map((image, i) => (
               <button key={image} aria-pressed={currentImageIndex === i} onClick={() => setCurrentImageIndex(i)}
@@ -286,7 +286,7 @@ export default function ProductDetailView({
           <div data-product-purchase className={skin
             ? 'grid grid-cols-[auto_minmax(0,1fr)_3rem] gap-2'
             : soft
-              ? 'flex items-center gap-3'
+              ? 'flex items-center gap-2 rounded-[22px] bg-gray-50 p-1.5 dark:bg-white/[0.05] [&>button]:min-h-11 [&>button]:px-1.5 [&>button]:text-xs sm:[&>button]:text-sm'
               : 'flex flex-wrap items-center justify-between gap-2'}>
             {(soft || skin) && <span className="sr-only">{isKm ? 'ចំនួន' : 'Quantity'}</span>}
             <div className={'inline-flex shrink-0 items-center ' + (soft || skin ? 'h-10' : 'h-12') + ' ' + border + ' ' + style}

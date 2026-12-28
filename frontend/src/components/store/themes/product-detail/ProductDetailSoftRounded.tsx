@@ -8,8 +8,8 @@ export default function ProductDetailSoftRounded(props: DetailProps) {
       key={props.product._id}
       {...props}
       themeStyle="soft-rounded"
-      heading="text-xl sm:text-2xl font-bold tracking-tight text-pretty"
-      frame="rounded-[28px] border border-gray-200/80 dark:border-white/10 bg-white dark:bg-[#14171F] shadow-sm"
+      heading="text-xl sm:text-2xl font-bold leading-relaxed text-pretty break-words"
+      frame="rounded-[22px] border border-gray-100 dark:border-white/10 bg-white dark:bg-[#14171F] shadow-sm"
       panel="p-0"
     />
   );

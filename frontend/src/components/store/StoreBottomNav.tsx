@@ -142,7 +142,7 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
   const navClass = `fixed bottom-0 z-50 md:hidden select-none touch-manipulation ${skin
     ? 'left-0 right-0 border-t border-gray-200/80 bg-white/95 backdrop-blur-xl dark:border-white/10 dark:bg-[#111318]/95'
     : `left-0 right-0 ${soft
-      ? 'border-t border-gray-200/80 bg-white/95 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0D0F14]/95 dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)]'
+      ? 'rounded-t-[22px] border-t border-gray-200/80 bg-white/95 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-xl dark:border-white/10 dark:bg-[#0D0F14]/95 dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)]'
       : 'bg-white/95 dark:bg-[#111318]/95 backdrop-blur-lg border-t border-gray-200/80 dark:border-white/[0.08] shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.4)]'}`}`;
 
   return (
@@ -179,7 +179,7 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
               : ''}`;
             const activeStyle = isItemActive && activeColor ? { color: activeColor } : undefined;
             const iconContainerStyle = isItemActive && soft && activeColor
-              ? { backgroundColor: `color-mix(in srgb, ${activeColor} 12%, transparent)` }
+              ? { backgroundColor: `color-mix(in srgb, ${activeColor} 16%, transparent)` }
               : undefined;
 
             return item.onClick ? (

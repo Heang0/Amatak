@@ -99,7 +99,7 @@ export default function StoreTopNavSoftRounded({ storeId,
   return (
     <>
       <header className="sticky top-0 z-50 w-full bg-white/95 dark:bg-[#0D0F14]/95 backdrop-blur-md border-b border-gray-200/70 dark:border-white/10">
-        <div className="grid w-full mx-auto h-16 px-3 lg:w-[68%] grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <div className="grid w-full mx-auto h-16 px-3 lg:w-[68%] grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_auto_auto] xl:gap-5 items-center gap-2">
           {/* Left: Mobile Circular Hamburger + Brand Logo & Title */}
           <div className="col-start-1 flex items-center gap-2 sm:gap-3 min-w-0">
             <button
@@ -108,7 +108,7 @@ export default function StoreTopNavSoftRounded({ storeId,
               onClick={() => setIsSidebarOpen((open) => !open)}
               aria-expanded={isSidebarOpen}
               aria-controls={isSidebarOpen ? 'soft-rounded-mobile-menu' : undefined}
-              className="lg:hidden w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] flex items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors shrink-0"
+              className="lg:hidden w-10 h-10 rounded-full bg-gray-100 dark:bg-white/[0.06] flex items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors shrink-0"
               aria-label="Open menu"
             >
               <Menu size={18} strokeWidth={2} />
@@ -130,7 +130,7 @@ export default function StoreTopNavSoftRounded({ storeId,
                   {storeName.charAt(0).toUpperCase()}
                 </div>
               )}
-              <span className="hidden sm:inline text-base md:text-lg font-semibold tracking-tight text-black dark:text-white truncate">
+              <span className="text-sm sm:text-base md:text-lg font-semibold tracking-tight text-black dark:text-white truncate">
                 {storeName}
               </span>
             </Link>
@@ -198,19 +198,19 @@ export default function StoreTopNavSoftRounded({ storeId,
           </nav>
 
           {/* Right: Circular Outline Icon Buttons (Search, Wishlist, Bag with badge + desktop Account/Theme/Lang) */}
-          <div className="col-start-3 justify-self-end flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="col-start-2 lg:col-start-3 justify-self-end flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setIsSearchOpen(true)}
-              className="w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] flex items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
-              aria-label="Search"
+              className={(isHome ? 'hidden lg:flex ' : 'flex ') + 'w-10 h-10 rounded-full bg-gray-100 dark:bg-white/[0.06] items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors'}
+              aria-label={isKm ? 'ស្វែងរក' : 'Search'}
             >
               <Search size={18} strokeWidth={1.9} />
             </button>
 
             <Link
               href={favoritesHref}
-              className="relative w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] flex items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
+              className="relative w-10 h-10 rounded-full bg-gray-100 dark:bg-white/[0.06] flex items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
               aria-label="Wishlist"
             >
               <Heart size={18} strokeWidth={1.9} style={{ color: accentColor }} />
@@ -227,7 +227,7 @@ export default function StoreTopNavSoftRounded({ storeId,
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="relative w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] flex items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
+              className="relative w-10 h-10 rounded-full bg-gray-100 dark:bg-white/[0.06] flex items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
               aria-label="Shopping Bag"
             >
               <ShoppingBag size={18} strokeWidth={1.9} />
@@ -243,7 +243,7 @@ export default function StoreTopNavSoftRounded({ storeId,
 
             <Link
               href={profileHref}
-              className="hidden xl:flex w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
+              className="hidden xl:flex w-10 h-10 rounded-full bg-gray-100 dark:bg-white/[0.06] items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
               aria-label="Account"
             >
               <CustomerAvatar><User size={18} strokeWidth={1.9} /></CustomerAvatar>
@@ -253,7 +253,7 @@ export default function StoreTopNavSoftRounded({ storeId,
               <button
                 type="button"
                 onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                className="hidden xl:flex w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
+                className="hidden xl:flex w-10 h-10 rounded-full bg-gray-100 dark:bg-white/[0.06] items-center justify-center text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
                 aria-label="Toggle theme"
               >
                 {theme === 'dark' ? <Sun size={17} strokeWidth={1.9} /> : <Moon size={17} strokeWidth={1.9} />}
@@ -263,7 +263,7 @@ export default function StoreTopNavSoftRounded({ storeId,
             <Link
               href={langHref}
               onClick={(event) => navigateStoreLocale(event, locale)}
-              className="hidden xl:flex w-10 h-10 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/[0.04] items-center justify-center hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
+              className="hidden xl:flex w-10 h-10 rounded-full bg-gray-100 dark:bg-white/[0.06] items-center justify-center hover:bg-gray-50 dark:hover:bg-white/10 transition-colors"
               aria-label={locale === 'en' ? 'Switch to Khmer' : 'Switch to English'}
               title={locale === 'en' ? 'Switch to Khmer' : 'Switch to English'}
             >
@@ -277,6 +277,16 @@ export default function StoreTopNavSoftRounded({ storeId,
           </div>
         </div>
       </header>
+
+      {isHome && (
+        <div className="mx-auto w-full px-3 pt-3 lg:hidden">
+          <button type="button" onClick={() => setIsSearchOpen(true)}
+            className="flex min-h-11 w-full items-center gap-3 rounded-full bg-gray-100 px-4 text-sm text-gray-600 transition-colors hover:bg-gray-200 dark:bg-white/[0.07] dark:text-gray-300">
+            <Search size={18} aria-hidden="true" />
+            {isKm ? 'ស្វែងរកទំនិញក្នុងហាង' : 'Search this store'}
+          </button>
+        </div>
+      )}
 
       <StoreSidebarMenu
         id="soft-rounded-mobile-menu"

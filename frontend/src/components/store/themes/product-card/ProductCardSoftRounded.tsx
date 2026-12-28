@@ -148,11 +148,11 @@ export default function ProductCardSoftRounded({
   const priceDisplay = Number(product.price ?? 0).toFixed(2);
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-[18px] border border-gray-200/80 bg-white shadow-sm dark:border-white/10 dark:bg-[#14171F]">
+    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[20px] border border-gray-100 bg-white shadow-[0_3px_14px_rgba(15,23,42,0.055)] transition-shadow hover:shadow-md dark:border-white/10 dark:bg-[#14171F]">
       <Link
         prefetch={false} onPointerEnter={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} onFocus={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)}
         href={productHref}
-        className="relative aspect-square w-full bg-gray-50/80 dark:bg-white/[0.04] overflow-hidden"
+        className="relative block shrink-0 aspect-square w-full bg-gray-50/80 dark:bg-white/[0.04] overflow-hidden"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -162,49 +162,51 @@ export default function ProductCardSoftRounded({
           loading="lazy"
         />
 
-        <div className="pointer-events-none absolute top-2 left-2 flex flex-col items-start gap-1">
+        <div className="pointer-events-none absolute top-2 left-2 right-12 flex flex-col items-start gap-1">
           <DiscountBadge value={product.discountPercentage} km={isKm} rounded />
           {stockBadge && (
             <span
-              className={`px-2.5 py-0.5 rounded-full border text-[11px] font-semibold leading-tight ${stockBadge.cls}`}
+              className={`max-w-full px-1.5 py-0.5 rounded-xl border text-[10px] font-semibold leading-4 ${stockBadge.cls}`}
             >
               {stockBadge.label}
             </span>
           )}
         </div>
 
+      </Link>
+      <div className="absolute right-0 top-0">
         {/* Top-Right: Circular Heart Wishlist Icon */}
         <button
           type="button"
           onClick={handleWishlist}
-          className="absolute top-2 right-2 size-11 lg:size-8 rounded-full bg-white dark:bg-[#14171F] border border-gray-200/90 dark:border-white/15 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:border-gray-300 transition-colors"
+          className="m-1.5 size-10 shadow-sm rounded-full bg-white dark:bg-[#14171F] border border-gray-200/90 dark:border-white/15 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:border-gray-300 transition-colors"
           aria-pressed={Boolean(mounted && isFavorite)} aria-label={isKm ? "ចំណូលចិត្ត" : "Wishlist"}
         >
           <Heart
-            size={15}
+            size={18}
             strokeWidth={2}
             style={{ color: accentColor, fill: mounted && isFavorite ? accentColor : 'none' }}
           />
         </button>
 
-      </Link>
+      </div>
 
-      <div className="flex flex-1 flex-col p-3">
+      <div className="flex flex-1 flex-col p-2.5 sm:p-3.5">
         <Link prefetch={false} onPointerEnter={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} onFocus={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} href={productHref} className="mb-3">
-          <h3 className="text-sm font-semibold leading-5 text-gray-900 dark:text-white truncate">
+          <h3 className="line-clamp-2 min-h-[3.25em] break-words text-[13px] sm:text-sm font-semibold leading-relaxed text-gray-900 dark:text-white">
             {productTitle}
           </h3>
-          <p className={`mt-2 text-base font-bold ${brandText.className}`} style={brandText.style}>
+          <p className={`mt-1 break-all tabular-nums text-base sm:text-lg font-extrabold ${brandText.className}`} style={brandText.style}>
             ${priceDisplay}
           </p>
         </Link>
 
         {inCartQty > 0 ? (
-          <div className="mt-auto flex h-12 items-center justify-between rounded-xl border border-gray-200 dark:border-white/15">
+          <div className="mt-auto flex h-11 items-center justify-between overflow-hidden rounded-full border border-gray-200 dark:border-white/15">
             <button
               type="button"
               onClick={handleDecrement}
-              className="w-11 h-11 rounded-lg flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10"
+              className="w-10 h-10 rounded-full flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10"
               aria-label="Decrease quantity"
             >
               <Minus size={14} strokeWidth={2.5} />
@@ -216,7 +218,7 @@ export default function ProductCardSoftRounded({
               type="button"
               onClick={handleAdd}
               disabled={inCartQty >= stock}
-              className="w-11 h-11 rounded-lg flex items-center justify-center disabled:opacity-40"
+              className="w-10 h-10 rounded-full flex items-center justify-center disabled:opacity-40"
               style={{ backgroundColor: accentColor, color: contrastText }}
               aria-label="Increase quantity"
             >
@@ -228,11 +230,11 @@ export default function ProductCardSoftRounded({
             type="button"
             onClick={handleAdd}
             disabled={isOutOfStock}
-            className="soft-add-cart mt-auto min-h-11 rounded-full flex items-center justify-center gap-2 px-3 text-xs font-bold leading-5 transition-opacity hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed"
+            className="soft-add-cart mt-auto min-h-11 rounded-full flex items-center justify-center gap-1.5 px-1.5 active:scale-[0.98] text-xs font-bold leading-5 transition-opacity hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed"
             style={{ backgroundColor: accentColor, color: contrastText }}
           >
             <ShoppingCart size={16} strokeWidth={2.5} />
-            {isKm ? 'បន្ថែមទៅកន្ត្រក' : 'Add to bag'}
+            {isOutOfStock ? (isKm ? 'អស់ស្តុក' : 'Sold out') : (isKm ? 'ដាក់ក្នុងកន្ត្រក' : 'Add to bag')}
           </button>
         )}
       </div>

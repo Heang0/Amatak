@@ -45,16 +45,16 @@ export default function FAQSection({ isKm }: { isKm: boolean }) {
 
   const faqs = [
     {
-      question: isKm ? "តើអ្វីទៅជា អមតៈ?" : "What is Amatak?",
-      answer: isKm 
-        ? "អមតៈ គឺជាប្រព័ន្ធពាណិជ្ជកម្មអេឡិចត្រូនិក (E-commerce Platform) ដ៏ទំនើបមួយដែលអនុញ្ញាតឱ្យអ្នកលក់អាចបង្កើតហាងអនឡាញផ្ទាល់ខ្លួន គ្រប់គ្រងស្តុក និងទទួលការទូទាត់ប្រាក់តាមរយៈ KHQR និង Telegram យ៉ាងងាយស្រួល។"
-        : "Amatak is an ultimate multi-vendor e-commerce platform that allows merchants to easily create their own online store, manage inventory, and seamlessly accept payments via KHQR and Telegram integrations."
+      question: isKm ? "តើអាចប្រើអ្វីខ្លះដោយឥតគិតថ្លៃ?" : "What can I do for free?",
+      answer: isKm
+        ? "បង្កើតគេហទំព័រ និង Telegram Mini App រួចភ្ជាប់ក្រុម Telegram ក្នុងការកំណត់ហាង ដើម្បីទទួលការបញ្ជាទិញ។ ការបញ្ជាទិញទាំងនេះមិនទាន់បានទូទាត់ទេ។ ការទទួលប្រាក់តាម KHQR ត្រូវការគម្រោងបង់ប្រាក់។"
+        : "Create a website and Telegram Mini App. Connect a Telegram group in store settings to receive unpaid orders. Automated KHQR payments require a paid plan.",
     },
     {
-      question: isKm ? "តើខ្ញុំត្រូវចាប់ផ្តើមលក់ដោយរបៀបណា?" : "How do I start selling?",
+      question: isKm ? "តើត្រូវបង្កើត Bot ផ្ទាល់ខ្លួនទេ?" : "Do I need my own Telegram bot?",
       answer: isKm
-        ? "គ្រាន់តែចុះឈ្មោះបង្កើតគណនី រួចបំពេញព័ត៌មានហាងរបស់អ្នក និងបន្ថែមផលិតផល។ អ្នកអាចចាប់ផ្តើមទទួលការបញ្ជាទិញភ្លាមៗបន្ទាប់ពីដំឡើង KHQR សម្រាប់ការទូទាត់។"
-        : "Simply register for an account, fill in your store details, and add your products. You can start receiving orders immediately after setting up your KHQR for payments."
+        ? "អ្នកអាចចែករំលែកតំណ ឬ QR កូដរបស់ហាងតាម Bot របស់ Amatak។ បើចង់ប្រើឈ្មោះ និងឡូហ្គោហាង សូមបង្កើត Bot តាម @BotFather រួចភ្ជាប់ក្នុងការកំណត់ហាង។"
+        : "Share the store link or QR code from settings using Amatak’s shared bot. For a branded bot, create one with @BotFather and connect it in store settings.",
     },
     {
       question: isKm ? "តើខ្ញុំត្រូវការជំនាញបច្ចេកទេសដើម្បីប្រើប្រាស់វាទេ?" : "Do I need technical skills to use it?",

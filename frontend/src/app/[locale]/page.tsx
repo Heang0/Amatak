@@ -2,7 +2,7 @@
 
 import TelegramIcon from '@/components/ui/TelegramIcon';
 import { StoreDemo } from '@/components/ui/StoreDemo';
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import {
@@ -12,7 +12,6 @@ import {
   Check,
   CreditCard,
   Layers3,
-  LockKeyhole,
   PackageCheck,
   ShoppingBag,
   Store,
@@ -158,7 +157,7 @@ const StorefrontPhoneDemo = ({ isKm }: { isKm: boolean }) => (
         title={isKm ? 'Jong Sart - ហាង' : 'Jong Sart live storefront'}
         src={isKm ? '/jong-sart' : '/en/jong-sart'}
       />
-      <a href="https://amatak-kh.site/jong-sart" target="_blank" rel="noopener noreferrer"
+      <a href={isKm ? "/jong-sart" : "/en/jong-sart"} target="_blank" rel="noopener noreferrer"
         className="flex items-center justify-center gap-1 py-2 text-xs font-semibold text-slate-700 hover:underline">
         amatak-kh.site/jong-sart <ArrowRight size={13} />
       </a>
@@ -170,7 +169,7 @@ const StorefrontPhoneDemo = ({ isKm }: { isKm: boolean }) => (
 export default function Index() {
   const locale = useLocale();
   const isKm = locale === 'km';
-
+  const bot = (process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME || 'amatakshop_bot').replace(/^@/, '');
   const features = [
     {
       icon: Store,
@@ -187,6 +186,21 @@ export default function Index() {
       title: isKm ? 'ទូទាត់ក្នុងស្រុកបានភ្លាមៗ' : 'Payments built for Cambodia',
       text: isKm ? 'ភ្ជាប់ KHQR និង ABA ដើម្បីធ្វើឱ្យការទូទាត់មានភាពរលូន។' : 'Accept local payments through KHQR and ABA with automatic order updates.',
     },
+    {
+      icon: Layers3,
+      title: isKm ? 'រចនាប័ទ្មហាង ៣ ជម្រើស' : 'Three storefront designs',
+      text: isKm ? 'ជ្រើសរើស Fashion Editorial, Soft Rounded ឬ Skincare Clean ហើយបន្ថែមឡូហ្គោរបស់អ្នក។' : 'Choose Fashion Editorial, Soft Rounded or Skincare Clean and add your logo.',
+    },
+    {
+      icon: ShoppingBag,
+      title: isKm ? 'ការបញ្ចុះតម្លៃ' : 'Run promotions',
+      text: isKm ? 'កំណត់ការបញ្ចុះតម្លៃ និងតាមដានការលក់។' : 'Set discounts and track how your offers perform.',
+    },
+    {
+      icon: Users,
+      title: isKm ? 'បើកហាងបានរហ័ស' : 'Make repeat visits easy',
+      text: isKm ? 'អតិថិជនអាចបន្ថែមហាងទៅអេក្រង់ដើមទូរសព្ទ។' : 'Customers can add your storefront to their phone’s home screen.',
+    },
   ];
 
   return (
@@ -199,58 +213,58 @@ export default function Index() {
           <div className="relative mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
             <FadeIn>
               <div className="mx-auto max-w-4xl text-center">
-                <h1 className="text-balance text-[44px] font-bold leading-[0.98] tracking-[-0.045em] sm:text-6xl lg:text-[76px]">
-                  {isKm ? 'បង្កើត ហាង លក់ និងកសាងអាជីវកម្មតែម្តង' : 'Build, sell, and grow'}
-                  <span className="block text-[#F97316]">{isKm ? 'នៅក្នុងប្រព័ន្ធតែមួយ' : 'from one workspace.'}</span>
+                <h1 className="text-balance text-4xl font-bold leading-[1.4] sm:text-5xl lg:text-6xl">
+                  {isKm ? "បង្កើត Website និង Telegram Mini App" : "Your website and Telegram Mini App"}
+                  <span className="block text-[#F97316]">{isKm ? "ដោយឥតគិតថ្លៃ" : "Start for free"}</span>
                 </h1>
                 <p className="mx-auto mt-7 max-w-2xl text-lg leading-8 text-slate-600 sm:text-xl dark:text-slate-300">
                   {isKm
-                    ? 'អមតៈ ជួយអ្នកលក់គ្រប់គ្រងហាង ផលិតផល ស្តុក ការបញ្ជាទិញ និងការទូទាត់ដោយងាយស្រួល។'
-                    : 'Amatak gives merchants a professional storefront and one simple place to manage products, inventory, orders, customers, and payments.'}
+                    ? "ដាក់ផលិតផលម្ដង លក់បានទាំងលើគេហទំព័រ និងក្នុង Telegram។ ភ្ជាប់ក្រុម Telegram ដើម្បីទទួលការបញ្ជាទិញដោយឥតគិតថ្លៃ។ គម្រោងបង់ប្រាក់អាចទទួលប្រាក់តាម KHQR បាន។"
+                    : "List products once. Sell on the web and in Telegram. Connect a Telegram group to receive orders for free, or upgrade to accept KHQR payments."}
                 </p>
                 <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                  <Link href="/register" className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] px-6 text-sm font-bold text-white shadow-[0_12px_30px_-12px_rgba(249,115,22,0.8)] transition hover:-translate-y-0.5 hover:bg-[#EA580C] sm:w-auto">
-                    {isKm ? 'ចាប់ផ្តើមប្រើប្រាស់' : 'Start for free'}
+                  <Link href={isKm ? "/register" : "/en/register"} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#F97316] px-6 text-sm font-bold text-white shadow-[0_12px_30px_-12px_rgba(249,115,22,0.8)] transition hover:-translate-y-0.5 hover:bg-[#EA580C] sm:w-auto">
+                    {isKm ? "បង្កើតហាងឥតគិតថ្លៃ" : "Create a free store"}
                     <ArrowRight className="h-4 w-4" />
                   </Link>
-                  <a href="#platform" className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-6 text-sm font-bold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 sm:w-auto dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:bg-white/[0.08]">
-                    {isKm ? 'មើលប្រព័ន្ធរបស់យើង' : 'Explore the platform'}
+                  <a href="#telegram" className="inline-flex h-12 w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-6 text-sm font-bold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 sm:w-auto dark:border-white/15 dark:bg-white/[0.04] dark:text-white dark:hover:bg-white/[0.08]">
+                    {isKm ? "មើលហាងគំរូ" : "Explore the demo"}
                   </a>
                 </div>
               </div>
             </FadeIn>
 
-            <FadeIn delay={0.12} className="mt-16 sm:mt-20">
-              <DashboardPreview isKm={isKm} />
-            </FadeIn>
-
-            <FadeIn delay={0.18} className="mt-20">
+            <div id="telegram" className="mt-14 scroll-mt-24">
               <div className="grid items-center gap-10 overflow-hidden rounded-[32px] border border-slate-200 bg-slate-50 px-5 py-12 sm:px-8 lg:grid-cols-[1fr_0.8fr] lg:px-14 dark:border-white/10 dark:bg-white/[0.025]">
                 <div>
                   <p className="text-sm font-bold uppercase tracking-[0.18em] text-[#F97316]">
-                    {isKm ? 'មើលដោយឃើញតាមទូរស័ព្ទ' : 'See it on mobile'}
+                    Telegram Mini App
                   </p>
                   <h2 className="mt-4 max-w-xl text-3xl font-bold tracking-tight sm:text-5xl">
-                    {isKm ? 'ហាងរបស់អ្នកមើលល្អនៅលើទូរស័ព្ទ' : 'A storefront that feels native on every phone'}
+                    {isKm ? "បង្កើត Telegram Bot សម្រាប់ហាងរបស់អ្នក" : "Let customers shop right in Telegram"}
                   </h2>
                   <p className="mt-5 max-w-xl text-lg leading-8 text-slate-600 dark:text-slate-300">
                     {isKm
-                      ? 'អតិថិជនរុករក ផលិតផល និងបញ្ជាទិញបានយ៉ាងងាយស្រួលពីទូរស័ព្ទរបស់ពួកគេ។'
-                      : 'Customers can browse products, view details, and complete purchases comfortably from their phone.'}
+                      ? "អតិថិជនអាចចូលមើលទំនិញ និងបញ្ជាទិញបានដោយផ្ទាល់តាម Telegram Bot របស់ហាងអ្នក។ រាល់ពេលមានការបញ្ជាទិញថ្មី អ្នកនឹងទទួលបានសារជូនដំណឹងក្នុងក្រុម Telegram ដែលអ្នកបានភ្ជាប់ជាមួយហាង។"
+                      : "Share a link or QR code. Customers can browse, add products to their cart and place orders without leaving Telegram."}
                   </p>
                   <div className="mt-7 flex flex-wrap gap-3">
-                    {(isKm ? ['ការរុករករហ័ស', 'ទិញងាយ', 'សមស្របទូរស័ព្ទ'] : ['Fast browsing', 'Simple checkout', 'Mobile-first']).map((item) => (
+                    {(isKm ? ["តំណហាង", "QR កូដ", "Bot ផ្ទាល់ខ្លួន"] : ["Store link", "QR code", "Custom bot"]).map((item) => (
                       <span key={item} className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200">
                         {item}
                       </span>
                     ))}
                   </div>
+                  <a href={'https://t.me/' + bot + '?start=store_jong-sart'} target="_blank" rel="noopener noreferrer" className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-slate-950 px-5 font-semibold text-white dark:bg-white dark:text-slate-950">
+                    <TelegramIcon />{isKm ? 'សាកល្បង Mini App' : 'Try it in Telegram'}<ArrowRight size={16} />
+                  </a>
+                  <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">{isKm ? 'ចុច Start រួចបើកហាង Jong Sart។' : 'Tap Start, then open the Jong Sart store.'}</p>
                 </div>
                 <div className="flex min-w-0 justify-center pb-2 lg:justify-end">
                   <StorefrontPhoneDemo isKm={isKm} />
                 </div>
               </div>
-            </FadeIn>
+            </div>
           </div>
         </section>
 
@@ -309,7 +323,7 @@ export default function Index() {
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600"><CreditCard className="h-5 w-5" /></span>
                     <h3 className="text-lg font-bold">{isKm ? 'KHQR និង ABA' : 'KHQR + ABA'}</h3>
                   </div>
-                  <p className="mt-3 leading-7 text-slate-600 dark:text-slate-300">{isKm ? 'ផ្តល់ជម្រើសទូទាត់ក្នុងស្រុក និងធ្វើការបញ្ជាទិញកាន់តែរលូន។' : 'Offer familiar local payments and keep checkout moving smoothly.'}</p>
+                  <p className="mt-3 leading-7 text-slate-600 dark:text-slate-300">{isKm ? "ភ្ជាប់ KHQR លើគម្រោងបង់ប្រាក់ ដើម្បីទទួលប្រាក់តាមធនាគារក្នុងស្រុក។" : "Connect KHQR on a paid plan so customers can pay with their banking app."}</p>
                 </div>
               </div>
 
@@ -320,10 +334,10 @@ export default function Index() {
                       <img src="/logo/telegram.png" alt="Telegram" className="h-9 w-9 object-contain" />
                       <div><div className="text-sm font-bold">Amatak Store</div><div className="text-[10px] text-slate-400">Bot</div></div>
                     </div>
-                    <div className="mt-3 ml-7 rounded-2xl rounded-tl-sm bg-[#eef6ff] p-3 dark:bg-blue-500/10">
+                    <div className="motion-safe:transition-transform motion-safe:group-hover:-translate-y-1 mt-3 ml-7 rounded-2xl rounded-tl-sm bg-[#eef6ff] p-3 dark:bg-blue-500/10">
                       <div className="text-xs font-bold">🛍 {isKm ? 'ការបញ្ជាទិញថ្មី' : 'New order received'}</div>
-                      <div className="mt-1 text-[11px] text-slate-600 dark:text-slate-300">Order #AM-1048 · $48.50</div>
-                      <div className="mt-2 flex gap-2"><span className="rounded-md bg-[#F97316] px-2 py-1 text-[9px] font-bold text-white">{isKm ? 'មើល' : 'View'}</span><span className="rounded-md bg-slate-100 px-2 py-1 text-[9px] font-bold dark:bg-white/10">{isKm ? 'អាប់ដេត' : 'Update'}</span></div>
+                      <div className="mt-1 text-xs">#AM-1048 · Sunscreen × 2 · $48.50</div>
+                      <div className="mt-1 text-xs text-slate-600 dark:text-slate-300">{isKm ? "គំរូ · រង់ចាំការទូទាត់" : "Example · Payment pending"}</div>
                     </div>
                   </div>
                 </div>
@@ -364,6 +378,7 @@ export default function Index() {
         </section>
 
         <section id="services" className="py-24">
+          <div className="mx-auto mb-16 max-w-7xl px-5"><DashboardPreview isKm={isKm} /></div>
           <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
             <div className="grid items-center gap-14 lg:grid-cols-2">
               <FadeIn>
@@ -405,11 +420,12 @@ export default function Index() {
         </section>
 
         <section id="about" className="border-y border-slate-200 py-20 dark:border-white/10">
+          <h2 className="mb-10 text-center text-3xl font-bold">{isKm ? "ចាប់ផ្ដើមលក់តាម ៣ ជំហាន" : "Start selling in three steps"}</h2>
           <div className="mx-auto grid max-w-7xl gap-10 px-5 sm:px-6 md:grid-cols-3 lg:px-8">
             {[
-              [Layers3, isKm ? 'តែឆាប់បង្កើត' : 'Launch quickly', isKm ? 'កំណត់ហាង និងផលិតផលដោយរបៀបសាមញ្ញ។' : 'Set up your store and products without custom development.'],
-              [LockKeyhole, isKm ? 'អាជ្ញាសិទ្ធិច្បាស់' : 'Secure by default', isKm ? 'គ្រប់គ្រងការចូល និងទិន្នន័យរបស់ហាងដោយសុវត្ថិភាព។' : 'Protect accounts and business data with controlled access.'],
-              [Users, isKm ? 'សម្រួលការលក់ជាក្រុម' : 'Built for teams', isKm ? 'គាំទ្រអ្នកគ្រប់គ្រងហាង និងអ្នកលក់ច្រើន។' : 'Give teams the tools they need with clear responsibilities.'],
+              [Store, isKm ? '១. បង្កើតហាង' : '1. Create your store', isKm ? 'ចុះឈ្មោះ ដាក់ឈ្មោះហាង និងជ្រើសរើសរចនាប័ទ្ម។' : 'Sign up, name your store and choose a design.'],
+              [Box, isKm ? '២. បន្ថែមផលិតផល' : '2. Add products', isKm ? 'បញ្ចូលរូបភាព តម្លៃ និងចំនួនក្នុងស្តុក។' : 'Upload photos, set prices and enter stock levels.'],
+              [Users, isKm ? '៣. ចែករំលែកហាង' : '3. Share your store', isKm ? 'ភ្ជាប់ក្រុម Telegram រួចចែករំលែកតំណហាង ឬ QR កូដ។' : 'Connect a Telegram group and share your store link or QR code.'],
             ].map(([Icon, title, text]) => (
               <div key={String(title)} className="text-center">
                 <Icon className="mx-auto h-7 w-7 text-[#F97316]" />
@@ -422,7 +438,11 @@ export default function Index() {
 
         <PricingSection isKm={isKm} />
         <FAQSection isKm={isKm} />
-
+        <div className="mx-auto max-w-7xl px-5 text-center">
+          <Link href={isKm ? "/register" : "/en/register"} className="inline-flex items-center gap-2 rounded-full bg-[#F97316] px-6 py-4 font-bold text-slate-950">
+            {isKm ? 'បង្កើតហាងឥតគិតថ្លៃ' : 'Create your free store'} <ArrowRight size={18} />
+          </Link>
+        </div>
         <section id="contact" className="bg-slate-50 py-24 dark:bg-white/[0.025]">
           <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:px-8">
             <FadeIn>

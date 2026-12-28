@@ -29,10 +29,10 @@ export function planBenefits(plan: PricingPlan, isKm: boolean) {
   if (Number.isFinite(plan.maxProducts)) {
     benefits.push(isKm ? `ទំនិញរហូតដល់ ${plan.maxProducts}` : `Up to ${plan.maxProducts} Products`);
   }
-  if (isFree) {
-    benefits.push(isKm ? '0 ការបញ្ជាទិញអនឡាញក្នុងមួយខែ' : '0 online orders/month');
-  } else if (Number.isFinite(plan.maxOrders)) {
-    benefits.push(isKm ? `ការបញ្ជាទិញរហូតដល់ ${plan.maxOrders} ក្នុងមួយខែ` : `Up to ${plan.maxOrders} orders/month`);
+  benefits.push(isKm ? 'Telegram Mini App សម្រាប់ហាង' : 'Telegram Mini App');
+  benefits.push(isKm ? 'ភ្ជាប់ Telegram Bot ផ្ទាល់ខ្លួន' : 'Connect your own Telegram bot');
+  if (!isFree && Number.isFinite(plan.maxOrders)) {
+    benefits.push(isKm ? `ការបញ្ជាទិញដែលបានទូទាត់រហូតដល់ ${plan.maxOrders} ក្នុងមួយខែ` : `Up to ${plan.maxOrders} paid orders/month`);
   }
 
   if (plan.hasCustomDomain) benefits.push(isKm ? 'ដូមែនផ្ទាល់ខ្លួន' : 'Custom domain');
@@ -43,7 +43,7 @@ export function planBenefits(plan: PricingPlan, isKm: boolean) {
     benefits.push(isKm ? 'ការគាំទ្រអាទិភាព ២៤/៧' : '24/7 Priority Support');
   }
   if (isFree) {
-    benefits.push(isKm ? 'មិនមានសិទ្ធិទទួលការទូទាត់អនឡាញ ABA/KHQR និង Telegram' : 'No ABA/KHQR online payments or Telegram integration');
+    benefits.push(isKm ? 'មិនរួមបញ្ចូលការទូទាត់តាម ABA/KHQR' : 'ABA/KHQR payments not included');
   } else {
     benefits.push(isKm ? 'អតិថិជនអាចទូទាត់តាម KHQR' : 'Accept Customer KHQR Payments');
     benefits.push(isKm ? 'ភ្ជាប់ការជូនដំណឹង Telegram' : 'Telegram notifications');

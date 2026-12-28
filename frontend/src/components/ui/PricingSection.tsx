@@ -165,10 +165,10 @@ function PricingPlans({ isKm }: { isKm: boolean }) {
                     {plans.map(plan => <td key={plan._id} className="py-4 px-6 text-center">{plan.maxProducts}</td>)}
                   </tr>
                   <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-[#111111] transition-colors">
-                    <td className="py-4 px-6">{isKm ? "ការបញ្ជាទិញអនឡាញ / ខែ" : "Monthly Online Orders"}</td>
+                    <td className="py-4 px-6">{isKm ? "ការបញ្ជាទិញដែលបានទូទាត់ / ខែ" : "Monthly paid orders"}</td>
                     {plans.map(plan => <td key={plan._id} className="py-4 px-6 text-center">
                       {plan.price === 0
-                        ? (isKm ? '0 — គ្មានការទូទាត់អនឡាញ' : '0 — no online checkout')
+                        ? '0'
                         : plan.maxOrders}
                     </td>)}
                   </tr>
@@ -194,10 +194,17 @@ function PricingPlans({ isKm }: { isKm: boolean }) {
                     <td className="py-4 px-6">{isKm ? "ស្កេនទូទាត់តាមធនាគារ (KHQR)" : "KHQR Payment Integration"}</td>
                     {plans.map(plan => <td key={plan._id} className="py-4 px-6 text-center">{plan.price > 0 ? '✓' : '—'}</td>)}
                   </tr>
-                  <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-[#111111] transition-colors">
-                    <td className="py-4 px-6">{isKm ? "ភ្ជាប់ Telegram Bot ស្វ័យប្រវត្តិ" : "Telegram Bot Integration"}</td>
-                    {plans.map(plan => <td key={plan._id} className="py-4 px-6 text-center">{plan.price > 0 ? '✓' : '—'}</td>)}
-                  </tr>
+                  {[
+                    isKm ? 'រចនាប័ទ្មហាង ៣ ជម្រើស' : 'Three storefront designs',
+                    'Telegram Mini App',
+                    isKm ? 'ភ្ជាប់ Telegram Bot ផ្ទាល់ខ្លួន' : 'Custom Telegram bot',
+                    isKm ? 'ទទួលការបញ្ជាទិញតាមក្រុម Telegram' : 'Order alerts in a connected Telegram group',
+                  ].map(label => (
+                    <tr key={label} className="border-b border-gray-100 dark:border-gray-800">
+                      <td className="py-4 px-6">{label}</td>
+                      {plans.map(plan => <td key={plan._id} className="py-4 px-6 text-center">✓</td>)}
+                    </tr>
+                  ))}
                   <tr className="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-[#111111] transition-colors bg-gray-50/50 dark:bg-[#111111]/50">
                     <td colSpan={plans.length + 1} className="py-3 px-6 font-bold text-sm text-gray-600 uppercase tracking-wider">{isKm ? "អាជីវកម្ម & របាយការណ៍" : "Business & Analytics"}</td>
                   </tr>

@@ -21,3 +21,14 @@ secret.txt
 .env.*
 !.env.example
 !.env.*.example
+*.tsbuildinfo
+next-env.d.ts
+/local-backups/
+/data.txt
+/*-debug.txt
+/*-debug-*.txt
+*.tmp
+*.bak
+*.old
+.vercel/
+coverage/

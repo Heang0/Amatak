@@ -137,7 +137,7 @@ export default function StorefrontViewTechMinimal({
         setBannerUrls(bUrls);
 
         // Fetch up to 1000 items to cover the storefront list properly
-        const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000&summary=1`);
+        const prodRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/products/store/${store._id}?limit=1000&summary=1&imageMode=url`);
         const prods = await prodRes.json();
         const loadedProducts = prods.products || [];
         setProducts(loadedProducts);

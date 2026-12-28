@@ -1,7 +1,15 @@
 import {NextIntlClientProvider} from 'next-intl';
 import {getMessages} from 'next-intl/server';
-import { Outfit, Kantumruy_Pro } from "next/font/google";
+import { Outfit, Kantumruy_Pro, Nunito_Sans } from "next/font/google";
 import '../globals.css';
+
+const nunitoSans = Nunito_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "700", "800"],
+  display: "swap",
+  variable: "--font-nunito-sans",
+  preload: false,
+});
 
 const outfit = Outfit({ subsets: ["latin"], display: 'swap' });
 const kantumruy = Kantumruy_Pro({ 
@@ -41,7 +49,7 @@ export default async function LocaleLayout({
   const fontClass = locale === 'km' ? `${kantumruy.className} ${kantumruy.variable} lang-km` : `${outfit.className} ${kantumruy.variable}`;
 
   return (
-    <div id="app-root" className={fontClass}>
+    <div id="app-root" className={`${fontClass} ${nunitoSans.variable}`}>
       <NextIntlClientProvider messages={messages}>
         {children}
       </NextIntlClientProvider>

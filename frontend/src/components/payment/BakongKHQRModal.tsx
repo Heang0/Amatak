@@ -65,7 +65,7 @@ export default function BakongKHQRModal({
   const khmerFont = {
     fontFamily: "var(--font-kantumruy), 'Kantumruy Pro', sans-serif",
   };
-  const numFont = { fontFamily: '"Nunito Sans", "Inter", sans-serif' };
+  const numFont = { fontFamily: 'var(--font-nunito-sans), "Nunito Sans", "Inter", sans-serif' };
 
   const text = {
     cancelPayment: isKm ? "បោះបង់ការទូទាត់?" : "Cancel Payment?",

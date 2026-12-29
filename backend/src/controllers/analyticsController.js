@@ -3,7 +3,7 @@ import { db } from '../db/index.ts';
 import { orders as orderTable } from '../db/schema.ts';
 import { attachOrderItems } from '../db/postgresCompat.js';
 
-import { planUsage } from '../services/storePlan.js';
+import { planUsage, transactionWindow } from '../services/storePlan.js';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import Store from '../models/Store.js';
@@ -26,8 +26,11 @@ export const getStoreAnalytics = async (req, res) => {
 
     const storeId = store._id;
     const now = new Date();
+    // The query below already selects this store's paid, non-cancelled orders.
+    // Count the UTC month in the existing pass, including dates outside the chart.
+    const month = transactionWindow(now);
     const [usage, orders] = await Promise.all([
-      Product.countDocuments({ storeId }).then(total => planUsage(store, total, now)),
+      Product.countDocuments({ storeId }).then(total => planUsage(store, total, now, 0)),
       db.select({
         id: orderTable.id,
         customerId: orderTable.customerId,
@@ -77,6 +80,7 @@ export const getStoreAnalytics = async (req, res) => {
     for (const order of orders) {
       customers.add(customerKey(order));
       const date = new Date(order.createdAt);
+      if (date >= month.$gte && date < month.$lt) usage.transactions.used++;
       if (date < prevStartDate) continue;
       if (date < startDate) {
         prevRevenue += order.totalAmount;

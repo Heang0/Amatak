@@ -3,7 +3,7 @@ import {
   createWithSlug,
   slugBase,
 } from "../services/storeSlug.js";
-import { storePlan } from "../services/storePlan.js";
+import { plansForStores, storePlan } from "../services/storePlan.js";
 import { sealKey } from "../utils/merchantKeys.js";
 import { randomBytes } from "node:crypto";
 import Store from "../models/Store.js";
@@ -79,12 +79,11 @@ const getStores = async (req, res) => {
         .populate("ownerId", "name email")
         .populate("plan.planId");
     }
-    await Promise.all(
-      stores.map(async (store) => {
-        const { plan, expiresAt } = await storePlan(store);
-        store.plan = { planId: plan, expiresAt, isActive: true };
-      }),
-    );
+    const plans = await plansForStores(stores);
+    stores.forEach((store, index) => {
+      const { plan, expiresAt } = plans[index];
+      store.plan = { planId: plan, expiresAt, isActive: true };
+    });
     res.json(stores.map(sanitizeStorePaymentSettings));
   } catch (error) {
     res

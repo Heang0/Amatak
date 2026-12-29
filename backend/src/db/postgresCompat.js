@@ -87,7 +87,12 @@ export async function attachOrderItems(rows, connection = db) {
   const all = await connection.select().from(schema.orderItems).where(inArray(schema.orderItems.orderId, rows.map(r => r.id)));
   const byOrder = new Map();
   for (const item of all) {
-    byOrder.set(item.orderId, [...(byOrder.get(item.orderId) || []), { ...item, _id: item.id, productId: item.productId }]);
+    let group = byOrder.get(item.orderId);
+    if (!group) {
+      group = [];
+      byOrder.set(item.orderId, group);
+    }
+    group.push({ ...item, _id: item.id, productId: item.productId });
   }
   return rows.map(r => ({ ...r, items: byOrder.get(r.id) || [] }));
 }

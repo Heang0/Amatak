@@ -301,11 +301,15 @@ test('PostgreSQL migration, password updates, tenant filters and payment replay'
   assert.equal(blocked.data.code, 'PLAN_ANALYTICS');
   await SubscriptionPlan.updateOne({ _id: freePlan._id }, { $set: { hasAnalytics: true } });
   const detailed = response();
+  const counts = t.mock.method(Order, 'countDocuments');
   const orderReads = t.mock.method(Order, 'find');
   await getStoreAnalytics({ user: owner, query: {} }, detailed);
   assert.equal(orderReads.mock.callCount(), 0,
     'Dashboard must avoid loading all orders through the compatibility layer');
   orderReads.mock.restore();
+  assert.equal(counts.mock.callCount(), 0, 'Dashboard reuses paid rows for the UTC monthly count');
+  counts.mock.restore();
+  assert.deepEqual(detailed.data.usage.transactions, { used: 1, limit: 50 });
   assert.equal(detailed.data.totalRevenue, 20);
   assert.equal(detailed.data.totalOrders, 1);
   assert.equal(detailed.data.totalCustomers, 1);

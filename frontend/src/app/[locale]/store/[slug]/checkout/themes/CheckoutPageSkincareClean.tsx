@@ -10,7 +10,7 @@ import { isStorePath, storePath } from '@/lib/storePath';
 import { readPendingCart, removePendingCart, savePendingCart } from '@/lib/pendingCartPayment';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
-import { useState, useEffect, useEffectEvent } from 'react';
+import { useRef, useState, useEffect, useEffectEvent } from 'react';
 import { type CartItem, useCartStore } from '@/lib/store/useCartStore';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
 import Link from 'next/link';
@@ -136,6 +136,9 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
   const [storeRetry, setStoreRetry] = useState(0);
   const [qrData, setQrData] = useState<{ qrString?: string; paymentUrl?: string; expiresIn?: number; md5: string; orderId: string; totalAmount: number; currency: string; deepLink?: string; directCheckout?: boolean } | null>(null);
   const [paymentStatus, setPaymentStatus] = useState<'IDLE' | 'PENDING' | 'PAID' | 'FAILED'>('IDLE');
+  const hostedPayment = useRef<{
+    slug: string; orderId: string; md5: string; popup: Window | null;
+  } | null>(null);
   const [telegramPaymentUrl, setTelegramPaymentUrl] = useState<string | null>(null);
   const paymentMethod = 'KHQR';
 
@@ -359,7 +362,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
       }
       setPaymentStatus('PENDING');
       savePendingPayment(params.slug, { ...data, directCheckout });
-      pollPaymentStatus(data.orderId, data.md5, data.expiresIn, directCheckout);
+      pollPaymentStatus(data.orderId, data.md5, data.expiresIn, directCheckout, paymentWindow);
       if (directCheckout) {
         if (inTelegram) {
           setTelegramPaymentUrl(data.paymentUrl);
@@ -395,47 +398,63 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
       : 'Cancel this payment?');
     if (!confirmed) return;
 
-    const pending = readPendingPayment(params.slug);
-    if (pending?.orderId && pending?.md5) {
-      setCancellingPayment(true);
-      try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/${pending.orderId}/cancel`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ md5: pending.md5 }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (data.status === 'PAID') {
-          clearPolling();
-          setPaymentStatus('PAID');
-          setLoading(false);
-          removePendingCart(params.slug);
-          clearCart();
-          router.push(appendThemeParams(homePath + '/orders/' + pending.orderId, searchParams));
-          return;
-        }
-        if (!res.ok) {
-          throw new Error(data.message || text.cancelPaymentError);
-        }
-      } catch (cause) {
-        const error = cause instanceof Error ? cause : new Error(text.cancelPaymentError);
-        alert(error.message || text.cancelPaymentError);
+    const pending = hostedPayment.current;
+    if (!pending?.orderId || !pending.md5 || pending.slug !== params.slug) {
+      alert(text.cancelPaymentError);
+      return;
+    }
+    setCancellingPayment(true);
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/orders/${pending.orderId}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ md5: pending.md5 }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (hostedPayment.current !== pending) return;
+      if (data.status === 'PAID') {
+        clearPolling();
+        setPaymentStatus('PAID');
+        setLoading(false);
+        removePendingCart(params.slug);
+        clearCart();
+        router.push(appendThemeParams(homePath + '/orders/' + pending.orderId, searchParams));
         return;
-      } finally {
-        setCancellingPayment(false);
       }
+      if (!res.ok || data?.status !== 'FAILED') {
+        throw new Error(data.message || text.cancelPaymentError);
+      }
+    } catch (cause) {
+      const error = cause instanceof Error ? cause : new Error(text.cancelPaymentError);
+      alert(error.message || text.cancelPaymentError);
+      return;
+    } finally {
+      setCancellingPayment(false);
     }
 
+    hostedPayment.current = null;
     clearPolling();
+    try {
+      if (pending.popup && !pending.popup.closed) pending.popup.close();
+    } catch { /* External browsers may prevent closing the payment tab. */ }
     setTelegramPaymentUrl(null);
     removePendingCart(params.slug);
     setQrData(null);
     setPaymentStatus('IDLE');
     setLoading(false);
+    window.alert(isKm
+      ? 'បានបោះបង់ការបញ្ជាទិញនៅ Amatak។ សូមបិទទំព័រទូទាត់ដែលនៅបើក ហើយកុំបង់ប្រាក់តាម QR ចាស់។ បើបានបង់រួច សូមទាក់ទងហាង។'
+      : 'Order cancelled in Amatak. Close any open payment page. Do not pay the old QR, even if it still scans. If already charged, contact the store.');
   };
 
-  const pollPaymentStatus = (orderId: string, md5: string, expiresIn = 300, directCheckout = false) => {
+  const pollPaymentStatus = (orderId: string, md5: string, expiresIn = 300, directCheckout = false, popup: Window | null = null) => {
+    const previous = hostedPayment.current;
+    hostedPayment.current = directCheckout ? {
+      slug: params.slug, orderId, md5,
+      popup: popup ?? (previous?.slug === params.slug && previous.orderId === orderId && previous.md5 === md5 ? previous.popup : null),
+    } : null;
     startPolling(orderId, md5, Math.max(1, expiresIn) * 1000 + 5000, () => {
+      hostedPayment.current = null;
       setPaymentStatus('PAID');
       setLoading(false);
       if (directCheckout) {

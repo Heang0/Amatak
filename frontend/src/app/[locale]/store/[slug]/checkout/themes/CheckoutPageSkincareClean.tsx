@@ -606,26 +606,26 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
             </h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-bold  text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'ឈ្មោះពេញ' : 'Full Name'}</label>
+                <label className="block text-sm leading-6 font-medium text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'ឈ្មោះពេញ' : 'Full Name'}</label>
                 <input
                   type="text"
                   value={tempName}
                   onChange={e => setTempName(e.target.value)}
-                  className="w-full px-4 py-2.5 text-base font-medium bg-white dark:bg-[#111318] text-gray-900 dark:text-white border border-gray-300 dark:border-white/15 focus:border-black dark:focus:border-white rounded-lg outline-none transition-all"
+                  className="w-full h-10 px-3 py-1.5 text-base font-normal bg-white dark:bg-[#111318] text-gray-900 dark:text-white border border-gray-300 dark:border-white/15 focus:border-black dark:focus:border-white rounded-xl outline-none transition-all"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold  text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'លេខទូរស័ព្ទ' : 'Phone Number'}</label>
+                <label className="block text-sm leading-6 font-medium text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'លេខទូរស័ព្ទ' : 'Phone Number'}</label>
                 <input
                   type="tel"
                   value={tempPhone}
                   onChange={e => setTempPhone(e.target.value)}
-                  className="w-full px-4 py-2.5 text-base font-medium bg-white dark:bg-[#111318] text-gray-900 dark:text-white border border-gray-300 dark:border-white/15 focus:border-black dark:focus:border-white rounded-lg outline-none transition-all"
+                  className="w-full h-10 px-3 py-1.5 text-base font-normal bg-white dark:bg-[#111318] text-gray-900 dark:text-white border border-gray-300 dark:border-white/15 focus:border-black dark:focus:border-white rounded-xl outline-none transition-all"
                 />
               </div>
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-bold  text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'រាជធានី / ខេត្ត' : 'Province'}</label>
+                  <label className="block text-sm leading-6 font-medium text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'រាជធានី / ខេត្ត' : 'Province'}</label>
                   <AddressSelect
                     options={provinceOptions}
                     value={tempProvince ? { value: tempProvince, label: isKm ? tempProvince.name_km : tempProvince.name_en } : null}
@@ -639,7 +639,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
                 </div>
                 {tempProvince && (
                   <div>
-                    <label className="block text-xs font-bold  text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'ក្រុង / ស្រុក / ខណ្ឌ' : 'District'}</label>
+                    <label className="block text-sm leading-6 font-medium text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'ក្រុង / ស្រុក / ខណ្ឌ' : 'District'}</label>
                     <AddressSelect
                       options={districtOptions}
                       value={tempDistrict ? { value: tempDistrict, label: isKm ? tempDistrict.name_km : tempDistrict.name_en } : null}
@@ -653,7 +653,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
                 )}
                 {tempDistrict && (
                   <div>
-                    <label className="block text-xs font-bold  text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'ឃុំ / សង្កាត់' : 'Commune'}</label>
+                    <label className="block text-sm leading-6 font-medium text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'ឃុំ / សង្កាត់' : 'Commune'}</label>
                     <AddressSelect
                       options={communeOptions}
                       value={tempCommune ? { value: tempCommune, label: isKm ? tempCommune.name_km : tempCommune.name_en } : null}
@@ -665,12 +665,12 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
                   </div>
                 )}
                 <div>
-                  <label className="block text-xs font-bold  text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'ផ្ទះលេខ / ផ្លូវ (ជាជម្រើស)' : 'House / Street (Optional)'}</label>
+                  <label className="block text-sm leading-6 font-medium text-gray-700 dark:text-gray-300 mb-1.5">{isKm ? 'ផ្ទះលេខ / ផ្លូវ (ជាជម្រើស)' : 'House / Street (Optional)'}</label>
                   <input
                     type="text"
                     value={tempStreet}
                     onChange={e => setTempStreet(e.target.value)}
-                    className="w-full px-4 py-2.5 text-base font-medium bg-white dark:bg-[#111318] text-gray-900 dark:text-white border border-gray-300 dark:border-white/15 focus:border-black dark:focus:border-white rounded-lg outline-none transition-all"
+                    className="w-full h-10 px-3 py-1.5 text-base font-normal bg-white dark:bg-[#111318] text-gray-900 dark:text-white border border-gray-300 dark:border-white/15 focus:border-black dark:focus:border-white rounded-xl outline-none transition-all"
                   />
                 </div>
               </div>
@@ -881,7 +881,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
           </form>
           <dl className="my-5 grid gap-2 border-y border-[var(--line)] py-4 tabular-nums">
             <div className="flex justify-between"><dt>{text.totalProduct}</dt><dd>{money(totalProduct)}</dd></div>
-            {appliedPromo && <div className="flex justify-between"><dt>{text.discount}</dt><dd>−{money(discount)}</dd></div>}
+            {appliedPromo && <div className="flex justify-between text-emerald-700 dark:text-emerald-400"><dt className="font-semibold">{text.discount}</dt><dd className="font-bold text-emerald-700 dark:text-emerald-400">−{money(discount)}</dd></div>}
             <div className="flex justify-between"><dt>{text.deliveryFee}</dt><dd>{store ? money(currentDeliveryFee) : '…'}</dd></div>
             <div className="mt-1 flex justify-between gap-2 text-lg font-bold"><dt>{tr('Total', 'សរុប')}</dt><dd>{store ? money(grandTotal) : '…'}</dd></div>
           </dl>

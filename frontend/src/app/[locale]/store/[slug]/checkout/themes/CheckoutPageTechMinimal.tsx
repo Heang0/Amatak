@@ -766,7 +766,7 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
             <div className="bg-white dark:bg-black border-[4px] border-black dark:border-white p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,1)]">
               <div className="space-y-3 font-bold text-sm uppercase">
                 <div className="flex justify-between"><span>{text.totalProduct}</span><span className="font-black bg-[#ffeb3b] px-1 border-[2px] border-black text-black">${totalProduct.toFixed(2)}</span></div>
-                <div className="flex justify-between"><span>{text.discount}</span><span className="font-black bg-[#f87171] px-1 border-[2px] border-black text-black">-${discount.toFixed(2)}</span></div>
+                <div className="flex justify-between text-emerald-700 dark:text-emerald-400"><span className="font-semibold">{text.discount}</span><span className="font-bold text-emerald-700 dark:text-emerald-400">-${discount.toFixed(2)}</span></div>
                 <div className="flex justify-between"><span>{text.deliveryFee}</span><span className="font-black bg-gray-200 px-1 border-[2px] border-black text-black">${currentDeliveryFee.toFixed(2)}</span></div>
               </div>
               <div className="flex justify-between items-center pt-4 mt-4 border-t-[4px] border-black dark:border-white text-xl">
@@ -954,7 +954,7 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
             <div className="bg-white dark:bg-[#111] border border-[#E5E5E5] dark:border-[#222] p-8">
               <div className="space-y-4 text-xs font-medium uppercase tracking-widest text-[#555] dark:text-[#AAA]">
                 <div className="flex justify-between"><span>{text.totalProduct}</span><span className="font-mono text-[#333] dark:text-[#E5E5E5]">${totalProduct.toFixed(2)}</span></div>
-                <div className="flex justify-between"><span>{text.discount}</span><span className="font-mono text-[#333] dark:text-[#E5E5E5]">-${discount.toFixed(2)}</span></div>
+                <div className="flex justify-between text-emerald-700 dark:text-emerald-400"><span className="font-semibold">{text.discount}</span><span className="font-bold text-emerald-700 dark:text-emerald-400">-${discount.toFixed(2)}</span></div>
                 <div className="flex justify-between"><span>{text.deliveryFee}</span><span className="font-mono text-[#333] dark:text-[#E5E5E5]">${currentDeliveryFee.toFixed(2)}</span></div>
               </div>
               <div className="flex justify-between items-center pt-6 mt-6 border-t border-[#E5E5E5] dark:border-[#222]">
@@ -1151,7 +1151,7 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
             <div className="bg-white dark:bg-white/5 border border-gray-100 dark:border-white/5 p-6 rounded-3xl shadow-sm">
               <div className="space-y-3 font-medium text-sm text-gray-600 dark:text-gray-400">
                 <div className="flex justify-between"><span>{text.totalProduct}</span><span className="font-semibold text-gray-900 dark:text-white">${totalProduct.toFixed(2)}</span></div>
-                <div className="flex justify-between"><span>{text.discount}</span><span className="font-semibold text-red-500">-${discount.toFixed(2)}</span></div>
+                <div className="flex justify-between text-emerald-700 dark:text-emerald-400"><span className="font-semibold">{text.discount}</span><span className="font-bold text-emerald-700 dark:text-emerald-400">-${discount.toFixed(2)}</span></div>
                 <div className="flex justify-between"><span>{text.deliveryFee}</span><span className="font-semibold text-gray-900 dark:text-white">${currentDeliveryFee.toFixed(2)}</span></div>
               </div>
               <div className="flex justify-between items-end pt-5 mt-5 border-t border-gray-100 dark:border-white/10">
@@ -1343,7 +1343,7 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
           <div className="bg-black border border-[#333] p-5 sm:p-6 rounded-none shadow-[0_0_15px_rgba(0,255,204,0.08)]">
             <div className="space-y-3 font-medium text-xs text-gray-400">
               <div className="flex justify-between"><span>{text.totalProduct}</span><span className="font-bold text-gray-100">${totalProduct.toFixed(2)}</span></div>
-              <div className="flex justify-between"><span>{text.discount}</span><span className="font-bold text-red-500">-${discount.toFixed(2)}</span></div>
+              <div className="flex justify-between text-emerald-700 dark:text-emerald-400"><span className="font-semibold">{text.discount}</span><span className="font-bold text-emerald-700 dark:text-emerald-400">-${discount.toFixed(2)}</span></div>
               <div className="flex justify-between"><span>{text.deliveryFee}</span><span className="font-bold text-gray-100">${currentDeliveryFee.toFixed(2)}</span></div>
             </div>
             <div className="flex justify-between items-center pt-4 mt-4 border-t border-[#333]">

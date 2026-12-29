@@ -211,13 +211,13 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
             className="w-5 h-auto rounded-sm shadow-xs"
           />
         </a>
-        <Link className="relative" aria-current={current('favorites')} href={favoritesHref}
+        <Link className="relative" aria-current={current('favorites')} href={favoritesHref} prefetch={false}
           aria-label={`${km ? 'សំណព្វ' : 'Wishlist'} (${favoriteCount})`}>
           <Heart />
           {favoriteCount > 0 && <small>{favoriteCount}</small>}
         </Link>
         <button className="relative" onClick={() => setDrawerOpen(true)} aria-expanded={drawerOpen} aria-current={current('cart')} aria-label="Cart"><ShoppingBag />{mounted && totalItems > 0 && <small>{totalItems}</small>}</button>
-        <Link aria-current={current('profile')} href={profileHref} aria-label="Profile"><CustomerAvatar><User /></CustomerAvatar></Link>
+        <Link aria-current={current('profile')} href={profileHref} prefetch={false} aria-label="Profile"><CustomerAvatar><User /></CustomerAvatar></Link>
       </div>
       </div>
     </header>

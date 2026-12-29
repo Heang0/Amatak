@@ -178,20 +178,20 @@ export default function StoreTopNavSkincareClean({ storeId, categories, storeNam
       <div className="flex items-center gap-1">
         <button aria-label={km ? 'ម៉ឺនុយ' : 'Menu'} aria-haspopup="dialog" aria-expanded={isSidebarOpen}
           aria-controls={isSidebarOpen ? 'skin-mobile-menu' : undefined} className="size-10 rounded-xl hover:bg-[var(--wash)] lg:!hidden flex items-center justify-center" onClick={() => setOpen('mobile')}><Menu /></button>
-        <Link href={homeHref} aria-label={storeName} className="skin-logo">
+        <Link prefetch={false} href={homeHref} aria-label={storeName} className="skin-logo">
           {logoUrl ? <Image width={52} height={52} unoptimized src={getOptimizedImageUrl(logoUrl, 150)} alt={storeName} className="size-full object-contain" /> : storeName.slice(0, 2)}
         </Link>
       </div>
       <nav className="hidden lg:flex items-center gap-3 xl:gap-4 2xl:gap-6 text-sm font-medium lg:max-xl:[&>a>svg]:hidden lg:max-xl:[&>div>button>svg:first-child:not(:last-child)]:hidden">
-        <Link aria-current={current('home')} href={homeHref}><House />{km ? 'ទំព័រដើម' : 'Home'}</Link>
-        <Link aria-current={current('products')} href={appendParams(basePath + '/products')}><LayoutGrid />{km ? 'ផលិតផល' : 'Products'}</Link>
-        <Link aria-current={current('promotions')} href={appendParams(basePath + '/promotions')}><Tags />{km ? 'បញ្ចុះតម្លៃ' : 'Discounts'}{discounts > 0 && <small>{discounts}</small>}</Link>
+        <Link aria-current={current('home')} prefetch={route === '' ? false : null} href={homeHref}><House />{km ? 'ទំព័រដើម' : 'Home'}</Link>
+        <Link aria-current={current('products')} prefetch={route === '/products' ? false : null} href={appendParams(basePath + '/products')}><LayoutGrid />{km ? 'ផលិតផល' : 'Products'}</Link>
+        <Link aria-current={current('promotions')} prefetch={false} href={appendParams(basePath + '/promotions')}><Tags />{km ? 'បញ្ចុះតម្លៃ' : 'Discounts'}{discounts > 0 && <small>{discounts}</small>}</Link>
         {dropdown('categories', categoriesLabel, <Shapes />, <>
           <Link aria-current={route === '/categories' ? 'page' : undefined} href={appendParams(basePath + '/categories')}>{km ? 'ប្រភេទទាំងអស់' : 'All categories'}</Link>
           {categories.map(cat => <Link aria-current={route === '/category/' + cat.slug ? 'page' : undefined} key={cat._id} href={appendParams(basePath + '/category/' + cat.slug)}>{km && cat.nameKm || cat.name}</Link>)}
         </>)}
         {dropdown('more', km ? 'ផ្សេងៗ' : 'More', null, <>
-          <Link href={appendParams(basePath + '/products')}>{km ? 'មកដល់ថ្មី' : 'New arrivals'}</Link>
+          <Link prefetch={false} href={appendParams(basePath + '/products')}>{km ? 'មកដល់ថ្មី' : 'New arrivals'}</Link>
           <Link href={appendParams(basePath + '/products/best-sellers')}>{km ? 'លក់ដាច់' : 'Best sellers'}</Link>
           <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun /> : <Moon />}{km ? 'ប្តូរពន្លឺ' : 'Toggle theme'}</button>
         </>)}

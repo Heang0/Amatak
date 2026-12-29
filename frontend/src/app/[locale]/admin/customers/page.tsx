@@ -1,6 +1,7 @@
 'use client';
 
 import { AdminPageTitle } from '@/components/dashboard/AdminPageTitle';
+import CustomerInsights from './CustomerInsights';
 import { AdminDataToolbar, AdminToolbarIconButton } from '@/components/dashboard/AdminDataToolbar';
 import { useState, useEffect, useMemo } from 'react';
 import { useAuthStore } from '@/lib/store/useAuthStore';
@@ -246,6 +247,7 @@ export default function AdminCustomersPage() {
       </div>
 
       {/* Filters & Search */}
+      <CustomerInsights rows={filteredCustomers} km={Boolean(isKm)} />
       <AdminDataToolbar
         search={{
           value: searchQuery,

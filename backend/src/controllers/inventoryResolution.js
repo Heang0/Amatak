@@ -1,3 +1,4 @@
+import { notifyLowStockIfNeeded } from '../utils/inventoryUtils.js';
 import { and, eq, gte, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { orders, orderItems, products, stores } from '../db/schema.ts';
@@ -25,6 +26,7 @@ export async function resolveInventory(req, res) {
 
       const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, id));
       const { missing, totals } = inventoryPlan(items, order.previous);
+      const changedProducts = [];
       for (const productId of Object.keys(totals).sort()) {
         const scope = and(eq(products.id, productId), eq(products.storeId, order.storeId));
         const qty = missing[productId];
@@ -35,9 +37,13 @@ export async function resolveInventory(req, res) {
         }
         const [changed] = await tx.update(products).set({
           stock: sql`${products.stock} - ${qty}`, updatedAt: new Date()
-        }).where(and(scope, gte(products.stock, qty))).returning({ id: products.id });
+        }).where(and(scope, gte(products.stock, qty))).returning({
+          id: products.id, storeId: products.storeId, title: products.title,
+          titleKm: products.titleKm, sku: products.sku, stock: products.stock
+        });
         // Throw so an earlier product update cannot survive a later shortage.
         if (!changed) throw new ReviewError('INSUFFICIENT_STOCK');
+        changedProducts.push({ ...changed, deductedUnits: qty });
       }
       const now = new Date();
       const [updated] = await tx.update(orders).set({
@@ -50,9 +56,10 @@ export async function resolveInventory(req, res) {
         inventoryState: orders.inventoryState, orderStatus: orders.orderStatus
       });
       if (!updated) throw new ReviewError('NOT_ELIGIBLE');
-      return updated;
+      return { updated, changedProducts, storeId: order.storeId };
     });
-    return res.status(200).json(result);
+    if (result.changedProducts.length) await notifyLowStockIfNeeded(result.storeId, result.changedProducts);
+    return res.status(200).json(result.updated);
   } catch (error) {
     if (error instanceof ReviewError) {
       return res.status(error.message === 'NOT_FOUND' ? 404 : 409).json({ code: error.message });

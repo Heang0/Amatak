@@ -1,3 +1,4 @@
+import { stockMessages } from '../services/stockAlerts.js';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import Store from '../models/Store.js';
@@ -56,23 +57,21 @@ export const validateStockAvailability = async (items = []) => {
 };
 
 /**
- * Send Telegram low-stock alert for any product at or below threshold (5).
+ * Notify the connected group after a committed stock transition.
  */
 export const notifyLowStockIfNeeded = async (storeId, updatedProducts = []) => {
-  const lowProducts = updatedProducts.filter((p) => p && p.stock <= 5);
-  if (lowProducts.length === 0 || !process.env.TELEGRAM_BOT_TOKEN) return;
-
+  if (!process.env.TELEGRAM_BOT_TOKEN) return;
   try {
+    const messages = stockMessages(storeId, updatedProducts);
+    if (!messages.length) return;
     const store = await Store.findById(storeId);
     if (!store?.telegramGroupId) return;
-
     const { sendTelegramNotification } = await import('../services/telegramBot.js');
-    for (const product of lowProducts) {
-      const alertMsg = `⚠️ *Low Stock Alert!*\n\nProduct: *${product.title}*\nCurrent Stock: *${product.stock}* left!\n\nPlease restock soon to avoid running out.`;
-      await sendTelegramNotification(store.telegramGroupId, alertMsg);
+    for (const text of messages) {
+      await sendTelegramNotification(store.telegramGroupId, text, { disable_web_page_preview: true });
     }
-  } catch (err) {
-    console.error('Failed to send low stock alert', err);
+  } catch {
+    console.warn('Low stock notification unavailable');
   }
 };
 
@@ -108,7 +107,7 @@ export const deductOrderStockAtomic = async (items = [],session) => {
       }
 
       deducted.push({ productId, qty });
-      updatedProducts.push(updated);
+      updatedProducts.push({ ...updated, deductedUnits: qty });
     }
 
     return updatedProducts;
@@ -166,7 +165,7 @@ export const reserveOrderInventory = async (items, storeId, session) => {
     }
 
     deductions[productId] = qty;
-    products.push(updated);
+    products.push({ ...updated, deductedUnits: qty });
   }
 
   return { deductions, products };
@@ -240,7 +239,7 @@ export const deductPaidOrderStock = async (orderId,session) => {
     }
 
     deductions[productId] = qty;
-    updatedProducts.push(updated);
+    updatedProducts.push({ ...updated, deductedUnits: qty });
   }
 
   await Order.findOneAndUpdate(

@@ -7,6 +7,7 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 export default function StoreBannerCarousel({
   images,
   renderSlide,
+  deferPhotos = false,
   wrapperClassName,
   containerClassName,
   imageClassName,
@@ -14,7 +15,8 @@ export default function StoreBannerCarousel({
   intervalMs = 5000,
 }: {
   images: string[];
-  renderSlide?: (image: string, active: boolean) => React.ReactNode;
+  deferPhotos?: boolean;
+  renderSlide?: (image: string, active: boolean, loadPhoto: boolean) => React.ReactNode;
   wrapperClassName?: string;
   containerClassName: string;
   imageClassName?: string;
@@ -24,15 +26,32 @@ export default function StoreBannerCarousel({
   const [activeIndex, setActiveIndex] = useState(0);
   const wrapper = useRef<HTMLDivElement>(null);
   const slideCount = images.length;
+  const [requested, setRequested] = useState<string[]>([]);
+  const deferredIndex = deferPhotos && slideCount ? activeIndex % slideCount : 0;
+  const activePhoto = deferPhotos ? images[deferredIndex] : undefined;
+  const upcomingPhoto = deferPhotos ? images[(deferredIndex + 1) % slideCount] : undefined;
+
+  // Keep the outgoing photo mounted during the slide transition.
+  useEffect(() => {
+    if (!activePhoto) return;
+    setRequested(prev => prev.includes(activePhoto) ? prev : [...prev, activePhoto]);
+  }, [activePhoto]);
 
   useEffect(() => {
     if (slideCount < 2) return;
 
     let timer: number | undefined;
-    let visible = true;
+    let warmup: number | undefined;
+    let visible = !deferPhotos || !window.IntersectionObserver;
     const update = () => {
       window.clearInterval(timer);
+      window.clearTimeout(warmup);
       if (visible && !document.hidden) {
+        if (upcomingPhoto) {
+          warmup = window.setTimeout(() => {
+            setRequested(prev => prev.includes(upcomingPhoto) ? prev : [...prev, upcomingPhoto]);
+          }, Math.max(0, intervalMs - 1500));
+        }
         timer = window.setInterval(() => setActiveIndex(i => (i + 1) % slideCount), intervalMs);
       }
     };
@@ -47,8 +66,9 @@ export default function StoreBannerCarousel({
       observer?.disconnect();
       document.removeEventListener('visibilitychange', update);
       window.clearInterval(timer);
+      window.clearTimeout(warmup);
     };
-  }, [slideCount, intervalMs]);
+  }, [slideCount, intervalMs, deferPhotos, deferredIndex, upcomingPhoto]);
 
   useEffect(() => {
     if (activeIndex >= slideCount) setActiveIndex(0);
@@ -67,7 +87,8 @@ export default function StoreBannerCarousel({
         >
           {images.map((image, index) => (
             <div key={index} inert={index !== currentIndex} className="h-full w-full shrink-0">
-              {renderSlide ? renderSlide(image, index === currentIndex) : <img
+              {renderSlide ? renderSlide(image, index === currentIndex,
+                !deferPhotos || index === currentIndex || requested.includes(image)) : <img
                 src={getOptimizedImageUrl(image, 800)}
                 alt={`Store promotion banner ${index + 1}`}
                 className={imageClassName || 'h-full w-full object-cover object-center'}

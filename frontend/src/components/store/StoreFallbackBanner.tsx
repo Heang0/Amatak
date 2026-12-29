@@ -17,9 +17,9 @@ export default function StoreFallbackBanner({ name, products, href, isKm, color,
   const photos = [...new Set(products.map(p => p.imageUrl).filter((url): url is string => !!url))].slice(0, 3);
   const arrivals = isKm ? 'ផលិតផលនាំចូលថ្មីៗ' : 'New arrivals';
   return (
-    <StoreBannerCarousel images={photos.length ? photos : ['']} activeDotColor={color}
+    <StoreBannerCarousel deferPhotos key={JSON.stringify(photos)} images={photos.length ? photos : ['']} activeDotColor={color}
       containerClassName={`relative overflow-hidden aspect-[2/1] md:aspect-[3/1] ${className}`}
-      renderSlide={(image, active) => (
+      renderSlide={(image, active, loadPhoto) => (
     <Link href={href}
       className={`grid w-full h-full grid-rows-[100%] items-center overflow-hidden ${image ? 'grid-cols-2' : 'grid-cols-1 text-center'}`}
       style={{ background: `linear-gradient(110deg, color-mix(in srgb, ${color} 6%, var(--background)), var(--background))` }}>
@@ -31,7 +31,7 @@ export default function StoreFallbackBanner({ name, products, href, isKm, color,
       </div>
       {image && (
         <div className="relative h-full">
-          <img className="h-full w-full object-cover" src={getOptimizedImageUrl(image, 800)} alt="" loading={active ? 'eager' : 'lazy'} fetchPriority={active ? 'high' : 'auto'} />
+          {loadPhoto && <img className="h-full w-full object-cover" src={getOptimizedImageUrl(image, 800)} alt="" loading="eager" fetchPriority={active ? 'high' : 'low'} />}
           <span className="absolute bottom-3 right-3 max-w-[90%] rounded-md px-2 py-1 text-xs font-semibold sm:text-sm"
             style={{ backgroundColor: color, color: getContrastTextColor(color) }}>{arrivals}</span>
         </div>

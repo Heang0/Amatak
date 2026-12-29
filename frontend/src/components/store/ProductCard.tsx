@@ -1,5 +1,6 @@
 'use client';
 
+import { avoidSpeculation, prefetchProduct } from '@/lib/productPrefetch';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
@@ -13,32 +14,6 @@ import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 import { getDiscountedPrice } from '@/lib/productPricing';
 
 const preloadedThemes = new Set<string>();
-const prefetchedProductRoutes = new Map<string, number>();
-const PRODUCT_PREFETCH_LIMIT = 4;
-const PRODUCT_PREFETCH_WINDOW = 60000;
-
-function avoidSpeculation() {
-  const connection = (navigator as Navigator & {
-    connection?: { saveData?: boolean; effectiveType?: string };
-  }).connection;
-  return connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType ?? '');
-}
-
-function reserveProductPrefetch(href: string) {
-  const now = Date.now();
-
-  for (const [key, time] of prefetchedProductRoutes) {
-    if (now - time >= PRODUCT_PREFETCH_WINDOW) {
-      prefetchedProductRoutes.delete(key);
-    }
-  }
-
-  if (prefetchedProductRoutes.has(href)) return false;
-  if (prefetchedProductRoutes.size >= PRODUCT_PREFETCH_LIMIT) return false;
-
-  prefetchedProductRoutes.set(href, now);
-  return true;
-}
 
 function preloadDetailTheme(theme: string) {
   if (preloadedThemes.has(theme)) return;
@@ -82,7 +57,7 @@ export default function ProductCard(props: any) {
         timer = undefined;
       }
 
-      if (!entry.isIntersecting) return;
+      if (!entry.isIntersecting || entry.intersectionRatio < 0.25) return;
 
       timer = window.setTimeout(() => {
         const link = card.querySelector<HTMLAnchorElement>(
@@ -91,14 +66,10 @@ export default function ProductCard(props: any) {
 
         const href = link?.getAttribute('href');
 
-        if (href && href.startsWith('/') &&
-            !href.startsWith('//') &&
-            reserveProductPrefetch(href)) {
-          router.prefetch(href);
-        }
+        prefetchProduct(router, href);
 
         observer.disconnect();
-      }, 250);
+      }, 400);
     }, { threshold: 0.25 });
 
     observer.observe(card);

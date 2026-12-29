@@ -1,5 +1,6 @@
 'use client';
 
+import { prefetchProduct } from '@/lib/productPrefetch';
 import { isStorePath, storePath } from '@/lib/storePath';
 import DiscountBadge from '../../DiscountBadge';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
@@ -150,7 +151,7 @@ export default function ProductCardSoftRounded({
   return (
     <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-[20px] border border-gray-100 bg-white shadow-[0_3px_14px_rgba(15,23,42,0.055)] transition-shadow hover:shadow-md dark:border-white/10 dark:bg-[#14171F]">
       <Link
-        prefetch={false} onPointerEnter={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} onFocus={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)}
+        prefetch={false} onPointerEnter={(e) => prefetchProduct(router, e.currentTarget.getAttribute('href'), true)} onFocus={(e) => prefetchProduct(router, e.currentTarget.getAttribute('href'), true)}
         href={productHref}
         className="relative block shrink-0 aspect-square w-full bg-gray-50/80 dark:bg-white/[0.04] overflow-hidden"
       >
@@ -192,7 +193,7 @@ export default function ProductCardSoftRounded({
       </div>
 
       <div className="flex flex-1 flex-col p-2.5 sm:p-3.5">
-        <Link prefetch={false} onPointerEnter={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} onFocus={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} href={productHref} className="mb-3">
+        <Link prefetch={false} onPointerEnter={(e) => prefetchProduct(router, e.currentTarget.getAttribute('href'), true)} onFocus={(e) => prefetchProduct(router, e.currentTarget.getAttribute('href'), true)} href={productHref} className="mb-3">
           <h3 className="line-clamp-2 min-h-[3.25em] break-words text-[13px] sm:text-sm font-semibold leading-relaxed text-gray-900 dark:text-white">
             {productTitle}
           </h3>

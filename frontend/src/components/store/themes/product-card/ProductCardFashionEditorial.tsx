@@ -1,5 +1,6 @@
 'use client';
 
+import { prefetchProduct } from '@/lib/productPrefetch';
 import { isStorePath, storePath } from '@/lib/storePath';
 import DiscountBadge from '../../DiscountBadge';
 import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
@@ -133,7 +134,7 @@ export default function ProductCardFashionEditorial({ product, onAddToCart, isBe
   return (
     <div className="group relative flex min-w-0 flex-col">
       {/* Square Image (Sharp Corners) */}
-      <Link prefetch={false} onPointerEnter={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} onFocus={(e) => router.prefetch(e.currentTarget.getAttribute("href")!)} href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)} className="relative aspect-[3/4] w-full bg-stone-100 dark:bg-stone-900 rounded-none overflow-hidden mb-2">
+      <Link prefetch={false} onPointerEnter={(e) => prefetchProduct(router, e.currentTarget.getAttribute('href'), true)} onFocus={(e) => prefetchProduct(router, e.currentTarget.getAttribute('href'), true)} href={appendThemeParams(`${basePath}/product/${product.slug || product._id}`, searchParams)} className="relative aspect-[3/4] w-full bg-stone-100 dark:bg-stone-900 rounded-none overflow-hidden mb-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={getOptimizedImageUrl(product.imageUrl, 600, 'portrait')}

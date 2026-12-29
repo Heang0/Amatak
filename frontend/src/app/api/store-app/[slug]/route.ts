@@ -3,7 +3,7 @@ import { storePath } from '@/lib/storePath';
 
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  if (!/^[a-zA-Z0-9_-]+$/.test(slug)) return new Response(null, { status: 404 });
+  if (!/^[a-zA-Z0-9_-]+$/.test(slug)) return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
   const { store, status } = await lookupPublicStore(slug);
   if (!store) return new Response(null, { status, headers: { 'Cache-Control': 'no-store' } });
   const url = new URL(request.url);
@@ -22,5 +22,5 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     icons: [192, 512].map(size => ({
       src: '/app-' + size + '.png', sizes: size + 'x' + size, type: 'image/png',
     })),
-  }, { headers: { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'no-cache' } });
+  }, { headers: { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'public, max-age=60, s-maxage=60, must-revalidate' } });
 }

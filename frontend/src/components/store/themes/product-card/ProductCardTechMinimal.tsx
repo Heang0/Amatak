@@ -27,7 +27,8 @@ export default function ProductCardTechMinimal({ product, primaryColor, onAddToC
   const setCustomerInfo = useCustomerAuthStore(state => state.setCustomerInfo);
 
   const isPathRouting = isStorePath(pathname, params.slug);
-  const basePath = isPathRouting && params.slug ? `/${params.locale}${storePath(params.slug)}` : `/${params.locale}`;
+  const localePrefix = params.locale === 'km' ? '' : `/${params.locale}`;
+  const basePath = isPathRouting && params.slug ? localePrefix + storePath(params.slug) : localePrefix;
   const isKm = params?.locale === 'km';
   const [mounted, setMounted] = useState(false);
 

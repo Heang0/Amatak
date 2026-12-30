@@ -1,8 +1,13 @@
 import express from 'express';
 import { updateUserProfile, addAddress, updateAddress, deleteAddress, setDefaultAddress, toggleFavorite, getFavorites } from '../controllers/userController.js';
-import { protect, requireTrustedCustomer } from '../middlewares/authMiddleware.js';
+import { protect, protectShopping, requireTrustedCustomer } from '../middlewares/authMiddleware.js';
+import { telegramDelivery } from '../controllers/telegramDelivery.js';
 
 const router = express.Router();
+
+router.route('/telegram-delivery')
+  .get(protectShopping, telegramDelivery)
+  .post(protectShopping, telegramDelivery);
 
 router.route('/profile')
   .put(protect, requireTrustedCustomer, updateUserProfile);

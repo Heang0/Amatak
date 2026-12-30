@@ -1,5 +1,6 @@
 import { passwordRequirements, validPassword, revokeAll } from '../utils/generateToken.js';
 import User from '../models/User.js';
+import { randomBytes } from 'node:crypto';
 
 // @desc    Update user profile
 // @route   PUT /api/users/profile
@@ -52,7 +53,7 @@ const addAddress = async (req, res) => {
       user.addresses.forEach(a => a.isDefault = false);
     }
 
-    user.addresses.push({ recipientName, phoneNumber, addressString, isDefault });
+    user.addresses.push({ _id: randomBytes(12).toString('hex'), recipientName, phoneNumber, addressString, isDefault });
     await user.save();
     res.status(201).json(user.addresses);
   } else {
@@ -64,7 +65,7 @@ const updateAddress = async (req, res) => {
   const user = await User.findById(req.user._id);
   if (user) {
     const { recipientName, phoneNumber, addressString, isDefault } = req.body;
-    const address = user.addresses.id(req.params.id);
+    const address = user.addresses.find(a => a._id === req.params.id);
 
     if (address) {
       address.recipientName = recipientName || address.recipientName;
@@ -89,10 +90,10 @@ const updateAddress = async (req, res) => {
 const deleteAddress = async (req, res) => {
   const user = await User.findById(req.user._id);
   if (user) {
-    const address = user.addresses.id(req.params.id);
+    const address = user.addresses.find(a => a._id === req.params.id);
     if (address) {
       // Remove an address by index for PostgreSQL-backed address JSON.
-      user.addresses.pull(req.params.id);
+      user.addresses.splice(user.addresses.indexOf(address), 1);
       
       // If we deleted the default, set another one to default
       if (address.isDefault && user.addresses.length > 0) {
@@ -112,7 +113,7 @@ const deleteAddress = async (req, res) => {
 const setDefaultAddress = async (req, res) => {
   const user = await User.findById(req.user._id);
   if (user) {
-    const address = user.addresses.id(req.params.id);
+    const address = user.addresses.find(a => a._id === req.params.id);
     if (address) {
       user.addresses.forEach(a => a.isDefault = false);
       address.isDefault = true;

@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { and, count, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm';
 import { isDeepStrictEqual } from 'node:util';
 import { db } from './index.ts';
@@ -58,8 +58,15 @@ function toDocument(row, name) {
   if (name === 'Product') doc.category = row.categoryId;
   if (name === 'Order') doc.items = row.items || [];
   if (name === 'User') doc.favorites = (row.favorites || []);
+  // Legacy JSON addresses had no subdocument IDs. Keep them selectable across reads.
+  if (name === 'User' && Array.isArray(doc.addresses)) {
+    doc.addresses = doc.addresses.map((a, i) => a._id ? a : {
+      ...a, _id: createHash('sha256').update(JSON.stringify([row.id, i, a])).digest('hex').slice(0, 24),
+    });
+  }
   Object.defineProperty(doc, '__modelName', { value: name, enumerable: false });
   Object.defineProperty(doc, '__original', { value: structuredClone(row), enumerable: false, writable: true });
+  if (name === 'User' && Array.isArray(doc.addresses)) doc.__original.addresses = structuredClone(doc.addresses);
   return doc;
 }
 

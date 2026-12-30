@@ -1,9 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import type { CustomerInfo } from '@/lib/store/useCustomerAuthStore';
 
 type Details = { name: string; phone: string; address: string };
+type Entry = { recipientName: string; phoneNumber: string; addressString: string; isDefault: boolean };
+const endpoint = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000') + '/api/users/telegram-delivery';
 
 function readDetails(key: string) {
   if (!key) return null;
@@ -17,44 +19,87 @@ function readDetails(key: string) {
 }
 
 // The checkout router remounts the form whenever the store or customer changes.
-// Never request the website profile address book with a merchant bot session.
+// Old device-only entries are drafts until explicitly saved by the customer.
 export function useTelegramDelivery(user: CustomerInfo | null) {
   const key = user?.merchantTelegramCustomer && user.storeId && user._id
     ? `amatak:telegram-delivery:${user.storeId}:${user._id}` : '';
   const [initial] = useState(() => readDetails(key));
-  return { key, initial };
+  return { key, initial, token: user?.token, userName: user?.name };
 }
 
-export function TelegramDeliveryDetails({ delivery, name, phone, address, isKm }: Details & {
+export function TelegramDeliveryDetails({ delivery, name, phone, address, isKm, onSelect }: Details & {
   delivery: ReturnType<typeof useTelegramDelivery>;
   isKm: boolean;
+  onSelect: (entry: Entry) => void;
 }) {
-  const [saved, setSaved] = useState(delivery.initial);
+  const [entries, setEntries] = useState<Entry[]>([]);
   const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(true);
+  const [retry, setRetry] = useState(0);
+  const { key, token } = delivery;
+  const restore = useEffectEvent((rows: Entry[]) => {
+    const preferred = rows.find(row => row.isDefault) || rows[0];
+    if (preferred && !phone && !address && (!name || name === delivery.userName)) onSelect(preferred);
+  });
+  useEffect(() => {
+    if (!key || !token) return;
+    const controller = new AbortController();
+    const signal = controller.signal;
+    fetch(endpoint, { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', signal })
+      .then(async res => {
+        if (!res.ok) throw new Error();
+        const rows = await res.json();
+        if (!Array.isArray(rows)) throw new Error();
+        if (signal.aborted) return;
+        setEntries(rows);
+        setError(false);
+        restore(rows);
+      })
+      .catch(() => { if (!signal.aborted) setError(true); })
+      .finally(() => { if (!signal.aborted) setBusy(false); });
+    return () => controller.abort();
+  }, [key, token, retry]);
   if (!delivery.key) return null;
-  const details = { name: name.trim(), phone: phone.trim(), address: address.trim() };
-  const unchanged = saved && saved.name === details.name && saved.phone === details.phone && saved.address === details.address;
-  function persist(value: Details | null) {
+  const details = { recipientName: name.trim(), phoneNumber: phone.trim(), addressString: address.trim() };
+  const selected = entries.findIndex(row => row.recipientName === details.recipientName &&
+    row.phoneNumber === details.phoneNumber && row.addressString === details.addressString);
+  async function persist() {
+    setBusy(true);
     try {
-      if (value) localStorage.setItem(delivery.key, JSON.stringify(value));
-      else localStorage.removeItem(delivery.key);
-      setSaved(value);
+      const res = await fetch(endpoint, {
+        method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify(details),
+      });
+      if (!res.ok) throw new Error();
+      const rows = await res.json();
+      if (!Array.isArray(rows)) throw new Error();
+      setEntries(rows);
+      try { localStorage.removeItem(key); } catch { /* Storage may be disabled. */ }
       setError(false);
     } catch {
       setError(true);
+    } finally {
+      setBusy(false);
     }
   }
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-4 text-sm font-medium">
-      {unchanged ? <span role="status">{isKm ? 'បានរក្សាទុកលើឧបករណ៍នេះ' : 'Saved on this device'}</span> :
+      {entries.length > 0 && <select className="w-full min-w-0 rounded-lg border bg-transparent p-2"
+        aria-label={isKm ? 'អាសយដ្ឋានដែលបានរក្សាទុក' : 'Saved addresses'}
+        value={selected} onChange={e => onSelect(entries[Number(e.target.value)])}>
+        <option value={-1} disabled>{isKm ? 'ជ្រើសរើសអាសយដ្ឋាន' : 'Choose a saved address'}</option>
+        {entries.map((row, i) => <option key={i} value={i}>{row.recipientName} · {row.addressString}</option>)}
+      </select>}
+      {selected >= 0 ? <span role="status">{isKm ? 'បានរក្សាទុកក្នុងគណនី' : 'Saved to your account'}</span> :
         <button type="button" className="min-h-11 underline disabled:opacity-50"
-          disabled={!details.name || !details.phone || !details.address} onClick={() => persist(details)}>
-          {isKm ? 'រក្សាទុកព័ត៌មានដឹកជញ្ជូនលើឧបករណ៍នេះ' : 'Save delivery details on this device'}
+          disabled={busy || !details.recipientName || !details.phoneNumber || !details.addressString} onClick={persist}>
+          {isKm ? 'រក្សាទុកអាសយដ្ឋានក្នុងគណនី' : 'Save address to account'}
         </button>}
-      {saved && <button type="button" className="min-h-11 underline" onClick={() => persist(null)}>
-        {isKm ? 'លុបព័ត៌មានដែលបានរក្សាទុក' : 'Forget saved details'}
-      </button>}
-      {error && <span role="alert">{isKm ? 'មិនអាចកែព័ត៌មានលើឧបករណ៍នេះបានទេ។' : 'Device storage is unavailable.'}</span>}
+      {error && <div role="alert">{isKm ? 'មិនអាចធ្វើបច្ចុប្បន្នភាពអាសយដ្ឋានបានទេ។' : 'Could not sync addresses.'}{' '}
+        <button type="button" className="underline" disabled={busy} onClick={() => { setBusy(true); setRetry(n => n + 1); }}>
+          {isKm ? 'ផ្ទុកម្ដងទៀត' : 'Reload addresses'}
+        </button>
+      </div>}
     </div>
   );
 }

@@ -850,7 +850,8 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
                 <textarea rows={2} autoComplete="street-address" className={field} value={guestAddress} onChange={e => setGuestAddress(e.target.value)} />
               </label>
             </div>
-            <TelegramDeliveryDetails delivery={delivery} name={guestName} phone={guestPhone} address={guestAddress} isKm={isKm} />
+            <TelegramDeliveryDetails delivery={delivery} name={guestName} phone={guestPhone} address={guestAddress} isKm={isKm}
+              onSelect={row => { setGuestName(row.recipientName); setGuestPhone(row.phoneNumber); setGuestAddress(row.addressString); }} />
             {canUseSavedAddresses && user && <button className="mt-3 font-semibold underline underline-offset-4" onClick={() => {
               setTempName(user.name || ''); setTempPhone(user.phone || '');
               setTempProvince(null); setTempDistrict(null); setTempCommune(null);

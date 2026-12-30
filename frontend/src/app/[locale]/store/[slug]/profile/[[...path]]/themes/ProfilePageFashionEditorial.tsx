@@ -13,7 +13,7 @@ import StoreCustomerAuth from '@/components/store/StoreCustomerAuth';
 import StoreEditProfileModal from '@/components/store/StoreEditProfileModal';
 import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
 import Link from 'next/link';
-import { appendThemeParams, useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
+import { getContrastTextColor, appendThemeParams, useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { LogOut, Package, Clock, CheckCircle2, Truck, XCircle, Camera, Edit2, Hash, Link2, Activity, CreditCard, Tag, Percent, MapPin, Calendar, FileText, RefreshCcw, X, Plus, Star, Bookmark } from 'lucide-react';
 import ProfileLocationSelect, { geoData, savedLocation } from '@/components/store/ProfileLocationSelect';
@@ -123,6 +123,8 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
   const searchParams = useSearchParams();
   const themeStyle = useResolvedThemeStyle(params.slug);
   const t = getThemeClasses(themeStyle, primaryColor);
+  const primaryContrast = getContrastTextColor(primaryColor);
+  const addressAccent = { backgroundColor: primaryColor, borderColor: primaryColor, color: primaryContrast };
   const [orders, setOrders] = useState<any[]>([]);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const avatarImage = useStagedProfileImage(user?.token, params.locale, profilePic => {
@@ -772,7 +774,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
       ) : activeTab === 'address' ? (
         <div className="space-y-6">
           <ProfileSectionHeading title={params.locale === 'km' ? 'អាសយដ្ឋាន' : 'Saved Addresses'}>
-            <button
+            <button style={addressAccent}
               onClick={() => {
                 setEditingAddressId(null);
                 setTempName(user?.name || '');
@@ -792,24 +794,25 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
 
           <div className="grid gap-4 sm:grid-cols-2">
             {user?.addresses && user.addresses.length > 0 ? user.addresses.map((addr: any, idx: number) => (
-              <div key={`${addr._id}-${idx}`} className={`relative ${t.card} ${addr.isDefault ? 'ring-1' : ''}`}
-                   style={addr.isDefault ? { boxShadow: `0 0 0 2px ${primaryColor || '#000'}` } : {}}>
+              <div key={`${addr._id}-${idx}`} className={`relative ${t.card}`}
+                   style={addr.isDefault ? { borderColor: primaryColor, boxShadow: `0 0 0 1px ${primaryColor}` } : undefined}>
                 
                 {addr.isDefault && (
-                  <div className="absolute top-4 right-4 text-black dark:text-white">
+                  <div className="absolute top-4 right-4" style={{ color: primaryColor }}>
                     <Star size={16} fill="currentColor" />
                   </div>
                 )}
 
-                <p className="font-bold text-gray-900 dark:text-white text-sm flex items-center gap-2 uppercase tracking-wide">
+                <p className="font-bold text-gray-900 dark:text-white text-sm flex flex-wrap items-center gap-2 pr-5 break-words uppercase tracking-wide">
                   {addr.recipientName}
-                  {addr.isDefault && <span className="text-[9px] bg-black text-white dark:bg-white dark:text-black px-1.5 py-0.5 rounded-none uppercase tracking-wider font-bold">Default</span>}
+                  {addr.isDefault && <span className="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider" style={addressAccent}>Default</span>}
                 </p>
                 <p className="text-xs text-gray-500 font-mono mt-1">{addr.phoneNumber}</p>
                 <p className="text-xs text-gray-600 dark:text-gray-400 mt-3 leading-relaxed">{addr.addressString}</p>
 
-                <div className="flex gap-4 mt-5 pt-4 border-t border-gray-100 dark:border-white/[0.06] text-xs font-bold uppercase tracking-wider">
+                <div className="flex flex-wrap gap-2 mt-5 pt-4 border-t border-gray-100 dark:border-white/[0.06] text-xs font-bold uppercase tracking-wider">
                   <button 
+                    style={{ borderColor: primaryColor }}
                     onClick={() => handleEditAddress(addr)} 
                     className={`${t.buttonSecondary} !px-3 !py-1.5`}
                   >
@@ -823,6 +826,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
                   </button>
                   {!addr.isDefault && (
                     <button 
+                      style={addressAccent}
                       onClick={() => handleSetDefaultAddress(addr._id)} 
                       className={`${t.buttonSecondary} !px-3 !py-1.5`}
                     >
@@ -848,7 +852,7 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
           {!user?.favorites || user.favorites.length === 0 ? (
             <div className={`text-center py-16 ${t.card}`}>
               <Bookmark className="w-10 h-10 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-1">{params.locale === 'km' ? 'អ្នកមិនទាន់មានផលិតផលក្នុងបញ្ជីចំណូលចិត្តនៅឡើយទេ' : 'No Favorites Yet'}</h3>
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-1">{params.locale === 'km' ? 'អ្នកមិនទាន់មានផលិតផលចូលចិត្តទេ' : 'No Favorites Yet'}</h3>
               <p className="text-gray-500 dark:text-gray-400 mb-6 text-sm">{params.locale === 'km' ? 'អ្នកមិនទាន់បានរក្សាទុកផលិតផលណាមួយជាសំណព្វទេ' : "You haven't saved any products to your favorites yet."}</p>
               <Link
                 href={`/${params.locale}${storePath(params.slug)}`}
@@ -992,8 +996,8 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
               <button
                 onClick={handleSaveModalAddress}
                 disabled={isSavingAddress || !tempName || !tempPhone || !tempProvince || !tempDistrict || !tempCommune || !tempStreet}
-                className={`${t.buttonPrimary} ${themeStyle === 'fashion-editorial' ? 'fashion-cta' : ''}`}
-                style={themeStyle === 'fashion-editorial' ? undefined : { backgroundColor: primaryColor || undefined, borderColor: themeStyle === 'neo-brutalism' ? '#000' : (primaryColor || undefined) }}
+                className={t.buttonPrimary}
+                style={addressAccent}
               >
                 {isSavingAddress ? (params.locale === 'km' ? 'កំពុងរក្សាទុក...' : 'Saving...') : (params.locale === 'km' ? 'បញ្ជាក់អាសយដ្ឋាន' : 'Confirm Address')}
               </button>

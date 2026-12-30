@@ -27,10 +27,11 @@ export function useTelegramDelivery(user: CustomerInfo | null) {
   return { key, initial, token: user?.token, userName: user?.name };
 }
 
-export function TelegramDeliveryDetails({ delivery, name, phone, address, isKm, onSelect }: Details & {
+export function TelegramDeliveryDetails({ delivery, name, phone, address, isKm, onSelect, refreshKey = 0 }: Details & {
   delivery: ReturnType<typeof useTelegramDelivery>;
   isKm: boolean;
   onSelect: (entry: Entry) => void;
+  refreshKey?: number;
 }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [error, setError] = useState(false);
@@ -58,7 +59,7 @@ export function TelegramDeliveryDetails({ delivery, name, phone, address, isKm, 
       .catch(() => { if (!signal.aborted) setError(true); })
       .finally(() => { if (!signal.aborted) setBusy(false); });
     return () => controller.abort();
-  }, [key, token, retry]);
+  }, [key, token, retry, refreshKey]);
   if (!delivery.key) return null;
   const details = { recipientName: name.trim(), phoneNumber: phone.trim(), addressString: address.trim() };
   const selected = entries.findIndex(row => row.recipientName === details.recipientName &&
@@ -82,17 +83,20 @@ export function TelegramDeliveryDetails({ delivery, name, phone, address, isKm, 
       setBusy(false);
     }
   }
+  const hasMultiple = entries.length > 1;
+  const showSaveButton = selected < 0 && details.recipientName && details.phoneNumber && details.addressString;
+  if (!hasMultiple && !showSaveButton && !error) return null;
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-x-4 text-sm font-medium">
-      {entries.length > 0 && <select className="w-full min-w-0 rounded-lg border bg-transparent p-2"
+    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-medium">
+      {hasMultiple && <select className="w-full min-w-0 rounded-lg border bg-transparent p-2"
         aria-label={isKm ? 'អាសយដ្ឋានដែលបានរក្សាទុក' : 'Saved addresses'}
         value={selected} onChange={e => onSelect(entries[Number(e.target.value)])}>
         <option value={-1} disabled>{isKm ? 'ជ្រើសរើសអាសយដ្ឋាន' : 'Choose a saved address'}</option>
         {entries.map((row, i) => <option key={i} value={i}>{row.recipientName} · {row.addressString}</option>)}
       </select>}
-      {selected >= 0 ? <span role="status">{isKm ? 'បានរក្សាទុកក្នុងគណនី' : 'Saved to your account'}</span> :
-        <button type="button" className="min-h-11 underline disabled:opacity-50"
-          disabled={busy || !details.recipientName || !details.phoneNumber || !details.addressString} onClick={persist}>
+      {showSaveButton &&
+        <button type="button" className="min-h-10 underline underline-offset-4 disabled:opacity-50"
+          disabled={busy} onClick={persist}>
           {isKm ? 'រក្សាទុកអាសយដ្ឋានក្នុងគណនី' : 'Save address to account'}
         </button>}
       {error && <div role="alert">{isKm ? 'មិនអាចធ្វើបច្ចុប្បន្នភាពអាសយដ្ឋានបានទេ។' : 'Could not sync addresses.'}{' '}

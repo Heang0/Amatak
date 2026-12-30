@@ -153,6 +153,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
   const guestPhone = enteredPhone ?? savedAddress?.phoneNumber ?? user?.phone ?? '';
   const guestAddress = enteredAddress ?? savedAddress?.addressString ?? user?.address ?? '';
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
+  const [deliveryRefresh, setDeliveryRefresh] = useState(0);
   const [tempName, setTempName] = useState('');
   const [tempPhone, setTempPhone] = useState('');
 
@@ -781,6 +782,33 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
                     }
                   }
 
+                  if (restrictedTelegramCustomer && user?.token) {
+                    try {
+                      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'}/api/users/telegram-delivery`, {
+                        method: 'POST',
+                        headers: {
+                          'Content-Type': 'application/json',
+                          'Authorization': `Bearer ${user.token}`
+                        },
+                        body: JSON.stringify({
+                          recipientName: tempName,
+                          phoneNumber: tempPhone,
+                          addressString: finalAddressString
+                        })
+                      });
+
+                      if (!res.ok) {
+                        const errData = await res.json().catch(() => null);
+                        throw new Error(errData?.message || 'Failed to save address');
+                      }
+                      setDeliveryRefresh(n => n + 1);
+                    } catch (error) {
+                      console.error("Failed to save Telegram delivery address:", error);
+                      alert(error instanceof Error ? error.message : 'Failed to save address');
+                      return;
+                    }
+                  }
+
                   setIsAddressModalOpen(false);
                 }}
                 className="skin-cta rounded-lg px-6 py-2.5 text-sm font-semibold"
@@ -850,10 +878,10 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
                 <textarea rows={2} autoComplete="street-address" className={field} value={guestAddress} onChange={e => setGuestAddress(e.target.value)} />
               </label>
             </div>
-            <TelegramDeliveryDetails delivery={delivery} name={guestName} phone={guestPhone} address={guestAddress} isKm={isKm}
+            <TelegramDeliveryDetails delivery={delivery} name={guestName} phone={guestPhone} address={guestAddress} isKm={isKm} refreshKey={deliveryRefresh}
               onSelect={row => { setGuestName(row.recipientName); setGuestPhone(row.phoneNumber); setGuestAddress(row.addressString); }} />
-            {canUseSavedAddresses && user && <button className="mt-3 font-semibold underline underline-offset-4" onClick={() => {
-              setTempName(user.name || ''); setTempPhone(user.phone || '');
+            {(canUseSavedAddresses || restrictedTelegramCustomer) && user && <button className="mt-3 font-semibold underline underline-offset-4" onClick={() => {
+              setTempName(guestName || user.name || ''); setTempPhone(guestPhone || user.phone || '');
               setTempProvince(null); setTempDistrict(null); setTempCommune(null);
               setTempStreet(''); setIsAddressModalOpen(true);
             }}>{tr('Add a saved address', 'បញ្ចូលអាសយដ្ឋានថ្មី')}</button>}

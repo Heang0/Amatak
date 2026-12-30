@@ -99,7 +99,6 @@ export default function SkincareSearch(props: { storeId: string; basePath: strin
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState('');
-  const [viewport, setViewport] = useState<{ height: number; offsetTop: number } | null>(null);
   const km = props.locale === 'km';
   const label = km ? 'ស្វែងរកផលិតផល' : 'Search products';
   useLayoutEffect(() => {
@@ -113,42 +112,18 @@ export default function SkincareSearch(props: { storeId: string; basePath: strin
     }
     root.style.overflow = 'hidden';
     modal.showModal();
-
-    const vv = window.visualViewport;
-    const syncViewport = () => {
-      setViewport({
-        height: vv ? vv.height : window.innerHeight,
-        offsetTop: vv ? vv.offsetTop : 0,
-      });
-    };
-    syncViewport();
-    vv?.addEventListener('resize', syncViewport);
-    vv?.addEventListener('scroll', syncViewport);
-    window.addEventListener('resize', syncViewport);
-
     return () => {
-      vv?.removeEventListener('resize', syncViewport);
-      vv?.removeEventListener('scroll', syncViewport);
-      window.removeEventListener('resize', syncViewport);
       modal.close();
       Object.assign(root.style, { overflow, scrollbarGutter, paddingRight });
     };
   }, []);
 
-  const dialogStyle = viewport
-    ? {
-        top: `${Math.max(12, Math.round(viewport.offsetTop + 12))}px`,
-        maxHeight: `${Math.max(220, Math.round(viewport.height - 24))}px`,
-      }
-    : undefined;
-
   return (
     <dialog ref={dialog} aria-label={label} onCancel={props.onClose}
       onClick={e => { if (e.target === e.currentTarget) props.onClose(); }}
-      style={dialogStyle}
-      className="fixed inset-x-0 bottom-auto top-3 mx-auto my-0 flex w-[calc(100%-1.5rem)] max-w-xl flex-col overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm">
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-center gap-2 p-3.5 sm:p-5">
+      className="fixed inset-x-0 bottom-auto top-[4svh] mx-auto my-0 w-[calc(100%-1.5rem)] max-w-xl overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm sm:top-[10svh]">
+      <div className="flex h-[min(36rem,80svh)] max-h-[88dvh] flex-col sm:max-h-[76dvh]">
+        <div className="flex shrink-0 items-center gap-2 p-4 sm:p-5">
           <div className="skin-search-field flex h-12 min-w-0 flex-1 items-center gap-2 rounded-xl border pl-3 pr-1">
             <Search size={19} />
             <input ref={input} type="search" aria-label={label} placeholder={label} value={value} enterKeyHint="search"

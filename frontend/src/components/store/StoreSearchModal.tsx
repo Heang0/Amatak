@@ -49,32 +49,13 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, primar
   const [hasMore, setHasMore] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, retry] = useState(0);
-  const [viewport, setViewport] = useState<{ height: number; offsetTop: number } | null>(null);
   const customSearch = isSkincareClean && !!storeId;
   useEffect(() => {
-    if (!isOpen) { setPage(1); setQuery(''); setProducts([]); setHasMore(false); setViewport(null); return; }
+    if (!isOpen) { setPage(1); setQuery(''); setProducts([]); setHasMore(false); return; }
     if (customSearch) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-
-    const vv = window.visualViewport;
-    const syncViewport = () => {
-      setViewport({
-        height: vv ? vv.height : window.innerHeight,
-        offsetTop: vv ? vv.offsetTop : 0,
-      });
-    };
-    syncViewport();
-    vv?.addEventListener('resize', syncViewport);
-    vv?.addEventListener('scroll', syncViewport);
-    window.addEventListener('resize', syncViewport);
-
-    return () => {
-      vv?.removeEventListener('resize', syncViewport);
-      vv?.removeEventListener('scroll', syncViewport);
-      window.removeEventListener('resize', syncViewport);
-      document.body.style.overflow = previous;
-    };
+    return () => { document.body.style.overflow = previous; };
   }, [customSearch, isOpen]);
 
   useEffect(() => {
@@ -119,31 +100,28 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, primar
 
   return (
     <div 
-      className={`fixed inset-0 z-[100] bg-black/60 backdrop-blur-2xs flex items-start justify-center px-3 sm:px-4 pb-3 sm:pb-4 animate-in fade-in duration-200 ${isSkincareClean ? 'skin-search-modal' : ''}`}
-      style={viewport ? { paddingTop: `${Math.max(12, Math.round(viewport.offsetTop + 12))}px` } : { paddingTop: '12px' }}
+      className={`fixed inset-0 z-[100] bg-black/60 backdrop-blur-2xs flex items-start justify-center pt-12 sm:pt-20 px-4 pb-4 animate-in fade-in duration-200 ${isSkincareClean ? 'skin-search-modal' : ''}`}
       onClick={onClose}
     >
       <div 
-        className={`w-full max-w-2xl bg-white dark:bg-[#111318] border border-gray-200 dark:border-white/[0.1] overflow-hidden flex flex-col animate-in slide-in-from-top-4 duration-300 ${
+        className={`w-full max-w-2xl bg-white dark:bg-[#111318] border border-gray-200 dark:border-white/[0.1] overflow-hidden flex flex-col max-h-[80vh] animate-in slide-in-from-top-4 duration-300 ${
           isSkincareClean ? 'skin-search-panel rounded-2xl shadow-2xl' : isSoftRounded ? 'rounded-[20px]' : 'rounded-none shadow-2xl'
         }`}
-        style={viewport ? { maxHeight: `${Math.max(220, Math.round(viewport.height - 24))}px` } : { maxHeight: 'calc(100dvh - 2rem)' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Bar Header */}
-        <div className="flex items-center px-4 sm:px-5 py-3 sm:py-4 border-b border-gray-100 dark:border-white/[0.06] shrink-0 gap-3">
+        <div className="flex items-center px-5 py-4 border-b border-gray-100 dark:border-white/[0.06] shrink-0 gap-3">
           <Search style={brand.style} className={`text-gray-400 shrink-0 ${brand.className}`} size={18} />
           
           <input
             autoFocus
             style={{ caretColor: accent }}
             type="text"
-            enterKeyHint="search"
             placeholder={isKm ? 'ស្វែងរកផលិតផល...' : 'Search for products, items, or collections...'}
             value={query}
             aria-label={isKm ? "ស្វែងរកផលិតផល" : "Search products"}
             onChange={(e) => { setQuery(e.target.value); setPage(1); setProducts([]); }}
-            className={`w-full bg-transparent border-none outline-none text-[16px] sm:text-base font-medium text-gray-900 dark:text-white placeholder-gray-400 ${resolvedTheme === 'fashion-editorial' ? 'h-[48px]' : ''}`}
+            className={`w-full bg-transparent border-none outline-none text-sm sm:text-base font-medium text-gray-900 dark:text-white placeholder-gray-400 ${resolvedTheme === 'fashion-editorial' ? 'h-[52px]' : ''}`}
           />
 
           <button 
@@ -156,7 +134,7 @@ export default function StoreSearchModal({ isOpen, onClose, slug, locale, primar
         </div>
 
         {/* Results Container */}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+        <div className="flex-1 overflow-y-auto p-5">
           {loading && page === 1 ? (
             <div className="flex justify-center py-16">
               <div style={{ borderTopColor: accent }} className={`w-7 h-7 border-2 border-gray-200 border-t-black dark:border-t-white animate-spin ${isSkincareClean ? 'rounded-full' : 'rounded-none'}`}></div>

@@ -206,9 +206,10 @@ export default function ProfilePageFashionEditorial({ params }: { params: { slug
           }
         }
       } catch (err) {
+        if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
         console.error(err);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 

@@ -206,9 +206,10 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
           }
         }
       } catch (err) {
+        if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
         console.error(err);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
@@ -793,41 +794,50 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
 
           <div className="grid gap-4 sm:grid-cols-2">
             {user?.addresses && user.addresses.length > 0 ? user.addresses.map((addr: any, idx: number) => (
-              <div key={`${addr._id}-${idx}`} className={`relative ${t.card}`}
+              <div key={`${addr._id}-${idx}`} className={`relative ${t.card} !p-4 sm:!p-5 flex flex-col`}
                    style={addr.isDefault ? { borderColor: primaryColor, boxShadow: `0 0 0 1px ${primaryColor}` } : undefined}>
-                
-                {addr.isDefault && (
-                  <div className="absolute top-4 right-4" style={{ color: primaryColor }}>
-                    <Star size={16} fill="currentColor" />
-                  </div>
-                )}
 
-                <p className="font-bold text-gray-900 dark:text-white text-sm flex flex-wrap items-center gap-2 pr-5 break-words uppercase tracking-wide">
-                  {addr.recipientName}
-                  {addr.isDefault && <span className="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider" style={addressAccent}>Default</span>}
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-semibold text-gray-900 dark:text-white text-sm truncate">
+                    {addr.recipientName}
+                  </p>
+                  {addr.isDefault && (
+                    <span
+                      className="shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-bold rounded-lg"
+                      style={addressAccent}
+                    >
+                      <Star size={10} fill="currentColor" />
+                      {params.locale === 'km' ? 'លំនាំដើម' : 'Default'}
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-xs text-gray-500 dark:text-gray-400 font-mono mt-1">
+                  {addr.phoneNumber}
                 </p>
-                <p className="text-xs text-gray-500 font-mono mt-1">{addr.phoneNumber}</p>
-                <p className="text-xs text-gray-600 dark:text-gray-400 mt-3 leading-relaxed">{addr.addressString}</p>
+                <p className="text-xs text-gray-600 dark:text-gray-300 mt-1.5 leading-relaxed">
+                  {addr.addressString}
+                </p>
 
-                <div className="flex flex-wrap gap-2 mt-5 pt-4 border-t border-gray-100 dark:border-white/[0.06] text-xs font-bold uppercase tracking-wider">
-                  <button 
+                <div className="flex flex-wrap items-center gap-2 mt-3.5 pt-3 border-t border-gray-100 dark:border-white/[0.06] text-xs font-semibold">
+                  <button
                     style={{ borderColor: primaryColor }}
-                    onClick={() => handleEditAddress(addr)} 
-                    className={`${t.buttonSecondary} !px-3 !py-1.5`}
+                    onClick={() => handleEditAddress(addr)}
+                    className={`${t.buttonSecondary} !px-3 !py-1.5 !text-xs`}
                   >
                     {params.locale === 'km' ? 'កែប្រែ' : 'Edit'}
                   </button>
-                  <button 
-                    onClick={() => handleDeleteAddress(addr._id)} 
-                    className={`${t.buttonDanger} !px-3 !py-1.5`}
+                  <button
+                    onClick={() => handleDeleteAddress(addr._id)}
+                    className={`${t.buttonDanger} !px-3 !py-1.5 !text-xs`}
                   >
                     {params.locale === 'km' ? 'លុប' : 'Delete'}
                   </button>
                   {!addr.isDefault && (
-                    <button 
+                    <button
                       style={addressAccent}
-                      onClick={() => handleSetDefaultAddress(addr._id)} 
-                      className={`${t.buttonSecondary} !px-3 !py-1.5`}
+                      onClick={() => handleSetDefaultAddress(addr._id)}
+                      className={`${t.buttonSecondary} !px-3 !py-1.5 !text-xs ml-auto`}
                     >
                       {params.locale === 'km' ? 'កំណត់ជាលំនាំដើម' : 'Set as Default'}
                     </button>
@@ -903,43 +913,43 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
         <div className={`fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-2xs ${params.locale === 'km' ? 'font-khmer' : ''}`}>
           <div className="w-full max-w-lg bg-white dark:bg-[#111318] max-h-[90dvh] flex flex-col rounded-2xl border border-gray-200 dark:border-white/[0.1] shadow-2xl relative">
 
-            <div className="flex-shrink-0 flex items-center justify-between p-6 border-b border-gray-100 dark:border-gray-800">
-              <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+            <div className="flex-shrink-0 flex items-center justify-between px-5 py-3 border-b border-gray-100 dark:border-gray-800">
+              <h2 className="text-lg font-bold text-gray-900 dark:text-white">
                 {params.locale === 'km' ? 'អាសយដ្ឋានដឹកជញ្ជូន' : 'Shipping Address'}
               </h2>
               <button
                 onClick={() => setIsAddressModalOpen(false)}
-                className="p-2 text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+                className="p-1.5 text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
               >
                 <X size={20} />
               </button>
             </div>
 
-            <div className="p-6 space-y-5 overflow-y-auto flex-1">
+            <div className="px-5 py-3.5 space-y-3 overflow-y-auto flex-1">
               <div>
-                <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{params.locale === 'km' ? 'ឈ្មោះពេញ / Full Name' : 'Full Name'}</label>
+                <label className="block text-xs font-medium leading-5 text-gray-700 dark:text-gray-300 mb-1">{params.locale === 'km' ? 'ឈ្មោះពេញ / Full Name' : 'Full Name'}</label>
                 <input
                   type="text"
                   value={tempName}
                   onChange={e => setTempName(e.target.value)}
-                  className={t.input}
+                  className={`${t.input} !h-10 !py-1.5 !text-sm`}
                   placeholder={params.locale === 'km' ? 'បញ្ចូលឈ្មោះរបស់អ្នក' : 'Enter your name'}
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{params.locale === 'km' ? 'លេខទូរស័ព្ទ / Phone Number' : 'Phone Number'}</label>
+                <label className="block text-xs font-medium leading-5 text-gray-700 dark:text-gray-300 mb-1">{params.locale === 'km' ? 'លេខទូរស័ព្ទ / Phone Number' : 'Phone Number'}</label>
                 <input
                   type="tel"
                   value={tempPhone}
                   onChange={e => setTempPhone(e.target.value)}
-                  className={t.input}
+                  className={`${t.input} !h-10 !py-1.5 !text-sm`}
                   placeholder="012 345 678"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{params.locale === 'km' ? 'ខេត្ត ក្រុង / Province' : 'Province'}</label>
+                <label className="block text-xs font-medium leading-5 text-gray-700 dark:text-gray-300 mb-1">{params.locale === 'km' ? 'ខេត្ត ក្រុង / Province' : 'Province'}</label>
                 <ProfileLocationSelect
                   options={geoData.map(p => ({ value: p.code, label: params.locale === 'km' ? p.name_km : p.name_en }))}
                   value={tempProvince}
@@ -954,7 +964,7 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
 
               {tempProvince && (
                 <div>
-                  <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{params.locale === 'km' ? 'ស្រុក ខណ្ឌ / District' : 'District'}</label>
+                  <label className="block text-xs font-medium leading-5 text-gray-700 dark:text-gray-300 mb-1">{params.locale === 'km' ? 'ស្រុក ខណ្ឌ / District' : 'District'}</label>
                   <ProfileLocationSelect
                     options={geoData.find(p => p.code === tempProvince.value)?.districts.map((d: any) => ({ value: d.code, label: params.locale === 'km' ? d.name_km : d.name_en })) || []}
                     value={tempDistrict}
@@ -969,7 +979,7 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
 
               {tempDistrict && (
                 <div>
-                  <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{params.locale === 'km' ? 'ឃុំ សង្កាត់ / Commune' : 'Commune'}</label>
+                  <label className="block text-xs font-medium leading-5 text-gray-700 dark:text-gray-300 mb-1">{params.locale === 'km' ? 'ឃុំ សង្កាត់ / Commune' : 'Commune'}</label>
                   <ProfileLocationSelect
                     options={geoData.find(p => p.code === tempProvince.value)?.districts.find((d: any) => d.code === tempDistrict.value)?.communes.map((c: any) => ({ value: c.code, label: params.locale === 'km' ? c.name_km : c.name_en })) || []}
                     value={tempCommune}
@@ -981,13 +991,13 @@ export default function ProfilePageSkincareClean({ params }: { params: { slug: s
 
               {tempCommune && (
                 <div>
-                  <label className="block text-sm font-bold text-gray-900 dark:text-gray-300 mb-1.5">{params.locale === 'km' ? 'លេខផ្ទះ ផ្លូវ / House No, Street' : 'House No, Street'}</label>
+                  <label className="block text-xs font-medium leading-5 text-gray-700 dark:text-gray-300 mb-1">{params.locale === 'km' ? 'លេខផ្ទះ ផ្លូវ / House No, Street' : 'House No, Street'}</label>
                   <input
                     type="text"
                     value={tempStreet}
                     onChange={e => setTempStreet(e.target.value)}
                     placeholder={params.locale === 'km' ? 'ឧ. ផ្ទះលេខ 12, ផ្លូវ 123' : 'Ex. House 12, Street 123'}
-                    className={t.input}
+                    className={`${t.input} !h-10 !py-1.5 !text-sm`}
                   />
                 </div>
               )}

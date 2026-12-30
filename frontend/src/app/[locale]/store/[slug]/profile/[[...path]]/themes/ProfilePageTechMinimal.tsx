@@ -226,9 +226,10 @@ export default function ProfilePageTechMinimal({ params }: { params: { slug: str
           }
         }
       } catch (err) {
+        if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
         console.error(err);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 

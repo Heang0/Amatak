@@ -32,7 +32,7 @@ export default function ProfileLocationSelect({ options, value, onChange, placeh
   return (
     <div className="relative">
       <select aria-label={placeholder} required value={value?.value ?? ''}
-        className="block w-full min-w-0 min-h-12 rounded-xl border border-gray-200 bg-white py-2 pl-3 pr-10 text-[16px] text-gray-900 dark:border-white/15 dark:bg-gray-900 dark:text-white focus:border-current"
+        className="block w-full min-w-0 min-h-10 h-10 rounded-xl border border-gray-200 bg-white py-1.5 pl-3 pr-10 text-sm text-gray-900 dark:border-white/15 dark:bg-gray-900 dark:text-white focus:border-current"
         onChange={event => {
           const next = options.find(option => option.value === event.currentTarget.value);
           if (next) onChange(next);

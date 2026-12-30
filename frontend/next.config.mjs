@@ -9,6 +9,7 @@ const devConnections = development
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  devIndicators: false,
   poweredByHeader: false,
   outputFileTracingRoot: import.meta.dirname,
   async rewrites() {

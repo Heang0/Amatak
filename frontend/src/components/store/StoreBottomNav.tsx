@@ -9,7 +9,7 @@ import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import { Home, User, Search, ShoppingBag, Tag, Heart, LayoutGrid } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
 import StoreSearchModal from './StoreSearchModal';
-import { useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
+import { getContrastTextColor, useResolvedThemeStyle } from '@/lib/hooks/useResolvedThemeStyle';
 
 export default function StoreBottomNav({ storeId, locale, primaryColor, slug, initialThemeStyle }: {
   locale: string;
@@ -193,6 +193,163 @@ export default function StoreBottomNav({ storeId, locale, primaryColor, slug, in
           })}
         </div>
       </nav>
+    );
+  }
+
+  if (themeStyle === 'skincare-clean') {
+    const skinNavItems: {
+      label: string;
+      href?: string;
+      onClick?: () => void;
+      icon: typeof Home;
+      center?: boolean;
+    }[] = [
+      { label: t('Home', 'ទំព័រដើម'), href: homeHref, icon: Home },
+      { label: t('Products', 'ផលិតផល'), href: productsHref, icon: ShoppingBag },
+      { label: t('Account', 'គណនី'), href: profileHref, icon: User, center: true },
+      { label: t('Search', 'ស្វែងរក'), onClick: () => setIsSearchOpen(true), icon: Search },
+      { label: t('Promotions', 'ប្រូម៉ូសិន'), href: promotionsHref, icon: Tag },
+    ];
+
+    const onAccent = getContrastTextColor(primaryColor);
+
+    return (
+      <>
+        <nav
+          aria-label="Store navigation"
+          data-skin-bottom
+          onDoubleClick={scrollToTop}
+          className="fixed inset-x-0 bottom-0 z-50 md:hidden select-none touch-manipulation overflow-visible"
+          style={{
+            ['--skin-bottom-fg' as string]: onAccent,
+            color: onAccent,
+            filter: 'drop-shadow(0 -4px 12px color-mix(in srgb, var(--ink) 10%, transparent))',
+          }}
+        >
+          {/* Solid primary brand bar shape with rounded outer corners and concave center notch */}
+          <div className="relative flex w-full flex-col">
+            <div className="flex h-[64px] w-full items-stretch">
+              <div className="flex-1 rounded-tl-[22px] bg-[var(--skin-accent)]" />
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 112 64"
+                className="block h-[64px] w-[112px] shrink-0"
+              >
+                <path
+                  d="M 0 0.5 L 16.36 0.5 A 10 10 0 0 1 26.03 7.94 A 31 31 0 0 0 85.97 7.94 A 10 10 0 0 1 95.64 0.5 L 112 0.5 L 112 64 L 0 64 Z"
+                  fill="var(--skin-accent)"
+                />
+              </svg>
+              <div className="flex-1 rounded-tr-[22px] bg-[var(--skin-accent)]" />
+            </div>
+            {/* Solid safe-area skirt beneath the 64px nav row */}
+            <div
+              className="w-full bg-[var(--skin-accent)]"
+              style={{ height: 'max(env(safe-area-inset-bottom, 0px), 14px)' }}
+            />
+
+            {/* 5 evenly spaced navigation items overlaid on the solid notched bar */}
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 mx-auto grid h-[64px] w-full max-w-md grid-cols-5 items-stretch px-2.5"
+            >
+              {skinNavItems.map((item) => {
+                const target = item.href ? storeNavPath(item.href, slug) : null;
+                const isItemActive = isSearchOpen
+                  ? Boolean(item.onClick)
+                  : target !== null && activeStoreSection(target) === section;
+
+                if (item.center) {
+                  return (
+                    <Link
+                      key={item.label}
+                      href={item.href!}
+                      prefetch={false}
+                      aria-current={isItemActive ? (route === target ? 'page' : 'location') : undefined}
+                      onClick={(e) => handleItemClick(e, route === target)}
+                      className="pointer-events-auto group relative flex h-full w-full flex-col items-center justify-end pb-1.5 text-center transition-transform active:scale-95"
+                      style={{ color: 'var(--skin-bottom-fg)' }}
+                    >
+                      <span
+                        className="absolute -top-6 left-1/2 flex h-12 w-12 -translate-x-1/2 items-center justify-center overflow-hidden rounded-full bg-[var(--skin-accent)] ring-[7px] ring-[var(--paper)] transition-transform group-hover:scale-105"
+                        style={{
+                          color: 'var(--skin-bottom-fg)',
+                          boxShadow: '0 4px 14px color-mix(in srgb, var(--ink) 16%, transparent)',
+                        }}
+                      >
+                        <CustomerAvatar size={28}>
+                          <item.icon size={22} strokeWidth={isItemActive ? 2.1 : 1.7} />
+                        </CustomerAvatar>
+                      </span>
+                      <span
+                        className={`max-w-full truncate px-0.5 text-[10px] leading-tight ${
+                          isItemActive ? 'opacity-100' : 'opacity-85'
+                        } ${locale === 'km' ? 'tracking-normal' : 'font-medium'}`}
+                      >
+                        {item.label}
+                      </span>
+                    </Link>
+                  );
+                }
+
+                const itemClass = `pointer-events-auto relative flex h-full w-full flex-col items-center justify-end pb-1.5 text-center transition-all active:scale-95 ${
+                  isItemActive ? 'opacity-100' : 'opacity-75 hover:opacity-100'
+                }`;
+
+                const inner = (
+                  <>
+                    <span className="flex h-7 w-7 items-center justify-center">
+                      <item.icon size={20} strokeWidth={isItemActive ? 2.2 : 1.6} />
+                    </span>
+                    <span
+                      className={`mt-0.5 max-w-full truncate px-0.5 text-[10px] leading-tight ${
+                        locale === 'km' ? 'tracking-normal' : 'font-medium'
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                  </>
+                );
+
+                return item.onClick ? (
+                  <button
+                    key={item.label}
+                    type="button"
+                    aria-expanded={isSearchOpen}
+                    onClick={(e) => handleItemClick(e, isItemActive, item.onClick)}
+                    className={itemClass}
+                    style={{ color: 'var(--skin-bottom-fg)' }}
+                  >
+                    {inner}
+                  </button>
+                ) : (
+                  <Link
+                    key={item.label}
+                    href={item.href!}
+                    prefetch={route !== target && (item.href === homeHref || item.href === productsHref) ? null : false}
+                    aria-current={isItemActive ? (route === target ? 'page' : 'location') : undefined}
+                    onClick={(e) => handleItemClick(e, route === target)}
+                    className={itemClass}
+                    style={{ color: 'var(--skin-bottom-fg)' }}
+                  >
+                    {inner}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </nav>
+
+        {mounted && (
+          <StoreSearchModal
+            storeId={storeId}
+            isOpen={isSearchOpen}
+            onClose={() => setIsSearchOpen(false)}
+            slug={slug}
+            locale={locale}
+            primaryColor={primaryColor}
+          />
+        )}
+      </>
     );
   }
 

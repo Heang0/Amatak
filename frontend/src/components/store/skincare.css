@@ -36,14 +36,14 @@
   [data-skin-bottom] :is(a, button) > span { font-weight: 700; }
   .skin-nav :is(a[aria-current], button[aria-current], button[aria-expanded="true"]),
   [data-skin-bottom] :is(a[aria-current], button[aria-expanded="true"]) {
-    color: var(--skin-accent);
+    color: var(--skin-bottom-fg, var(--skin-accent));
   }
   [data-skin-bottom] :is(a[aria-current], button[aria-expanded="true"])::before {
     content: none;
   }
   #skin-mobile-menu nav :is([aria-current], button[aria-expanded="true"]) {
     background: var(--wash);
-    color: var(--skin-accent);
+    color: var(--skin-bottom-fg, var(--skin-accent));
   }
   @media (prefers-reduced-motion: no-preference) {
     #skin-mobile-menu[open] { animation: skin-menu-open .18s ease-out; }

@@ -16,7 +16,7 @@ import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
 import Link from 'next/link';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import BakongKHQRModal from '@/components/payment/BakongKHQRModal';
-import { ChevronLeft, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, ShieldCheck, Loader2 } from 'lucide-react';
 import Select from 'react-select';
 import { getBrandTextProps, useResolvedThemeStyle, appendThemeParams } from '@/lib/hooks/useResolvedThemeStyle';
 import { isTelegramCheckout, openTelegramCheckout } from '@/lib/telegramCheckout';
@@ -263,7 +263,9 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
     void handleApplyPromo(code);
   });
 
+  const placingOrder = useRef(false);
   const handleCheckout = async () => {
+    if (placingOrder.current || loading || paymentStatus === 'PENDING') return;
     if (applyingPromo) return;
     if (!guestName || !guestPhone || !guestAddress) {
       alert(text.fillGuest);
@@ -274,10 +276,10 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
 
     const freePlanCheckout = store?.plan?.planId?.price === 0;
     const inTelegram = isTelegramCheckout();
-    const paymentWindow = freePlanCheckout || inTelegram ? null : openPaymentPreparationWindow(params.locale, 'store');
-    if (paymentWindow) paymentWindow.opener = null;
     setTelegramPaymentUrl(null);
 
+    placingOrder.current = true;
+    const paymentWindow = freePlanCheckout || inTelegram ? null : openPaymentPreparationWindow(params.locale, 'store');
     setLoading(true);
     try {
       const orderData = {
@@ -320,8 +322,8 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
       }
 
       if (data.freePlanOrder) {
+        paymentWindow?.close();
         setLoading(false);
-        if (paymentWindow && !paymentWindow.closed) paymentWindow.close();
         removePendingCart(params.slug);
         clearCart();
         window.location.assign(appendThemeParams(`${basePath}/orders/${data.orderId}`, searchParams));
@@ -329,8 +331,9 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
       }
 
       setLoading(false);
+      // Prefer CutLuy's hosted checkout even when it also supplies raw QR data.
       const directCheckout = Boolean(data.paymentUrl);
-      if (inTelegram && directCheckout && (typeof data.paymentUrl !== 'string' || !/^https:\/\//i.test(data.paymentUrl))) {
+      if (directCheckout && (typeof data.paymentUrl !== 'string' || !/^https:\/\//i.test(data.paymentUrl))) {
         throw new Error('Invalid HTTPS payment URL');
       }
       setPaymentStatus('PENDING');
@@ -343,21 +346,23 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
           return;
         }
         if (paymentWindow && !paymentWindow.closed) {
-          paymentWindow.focus();
           paymentWindow.location.replace(data.paymentUrl);
+          paymentWindow.focus();
         } else {
           window.location.assign(data.paymentUrl);
         }
         return;
       }
-      if (paymentWindow && !paymentWindow.closed) paymentWindow.close();
+      paymentWindow?.close();
       setQrData(data);
 
     } catch (err: any) {
-      if (paymentWindow && !paymentWindow.closed) paymentWindow.close();
+      paymentWindow?.close();
       console.error(err);
       alert(err.message || text.createOrderError);
       setLoading(false);
+    } finally {
+      placingOrder.current = false;
     }
   };
 
@@ -510,6 +515,28 @@ export default function CheckoutPageFashionEditorial({ params }: { params: { slu
 
   const modalsJsx = (
     <>
+      {loading && !qrData && (
+        <div role="status" aria-live="polite" className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+          <div className="flex w-full max-w-xs flex-col items-center gap-3 rounded-2xl border border-gray-200 bg-white px-6 py-7 text-center shadow-xl dark:border-white/10 dark:bg-[#111318]">
+            <Loader2 className="h-9 w-9 animate-spin text-gray-900 dark:text-white" strokeWidth={2.25} />
+            <p className="text-base font-bold text-gray-900 dark:text-white">
+              {isKm ? 'កំពុងដំណើរការ...' : 'Processing...'}
+            </p>
+            <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+              {isKm ? 'កំពុងបង្កើត QR Code សម្រាប់ការទូទាត់ សូមរង់ចាំបន្តិច។' : 'Generating your KHQR code, please wait a moment.'}
+            </p>
+          </div>
+        </div>
+      )}
+      {loading && !qrData && paymentStatus !== 'PENDING' && (
+        <div role="status" aria-live="polite" className="fixed inset-0 z-[9999] grid place-items-center bg-black/30 p-5">
+          <div className="rounded-2xl bg-white px-8 py-6 text-center text-gray-900 shadow-xl dark:bg-gray-900 dark:text-white">
+            <div aria-hidden="true" className="mx-auto mb-3 h-8 w-8 rounded-full border-4 border-orange-100 border-t-orange-500 motion-safe:animate-spin" />
+            <strong className="text-base leading-8">{text.processing}</strong>
+            <p className="mt-1 text-sm leading-6">{isKm ? 'សូមរង់ចាំបន្តិច។' : 'Please wait a moment.'}</p>
+          </div>
+        </div>
+      )}
       {!qrData && paymentStatus === 'PENDING' && (
         <div role="status" className="fixed top-4 left-4 right-4 z-[9998] mx-auto flex max-w-xl flex-col items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-center text-sm text-gray-700 shadow-lg dark:border-white/10 dark:bg-[#111318] dark:text-gray-200 sm:flex-row sm:justify-between sm:text-left">
           {telegramPaymentUrl && (

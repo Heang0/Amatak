@@ -31,8 +31,7 @@ const createOrderAndGenerateQR = async (req, res) => {
     const isCashPayment = paymentMethod === 'CASH';
 
     const store = await Store.findById(storeId)
-      .select('+paymentSettings.cutluyApiKey')
-      .populate('plan.planId');
+      .select('+paymentSettings.cutluyApiKey');
 
     if (!store || !store.isActive) {
       return res.status(404).json({ message: 'Store not found or inactive' });
@@ -67,7 +66,13 @@ const createOrderAndGenerateQR = async (req, res) => {
       });
     }
 
-    const { plan } = await storePlan(store);
+    // After authorization, resolve the plan ID and read the live quota concurrently.
+    // Preserve the original validation order for cash and POS orders.
+    const now = new Date();
+    const [{ plan }, paidCount] = await Promise.all([
+      storePlan(store, now),
+      isPOS || isCashPayment ? null : monthlyTransactions(storeId, now),
+    ]);
     const freePlanOrder = !isPOS && !(plan.price > 0);
     const isInstantCash = isCashPayment && isPOS;
     if (isCashPayment && !isPOS && !freePlanOrder) {
@@ -80,7 +85,7 @@ const createOrderAndGenerateQR = async (req, res) => {
       });
     }
     const { maxOrders } = plan;
-    if (await monthlyTransactions(storeId) >= maxOrders) {
+    if ((paidCount ?? await monthlyTransactions(storeId, now)) >= maxOrders) {
       return res.status(403).json({ message: 'Monthly paid order limit reached (' + maxOrders + ').' });
     }
 

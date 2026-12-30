@@ -12,6 +12,7 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { useRef, useState, useEffect, useEffectEvent } from 'react';
 import { type CartItem, useCartStore } from '@/lib/store/useCartStore';
+import { TelegramDeliveryDetails, useTelegramDelivery } from '@/components/store/TelegramDeliveryDetails';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
 import Link from 'next/link';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
@@ -118,6 +119,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
   const sharedStore = useCheckoutStore();
   const { items, getTotalPrice, clearCart, _hasHydrated } = useCartStore();
   const user = useCustomerAuthStore((state) => state.customerInfo);
+  const delivery = useTelegramDelivery(user);
   const restrictedTelegramCustomer = !!user &&
     'merchantTelegramCustomer' in user &&
     user.merchantTelegramCustomer === true;
@@ -144,9 +146,9 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
 
   // Checkout State
   const savedAddress = canUseSavedAddresses ? (user?.addresses?.find(a => a.isDefault) || user?.addresses?.[0]) : undefined;
-  const [enteredName, setGuestName] = useState<string>();
-  const [enteredPhone, setGuestPhone] = useState<string>();
-  const [enteredAddress, setGuestAddress] = useState<string>();
+  const [enteredName, setGuestName] = useState(delivery.initial?.name);
+  const [enteredPhone, setGuestPhone] = useState(delivery.initial?.phone);
+  const [enteredAddress, setGuestAddress] = useState(delivery.initial?.address);
   const guestName = enteredName ?? savedAddress?.recipientName ?? user?.name ?? '';
   const guestPhone = enteredPhone ?? savedAddress?.phoneNumber ?? user?.phone ?? '';
   const guestAddress = enteredAddress ?? savedAddress?.addressString ?? user?.address ?? '';
@@ -848,6 +850,7 @@ export default function CheckoutPageSkincareClean({ params }: { params: { slug: 
                 <textarea rows={2} autoComplete="street-address" className={field} value={guestAddress} onChange={e => setGuestAddress(e.target.value)} />
               </label>
             </div>
+            <TelegramDeliveryDetails delivery={delivery} name={guestName} phone={guestPhone} address={guestAddress} isKm={isKm} />
             {canUseSavedAddresses && user && <button className="mt-3 font-semibold underline underline-offset-4" onClick={() => {
               setTempName(user.name || ''); setTempPhone(user.phone || '');
               setTempProvince(null); setTempDistrict(null); setTempCommune(null);

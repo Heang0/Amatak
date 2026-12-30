@@ -10,6 +10,7 @@ import { getOptimizedImageUrl } from '@/lib/optimizedImageUrl';
 
 import { useRef, useState, useEffect, useMemo } from 'react';
 import { useCartStore } from '@/lib/store/useCartStore';
+import { TelegramDeliveryDetails, useTelegramDelivery } from '@/components/store/TelegramDeliveryDetails';
 import { useCustomerAuthStore } from '@/lib/store/useCustomerAuthStore';
 import Link from 'next/link';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
@@ -25,6 +26,7 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
   const sharedStore = useCheckoutStore();
   const { items, getTotalPrice, clearCart, _hasHydrated } = useCartStore();
   const user = useCustomerAuthStore((state) => state.customerInfo);
+  const delivery = useTelegramDelivery(user);
   const restrictedTelegramCustomer = !!user &&
     'merchantTelegramCustomer' in user &&
     user.merchantTelegramCustomer === true;
@@ -51,9 +53,9 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
   const [paymentMethod, setPaymentMethod] = useState<'KHQR' | 'bakong_app'>('KHQR');
 
   // Checkout State
-  const [guestName, setGuestName] = useState('');
-  const [guestPhone, setGuestPhone] = useState('');
-  const [guestAddress, setGuestAddress] = useState('');
+  const [guestName, setGuestName] = useState(delivery.initial?.name ?? '');
+  const [guestPhone, setGuestPhone] = useState(delivery.initial?.phone ?? '');
+  const [guestAddress, setGuestAddress] = useState(delivery.initial?.address ?? '');
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
   const [tempName, setTempName] = useState('');
   const [tempPhone, setTempPhone] = useState('');
@@ -844,6 +846,7 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
                   <input type="text" placeholder={text.fullName} value={guestName} onChange={e => setGuestName(e.target.value)} className="w-full px-4 py-3 bg-white dark:bg-black border-[3px] border-black dark:border-white focus:outline-none shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] font-bold text-black dark:text-white uppercase placeholder-gray-500" />
                   <input type="tel" placeholder={text.phoneNumber} value={guestPhone} onChange={e => setGuestPhone(e.target.value)} className="w-full px-4 py-3 bg-white dark:bg-black border-[3px] border-black dark:border-white focus:outline-none shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] font-bold text-black dark:text-white uppercase placeholder-gray-500" />
                   <textarea placeholder={text.deliveryAddress} value={guestAddress} onChange={e => setGuestAddress(e.target.value)} rows={3} className="w-full px-4 py-3 bg-white dark:bg-black border-[3px] border-black dark:border-white focus:outline-none shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] font-bold text-black dark:text-white uppercase placeholder-gray-500 resize-none" />
+                  <TelegramDeliveryDetails delivery={delivery} name={guestName} phone={guestPhone} address={guestAddress} isKm={isKm} />
                 </div>
               )}
             </div>
@@ -1040,6 +1043,7 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
                   <div>
                     <label className="block text-xs font-medium uppercase tracking-widest text-[#888] mb-1">{text.deliveryAddress}</label>
                     <textarea value={guestAddress} onChange={e => setGuestAddress(e.target.value)} rows={3} className="w-full px-0 py-3 bg-transparent border-b border-[#CCC] dark:border-[#444] focus:border-[#000] dark:focus:border-[#FFF] focus:outline-none text-[#222] dark:text-[#FFF] placeholder-[#999] text-sm uppercase tracking-widest resize-none" />
+                    <TelegramDeliveryDetails delivery={delivery} name={guestName} phone={guestPhone} address={guestAddress} isKm={isKm} />
                   </div>
                 </div>
               )}
@@ -1229,6 +1233,7 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
                   <input type="text" placeholder={text.fullName} value={guestName} onChange={e => setGuestName(e.target.value)} className="w-full px-4 py-3.5 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-2 focus:outline-none font-medium text-gray-900 dark:text-white placeholder-gray-400" />
                   <input type="tel" placeholder={text.phoneNumber} value={guestPhone} onChange={e => setGuestPhone(e.target.value)} className="w-full px-4 py-3.5 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-2 focus:outline-none font-medium text-gray-900 dark:text-white placeholder-gray-400" />
                   <textarea placeholder={text.deliveryAddress} value={guestAddress} onChange={e => setGuestAddress(e.target.value)} rows={3} className="w-full px-4 py-3.5 bg-gray-50 dark:bg-black/20 border border-gray-200 dark:border-white/10 rounded-xl focus:ring-2 focus:outline-none font-medium text-gray-900 dark:text-white placeholder-gray-400 resize-none" />
+                  <TelegramDeliveryDetails delivery={delivery} name={guestName} phone={guestPhone} address={guestAddress} isKm={isKm} />
                 </div>
               )}
             </div>
@@ -1429,6 +1434,7 @@ export default function CheckoutPageTechMinimal({ params }: { params: { slug: st
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">{text.deliveryAddress}</label>
                   <textarea value={guestAddress} onChange={e => setGuestAddress(e.target.value)} rows={3} className="w-full px-4 py-3 bg-transparent border border-[#333] focus:outline-none focus:border-[#00FFcc] rounded-none text-xs font-bold uppercase tracking-wider text-gray-100 placeholder-gray-500 resize-none" />
+                  <TelegramDeliveryDetails delivery={delivery} name={guestName} phone={guestPhone} address={guestAddress} isKm={isKm} />
                 </div>
               </div>
             )}

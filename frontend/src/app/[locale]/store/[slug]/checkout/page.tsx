@@ -48,18 +48,19 @@ export default function CheckoutPageRouter() {
     );
   }
 
+  const checkoutKey = [slug, activeStoreId, customer._id, customer.merchantTelegramCustomer].join(':');
   switch (themeStyle) {
     case 'neo-brutalism':
-      return <CheckoutPageNeoBrutalism params={params} />;
+      return <CheckoutPageNeoBrutalism key={checkoutKey} params={params} />;
     case 'skincare-clean':
-      return <CheckoutPageSkincareClean key={slug} params={params} />;
+      return <CheckoutPageSkincareClean key={checkoutKey} params={params} />;
     case 'soft-rounded':
     case 'default':
-      return <CheckoutPageDefault params={params} />;
+      return <CheckoutPageDefault key={checkoutKey} params={params} />;
     case 'tech-minimal':
-      return <CheckoutPageTechMinimal params={params} />;
+      return <CheckoutPageTechMinimal key={checkoutKey} params={params} />;
     case 'fashion-editorial':
     default:
-      return <CheckoutPageFashionEditorial params={params} />;
+      return <CheckoutPageFashionEditorial key={checkoutKey} params={params} />;
   }
 }
